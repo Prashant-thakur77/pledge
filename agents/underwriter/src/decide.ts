@@ -1,0 +1,63 @@
+// The credit rules. They are fixed and written down, so the same facts always
+// give the same decision.
+import { Level } from '@pledge/sdk';
+
+export interface Application {
+  /** How the memo calls it. */
+  name: string;
+  /** Account that asks for the advance. */
+  seller: string;
+  /** Text of the signed QR code. */
+  document: string;
+  /** In USDC. */
+  advance: number;
+}
+
+export interface Facts {
+  /** Set when the contract refused the document, with its reason. */
+  documentRefused?: string;
+  /** Whether the tax number on the document is linked to the applicant. */
+  sellerMatches?: boolean;
+  check?: { registered: boolean; free: boolean; status: string; level: number | null; exposure_bucket: string | null };
+  /** Set when the agent could not or would not pay for the check. */
+  unpaid?: string;
+  /** The most the contract allows, in USDC. */
+  maxAdvance?: number;
+  dueInDays?: number;
+}
+
+export interface Rules {
+  minLevel: Level;
+  minDays: number;
+}
+
+export interface Decision {
+  accept: boolean;
+  reasons: string[];
+}
+
+export function decide(a: Application, f: Facts, rules: Rules): Decision {
+  const no = (reason: string): Decision => ({ accept: false, reasons: [reason] });
+  // Each question only makes sense if the one before it was answered well.
+  if (f.documentRefused) return no(`The contract refused the document: ${f.documentRefused}`);
+  if (f.sellerMatches === false) return no('The tax number on the document is not linked to this seller.');
+  if (!f.check) return no(`The register was not checked: ${f.unpaid ?? 'no answer'}`);
+  if (!f.check.registered) return no('The invoice is not in the register, so nobody can tell whether it was sold before.');
+  if (!f.check.free) return no(`The invoice is not free. Its status is ${f.check.status}.`);
+
+  const against: string[] = [];
+  const level = f.check.level ?? Level.Unverified;
+  if (level < rules.minLevel) against.push(`The proof is level ${level}. The rules ask for ${rules.minLevel} or more.`);
+  if (f.maxAdvance === undefined) against.push('The contract gave no limit for the advance.');
+  else if (a.advance > f.maxAdvance) against.push(`The seller asks for ${a.advance} USDC. The contract allows ${f.maxAdvance.toFixed(2)}.`);
+  if (f.dueInDays !== undefined && f.dueInDays < rules.minDays) against.push(`The invoice is due in ${Math.floor(f.dueInDays)} days.`);
+  if (against.length) return { accept: false, reasons: against };
+  return {
+    accept: true,
+    reasons: [
+      `Proof level ${level}, and free to finance.`,
+      `The advance is within the contract's limit of ${f.maxAdvance!.toFixed(2)} USDC.`,
+      f.check.exposure_bucket === '0' ? 'The seller has no unproven debts in the register.' : `The seller has unproven debts of ${f.check.exposure_bucket}.`,
+    ],
+  };
+}

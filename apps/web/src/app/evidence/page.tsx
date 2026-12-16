@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import deployment from '../../../../../deployments/testnet.json';
 import { PageHead } from '@/components/ui';
 import { count } from '@/lib/format';
-import { accessKeys, costs, dataset, indexer, passkey, replay, rs256, withdrawal } from '@/lib/results';
+import { accessKeys, costs, dataset, indexer, passkey, replay, rs256, withdrawal, x402 } from '@/lib/results';
 
 export const metadata: Metadata = { title: 'Evidence', description: 'Contracts, transactions, measurements and everything that is simulated.' };
 
@@ -72,6 +72,16 @@ export default function Evidence() {
       <Section id="passkey" title="Two visitors with passkeys and no money for fees" command="node eval/passkey_check.ts testnet">
         <p className="mt-4 max-w-[64ch] text-lg">Neither account ever held XLM. {passkey.relayer} paid every fee. The passkey devices were {passkey.device}.</p>
         <Table label="Passkey run" head={['Step', 'Seconds', 'Transaction']} rows={passkey.steps.map((s) => [s.step, s.seconds.toFixed(1), <Tx key="t" hash={s.hash} />])} />
+      </Section>
+
+      <Section id="agent" title="An agent that pays for its own checks" command="node eval/x402_check.ts">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          An underwriting program works through {x402.applications.length} applications. Each register check costs {x402.price_usdc} USDC, paid over x402 without an account.
+          The ledger confirmed {x402.confirmed_on_ledger} of {x402.payments} payments, half of them within {x402.seconds.p50} seconds. It stopped when its budget was used up.
+          The decisions follow fixed rules, not a language model.
+        </p>
+        <Table label="Decisions of the underwriting program" head={['Application', 'Decision', 'Reason', 'Payment']} rows={x402.applications.map((a) => [
+          a.name, a.accepted ? 'Accept' : 'Decline', a.reason, a.payment ? <Tx key="t" hash={a.payment} /> : 'None needed'])} />
       </Section>
 
       <Section id="withdrawal" title="From USDC to an anchor" command="node eval/withdraw_check.ts">

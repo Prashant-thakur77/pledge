@@ -1,0 +1,53 @@
+import { Level } from '@pledge/sdk';
+import { describe, expect, it } from 'vitest';
+import { type Application, type Facts, decide } from '../src/decide.ts';
+import { memo } from '../src/memo.ts';
+import { Budget } from '../src/underwrite.ts';
+
+const application: Application = { name: 'Steel parts', seller: 'G', document: 'a.b.c', advance: 7 };
+const rules = { minLevel: Level.GovSigned, minDays: 7 };
+const good: Facts = {
+  sellerMatches: true, maxAdvance: 7.97, dueInDays: 60,
+  check: { registered: true, free: true, status: 'Registered', level: 3, exposure_bucket: '0' },
+};
+const check = (change: Partial<NonNullable<Facts['check']>>): Facts => ({ ...good, check: { ...good.check!, ...change } });
+
+describe('credit rules', () => {
+  it('accept an invoice that passes every question', () => {
+    expect(decide(application, good, rules).accept).toBe(true);
+  });
+  it.each<[string, Facts, RegExp]>([
+    ['a document the contract refused', { documentRefused: 'bad signature' }, /bad signature/],
+    ['someone else\'s document', { sellerMatches: false }, /not linked/],
+    ['a check that was not paid', { sellerMatches: true, unpaid: 'budget used up' }, /budget used up/],
+    ['an unknown invoice', check({ registered: false, free: false }), /not in the register/],
+    ['an invoice that is taken', check({ free: false, status: 'Pledged' }), /Pledged/],
+    ['weak proof', check({ level: 1 }), /level 1/],
+    ['an advance above the limit', { ...good, maxAdvance: 6.99 }, /allows 6\.99/],
+    ['an invoice that is due too soon', { ...good, dueInDays: 2.5 }, /due in 2 days/],
+  ])('decline %s', (_, facts, why) => {
+    const decision = decide(application, facts, rules);
+    expect(decision.accept).toBe(false);
+    expect(decision.reasons.join()).toMatch(why);
+  });
+});
+
+describe('budget', () => {
+  it('never goes over, and refuses amounts that would give money back', () => {
+    const budget = new Budget(0.0025);
+    expect([budget.take(10_000n), budget.take(10_000n), budget.take(10_000n)]).toEqual([true, true, false]);
+    expect(budget.take(-10_000n)).toBe(false);
+    expect(budget.take(5_000n)).toBe(true);
+    expect(budget.spent).toBe(25_000n);
+  });
+});
+
+it('the memo states the decision, its reason and its cost', () => {
+  const facts = check({ free: false, status: 'Pledged' });
+  const text = memo([{
+    application, facts, decision: decide(application, facts, rules), key: 'ab'.repeat(32), payment: { hash: 'cd'.repeat(32), usdc: 0.001, seconds: 5 },
+  }], { checks: 0.001, advances: 0 }, new Date('2026-12-17'));
+  expect(text).toContain('1 applications, 0 accepted');
+  expect(text).toContain('## Decline: Steel parts');
+  expect(text).toContain('Check paid with 0.001 USDC');
+});

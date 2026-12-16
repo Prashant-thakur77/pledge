@@ -11,3 +11,4 @@
 - GET /api/check/{key}: whether one invoice is free, its proof level and its status
 - GET /api/records: registered invoices, newest first
 - GET /api/config: contract addresses in use
+- GET /v1/check/{key}: proof level, status, size and seller exposure as ranges. Costs 0.001 USDC on Stellar testnet over x402

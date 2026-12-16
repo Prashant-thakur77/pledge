@@ -1,0 +1,22 @@
+{
+  "name": "@pledge/underwriter",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pledge/sdk": "workspace:*",
+    "@pledge/wallet": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0",
+    "@x402/core": "2.34.0",
+    "@x402/fetch": "2.34.0",
+    "@x402/stellar": "2.34.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-12-16T23:35:46.070Z",
+  "network": "testnet",
+  "scheme": "exact",
+  "agent": "GAS7WEBQUBJFX762XELQN2G65JYPRK66GFUFZIJPONZZCUJNS6R3J2HO",
+  "payee": "GDFYZGWSDJANB57CCLV2FFNMV4WBMQUZK37CUJUIUJP52PXGNTT6EXCY",
+  "price_usdc": 0.001,
+  "payments": 25,
+  "confirmed_on_ledger": 25,
+  "seconds": {
+    "p50": 8.5,
+    "p95": 9.3
+  },
+  "network_fee_xlm": {
+    "median": 0.0011783,
+    "paid_by": "the payment facilitator"
+  },
+  "agent_xlm_spent": 0,
+  "pledge_fee_xlm": 0.0048682,
+  "over_budget": "Failed to create payment payload: Payment creation aborted: the budget of 0.02 USDC for checks is used up",
+  "applications": [
+    {
+      "name": "Genuine invoice, fair advance",
+      "asked_usdc": 7,
+      "accepted": true,
+      "reason": "Proof level 3, and free to finance.",
+      "payment": "011ed012d3fe83074c147ef3e41da61bdf1498bdcce7fce5ab53984e9ff9f675"
+    },
+    {
+      "name": "Same invoice, inflated advance",
+      "asked_usdc": 15.83,
+      "accepted": false,
+      "reason": "The seller asks for 15.83 USDC. The contract allows 7.97.",
+      "payment": "1e7c0161290e19696799374f0f63509c239266041592576709db1ca3bfda0422"
+    },
+    {
+      "name": "Amount changed after signing",
+      "asked_usdc": 7,
+      "accepted": false,
+      "reason": "The contract refused the document: The government signature does not match this document."
+    },
+    {
+      "name": "Invoice that another financier holds",
+      "asked_usdc": 7,
+      "accepted": false,
+      "reason": "The invoice is not free. Its status is Pledged.",
+      "payment": "c0e0b867766aad844a3c1ebb34400b6c7fdfa3ecc5dbfb3c9cfc4c3bfd498529"
+    },
+    {
+      "name": "Invoice that nobody registered",
+      "asked_usdc": 5,
+      "accepted": false,
+      "reason": "The invoice is not in the register, so nobody can tell whether it was sold before.",
+      "payment": "1743212fbfc50745e49efc34ff13ddfef84ed0524ef88a5c390560e31a421b0a"
+    },
+    {
+      "name": "Invoice on offer to everyone",
+      "asked_usdc": 2,
+      "accepted": true,
+      "reason": "Proof level 3, and free to finance.",
+      "payment": "3c2dedee00ee1bccdffc6e3ab9a5deec8e0483c71913000c81a297c41e3cdb46",
+      "financed": "7806797934b5e0284b91bbfa2ebe72d06f4ab9bf9ab8da2bf968c8d1ed1d94f5"
+    }
+  ]
+}

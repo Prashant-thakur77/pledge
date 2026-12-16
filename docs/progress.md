@@ -86,3 +86,22 @@ withdrawal, testnet   2 USDC from a passkey account to the test anchor, complete
 
 The browser journey found a fault that the earlier checks missed: a passkey account could register an invoice but
 not finance one, because that approval covers two calls. It is fixed, and gate 4 now finances an invoice too.
+
+## Gate 6: paid checks and the underwriter
+
+```
+unpaid request        402 with the price, no answer
+payments              25 of 0.001 USDC, 25 confirmed on the ledger
+time to a paid answer p50 8.5 s, p95 9.3 s
+network fee           0.0011783 XLM, paid by the facilitator; the agent spent 0 XLM
+over its budget       the agent does not pay
+
+accept   Genuine invoice, fair advance         paid in 011ed012
+decline  Same invoice, inflated advance        paid in 1e7c0161
+decline  Amount changed after signing          no payment needed
+decline  Invoice that another financier holds  paid in c0e0b867
+decline  Invoice that nobody registered        paid in 1743212f
+accept   Invoice on offer to everyone          paid in 3c2dedee
+```
+
+A payment is settled only after the answer is ready, so a failed check costs nothing.

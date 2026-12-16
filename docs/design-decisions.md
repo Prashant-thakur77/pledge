@@ -77,3 +77,11 @@ simulations on the deployed contract. Nothing is scripted, and a visitor needs n
 SEP-10. The memo of a withdrawal travels as a muxed destination, because a contract account cannot add a memo.
 
 **24. `pnpm demo` needs no Rust.** Without a local build it fetches the contract code that testnet runs.
+
+**25. The paid check returns ranges.** A financier learns whether an invoice is free, how well it is proven, and the
+size of the invoice and of the seller's other debts as a range. The exact figures stay in the contract's records.
+
+**26. The underwriter follows written rules.** It is a program with a budget, not a language model, so the same facts
+always give the same decision. Its owner sets one limit for checks and another for advances.
+
+**27. Payments for checks run on testnet only.** The public payment facilitator does not know a local network.
