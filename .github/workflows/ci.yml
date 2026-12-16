@@ -20,7 +20,17 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
-      - run: cargo build --release --locked --target wasm32v1-none
+      - name: Install stellar-cli
+        run: |
+          curl -fsSLo cli.tgz https://github.com/stellar/stellar-cli/releases/download/v30.1.0/stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "3b63e324c205273d06bced9a629b8b797b39bd160c75badfc261cebf0fcba67b  cli.tgz" | sha256sum -c
+          sudo tar xzf cli.tgz -C /usr/local/bin stellar && rm cli.tgz
+      - run: stellar contract build
+      - name: Wasm stays under the network's 128 KiB limit
+        run: |
+          size=$(stat -c %s target/wasm32v1-none/release/pledge_registry.wasm)
+          echo "pledge_registry.wasm: $size bytes"
+          test "$size" -lt 131072
   web:
     runs-on: ubuntu-latest
     steps:
