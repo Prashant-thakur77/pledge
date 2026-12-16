@@ -1,6 +1,7 @@
 // M6: one invoice, offered three times. Prints a transaction for every step.
-// The amounts follow the First Brands indictment as the press reported it. The
-// parties are stand-ins and the invoice is signed with a TEST key.
+// The amounts follow a court filing by prosecutors in the First Brands case, as
+// the press reported it. The parties are stand-ins and the invoice is signed
+// with a TEST key.
 // Usage: node eval/replay.ts [local|testnet]
 import { Keypair } from '@stellar/stellar-sdk';
 import { Jurisdiction, Level, explorerLink, parseIndiaQr, registryError, toHex, utf8 } from '@pledge/sdk';

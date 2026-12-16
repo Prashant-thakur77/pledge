@@ -85,3 +85,6 @@ size of the invoice and of the seller's other debts as a range. The exact figure
 always give the same decision. Its owner sets one limit for checks and another for advances.
 
 **27. Payments for checks run on testnet only.** The public payment facilitator does not know a local network.
+
+**28. The integration example shares no code with the register.** It declares the two functions it calls, as an outside
+team would. It pays the seller named in the record, because a caller could name someone else.

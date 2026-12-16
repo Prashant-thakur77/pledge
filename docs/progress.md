@@ -105,3 +105,18 @@ accept   Invoice on offer to everyone          paid in 3c2dedee
 ```
 
 A payment is settled only after the answer is ready, so a failed check costs nothing.
+
+## Gate 7: another contract uses the register
+
+```
+example pool tests    4 of 4 pass
+testnet
+AmountExceedsSigned The pool is asked for twice the advance  36db88ca
+FINANCED            The pool takes the invoice and pays 7.97 USDC  2395f929
+PAID                The buyer pays 9.96 USDC, which goes to the pool  e1f9e565
+PLEDGED             A factor takes a second invoice directly  671ce34a
+AlreadyPledged      The pool is asked to finance that invoice too  036ea1b3
+```
+
+The pool is an EXAMPLE contract written for this project. It shares no code with the register. An integration with a
+contract from another team has not been run yet.

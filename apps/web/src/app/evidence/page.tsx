@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import deployment from '../../../../../deployments/testnet.json';
 import { PageHead } from '@/components/ui';
 import { count } from '@/lib/format';
-import { accessKeys, costs, dataset, indexer, passkey, replay, rs256, withdrawal, x402 } from '@/lib/results';
+import { accessKeys, costs, dataset, indexer, passkey, pool, replay, rs256, withdrawal, x402 } from '@/lib/results';
 
 export const metadata: Metadata = { title: 'Evidence', description: 'Contracts, transactions, measurements and everything that is simulated.' };
 
@@ -55,6 +55,14 @@ export default function Evidence() {
 
       <Section id="replay" title="One invoice, offered three times" command="node eval/replay.ts testnet">
         <Table label="Recorded run" head={['Step', 'Result', 'Transaction']} rows={replay.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} />])} />
+      </Section>
+
+      <Section id="pool" title="Another contract uses the register" command="node eval/pool_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          A separate lending pool, <Out href={explorer('contract', pool.pool)}><span className="mono">{pool.pool.slice(0, 10)}</span></Out>, takes the register&rsquo;s lock before it pays.
+          It is an example written for this project. The refused calls moved none of its money.
+        </p>
+        <Table label="Example pool" head={['Step', 'Result', 'Transaction']} rows={pool.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} />])} />
       </Section>
 
       <Section id="signature" title="Cost of checking a signature" command="node eval/bench_rs256.ts testnet">

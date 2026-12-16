@@ -19,6 +19,7 @@ pledge-crypto = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+example-pool = { path = "../example-pool" }
 mock-oracle = { path = "../mock-oracle" }
 proptest = { workspace = true }
 rsa = "0.9"

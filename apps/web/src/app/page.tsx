@@ -75,7 +75,8 @@ export default function Home() {
             PLEDGE holds no funds and has no token. Your contract keeps its own money and terms. It calls <code className="mono">lock</code> before
             it pays, and the whole transaction fails if the invoice is taken.
           </p>
-          <p className="mt-4"><a className="link" href="https://github.com/Prashant-thakur77/pledge">Read the contract</a></p>
+          <p className="mt-4"><a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md">Integration guide</a></p>
+          <p className="mt-2"><Link className="link" href="/evidence#pool">See an example pool refused on testnet</Link></p>
         </div>
         <pre tabIndex={0} className="on-night overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-white"><code>{`let registry = pledge::Client::new(&env, &registry_id);
 
@@ -88,7 +89,7 @@ registry.lock(
     &Level::GovSigned,
 );
 
-token.transfer(&financier, &seller, &advance);`}</code></pre>
+token.transfer(&financier, &seller_on_record, &advance);`}</code></pre>
       </section>
 
       <section className="wrap pt-24" aria-labelledby="measured">
