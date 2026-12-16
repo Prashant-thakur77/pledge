@@ -86,9 +86,12 @@ export class Net {
   /**
    * Submits a call that the contract will refuse, so that the refusal has a
    * transaction hash. Simulation stops at a refusal and cannot price it, so the
-   * resources come from `similar`, a call that does succeed.
+   * resources come from `similar`, a call that does succeed. Fails unless the
+   * contract itself refused with `code`.
    */
-  async submitRefused(signer: Keypair, op: xdr.Operation, similar: rpc.Api.SimulateTransactionSuccessResponse) {
+  async submitRefused(
+    signer: Keypair, op: xdr.Operation, similar: rpc.Api.SimulateTransactionSuccessResponse, code: number,
+  ) {
     const source = signer.publicKey();
     const host = op.body.type === 'invokeHostFunction' ? op.body.invokeHostFunctionOp.hostFunction : undefined;
     if (host?.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a contract call');
@@ -111,6 +114,8 @@ export class Net {
     if (sent.status !== 'PENDING') throw new Error(`rejected: ${JSON.stringify(sent.errorResult ?? sent.status)}`);
     const done = await this.server.pollTransaction(sent.hash, { attempts: 60 });
     if (done.status !== 'FAILED') throw new Error(`expected a refusal, got ${done.status}: ${sent.hash}`);
+    const errors = (done.diagnosticEventsXdr ?? []).map((e) => JSON.stringify(e.toJson()));
+    if (!errors.some((e) => e.includes(`"contract":${code}`))) throw new Error(`refused for another reason: ${sent.hash}`);
     return { hash: sent.hash };
   }
 
@@ -210,7 +215,7 @@ export async function send<T>(
     const { signAuthEntry } = basicNodeSigner(key, passphrase!);
     await tx.signAuthEntries({ address: key.publicKey(), signAuthEntry });
   }
-  const sent = await tx.signAndSend();
+  const sent = await tx.signAndSend({ force: true });
   const response = sent.getTransactionResponse;
   if (response?.status !== 'SUCCESS') throw new Error(`failed: ${sent.sendTransactionResponse?.hash}`);
   const value = sent.result as { unwrap?: () => Unwrapped<T> };

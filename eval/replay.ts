@@ -60,7 +60,7 @@ const forged = text.slice(0, at) + (text[at] === 'A' ? 'B' : 'A') + text.slice(a
   const good = await asSeller.register(registerCall);
   const bad = { ...registerCall, evidence: qr(forged) };
   expectError(await asSeller.register(bad), 'BadGovSignature');
-  const { hash } = await net.submitRefused(seller, net.callOp(asSeller, 'register', bad), net.success(good));
+  const { hash } = await net.submitRefused(seller, net.callOp(asSeller, 'register', bad), net.success(good), 3);
   log('Register the invoice with one changed character', 'BadGovSignature', hash);
 }
 const registered = await s.send(asSeller.register(registerCall));
@@ -82,7 +82,7 @@ const inflated = (quote * 1_782_626n) / 897_624n;
   const args = pledgeBy(factorA, inflated);
   expectError(await a.pledge(args), 'AmountExceedsSigned');
   const { hash } = await net.submitRefused(
-    factorA, net.callOp(a, 'pledge', args), net.success(validA));
+    factorA, net.callOp(a, 'pledge', args), net.success(validA), 7);
   log(`Factor A asks for ${usdc(inflated)} USDC on an inflated amount`, 'AmountExceedsSigned', hash);
 }
 // Second attempt: the signed amount.
@@ -93,7 +93,7 @@ log(`Factor A locks the invoice and pays ${usdc(quote)} USDC in one transaction`
   const args = pledgeBy(factorB, quote);
   expectError(await b.pledge(args), 'AlreadyPledged');
   const { hash } = await net.submitRefused(
-    factorB, net.callOp(b, 'pledge', args), net.success(validB));
+    factorB, net.callOp(b, 'pledge', args), net.success(validB), 2);
   log('Factor B tries to finance the same invoice', 'AlreadyPledged', hash);
 }
 const owed = pledged.value.owed;

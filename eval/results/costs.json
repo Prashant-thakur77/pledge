@@ -1,0 +1,56 @@
+{
+  "generated_at": "2026-12-16T22:18:21.372Z",
+  "network": "testnet",
+  "tx_instruction_limit": 400000000,
+  "wasm_bytes": 93485,
+  "operations": {
+    "register_india": {
+      "instructions": 34581086,
+      "percent_of_limit": 8.65,
+      "fee_xlm": 0.0369996,
+      "tx": "984c735feaa1cef29dad87762f911808c2aeaf14cc65ccdff24e4f6420d61d48"
+    },
+    "register_brazil": {
+      "instructions": 1029634,
+      "percent_of_limit": 0.26,
+      "fee_xlm": 0.0356686,
+      "tx": "9d76304cbee0be24b69ffde598ccab27eb30406596b0077fe4e0e39fa3dc7d92"
+    },
+    "ack": {
+      "instructions": 942147,
+      "percent_of_limit": 0.24,
+      "fee_xlm": 0.0356382,
+      "tx": "0ea8c6896620c904e5865b063d5f0e9ae586cfa194ac1b57b350a958558828f2"
+    },
+    "ask": {
+      "instructions": 947907,
+      "percent_of_limit": 0.24,
+      "fee_xlm": 0.0136511,
+      "tx": "c98cdf70ee8d272ded85c68ac39dfefaa7ac3cb6b7a5c2a962059165dbbbfde7"
+    },
+    "pledge": {
+      "instructions": 2185672,
+      "percent_of_limit": 0.55,
+      "fee_xlm": 0.0048682,
+      "tx": "2a958b846210021109d26063bc274eaf4ae938cc08839e8a64c46fe992dfabf8"
+    },
+    "pay_part": {
+      "instructions": 1094450,
+      "percent_of_limit": 0.27,
+      "fee_xlm": 0.0010798,
+      "tx": "8237d8f78576849d0e941facce7b54d8fc48693b56a550ad5045f97b88284a79"
+    },
+    "pay_rest": {
+      "instructions": 1146399,
+      "percent_of_limit": 0.29,
+      "fee_xlm": 0.0012651,
+      "tx": "61a19ef80e80e08975be5dc258f36cfc8de40f8ed8955257933ba9d7bd1e2b5a"
+    },
+    "bump": {
+      "instructions": 815759,
+      "percent_of_limit": 0.2,
+      "fee_xlm": 0.6218828,
+      "tx": "80acd3968eeb3ece7a0f699405bfffcd8e0ccbf30004199dc3c5cb148e825126"
+    }
+  }
+}
