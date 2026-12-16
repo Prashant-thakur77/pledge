@@ -1,6 +1,6 @@
 import { Account, Address, Keypair, Networks, SorobanDataBuilder, rpc, xdr } from '@stellar/stellar-sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { CallError, type Network, type Submit, keyWallet, send, signerOf } from '../src/index.ts';
+import { CallError, type Network, type Submit, keyWallet, rulesFor, send, signerOf } from '../src/index.ts';
 
 const CONTRACT = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
 const [me, binder] = [Keypair.random(), Keypair.random()];
@@ -58,5 +58,18 @@ describe('send', () => {
     const net = network(ok(me.publicKey()));
     const submit: Submit = async () => ({ success: false, error: 'Too many requests.' });
     await expect(send(net, keyWallet(me, net.server, net.passphrase), func, submit)).rejects.toThrow('Too many requests.');
+  });
+});
+
+describe('passkey approvals', () => {
+  it('name one rule for each call, nested ones included', () => {
+    const call = (...subInvocations: xdr.SorobanAuthorizedInvocation[]) => new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(args), subInvocations,
+    });
+    const entry = (rootInvocation: xdr.SorobanAuthorizedInvocation) =>
+      new xdr.SorobanAuthorizationEntry({ credentials: entryFor(me.publicKey()).credentials, rootInvocation });
+    expect(rulesFor(entry(call()))).toEqual([0]);
+    expect(rulesFor(entry(call(call())))).toEqual([0, 0]);
+    expect(rulesFor(entry(call(call(call()), call())))).toEqual([0, 0, 0, 0]);
   });
 });

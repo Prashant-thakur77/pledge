@@ -1,4 +1,4 @@
-import { Config } from '@stellar/stellar-sdk';
+import { Config, type xdr } from '@stellar/stellar-sdk';
 import { SmartAccountKit, type SmartAccountConfig } from 'smart-account-kit';
 import type { Wallet } from './wallet.ts';
 
@@ -15,7 +15,16 @@ export interface PasskeyOptions {
 }
 
 /** The rule that a new account starts with: its passkey may sign any call. */
-const DEFAULT_RULE = [0];
+const DEFAULT_RULE = 0;
+
+/**
+ * The account wants one rule for every call that an approval covers, and an
+ * approval covers nested calls too: taking an invoice also moves the advance.
+ */
+export function rulesFor(entry: xdr.SorobanAuthorizationEntry): number[] {
+  const rules = (call: xdr.SorobanAuthorizedInvocation): number[] => [DEFAULT_RULE, ...call.subInvocations.flatMap(rules)];
+  return rules(entry.rootInvocation);
+}
 
 /** A smart account whose only key is a passkey. */
 export class Passkeys {
@@ -57,6 +66,6 @@ export class Passkeys {
   #wallet = (address: string): Wallet => ({
     address,
     kind: 'passkey',
-    approve: (entry) => this.#kit.signAuthEntry(entry, { contextRuleIds: DEFAULT_RULE }),
+    approve: (entry) => this.#kit.signAuthEntry(entry, { contextRuleIds: rulesFor(entry) }),
   });
 }

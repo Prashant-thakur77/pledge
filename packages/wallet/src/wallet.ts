@@ -6,6 +6,8 @@ export interface Wallet {
   address: string;
   kind: 'passkey' | 'test' | 'extension';
   approve(entry: xdr.SorobanAuthorizationEntry): Promise<xdr.SorobanAuthorizationEntry>;
+  /** Signs a classic transaction. Passkey accounts have none. */
+  signTx?(tx: string): Promise<string>;
 }
 
 export class CallError extends Error {
@@ -35,6 +37,11 @@ export const keyWallet = (key: Keypair, server: rpc.Server, passphrase: string):
   address: key.publicKey(),
   kind: 'test',
   approve: async (entry) => authorizeEntry(entry, key, (await server.getLatestLedger()).sequence + 120, passphrase),
+  signTx: async (tx) => {
+    const t = TransactionBuilder.fromXDR(tx, passphrase);
+    t.sign(key);
+    return t.toXDR();
+  },
 });
 
 export interface Network {
@@ -59,6 +66,7 @@ function explain(error: string): string {
   if (/Error\(Contract, #1[03]\)/.test(error) && /balance|trustline/i.test(error)) {
     return /trustline/i.test(error) ? 'This account cannot hold the token yet.' : 'There is not enough money in this account.';
   }
+  if (/Error\(Auth,/.test(error)) return 'The account did not approve this call.';
   return error.split('\n')[0]!.slice(0, 200);
 }
 
