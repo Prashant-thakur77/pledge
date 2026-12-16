@@ -25,3 +25,32 @@ verify_parse    33,884,477 instructions  8.47% of 400,000,000
 ```
 
 Passed: native verification in the contract (path A). Full registration is measured in gate 2.
+
+## Gate 2: registry contract
+
+```
+contract tests        all passing (cargo test --workspace)
+line coverage         96.63% of contracts/crypto and contracts/registry
+property test         10,000 random sequences, 0 violations
+fuzz, 10 min each     parsers 3,631,369 runs, evidence 18,007, operations 23,042; 0 crashes
+registry Wasm         93,485 bytes of 131,072
+
+testnet, limit 400,000,000 instructions
+register_india    34,581,086 instructions   8.65%  0.0369996 XLM
+register_brazil    1,029,634 instructions   0.26%  0.0356686 XLM
+ack                  942,147 instructions   0.24%  0.0356382 XLM
+ask                  947,907 instructions   0.24%  0.0136511 XLM
+pledge             2,185,672 instructions   0.55%  0.0048682 XLM
+pay_part           1,094,450 instructions   0.27%  0.0010798 XLM
+pay_rest           1,146,399 instructions   0.29%  0.0012651 XLM
+bump                 815,759 instructions    0.2%  0.6218828 XLM
+```
+
+Registering a government-signed invoice uses 8.65% of the limit, against a gate of 60%.
+
+## Gate 3: adapters
+
+```
+shared fixtures       identical keys from Rust and TypeScript (fixtures/keys.json)
+real access keys      124,759 checked, 12,476 of them damaged on purpose, 0 mismatches
+```

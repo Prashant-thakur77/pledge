@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-12-16T22:19:17+00:00",
+  "months": {
+    "202401": {
+      "source": "https://dadosabertos-download.cgu.gov.br/PortalDaTransparencia/saida/nfe/202401_NFe.zip",
+      "source_sha256": "88fe9a753b87eef69462ee3fc04f253ab377bf03b6d1ca440c897337ef04c496",
+      "invoices": 124759,
+      "total_brl": 4498758198.9,
+      "issuers": 20026,
+      "buyers": 2962,
+      "valid_access_keys": 124759,
+      "distinct_access_keys": 124759,
+      "skipped": 111,
+      "usable_invoices": 124648,
+      "file": "nfe_202401.csv.gz",
+      "file_sha256": "b8f80499e162fd88ae3b3e18632dd0013927ce53438c603338db588f19244dd2"
+    },
+    "202402": {
+      "source": "https://dadosabertos-download.cgu.gov.br/PortalDaTransparencia/saida/nfe/202402_NFe.zip",
+      "source_sha256": "2f4ec1af1984e85fbf9560e2f4823119697cb7322af2f3b27d1ab663a55ac96a",
+      "invoices": 62771,
+      "total_brl": 2380968747.84,
+      "issuers": 15433,
+      "buyers": 2694,
+      "valid_access_keys": 62771,
+      "distinct_access_keys": 62771,
+      "skipped": 47,
+      "usable_invoices": 62724,
+      "file": "nfe_202402.csv.gz",
+      "file_sha256": "3c3a782a4af0e5a3b72c0af6cb4a0c7b785749245d38773d5d3db5f6f13bf0c5"
+    }
+  }
+}

@@ -40,3 +40,13 @@ buyer to financier.
 **12. Registering a signed QR code publishes its contents.** Checking the signature on-chain requires the signed
 text, so the GSTINs, document number and value are visible in the transaction. Only published samples and
 synthetic invoices are used here. Stored records hold hashes only.
+
+**13. Writes do not renew rent.** Renewing the 93 KB contract on each call would have cost hundreds of XLM on testnet.
+It is not needed for safety, because an archived record is restored and never forgotten. `bump` is there for anyone
+who wants a record live for longer.
+
+**14. The invoice data is pseudonymised, not just hashed.** A hashed access key could not be run through the contract.
+Each key is rebuilt around a derived issuer number with a correct check digit. The secret behind the derivation
+is not published.
+
+**15. Document previews live in the SDK.** A separate package of adapter mirrors would have had one consumer.
