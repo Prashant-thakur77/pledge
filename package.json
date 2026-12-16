@@ -6,7 +6,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "demo": "node scripts/demo.ts",
+    "demo": "pnpm -r build && node scripts/demo.ts",
     "build": "pnpm -r build",
     "build:contracts": "stellar contract build",
     "generate": "node scripts/generate-client.ts && node scripts/make-fixtures.ts",

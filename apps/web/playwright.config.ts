@@ -12,7 +12,7 @@ export default defineConfig({
   use: { baseURL: process.env.SITE_URL ?? 'http://localhost:3000', trace: 'retain-on-failure' },
   ...(local && {
     webServer: {
-      command: 'node ../../scripts/demo.ts', url: 'http://localhost:3000/api/config', timeout: 600_000, reuseExistingServer: true, stdout: 'pipe' as const,
+      command: 'pnpm -w demo', url: 'http://localhost:3000/api/config', timeout: 600_000, reuseExistingServer: true, stdout: 'pipe' as const,
     },
   }),
 });

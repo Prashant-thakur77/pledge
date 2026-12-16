@@ -9,8 +9,8 @@ import { Net, networks, root, sleep } from './lib/net.ts';
 
 const CONTAINER = 'pledge-local';
 const PORT = process.env.PORT ?? '3000';
-const run = (command: string, ...args: string[]) =>
-  execFileSync(command, args, { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, NODE_NO_WARNINGS: '1' } });
+const run = (...args: string[]) =>
+  execFileSync('node', args, { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, NODE_NO_WARNINGS: '1' } });
 const docker = (...args: string[]) => spawnSync('docker', args, { encoding: 'utf8' });
 const step = (text: string) => console.log(`• ${text}`);
 
@@ -52,9 +52,6 @@ if (!existsSync(`${built}/pledge_registry.wasm`) || !existsSync(`${built}/mock_o
   writeFileSync(`${built}/mock_oracle.wasm`, await server.getContractWasmByContractId(testnet.mock_oracle));
 }
 
-step('Building the packages and the site');
-run('pnpm', '-r', 'build');
-
 const live = async () => {
   try {
     await net.server.getContractWasmByContractId(loadDeployment('local').registry);
@@ -65,10 +62,10 @@ const live = async () => {
 };
 if (!(await live())) {
   step('Deploying the contracts');
-  run('node', 'scripts/deploy.ts', 'local');
+  run('scripts/deploy.ts', 'local');
 }
 step('Adding test invoices');
-run('node', 'scripts/seed.ts', 'local');
+run('scripts/seed.ts', 'local');
 
 // 3. The site.
 process.argv[2] = 'local';
