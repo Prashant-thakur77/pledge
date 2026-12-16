@@ -1,0 +1,36 @@
+import type { Keypair } from '@stellar/stellar-sdk';
+import type { Chain } from './chain.ts';
+import type { Db } from './db.ts';
+import type { Relay } from './relay.ts';
+import type { Rpc } from './rpc.ts';
+
+/** Public facts about the deployment that the site needs. */
+export interface Deployment {
+  network: string;
+  passphrase: string;
+  ledger: number;
+  registry: string;
+  tokens: { USDC: string; EURC: string };
+  usdc_issuer: string;
+  id_salt: string;
+  smart_account?: { wasm_hash: string; webauthn_verifier: string };
+  [other: string]: unknown;
+}
+
+export interface Context {
+  deployment: Deployment;
+  rpcUrl: string;
+  db: Db;
+  rpc: Rpc;
+  chain: Chain;
+  relay: Relay;
+  /** Keys of the MOCK demo helpers. Without them the helpers are off. */
+  demo?: {
+    binder: Keypair;
+    treasury: Keypair;
+    /** PEM of the RSA key that signs TEST invoices. */
+    invoiceKey: string;
+  };
+  /** Whether a visitor may make one more request of this kind. */
+  allow: (kind: 'relay' | 'demo' | 'read', visitor: string) => Promise<boolean>;
+}

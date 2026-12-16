@@ -1,0 +1,101 @@
+import { type Db, type Statement, first } from './db.ts';
+import { type Event, fold, readEvent } from './fold.ts';
+import type { Rpc } from './rpc.ts';
+
+const PAGE = 100;
+
+// One JSON parameter carries a whole page, so the number of queries does not
+// grow with the number of events.
+const each = (columns: string[]) => columns.map((c) => `value ->> '${c}'`).join(', ');
+const RECORD = [
+  'key', 'seller', 'level', 'jurisdiction', 'face', 'currency', 'test_key', 'status', 'offered', 'owner', 'token',
+  'advance', 'owed', 'paid', 'external', 'registered_at', 'last_event',
+];
+
+export interface Progress {
+  events: number;
+  latestLedger: number;
+  /** The whole history up to `latestLedger` was read. */
+  complete: boolean;
+}
+
+/** Copies new contract events into the database. */
+export async function sync(db: Db, rpc: Rpc, contract: string, startLedger: number, maxPages = 5): Promise<Progress> {
+  let cursor = (await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'cursor'"))?.v;
+  let count = 0;
+  for (let page = 1; ; page++) {
+    let from: { cursor: string } | { startLedger: number };
+    if (cursor) {
+      from = { cursor };
+    } else {
+      // The RPC keeps about a week of events and refuses to start earlier.
+      const { oldestLedger } = await rpc.health();
+      from = { startLedger: Math.max(startLedger, oldestLedger + 1) };
+    }
+    const batch = await rpc.events(contract, from, PAGE);
+    const events = batch.events.map(readEvent).filter((e) => e !== undefined);
+    await store(db, rpc, contract, events, batch.cursor);
+    count += events.length;
+    // A page also ends when the RPC has scanned enough ledgers, so only an
+    // unchanged cursor or the newest ledger means that nothing is left.
+    const complete = batch.events.length < PAGE && (batch.cursor === cursor || ledgerOf(batch.cursor) >= batch.latestLedger);
+    cursor = batch.cursor;
+    if (complete || page === maxPages) return { events: count, latestLedger: batch.latestLedger, complete };
+  }
+}
+
+/** A cursor starts with ledger, transaction and operation packed into 64 bits. */
+const ledgerOf = (cursor: string) => Number(BigInt(cursor.split('-')[0]!) >> 32n);
+
+async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor: string) {
+  const statements: Statement[] = [];
+  if (events.length > 0) {
+    statements.push([
+      `INSERT OR IGNORE INTO events SELECT ${each(['id', 'type', 'key', 'tx', 'ledger', 'at', 'data'])} FROM json_each(?)`,
+      JSON.stringify(events.map((e) => ({ ...e, data: JSON.stringify(e.data) }))),
+    ]);
+    const bound = new Map(events.filter((e) => e.type === 'bound').map((e) => [e.data.id, e]));
+    if (bound.size > 0) {
+      statements.push([
+        `INSERT INTO bindings SELECT ${each(['id', 'account', 'last_event'])} FROM json_each(?) WHERE true
+         ON CONFLICT (id) DO UPDATE SET account = excluded.account, last_event = excluded.last_event
+         WHERE excluded.last_event >= bindings.last_event`,
+        JSON.stringify([...bound.values()].map((e) => ({ id: e.data.id, account: e.data.account ?? null, last_event: e.id }))),
+      ]);
+    }
+    const keys = [...new Set(events.flatMap((e) => (e.key ? [e.key] : [])))];
+    if (keys.length > 0) {
+      const known = await db.all<Omit<Event, 'data'> & { data: string }>(
+        'SELECT * FROM events WHERE key IN (SELECT value FROM json_each(?))', JSON.stringify(keys));
+      const all = new Map(known.map((e) => [e.id, { ...e, data: JSON.parse(e.data) } as Event]));
+      events.forEach((e) => all.set(e.id, e));
+      const ordered = [...all.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+      const rows = keys.map((key) => fold(ordered.filter((e) => e.key === key))).filter((r) => r !== undefined);
+      statements.push([
+        `INSERT INTO records (${RECORD}) SELECT ${each(RECORD)} FROM json_each(?) WHERE true
+         ON CONFLICT (key) DO UPDATE SET ${RECORD.slice(7).map((c) => `${c} = excluded.${c}`)}
+         WHERE excluded.last_event >= records.last_event`,
+        JSON.stringify(rows),
+      ]);
+    }
+  }
+  statements.push(
+    ["INSERT INTO meta VALUES ('cursor', ?) ON CONFLICT (k) DO UPDATE SET v = MAX(v, excluded.v)", cursor],
+    ["INSERT INTO meta VALUES ('synced_at', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", String(Date.now())],
+  );
+  await db.batch(statements);
+  if (events.some((e) => e.type === 'registered')) await addDetails(db, rpc, contract);
+}
+
+/** Adds what the events leave out: the buyer and the dates. */
+async function addDetails(db: Db, rpc: Rpc, contract: string) {
+  const missing = await db.all<{ key: string }>('SELECT key FROM records WHERE buyer_ref IS NULL LIMIT 100');
+  const records = await rpc.records(contract, missing.map((r) => r.key));
+  if (records.size === 0) return;
+  await db.batch([[
+    `UPDATE records SET buyer_ref = d.value ->> 'buyer_ref', issued = d.value ->> 'issued', due = d.value ->> 'due'
+     FROM json_each(?) AS d WHERE records.key = d.value ->> 'key'`,
+    JSON.stringify([...records.values()].map(({ key, buyer_ref, issued, due }) =>
+      ({ key, buyer_ref, issued: Number(issued), due: Number(due) }))),
+  ]]);
+}

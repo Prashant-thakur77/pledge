@@ -1,0 +1,149 @@
+import { Keypair, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { Jurisdiction, fromHex, identifierHash, parseChave, parseIndiaQr } from '@pledge/sdk';
+import { generateKeyPairSync } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.ts';
+import { address, invoke } from '../src/chain.ts';
+import type { Context } from '../src/context.ts';
+import { demoInvoice, isMadeUp, testCnpj } from '../src/demo.ts';
+import { refusedBy } from '../src/relay.ts';
+import { openSqlite } from '../src/sqlite.ts';
+
+const REGISTRY = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
+const USDC = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
+const OTHER = 'CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ';
+const salt = 'aa'.repeat(32);
+const someone = Keypair.random().publicKey();
+const invoiceKey = generateKeyPairSync('rsa', {
+  modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+}).privateKey;
+
+function setup(change: Partial<Context> = {}) {
+  const sent: unknown[] = [];
+  const ctx = {
+    deployment: { network: 'test', registry: REGISTRY, tokens: { USDC, EURC: OTHER }, id_salt: salt, ledger: 1 },
+    db: openSqlite(), rpc: { health: async () => { throw new Error('offline'); } },
+    chain: { refusal: async () => 2, signed: async (func: unknown) => ({ func, auth: [] }) },
+    relay: async (call: unknown) => { sent.push(call); return { success: true, hash: 'h', status: 'confirmed' }; },
+    demo: { binder: Keypair.random(), treasury: Keypair.random(), invoiceKey },
+    allow: async () => true,
+    ...change,
+  } as unknown as Context;
+  const app = createApp(() => ctx);
+  const post = async (path: string, body: object) => {
+    const r = await app.request(path, { method: 'POST', body: JSON.stringify(body) });
+    return { status: r.status, body: (await r.json()) as { [k: string]: unknown } };
+  };
+  return { app, ctx, post, sent };
+}
+const b64 = (func: xdr.HostFunction) => func.toXdr('base64');
+const u32 = (n: number) => nativeToScVal(n, { type: 'u32' });
+
+describe('relay', () => {
+  const policy = { registry: REGISTRY, tokens: [USDC], accountWasm: 'ff'.repeat(32) };
+  it('pays only for the registry, its tokens and passkey accounts', () => {
+    const check = (contract: string, fn: string) => refusedBy(policy, { func: invoke(contract, fn), auth: [] });
+    expect(check(REGISTRY, 'pledge')).toBeUndefined();
+    expect(check(USDC, 'transfer')).toBeUndefined();
+    expect(check(REGISTRY, 'propose')).toBeDefined();
+    expect(check(USDC, 'approve')).toBeDefined();
+    expect(check(OTHER, 'pledge')).toBeDefined();
+    const upload = xdr.HostFunction.hostFunctionTypeUploadContractWasm(Buffer.from('00', 'hex'));
+    expect(refusedBy(policy, { func: upload, auth: [] })).toBeDefined();
+  });
+  it('never acts as its own account', () => {
+    const func = invoke(USDC, 'transfer');
+    const auth = [new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({
+        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+          (func as { invokeContract: xdr.InvokeContractArgs }).invokeContract),
+        subInvocations: [],
+      }),
+    })];
+    expect(refusedBy(policy, { func, auth })).toMatch(/account/);
+  });
+  it('answers bad input and refused calls without sending them', async () => {
+    const { post, sent } = setup();
+    expect((await post('/api/relay', { func: 'AAAA', auth: [] })).status).toBe(400);
+    expect((await post('/api/relay', { func: b64(invoke(OTHER, 'steal')), auth: [] })).status).toBe(403);
+    expect(sent).toHaveLength(0);
+    expect((await post('/api/relay', { func: b64(invoke(REGISTRY, 'pay')), auth: [] })).body).toMatchObject({ success: true, hash: 'h' });
+  });
+  it('stops visitors who ask too often', async () => {
+    const { post } = setup({ allow: async () => false });
+    expect((await post('/api/relay', {})).status).toBe(429);
+  });
+});
+
+describe('blocked attempts', () => {
+  const func = b64(invoke(REGISTRY, 'pledge', address(someone), xdr.ScVal.scvBytes(Buffer.alloc(32, 7))));
+  it('logs a call once, after reproducing the refusal', async () => {
+    const { app, post } = setup();
+    expect((await post('/api/blocked', { func })).body).toMatchObject({ blocked: true, name: 'AlreadyPledged' });
+    await post('/api/blocked', { func });
+    const { blocked } = (await (await app.request('/api/blocked')).json()) as { blocked: object[] };
+    expect(blocked).toHaveLength(1);
+    expect(blocked[0]).toMatchObject({ fn: 'pledge', code: 2, key: '07'.repeat(32) });
+  });
+  it('ignores calls that would succeed', async () => {
+    const { post, ctx } = setup();
+    ctx.chain.refusal = async () => undefined;
+    expect((await post('/api/blocked', { func })).body).toEqual({ blocked: false });
+    expect(await ctx.db.all('SELECT * FROM blocked')).toHaveLength(0);
+  });
+});
+
+describe('demo helpers', () => {
+  it('make documents that the SDK reads, for companies that cannot exist', () => {
+    const india = demoInvoice('IN', 897.62, invoiceKey);
+    expect(parseIndiaQr(india.document)).toMatchObject({ face: 89762n, sellerGstin: india.identifier, issuer: 'TEST' });
+    expect(isMadeUp(Jurisdiction.India, india.identifier)).toBe(true);
+    for (let i = 0; i < 200; i++) expect(isMadeUp(Jurisdiction.Brazil, testCnpj())).toBe(true);
+    const brazil = demoInvoice('BR', 100, invoiceKey);
+    expect(parseChave(brazil.document).issuer).toBe(brazil.identifier);
+  });
+  it('refuse identifiers that may belong to someone', async () => {
+    // Published by Banco do Brasil and by the GST portal's own sample.
+    expect(isMadeUp(Jurisdiction.Brazil, '00000000000191')).toBe(false);
+    expect(isMadeUp(Jurisdiction.India, '29AABCT1332L000')).toBe(false);
+    const { post, sent } = setup();
+    const func = b64(invoke(REGISTRY, 'bind', address(someone), u32(0), xdr.ScVal.scvBytes(Buffer.alloc(32))));
+    expect((await post('/api/demo/bind', { func, auth: [], identifier: '29AABCT1332L000' })).body.error).toMatch(/made-up/);
+    expect((await post('/api/demo/bind', { func, auth: [], identifier: '00ABCDE1234T1ZT' })).body.error).toMatch(/match/);
+    const hash = Buffer.from(identifierHash(fromHex(salt), '00ABCDE1234T1ZT'));
+    const good = b64(invoke(REGISTRY, 'bind', address(someone), u32(0), xdr.ScVal.scvBytes(hash)));
+    expect((await post('/api/demo/bind', { func: good, auth: [], identifier: '00ABCDE1234T1ZT' })).status).toBe(200);
+    expect(sent).toHaveLength(1);
+  });
+  it('fund an account once', async () => {
+    const { post, sent } = setup();
+    expect((await post('/api/demo/fund', { account: someone })).status).toBe(200);
+    expect((await post('/api/demo/fund', { account: someone })).status).toBe(422);
+    expect((await post('/api/demo/fund', { account: 'me' })).status).toBe(400);
+    expect(sent).toHaveLength(1);
+  });
+  it('let an account try again when funding failed', async () => {
+    const { post, ctx } = setup({ relay: async () => ({ success: false, error: 'busy' }) });
+    expect((await post('/api/demo/fund', { account: someone })).body.error).toBe('busy');
+    expect(await ctx.db.all('SELECT * FROM faucet')).toHaveLength(0);
+  });
+});
+
+describe('reading', () => {
+  it('answers while the network is down', async () => {
+    const { app } = setup();
+    expect(await (await app.request('/api/stats')).json()).toMatchObject({ invoices: 0, blocked: [] });
+    expect((await app.request(`/api/records/${'0'.repeat(64)}`)).status).toBe(404);
+    expect((await app.request('/api/records/xyz')).status).toBe(400);
+    expect((await app.request('/api/nothing')).status).toBe(404);
+  });
+  it('keeps a seller\'s request for the buyer it names', async () => {
+    const { app, post } = setup();
+    const claim = { buyer: someone, seller: REGISTRY, invoice_ref: 'ab'.repeat(32), face: '1000', currency: 'USD', due: 1_800_000_000 };
+    expect((await post('/api/ack-requests', { ...claim, face: '-1' })).status).toBe(400);
+    expect((await post('/api/ack-requests', claim)).status).toBe(200);
+    const { requests } = (await (await app.request(`/api/ack-requests?buyer=${someone}`)).json()) as { requests: object[] };
+    expect(requests).toMatchObject([{ seller: REGISTRY, claim: { face: '1000', currency: 'USD' } }]);
+  });
+});

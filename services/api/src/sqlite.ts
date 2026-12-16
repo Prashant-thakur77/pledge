@@ -1,0 +1,25 @@
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import type { Db } from './db.ts';
+
+const schema = new URL('../migrations/0001_init.sql', import.meta.url);
+
+export function openSqlite(path = ':memory:'): Db {
+  const db = new DatabaseSync(path);
+  db.exec('PRAGMA journal_mode = WAL');
+  const fresh = db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'events'").all().length === 0;
+  if (fresh) db.exec(readFileSync(schema, 'utf8'));
+  return {
+    all: async (sql, ...args) => db.prepare(sql).all(...args) as never,
+    batch: async (statements) => {
+      db.exec('BEGIN');
+      try {
+        for (const [sql, ...args] of statements) db.prepare(sql).run(...args);
+        db.exec('COMMIT');
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    },
+  };
+}

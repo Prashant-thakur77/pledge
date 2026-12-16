@@ -1,0 +1,223 @@
+import { StrKey, xdr } from '@stellar/stellar-sdk';
+import { type ErrorCode, ERRORS, Level, Status } from '@pledge/sdk';
+import { createHash } from 'node:crypto';
+import { type Context as HttpContext, Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { describeError, invoiceOf, invoke, readCall } from './chain.ts';
+import type { Context } from './context.ts';
+import { type Value, first } from './db.ts';
+import { demoBind, demoFund, demoInvoice } from './demo.ts';
+import type { Event, RecordRow } from './fold.ts';
+import { sync } from './indexer.ts';
+import { parseSubmission, refusedBy } from './relay.ts';
+
+/** How old the index may be before a reader waits for an update. */
+const FRESH_MS = 4_000;
+const KEY = /^[0-9a-f]{64}$/;
+const OPEN = [Status.Pledged, Status.PartiallyPaid, Status.Disputed];
+
+type Make = (c: HttpContext) => Context;
+
+export function createApp(make: Make) {
+  const app = new Hono();
+  const visitor = (c: HttpContext) => c.req.header('cf-connecting-ip') ?? 'local';
+  const limited = (kind: 'relay' | 'demo' | 'read') => async (c: HttpContext, next: () => Promise<void>) => {
+    if (!(await make(c).allow(kind, visitor(c)))) return c.json({ error: 'Too many requests. Wait a minute.' }, 429);
+    await next();
+  };
+
+  app.onError((e, c) => {
+    if (e instanceof TypeError || e instanceof SyntaxError || e.name === 'XdrError') return c.json({ error: e.message }, 400);
+    console.error(e);
+    return c.json({ error: 'Something went wrong here. Try again in a minute.' }, 500);
+  });
+  app.use('/api/*', cors({ origin: '*', allowMethods: ['GET'] }));
+
+  /** Brings the index up to date, unless someone just did. */
+  async function fresh(c: HttpContext): Promise<Context> {
+    const ctx = make(c);
+    const last = await first<{ v: string }>(ctx.db, "SELECT v FROM meta WHERE k = 'synced_at'");
+    if (Date.now() - Number(last?.v ?? 0) > FRESH_MS) {
+      // Old data is better than none when the RPC is down.
+      await sync(ctx.db, ctx.rpc, ctx.deployment.registry, ctx.deployment.ledger).catch((e) => console.error(e));
+    }
+    return ctx;
+  }
+
+  app.get('/api/config', (c) => {
+    const { deployment, rpcUrl, demo } = make(c);
+    return c.json({ ...deployment, rpc_url: rpcUrl, demo: demo !== undefined });
+  });
+
+  app.get('/api/health', async (c) => {
+    const { db } = make(c);
+    const meta = await db.all<{ k: string; v: string }>('SELECT k, v FROM meta');
+    return c.json({ ok: true, ...Object.fromEntries(meta.map((m) => [m.k, m.v])) });
+  });
+
+  app.get('/api/stats', async (c) => {
+    const { db } = await fresh(c);
+    const groups = await db.all<{ level: number; status: number; test_key: number; n: number }>(
+      'SELECT level, status, test_key, count(*) AS n FROM records GROUP BY level, status, test_key');
+    const money = await db.all<{ token: string; advance: string; paid: string }>(
+      'SELECT token, advance, paid FROM records WHERE owner IS NOT NULL');
+    const blocked = await db.all<{ code: ErrorCode; n: number }>('SELECT code, count(*) AS n FROM blocked GROUP BY code ORDER BY n DESC');
+    const { sellers } = (await first<{ sellers: number }>(db, 'SELECT count(DISTINCT seller) AS sellers FROM records'))!;
+    const sum = (rows: { n: number }[]) => rows.reduce((n, g) => n + g.n, 0);
+    const tally = (field: 'level' | 'status', names: object) => Object.fromEntries(
+      Object.entries(names).filter(([, v]) => typeof v === 'number')
+        .map(([name, v]) => [name, sum(groups.filter((g) => g[field] === v))]));
+    const total = (field: 'advance' | 'paid') => {
+      const by: { [token: string]: string } = {};
+      for (const m of money) by[m.token] = String(BigInt(by[m.token] ?? 0) + BigInt(m[field]));
+      return by;
+    };
+    return c.json({
+      invoices: sum(groups), sellers, financed: money.length,
+      by_level: tally('level', Level), by_status: tally('status', Status),
+      signed_by_test_key: sum(groups.filter((g) => g.test_key)),
+      advanced: total('advance'), repaid: total('paid'),
+      blocked: blocked.map((b) => ({ ...describeError(b.code), n: b.n })),
+    });
+  });
+
+  app.get('/api/records', async (c) => {
+    const { db } = await fresh(c);
+    const q = c.req.query();
+    const where: string[] = [];
+    const args: Value[] = [];
+    const match = (sql: string, ...values: Value[]) => { where.push(sql); args.push(...values); };
+    if (q.seller) match('seller = ?', q.seller);
+    if (q.owner) match('owner = ?', q.owner);
+    if (q.status) match('status = ?', Number(q.status));
+    if (q.offered) match('offered = 1');
+    if (q.before) match('registered_at < ?', q.before);
+    // A buyer is named by a tax identifier linked to the account, or by the account itself.
+    if (q.buyer) match('(buyer_ref = ? OR buyer_ref IN (SELECT id FROM bindings WHERE account = ?))', q.buyer_ref ?? '', q.buyer);
+    const rows = await db.all<RecordRow>(
+      `SELECT * FROM records ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY registered_at DESC LIMIT ?`,
+      ...args, Math.min(Number(q.limit) || 25, 100));
+    return c.json({ records: rows });
+  });
+
+  app.get('/api/records/:key', async (c) => {
+    const key = c.req.param('key').toLowerCase();
+    if (!KEY.test(key)) return c.json({ error: 'An invoice key has 64 hexadecimal characters.' }, 400);
+    const { db } = await fresh(c);
+    const record = await first<RecordRow>(db, 'SELECT * FROM records WHERE key = ?', key);
+    if (!record) return c.json({ error: describeError(20).message }, 404);
+    const events = await db.all<Omit<Event, 'data'> & { data: string }>('SELECT * FROM events WHERE key = ? ORDER BY id', key);
+    const blocked = await db.all('SELECT at, fn, code FROM blocked WHERE key = ? ORDER BY at DESC LIMIT 20', key);
+    return c.json({ record, events: events.map((e) => ({ ...e, data: JSON.parse(e.data) })), blocked });
+  });
+
+  app.get('/api/seller/:account/exposure', async (c) => {
+    const { db } = await fresh(c);
+    const rows = await db.all<{ currency: string; face: string }>(
+      `SELECT currency, face FROM records WHERE seller = ? AND level <= ? AND status IN (${OPEN.join()}) AND owner IS NOT NULL`,
+      c.req.param('account'), Level.BuyerAcked);
+    const exposure: { [currency: string]: string } = {};
+    for (const r of rows) exposure[r.currency] = String(BigInt(exposure[r.currency] ?? 0) + BigInt(r.face));
+    return c.json({ seller: c.req.param('account'), exposure });
+  });
+
+  // --- Refused calls ---
+
+  app.get('/api/blocked', async (c) => {
+    const rows = await make(c).db.all<{ at: string; fn: string; code: ErrorCode; key: string | null }>(
+      'SELECT at, fn, code, key FROM blocked ORDER BY at DESC LIMIT 25');
+    return c.json({ blocked: rows.map((r) => ({ ...r, ...describeError(r.code) })) });
+  });
+
+  // A refused call leaves no trace on the ledger. A visitor reports the call,
+  // and it is only logged if the contract refuses it here too.
+  app.post('/api/blocked', limited('read'), async (c) => {
+    const ctx = make(c);
+    const { func } = parseSubmission({ ...((await c.req.json()) as object), auth: [] });
+    const call = readCall(func);
+    if (call?.contract !== ctx.deployment.registry) return c.json({ error: 'Not a call to the registry.' }, 400);
+    const code = await ctx.chain.refusal(func);
+    if (code === undefined) return c.json({ blocked: false });
+    const at = new Date().toISOString();
+    const id = createHash('sha256').update(`${func.toXdr('base64')}${at.slice(0, 16)}`).digest('hex');
+    const key = call.fn === 'register' || call.fn === 'bind' ? null : invoiceOf(call);
+    await ctx.db.batch([['INSERT OR IGNORE INTO blocked VALUES (?, ?, ?, ?, ?)', id, at, call.fn, code, key]]);
+    return c.json({ blocked: true, ...describeError(code) });
+  });
+
+  // --- The free check, read from the ledger ---
+
+  app.get('/api/check/:key', limited('read'), async (c) => {
+    const key = (c.req.param('key') ?? '').toLowerCase();
+    if (!KEY.test(key)) return c.json({ error: 'An invoice key has 64 hexadecimal characters.' }, 400);
+    const { chain, deployment } = make(c);
+    const free = await chain.read<boolean>(invoke(deployment.registry, 'is_free', xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))));
+    return c.json({ key, free });
+  });
+
+  // --- Requests from sellers to buyers ---
+
+  app.get('/api/ack-requests', async (c) => {
+    const rows = await make(c).db.all<{ id: string; at: string; seller: string; claim: string }>(
+      'SELECT id, at, seller, claim FROM ack_requests WHERE buyer = ? ORDER BY at DESC LIMIT 50', c.req.query('buyer') ?? '');
+    return c.json({ requests: rows.map((r) => ({ ...r, claim: JSON.parse(r.claim) })) });
+  });
+
+  app.post('/api/ack-requests', limited('demo'), async (c) => {
+    const body = (await c.req.json()) as { [k: string]: unknown };
+    const { buyer, seller, invoice_ref, face, currency, due } = body;
+    const account = (a: unknown) => typeof a === 'string' && (StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a));
+    const ok = account(buyer) && account(seller) && KEY.test(String(invoice_ref)) && /^[1-9]\d{0,17}$/.test(String(face))
+      && /^[A-Z]{3}$/.test(String(currency)) && Number.isSafeInteger(due);
+    if (!ok) return c.json({ error: 'The request is incomplete.' }, 400);
+    const claim = JSON.stringify({ seller, invoice_ref, face: String(face), currency, due });
+    const id = createHash('sha256').update(`${buyer}${claim}`).digest('hex');
+    await make(c).db.batch([['INSERT OR IGNORE INTO ack_requests VALUES (?, ?, ?, ?, ?)',
+      id, new Date().toISOString(), buyer as string, seller as string, claim]]);
+    return c.json({ id });
+  });
+
+  // --- Sponsored fees ---
+
+  app.post('/api/relay', limited('relay'), async (c) => {
+    const { relay, deployment } = make(c);
+    const call = parseSubmission(await c.req.json());
+    const refused = refusedBy({
+      registry: deployment.registry,
+      tokens: Object.values(deployment.tokens),
+      accountWasm: deployment.smart_account?.wasm_hash,
+    }, call);
+    if (refused) return c.json({ success: false, error: refused }, 403);
+    const result = await relay(call);
+    return c.json(result, result.success ? 200 : 422);
+  });
+
+  // --- MOCK demo helpers ---
+
+  app.post('/api/demo/invoice', limited('demo'), async (c) => {
+    const { demo } = make(c);
+    if (!demo) return c.json({ error: 'Demo helpers are off.' }, 404);
+    const { country, total } = (await c.req.json()) as { country?: string; total?: number };
+    if (country !== 'IN' && country !== 'BR') return c.json({ error: 'country is IN or BR' }, 400);
+    const amount = Math.round(Math.min(Math.max(Number(total) || 900, 1), 1_500) * 100) / 100;
+    return c.json({ mock: true, ...demoInvoice(country, amount, demo.invoiceKey) });
+  });
+
+  app.post('/api/demo/bind', limited('demo'), async (c) => {
+    const body = (await c.req.json()) as { identifier?: string };
+    const result = await demoBind(make(c), parseSubmission(body), String(body.identifier));
+    return c.json({ mock: true, ...result }, result.success ? 200 : 422);
+  });
+
+  app.post('/api/demo/fund', limited('demo'), async (c) => {
+    const { account } = (await c.req.json()) as { account?: string };
+    if (!account || !(StrKey.isValidContract(account) || StrKey.isValidEd25519PublicKey(account))) {
+      return c.json({ error: 'That is not an account.' }, 400);
+    }
+    const result = await demoFund(make(c), account);
+    return c.json({ mock: true, ...result }, result.success ? 200 : 422);
+  });
+
+  app.all('/api/*', (c) => c.json({ error: 'There is nothing at this address.' }, 404));
+  return app;
+}

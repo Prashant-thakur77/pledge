@@ -1,0 +1,99 @@
+import {
+  Account, Address, BASE_FEE, Keypair, Operation, TransactionBuilder, authorizeEntry, nativeToScVal, rpc, scValToNative, xdr,
+} from '@stellar/stellar-sdk';
+import { type ErrorCode, ERRORS, registryError, toHex } from '@pledge/sdk';
+
+/** Simulations need a source account, but not an existing one. */
+const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
+
+export interface Submission {
+  func: xdr.HostFunction;
+  auth: xdr.SorobanAuthorizationEntry[];
+}
+
+/** An `invokeContract` function in readable form. */
+export interface Call {
+  contract: string;
+  fn: string;
+  args: xdr.ScVal[];
+}
+
+export function readCall(func: xdr.HostFunction): Call | undefined {
+  if (func.type !== 'hostFunctionTypeInvokeContract') return undefined;
+  const { contractAddress, functionName, args } = func.invokeContract;
+  return { contract: Address.fromScAddress(contractAddress).toString(), fn: String(functionName), args: [...args] };
+}
+
+export const invoke = (contract: string, fn: string, ...args: xdr.ScVal[]): xdr.HostFunction =>
+  xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({
+    contractAddress: Address.fromString(contract).toScAddress(), functionName: fn, args,
+  }));
+
+export const address = (a: string) => Address.fromString(a).toScVal();
+export const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
+
+/** The account an authorization entry speaks for. */
+export function signerOf(entry: xdr.SorobanAuthorizationEntry): string | undefined {
+  const c = entry.credentials;
+  const named = c.type === 'sorobanCredentialsAddress' ? c.address
+    : c.type === 'sorobanCredentialsAddressV2' ? c.addressV2
+    : c.type === 'sorobanCredentialsAddressWithDelegates' ? c.addressWithDelegates.addressCredentials
+    : undefined;
+  return named && Address.fromScAddress(named.address).toString();
+}
+
+export class Chain {
+  readonly server: rpc.Server;
+  readonly passphrase: string;
+
+  constructor(url: string, passphrase: string) {
+    this.server = new rpc.Server(url, { allowHttp: url.startsWith('http://') });
+    this.passphrase = passphrase;
+  }
+
+  build(source: Account, { func, auth }: Submission) {
+    return new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: this.passphrase })
+      .addOperation(Operation.invokeHostFunction({ func, auth }))
+      .setTimeout(120)
+      .build();
+  }
+
+  simulate = (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = []) =>
+    this.server.simulateTransaction(this.build(new Account(NOBODY, '0'), { func, auth }));
+
+  async read<T>(func: xdr.HostFunction): Promise<T> {
+    const sim = await this.simulate(func);
+    if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+    return scValToNative(sim.result!.retval);
+  }
+
+  /** The registry error that a call runs into, if any. */
+  async refusal(func: xdr.HostFunction): Promise<ErrorCode | undefined> {
+    const sim = await this.simulate(func);
+    return rpc.Api.isSimulationError(sim) ? registryError(sim.error)?.code : undefined;
+  }
+
+  /** Valid for about ten minutes. */
+  async sign(entry: xdr.SorobanAuthorizationEntry, key: Keypair) {
+    const { sequence } = await this.server.getLatestLedger();
+    return authorizeEntry(entry, key, sequence + 120, this.passphrase);
+  }
+
+  /** Prepares a call that only `key` has to approve. */
+  async signed(func: xdr.HostFunction, key: Keypair): Promise<Submission> {
+    const sim = await this.simulate(func);
+    if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+    const auth = await Promise.all((sim.result?.auth ?? []).map((entry) => this.sign(entry, key)));
+    return { func, auth };
+  }
+}
+
+/** The invoice a registry call is about, when its arguments say so. */
+export function invoiceOf({ args }: Call): string | null {
+  for (const arg of args) {
+    if (arg.type === 'scvBytes' && arg.bytes.value.length === 32) return toHex(arg.bytes.value);
+  }
+  return null;
+}
+
+export const describeError = (code: ErrorCode) => ({ code, name: ERRORS[code][0], message: ERRORS[code][1] });
