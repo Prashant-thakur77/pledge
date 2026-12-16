@@ -1,0 +1,107 @@
+import { type BrowserContext, type Page, expect, test } from '@playwright/test';
+
+/** Gives the browser a passkey device that approves everything. */
+async function addPasskeyDevice(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+}
+
+/** Fails the test if a page logs an error. */
+function watch(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('pageerror', (e) => problems.push(e.message));
+  return problems;
+}
+
+test.describe.serial('one invoice', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let problems: string[];
+  let key = '';
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext();
+    page = await context.newPage();
+    problems = watch(page);
+    await addPasskeyDevice(page);
+  });
+  test.afterAll(() => context.close());
+
+  test('a seller opens a passkey account, registers and offers an invoice', async () => {
+    await page.goto('/seller');
+    await page.getByRole('button', { name: 'Create a passkey account' }).click();
+    await expect(page.getByText('Passkey account', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Make a test invoice' }).click();
+    await expect(page.getByText('TEST key, not a government')).toBeVisible();
+    await page.getByRole('button', { name: 'Register invoice' }).click();
+    await expect(page.getByText('Registered. The invoice is in your list below')).toBeVisible();
+    const line = page.getByRole('article').first();
+    await expect(line.getByText('Free', { exact: true })).toBeVisible();
+    key = new URL((await line.getByRole('link').getAttribute('href'))!, 'http://x').searchParams.get('key')!;
+    await line.getByRole('button', { name: 'Offer it' }).click();
+    await expect(line.getByText('On offer to every financier.')).toBeVisible();
+  });
+
+  test('a financier cannot inflate it, then takes it', async () => {
+    await page.goto('/factor');
+    await page.getByRole('button', { name: 'Create a passkey account' }).click();
+    await page.getByRole('button', { name: 'Get 25 test USDC' }).click();
+    await expect(page.getByText('25.00 USDC')).toBeVisible();
+    const line = page.getByRole('article').filter({ has: page.locator(`a[href$="${key}"]`) });
+    await line.getByRole('button', { name: 'Try twice the amount' }).click();
+    await line.getByRole('button', { name: 'Take it and pay' }).click();
+    await expect(line.getByRole('alert')).toHaveText(/larger than the invoice itself|above the share/);
+    await page.reload();
+    await line.getByRole('button', { name: 'Take it and pay' }).click();
+    await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeVisible();
+    await expect(line.getByText('Financed', { exact: true })).toBeVisible();
+  });
+
+  test('a second financier is refused', async ({ browser }) => {
+    const other = await browser.newContext();
+    const rival = await other.newPage();
+    await rival.goto('/factor');
+    await rival.getByRole('button', { name: 'Use a throwaway test key' }).click();
+    const line = rival.getByRole('article').filter({ has: rival.locator(`a[href$="${key}"]`) });
+    await line.getByRole('button', { name: 'Finance it anyway' }).click();
+    await expect(line.getByRole('alert')).toHaveText('Refused. Another financier already owns this invoice.');
+    await other.close();
+  });
+
+  test('the buyer pays the owner, and the explorer shows it all', async () => {
+    await page.goto('/buyer');
+    await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+    await page.getByRole('button', { name: 'Get 25 test USDC' }).click();
+    await expect(page.getByText('25.00 USDC')).toBeVisible();
+    const line = page.getByRole('article').filter({ has: page.locator(`a[href$="${key}"]`) });
+    await line.getByRole('button', { name: 'Pay the owner' }).click();
+    await expect(page.getByText(/^Paid .* USDC to the owner/)).toBeVisible();
+
+    await page.goto('/explorer');
+    await page.getByLabel('Invoice', { exact: true }).fill(key);
+    await page.getByRole('button', { name: 'Look it up' }).click();
+    await expect(page.getByRole('heading', { name: 'This invoice is closed' })).toBeVisible();
+    await expect(page.getByText('Paid in full')).toBeVisible();
+    await expect(page.getByText(/^The contract refused [12] attempt/)).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test('a buyer confirms a debt that a seller sent', async () => {
+    await page.goto('/seller');
+    await page.getByRole('tab', { name: /Ask the buyer/ }).click();
+    await expect(page.getByText('Filled in with the buyer account')).toBeVisible();
+    await page.getByLabel('Invoice number').fill('A-17');
+    await page.getByLabel('Amount in USD').fill('12.50');
+    await page.getByRole('button', { name: 'Send to the buyer' }).click();
+    await expect(page.getByText('Sent. The buyer sees it')).toBeVisible();
+    await page.goto('/buyer');
+    await page.getByRole('button', { name: 'I owe this' }).click();
+    await expect(page.getByText('Confirmed. The seller can now offer')).toBeVisible();
+    await expect(page.getByRole('article').getByText('L1 Buyer confirmed').first()).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+});

@@ -66,3 +66,14 @@ authorization entry, and the relay pays the fee. The relay can refuse a call but
 
 **20. The demo binder only links identifiers that cannot exist.** It accepts Indian numbers with state code 00 and
 Brazilian numbers with wrong check digits. Nobody can use the demo to claim a real company.
+
+**21. Each desk keeps its own account.** Seller, financier and buyer are separate people, so one browser holds a
+separate account for each. Otherwise a visitor would finance their own invoice without noticing.
+
+**22. The home page asks the live contract.** Changing a character and replaying a double sale both run as
+simulations on the deployed contract. Nothing is scripted, and a visitor needs no account.
+
+**23. Passkey accounts sign in to the anchor with SEP-45.** SEP-10 only works for classic accounts. Other wallets use
+SEP-10. The memo of a withdrawal travels as a muxed destination, because a contract account cannot add a memo.
+
+**24. `pnpm demo` needs no Rust.** Without a local build it fetches the contract code that testnet runs.

@@ -1,0 +1,44 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+const PAGES = ['/', '/seller', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
+
+test('the contract refuses a signature after one character changes', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Signature valid')).toBeVisible();
+  await page.getByRole('button', { name: 'Change one character' }).click();
+  await expect(page.locator('section[aria-labelledby=tamper]').getByText('Refused')).toBeVisible();
+  await page.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText('Signature valid')).toBeVisible();
+});
+
+test('the live replay gives the five expected answers', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('heading', { name: 'Try to sell it twice here' }).scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 400);
+  await expect(page.getByText(/The contract answered all five in/)).toBeVisible();
+  const rows = page.locator('section[aria-labelledby=replay] li');
+  for (const [i, text] of ['Registered', 'Refused', 'Locked and advanced', 'Refused', 'Paid to Factor A'].entries()) {
+    await expect(rows.nth(i)).toContainText(text);
+  }
+  await expect(rows.nth(1)).toContainText('larger than the invoice itself');
+  await expect(rows.nth(3)).toContainText('Another financier already owns this invoice.');
+});
+
+for (const width of [1280, 375]) {
+  for (const path of PAGES) {
+    test(`${path} at ${width} px is accessible, quiet and fits`, async ({ page }) => {
+      const problems: string[] = [];
+      page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+      page.on('pageerror', (e) => problems.push(e.message));
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      expect(problems).toEqual([]);
+    });
+  }
+}

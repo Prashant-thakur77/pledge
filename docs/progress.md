@@ -61,11 +61,28 @@ real access keys      124,759 checked, 12,476 of them damaged on purpose, 0 mism
 random operations     506 accepted, 7,257 refused by the contract, 10 lost a race
 index against chain   305 invoices, 3 sellers' exposure, 0 differences
 
-passkey account with no XLM, testnet, fees paid by OpenZeppelin Channels (testnet)
- 15.1 s  Create the passkey account  c0dab979
-  9.8 s  Link the made-up tax identifier (MOCK binder)  956f1201
- 14.1 s  Register the signed invoice  23049f5e
-  8.9 s  Offer it for financing  6f76652c
+two passkey accounts with no XLM, testnet, fees paid by OpenZeppelin Channels (testnet)
+ 10.4 s  Create the seller's passkey account  3ebce1b6
+ 10.0 s  Link the made-up tax identifier (MOCK binder)  687e368f
+  9.3 s  Register the signed invoice  4863ba96
+  9.5 s  Offer it for financing  7f7abbc5
+  8.8 s  Create the financier's passkey account  5b2818ee
+  8.5 s  Give the financier test USDC (MOCK treasury)  54f8b5f3
+  9.3 s  Take the invoice and pay the advance in one transaction  9e357b16
 ```
 
-The passkey device in this check is software. A check with a real phone is listed as a manual step.
+The passkey devices in this check are software. A check with a real phone is listed as a manual step.
+
+## Gate 5: the apps
+
+```
+pnpm demo             starts the network, contracts, test invoices, API and site on one machine
+browser journey       seller, financier, second financier, buyer and explorer: 5 of 5 tests pass, no console errors
+                      an inflated advance and a second financier are both refused
+pages                 7 pages at 1280 and 375 px: no accessibility violations, no console errors, nothing overflows
+Lighthouse, local     lowest accessibility 100, lowest performance 97
+withdrawal, testnet   2 USDC from a passkey account to the test anchor, completed  2b8485ee
+```
+
+The browser journey found a fault that the earlier checks missed: a passkey account could register an invoice but
+not finance one, because that approval covers two calls. It is fixed, and gate 4 now finances an invoice too.
