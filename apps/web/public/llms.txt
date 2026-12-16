@@ -1,0 +1,13 @@
+# PLEDGE
+
+> A shared invoice register on Stellar testnet. The contract checks the government's signature on an invoice and lets one financier take it.
+
+- [Check an invoice](/explorer): look up an invoice by register key, Indian IRN, signed QR text or Brazilian access key
+- [Evidence](/evidence): every measurement, with the command that repeats it and the list of simulated parts
+- [Source code](https://github.com/Prashant-thakur77/pledge)
+
+## API
+
+- GET /api/check/{key}: whether one invoice is free, its proof level and its status
+- GET /api/records: registered invoices, newest first
+- GET /api/config: contract addresses in use

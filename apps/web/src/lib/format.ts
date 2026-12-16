@@ -1,0 +1,40 @@
+import { Jurisdiction, Level, Status } from '@pledge/sdk';
+
+/** Writes an amount of `decimals` implied decimals, without rounding it up. */
+export function amount(units: bigint | string, decimals = 7, places = 2): string {
+  const n = BigInt(units);
+  const digits = (n < 0n ? -n : n).toString().padStart(decimals + 1, '0');
+  const whole = digits.slice(0, -decimals).replace(/\B(?=(\d{3})+$)/g, ',');
+  return `${n < 0n ? '−' : ''}${whole}.${digits.slice(-decimals).slice(0, places).padEnd(places, '0')}`;
+}
+export const money = (units: bigint | string, currency: string) => `${amount(units, 2)} ${currency}`;
+export const count = (n: number) => n.toLocaleString('en-US');
+
+/** Reads "12.5" as units, or nothing if it is not a positive amount. */
+export function parseAmount(text: string, decimals: number): bigint | undefined {
+  const m = /^\s*(\d{1,12})(?:\.(\d*))?\s*$/.exec(text.replace(/,/g, ''));
+  if (!m || (m[2] ?? '').length > decimals) return undefined;
+  const n = BigInt(m[1]! + (m[2] ?? '').padEnd(decimals, '0'));
+  return n > 0n ? n : undefined;
+}
+
+export const short = (id: string, n = 6) => (id.length > 2 * n + 1 ? `${id.slice(0, n)}…${id.slice(-4)}` : id);
+
+export const LEVELS: Record<number, { name: string; plain: string }> = {
+  [Level.GovSigned]: { name: 'Government signed', plain: 'The tax authority’s signature covers both parties and the amount.' },
+  [Level.IssuerSigned]: { name: 'Valid document number', plain: 'The access key is genuine in form and belongs to this seller. The amount is the seller’s word.' },
+  [Level.BuyerAcked]: { name: 'Buyer confirmed', plain: 'The buyer signed for the debt.' },
+  [Level.Unverified]: { name: 'Unverified', plain: 'Only the seller’s word. It counts towards a public total.' },
+};
+export const STATUSES: Record<number, string> = {
+  [Status.Registered]: 'Free', [Status.Pledged]: 'Financed', [Status.PartiallyPaid]: 'Part paid', [Status.Paid]: 'Paid',
+  [Status.Disputed]: 'Disputed', [Status.Released]: 'Closed by financier', [Status.Cancelled]: 'Cancelled',
+};
+export const COUNTRIES: Record<number, string> = {
+  [Jurisdiction.India]: 'India', [Jurisdiction.Brazil]: 'Brazil', [Jurisdiction.Any]: 'Any country',
+};
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const day = (seconds: number | bigint) => (Number(seconds) ? dateFormat.format(new Date(Number(seconds) * 1000)) : 'Not stated');
+export const moment = (iso: string) => timeFormat.format(new Date(iso));

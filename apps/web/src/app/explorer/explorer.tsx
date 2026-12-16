@@ -1,0 +1,139 @@
+'use client';
+import { Level, Status, indiaKey, parseChave, parseIndiaQr, toHex } from '@pledge/sdk';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import { InvoiceLine } from '@/components/invoice-line';
+import { Id, Notice, Verdict } from '@/components/ui';
+import { amount, count, moment, short } from '@/lib/format';
+import { type Blocked, type Row, type TimelineEvent, get, useApi } from '@/lib/records';
+import { useSession } from '@/lib/session';
+
+interface Stats {
+  invoices: number; sellers: number; financed: number; by_level: Record<string, number>; by_status: Record<string, number>; signed_by_test_key: number;
+  advanced: Record<string, string>; repaid: Record<string, string>; blocked: { code: number; name: string; message: string; n: number }[];
+}
+
+/** Every key the text could stand for. */
+function keysFor(input: string): string[] {
+  const text = input.trim();
+  if (/^[0-9a-f]{64}$/i.test(text)) return [text.toLowerCase(), toHex(indiaKey(text.toLowerCase()))];
+  if (text.split('.').length === 3) return [toHex(parseIndiaQr(text).key)];
+  if (/^[\d\s]{44,60}$/.test(text)) return [toHex(parseChave(text).key)];
+  throw new Error('Enter a 64-character key or IRN, a signed QR text, or a 44-digit access key.');
+}
+
+export function Explorer() {
+  const router = useRouter();
+  const key = useSearchParams().get('key') ?? '';
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string>();
+  const search = async () => {
+    setError(undefined);
+    try {
+      for (const k of keysFor(text)) {
+        if (await get(`/api/records/${k}`).then(() => true, () => false)) { router.push(`/explorer?key=${k}`); return; }
+      }
+      setError('This invoice is not in the register.');
+    } catch (e) { setError((e as Error).message); }
+  };
+  return (
+    <div className="wrap">
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void search(); }}>
+        <label className="field grow"><span>Invoice</span><input className="input mono text-[0.85rem]!" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} /></label>
+        <button className="btn" type="submit" disabled={!text.trim()}>Look it up</button>
+      </form>
+      {error && <div className="mt-4"><Notice tone="bad">{error}</Notice></div>}
+      {/^[0-9a-f]{64}$/.test(key) && <Detail key={key} id={key} />}
+      <Overview />
+    </div>
+  );
+}
+
+const usd = (s: Record<string, string>, token: string | undefined) => amount(s[token ?? ''] ?? 0n);
+
+function describe(e: TimelineEvent): string {
+  const d = e.data;
+  switch (e.type) {
+    case 'registered': return `Registered at level ${d.level}`;
+    case 'asked': return d.open ? 'Offered to financiers' : 'Offer withdrawn';
+    case 'pledged': return `Financed for ${amount(String(d.advance))}. The buyer owes ${amount(String(d.owed))}`;
+    case 'paid': return `Buyer paid ${amount(String(d.amount))}, ${amount(String(d.total_paid))} in total`;
+    case 'transferred': return 'Sold to another financier';
+    case 'contested': return `Disputed by the buyer: ${d.reason}`;
+    case 'resolved': return d.status === Status.Cancelled ? 'Arbiter upheld the dispute' : 'Arbiter rejected the dispute';
+    case 'closed': return { [Status.Paid]: 'Paid in full', [Status.Released]: 'Closed by the financier', [Status.Cancelled]: 'Cancelled' }[Number(d.status)] ?? 'Closed';
+    default: return e.type;
+  }
+}
+
+function Detail({ id }: { id: string }) {
+  const { data, error } = useApi<{ record: Row; events: TimelineEvent[]; blocked: { at: string; fn: string; code: number }[] }>(`/api/records/${id}`, 8);
+  if (error) return <div className="mt-8"><Notice tone="bad">{error}</Notice></div>;
+  if (!data) return null;
+  const { record: r, events, blocked } = data;
+  return (
+    <section className="mt-12" aria-labelledby="record">
+      <h2 id="record">{r.status === Status.Registered ? 'This invoice is free' : r.owner && r.status < Status.Paid ? 'This invoice is taken' : 'This invoice is closed'}</h2>
+      <div className="sheet mt-6">
+        <InvoiceLine row={r} />
+        <dl className="grid gap-x-8 gap-y-3 border-t border-rule px-5 py-4 sm:grid-cols-3">
+          <div><dt className="head">Seller</dt><dd><Id value={r.seller} kind={r.seller.startsWith('C') ? 'contract' : 'account'} /></dd></div>
+          <div><dt className="head">Owner</dt><dd>{r.owner ? <Id value={r.owner} kind={r.owner.startsWith('C') ? 'contract' : 'account'} /> : 'Nobody'}</dd></div>
+          <div><dt className="head">Advance paid by</dt><dd>{!r.owner ? 'Nobody' : r.external ? 'Another contract' : 'This register, in one transaction'}</dd></div>
+        </dl>
+        <ol className="rows border-t border-rule">
+          {events.map((e) => (
+            <li key={e.id} className="grid gap-x-6 px-5 py-3 sm:grid-cols-[10rem_1fr_auto]">
+              <time dateTime={e.at} className="text-ink-2">{moment(e.at)}</time><span>{describe(e)}</span><Id value={e.tx} kind="tx" />
+            </li>
+          ))}
+        </ol>
+      </div>
+      {blocked.length > 0 && <p className="mt-4">The contract refused {count(blocked.length)} attempt{blocked.length > 1 ? 's' : ''} on this invoice.</p>}
+    </section>
+  );
+}
+
+function Overview() {
+  const { session } = useSession();
+  const stats = useApi<Stats>('/api/stats', 15).data;
+  const recent = useApi<{ records: Row[] }>('/api/records?limit=12', 12);
+  const blocked = useApi<{ blocked: Blocked[] }>('/api/blocked', 12).data?.blocked;
+  const usdc = session?.config.tokens.USDC;
+  if (recent.error) return <div className="mt-16"><Notice tone="bad">{recent.error}</Notice></div>;
+  // Shown together, so that nothing on the page moves while it loads.
+  if (!stats || !recent.data || !blocked) return <p className="mt-16 text-ink-2" role="status">Reading the register…</p>;
+  return (
+    <>
+      <section className="mt-16" aria-labelledby="totals">
+        <h2 id="totals">The register now</h2>
+        <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-4">
+          {[['Invoices', count(stats.invoices)], ['Financed', count(stats.financed)], ['USDC advanced', usd(stats.advanced, usdc)], ['USDC repaid', usd(stats.repaid, usdc)]].map(([k, v]) => (
+            <div key={k} className="border-t-[3px] border-ink pt-3"><dt className="text-ink-2">{k}</dt><dd className="figure text-3xl font-bold [font-stretch:110%]">{v}</dd></div>
+          ))}
+        </dl>
+        <p className="mt-5 text-ink-2">{count(stats.signed_by_test_key)} of these invoices carry a TEST signature. By level: {Object.entries(stats.by_level).reverse().map(([name, n]) => `${count(n)} at L${Level[name as keyof typeof Level]}`).join(', ')}.</p>
+      </section>
+
+      <section className="mt-16" aria-labelledby="recent">
+        <h2 id="recent">Latest invoices</h2>
+        <div className="sheet rows mt-6">{recent.data.records.map((r) => <InvoiceLine key={r.key} row={r} />)}</div>
+      </section>
+
+      <section className="mt-16" aria-labelledby="blocked">
+        <h2 id="blocked">Refused attempts</h2>
+        <p className="mt-3 max-w-[64ch] text-ink-2">A refused call never reaches the ledger. Visitors&rsquo; browsers report these, and the service asks the contract again before listing one.</p>
+        <div className="sheet rows mt-6">
+          {blocked.length === 0 && <p className="px-5 py-6">None yet. Try to finance an invoice that someone else holds.</p>}
+          {blocked.map((b) => (
+            <p key={`${b.at}${b.fn}`} className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3">
+              <time dateTime={b.at} className="min-w-32 text-ink-2">{moment(b.at)}</time>
+              <Verdict ok={false}>{b.name}</Verdict><span>{b.message}</span>
+              {b.key && <a className="link ml-auto" href={`/explorer?key=${b.key}`}><span className="mono">{short(b.key, 8)}</span></a>}
+            </p>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}

@@ -1,0 +1,31 @@
+'use client';
+import { Status } from '@pledge/sdk';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { COUNTRIES, amount, day, money, short } from '@/lib/format';
+import type { Row } from '@/lib/records';
+import { useSession } from '@/lib/session';
+import { LevelChip, Mock, StatusChip } from './ui';
+
+/** One invoice in a ledger sheet. */
+export function InvoiceLine({ row: r, children }: { row: Row; children?: ReactNode }) {
+  const { session } = useSession();
+  const held = r.status === Status.Pledged || r.status === Status.PartiallyPaid;
+  const symbol = r.token === session?.config.tokens.EURC ? 'EURC' : 'USDC';
+  return (
+    <article className={`px-5 py-4 ${held ? 'bg-gold-wash/60' : ''}`}>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <h3 className="figure min-w-36 text-xl">{money(r.face, r.currency)}</h3>
+        <StatusChip status={r.status} animate={held} />
+        <LevelChip level={r.level} />
+        {r.test_key === 1 && <Mock>TEST key</Mock>}
+        <Link className="link ml-auto" href={`/explorer?key=${r.key}`}><span className="mono">{short(r.key, 8)}</span><span className="sr-only">, open the record</span></Link>
+      </div>
+      <p className="mt-1.5 text-[0.95rem] text-ink-2">
+        {COUNTRIES[r.jurisdiction]}. {r.due ? `Due ${day(r.due)}.` : 'No due date stated.'}
+        {r.owner && ` Advance ${amount(r.advance)} ${symbol}, owed ${amount(r.owed)}, paid ${amount(r.paid)}.`}
+      </p>
+      {children && <div className="mt-3">{children}</div>}
+    </article>
+  );
+}

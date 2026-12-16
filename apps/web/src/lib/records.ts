@@ -1,0 +1,35 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+
+/** An invoice as the index has it. Amounts are decimal strings. */
+export interface Row {
+  key: string; seller: string; level: number; jurisdiction: number; face: string; currency: string; test_key: number;
+  status: number; offered: number; owner: string | null; token: string | null; advance: string; owed: string; paid: string;
+  external: number; registered_at: string; buyer_ref: string | null; issued: number | null; due: number | null;
+}
+export interface TimelineEvent { id: string; type: string; tx: string; ledger: number; at: string; data: Record<string, string | number | boolean | null> }
+export interface Blocked { at: string; fn: string; code: number; name: string; message: string; key: string | null }
+
+export async function get<T>(path: string): Promise<T> {
+  const r = await fetch(path);
+  const body = (await r.json()) as T & { error?: string };
+  if (!r.ok) throw new Error(body.error ?? 'The service is not answering.');
+  return body;
+}
+
+/** Loads from the API and again every `seconds`, or when asked to. */
+export function useApi<T>(path: string | undefined, seconds = 10) {
+  const [data, setData] = useState<T>();
+  const [error, setError] = useState<string>();
+  const load = useCallback(async () => {
+    if (!path) return;
+    try { setData(await get<T>(path)); setError(undefined); } catch (e) { setError((e as Error).message); }
+  }, [path]);
+  useEffect(() => {
+    setData(undefined);
+    void load();
+    const timer = setInterval(() => { if (!document.hidden) void load(); }, seconds * 1000);
+    return () => clearInterval(timer);
+  }, [load, seconds]);
+  return { data, error, reload: load };
+}

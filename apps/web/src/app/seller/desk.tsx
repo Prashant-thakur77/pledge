@@ -1,0 +1,230 @@
+'use client';
+import { Jurisdiction, Status, type Evidence, fromHex, identifierHash, parseChave, parseIndiaQr, sha256, toHex, utf8 } from '@pledge/sdk';
+import { type Wallet, postTo } from '@pledge/wallet';
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { WithAccount } from '@/components/account';
+import { InvoiceLine } from '@/components/invoice-line';
+import { QrInput } from '@/components/qr-input';
+import { LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
+import { amount, day, money, parseAmount, short } from '@/lib/format';
+import { type Row, useApi } from '@/lib/records';
+import { type Session, act, useSession } from '@/lib/session';
+
+type Kind = 'IN' | 'BR' | 'ACK' | 'NONE';
+const KINDS: { kind: Kind; name: string; level: number }[] = [
+  { kind: 'IN', name: 'India e-invoice', level: 3 },
+  { kind: 'BR', name: 'Brazil NF-e', level: 2 },
+  { kind: 'ACK', name: 'Ask the buyer to confirm', level: 1 },
+  { kind: 'NONE', name: 'No proof', level: 0 },
+];
+const inDays = (n: number) => BigInt(Math.floor(Date.now() / 1000) + n * 86_400);
+const post = async <T,>(path: string, body: object): Promise<T> => {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const answer = (await r.json()) as T & { error?: string };
+  if (!r.ok) throw new Error(answer.error ?? 'The service did not answer.');
+  return answer;
+};
+
+export function SellerDesk() {
+  return (
+    <WithAccount desk="seller" why="The account owns your invoices and receives the advance.">
+      {(s, wallet) => <Desk s={s} wallet={wallet} />}
+    </WithAccount>
+  );
+}
+
+function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
+  const [kind, setKind] = useState<Kind>('IN');
+  const mine = useApi<{ records: Row[] }>(`/api/records?seller=${wallet.address}&limit=50`, 8);
+  const exposure = useApi<{ exposure: Record<string, string> }>(`/api/seller/${wallet.address}/exposure`, 15);
+  const open = Object.entries(exposure.data?.exposure ?? {}).filter(([, v]) => v !== '0');
+  return (
+    <>
+      <section className="wrap mt-12" aria-labelledby="register">
+        <h2 id="register">Register an invoice</h2>
+        <div role="tablist" aria-label="Kind of invoice" className="mt-6 flex flex-wrap gap-x-1 border-b-[3px] border-ink">
+          {KINDS.map((k) => (
+            <button key={k.kind} role="tab" type="button" id={`tab-${k.kind}`} aria-controls="form" aria-selected={kind === k.kind} tabIndex={kind === k.kind ? 0 : -1}
+              onClick={() => setKind(k.kind)}
+              onKeyDown={(e) => {
+                const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? KINDS.length - 1 : 0;
+                if (!step) return;
+                const next = KINDS[(KINDS.findIndex((x) => x.kind === kind) + step) % KINDS.length]!;
+                setKind(next.kind);
+                document.getElementById(`tab-${next.kind}`)?.focus();
+              }}
+              className="min-h-11 px-4 py-2 font-medium aria-selected:bg-ink aria-selected:text-white">
+              {k.name} <span className="opacity-75">L{k.level}</span>
+            </button>
+          ))}
+        </div>
+        <div id="form" role="tabpanel" aria-labelledby={`tab-${kind}`} className="sheet border-t-0! p-5 md:p-7">
+          {kind === 'ACK' ? <AskBuyer wallet={wallet} /> : <RegisterForm key={kind} kind={kind} s={s} wallet={wallet} done={mine.reload} />}
+        </div>
+      </section>
+
+      <section className="wrap mt-16" aria-labelledby="mine">
+        <div className="flex flex-wrap items-baseline justify-between gap-4">
+          <h2 id="mine">Your invoices</h2>
+          <Link className="link" href="/withdraw">Withdraw USDC to a bank</Link>
+        </div>
+        {open.length > 0 && <p className="mt-3 text-ink-2">Financed without government or issuer proof: {open.map(([c, v]) => money(v, c)).join(', ')}. Every financier can see this total.</p>}
+        {mine.error && <div className="mt-4"><Notice tone="bad">{mine.error}</Notice></div>}
+        <div className="sheet rows mt-6">
+          {mine.data?.records.length === 0 && <p className="px-5 py-6">Nothing here yet. Register an invoice above, and offer it from this list.</p>}
+          {mine.data?.records.map((r) => <InvoiceLine key={r.key} row={r}>{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={mine.reload} />}</InvoiceLine>)}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s: Session; wallet: Wallet; done: () => void }) {
+  const task = useTask();
+  const [text, setText] = useState('');
+  const [face, setFace] = useState('');
+  const [made, setMade] = useState<string>();
+  const [result, setResult] = useState<string>();
+  const currency = { IN: 'INR', BR: 'BRL', NONE: 'USD' }[kind];
+
+  const preview = useMemo(() => {
+    if (!text.trim()) return undefined;
+    try {
+      if (kind === 'IN') {
+        const i = parseIndiaQr(text);
+        return { id: i.sellerGstin, face: i.face, key: i.key, facts: [['Seller', i.sellerGstin], ['Buyer', i.buyerGstin], ['Number', i.documentNumber], ['Issued', day(i.issued)], ['Amount', money(i.face, 'INR')], ['Signed by', i.issuer === 'TEST' ? 'TEST key, not a government' : i.issuer]] };
+      }
+      if (kind === 'BR') {
+        const c = parseChave(text);
+        return { id: c.issuer, face: parseAmount(face, 2), key: c.key, facts: [['Issuer', c.issuer], ['Number', c.number], ['Issued', `${String(c.month).padStart(2, '0')}/${c.year}`]] };
+      }
+      return { id: undefined, face: parseAmount(face, 2), key: undefined, facts: [] };
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  }, [kind, text, face]);
+  const good = preview && !('error' in preview) ? preview : undefined;
+
+  const example = async () => {
+    if (kind === 'NONE') { setText(`Invoice ${Math.floor(Math.random() * 9000) + 1000}`); setFace('120.00'); return; }
+    const d = await post<{ document: string; identifier: string }>('/api/demo/invoice', { country: kind, total: 400 + Math.round(Math.random() * 80_000) / 100 });
+    setText(d.document);
+    setMade(d.identifier);
+    if (kind === 'BR') setFace('64.80');
+  };
+
+  const register = async () => {
+    if (!good?.face) return;
+    setResult(undefined);
+    if (good.id) {
+      const jurisdiction = kind === 'IN' ? Jurisdiction.India : Jurisdiction.Brazil;
+      const id = identifierHash(fromHex(s.config.id_salt), good.id);
+      const bound = (await s.registry.binding({ jurisdiction, id })).result;
+      if (bound !== wallet.address) {
+        await act(s, wallet, 'bind', { account: wallet.address, jurisdiction, id }, postTo('/api/demo/bind', { identifier: good.id }));
+      }
+    }
+    const secret = crypto.getRandomValues(new Uint8Array(32));
+    const evidence: Evidence = kind === 'IN' ? { tag: 'IndiaQr', values: [utf8(text.trim())] }
+      : kind === 'BR' ? { tag: 'BrazilNfe', values: [{ chave: utf8(text.replace(/\s/g, '')), buyer_ref: crypto.getRandomValues(new Uint8Array(32)), face: good.face }] }
+        : { tag: 'Unverified', values: [{ commitment: sha256(secret, utf8(text.trim())), buyer_ref: crypto.getRandomValues(new Uint8Array(32)), face: good.face, currency }] };
+    const { value } = await act<Uint8Array>(s, wallet, 'register', { seller: wallet.address, evidence, due: inDays(60) });
+    setResult(toHex(new Uint8Array(value)));
+    setText('');
+    done();
+  };
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr]">
+      <div className="grid content-start gap-5">
+        {kind === 'IN' && <QrInput value={text} onChange={setText} />}
+        {kind === 'BR' && <label className="field"><span>44-digit access key</span><input className="input mono text-[0.9rem]!" inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} /></label>}
+        {kind === 'NONE' && <label className="field"><span>Your description</span><input className="input" value={text} onChange={(e) => setText(e.target.value)} /><small className="text-ink-2">Only a salted hash is stored.</small></label>}
+        {kind !== 'IN' && <label className="field max-w-60"><span>Amount in {currency}</span><input className="input figure" inputMode="decimal" value={face} onChange={(e) => setFace(e.target.value)} /></label>}
+        <div className="flex flex-wrap gap-3">
+          <TaskButton task={task} name="register" busyText={good?.id ? 'Linking and registering…' : 'Registering…'} disabled={!good?.face} onRun={register}>Register invoice</TaskButton>
+          <TaskButton task={task} name="example" busyText="Making one…" className="btn btn-line" onRun={example}>Make a test invoice</TaskButton>
+        </div>
+        {task.error && <Notice tone="bad">{task.error}</Notice>}
+        {result && <Notice tone="good">Registered. The invoice is in your list below, ready to offer.</Notice>}
+      </div>
+      <div className="margin-line pl-5" aria-live="polite">
+        {!preview && <p className="text-ink-2">{{ IN: 'Paste the text of a signed QR code, read it from a picture, or make a test invoice.', BR: 'Type the access key printed on the invoice, or make a test invoice.', NONE: 'Use this when nobody can confirm the invoice. Financiers see that nothing was proven.' }[kind]}</p>}
+        {preview && 'error' in preview && <p className="text-red">{preview.error}</p>}
+        {good && (
+          <>
+            <LevelChip level={{ IN: 3, BR: 2, NONE: 0 }[kind]} />
+            <dl className="mt-4 grid grid-cols-[6rem_1fr] gap-y-1.5">
+              {good.facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-ink-2">{k}</dt><dd className="break-all font-medium">{v}</dd></div>)}
+              {good.key && <div className="contents"><dt className="text-ink-2">Register key</dt><dd className="mono self-center">{short(toHex(good.key), 12)}</dd></div>}
+            </dl>
+            {good.id && (made === good.id
+              ? <p className="mt-4 text-[0.95rem] text-ink-2"><Mock /> This tax number is made up. The demo links it to your account when you register.</p>
+              : <p className="mt-4 text-[0.95rem] text-ink-2">Registering links this tax number to your account. The demo only does that for made-up numbers.</p>)}
+            {kind !== 'NONE' && <p className="mt-2 text-[0.95rem] text-ink-2">The document is public once registered. Use test invoices here.</p>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AskBuyer({ wallet }: { wallet: Wallet }) {
+  const { session } = useSession();
+  const task = useTask();
+  const [buyer, setBuyer] = useState('');
+  const [number, setNumber] = useState('');
+  const [face, setFace] = useState('');
+  const [sent, setSent] = useState(false);
+  const demoBuyer = session?.wallets.buyer?.address;
+  useEffect(() => { if (demoBuyer) setBuyer((b) => b || demoBuyer); }, [demoBuyer]);
+  const units = parseAmount(face, 2);
+  const submit = async () => {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    await post('/api/ack-requests', {
+      buyer: buyer.trim(), seller: wallet.address, invoice_ref: toHex(sha256(salt, utf8(number.trim()))), face: String(units), currency: 'USD', due: Number(inDays(60)),
+    });
+    setSent(true);
+  };
+  return (
+    <div className="grid max-w-xl gap-5">
+      <p>The buyer signs for the debt, which registers the invoice for you. It works in any country.</p>
+      <label className="field"><span>Buyer&rsquo;s account</span><input className="input mono text-[0.85rem]!" value={buyer} onChange={(e) => setBuyer(e.target.value)} />
+        <small className="text-ink-2">{demoBuyer ? 'Filled in with the buyer account in this browser.' : <>To play both sides, open an account on the <Link className="link" href="/buyer">buyer page</Link> first.</>}</small></label>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className="field"><span>Invoice number</span><input className="input" value={number} onChange={(e) => setNumber(e.target.value)} /></label>
+        <label className="field"><span>Amount in USD</span><input className="input figure" inputMode="decimal" value={face} onChange={(e) => setFace(e.target.value)} /></label>
+      </div>
+      <div><TaskButton task={task} name="ask" busyText="Sending…" disabled={!buyer.trim() || !number.trim() || !units} onRun={submit}>Send to the buyer</TaskButton></div>
+      {task.error && <Notice tone="bad">{task.error}</Notice>}
+      {sent && <Notice tone="good">Sent. The buyer sees it on the <Link className="link" href="/buyer">buyer page</Link> and confirms with one signature.</Notice>}
+    </div>
+  );
+}
+
+function Offer({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row; done: () => void }) {
+  const task = useTask();
+  const [quote, setQuote] = useState<bigint>();
+  useEffect(() => {
+    s.registry.quote_max_advance({ key: fromHex(row.key), token: s.config.tokens.USDC })
+      .then((t) => setQuote(t.result.isOk() ? t.result.unwrap() : undefined), () => undefined);
+  }, [s, row.key]);
+  const ask = (open: boolean) => async () => {
+    await act(s, wallet, 'ask', {
+      seller: wallet.address, key: fromHex(row.key),
+      // Half a percent of room, because the exchange rate moves between now and the sale.
+      ask: open ? { token: s.config.tokens.USDC, min_advance: ((quote ?? 1n) * 995n) / 1000n, expires: inDays(30), financier: undefined } : undefined,
+    });
+    done();
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      {row.offered
+        ? <><span>On offer to every financier.</span><TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton></>
+        : <><span>{quote ? `Worth up to ${amount(quote)} USDC today.` : 'Reading the exchange rate…'}</span>
+          <TaskButton task={task} name="ask" busyText="Offering…" className="btn btn-small" disabled={!quote} onRun={ask(true)}>Offer it</TaskButton></>}
+      {task.error && <span role="alert" className="basis-full text-red">{task.error}</span>}
+    </div>
+  );
+}

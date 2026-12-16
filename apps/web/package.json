@@ -1,0 +1,35 @@
+{
+  "name": "@pledge/web",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run --dir test",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@fontsource-variable/archivo": "^5",
+    "@fontsource-variable/martian-mono": "^5",
+    "@pledge/sdk": "workspace:*",
+    "@pledge/wallet": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0",
+    "jsqr": "^1.4.0",
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4.3.5",
+    "vitest": "^5.1.2"
+  }
+}

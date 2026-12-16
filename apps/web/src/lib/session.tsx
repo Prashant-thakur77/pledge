@@ -1,0 +1,192 @@
+'use client';
+// Network, contract client and the three desks' accounts, shared by all pages.
+import { Address, Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { type Registry, connect, registryError } from '@pledge/sdk';
+import { CallError, LocalStorageAdapter, type Network, Passkeys, type Sent, type Submit, type Wallet, keyWallet, postTo, send, simulate } from '@pledge/wallet';
+import { type ReactNode, createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+export interface SiteConfig {
+  network: string;
+  passphrase: string;
+  registry: string;
+  rpc_url: string;
+  friendbot: string;
+  tokens: { USDC: string; EURC: string };
+  usdc_issuer: string;
+  id_salt: string;
+  mock_oracle: string;
+  reflector_fx: string | null;
+  smart_account: { wasm_hash: string; webauthn_verifier: string };
+  showcase?: { free: { key: string; document: string }; taken: { key: string; document: string }; factor_a: string; factor_b: string };
+  demo: boolean;
+}
+
+export type Desk = 'seller' | 'buyer' | 'factor';
+
+interface Session {
+  config: SiteConfig;
+  net: Network;
+  registry: Registry;
+  wallets: Partial<Record<Desk, Wallet>>;
+  setWallet: (desk: Desk, wallet: Wallet | undefined) => void;
+  passkeys: (desk: Desk) => Passkeys;
+}
+
+const Context = createContext<{ session?: Session; error?: string }>({});
+
+/** The session once the configuration has loaded. */
+export const useSession = () => use(Context);
+
+const slot = (registry: string, desk: Desk) => `pledge.${registry.slice(0, 8)}.${desk}`;
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [config, setConfig] = useState<SiteConfig>();
+  const [error, setError] = useState<string>();
+  const [wallets, setWallets] = useState<Session['wallets']>({});
+  const kits = useRef(new Map<Desk, Passkeys>());
+
+  useEffect(() => {
+    fetch('/api/config')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then(setConfig, () => setError('The service is not answering. Reload the page in a minute.'));
+  }, []);
+
+  const base = useMemo(() => {
+    if (!config) return undefined;
+    const allowHttp = config.rpc_url.startsWith('http://');
+    return {
+      config,
+      net: { server: new rpc.Server(config.rpc_url, { allowHttp }), passphrase: config.passphrase },
+      registry: connect({ contractId: config.registry, rpcUrl: config.rpc_url, networkPassphrase: config.passphrase, allowHttp }),
+      passkeys: (desk: Desk) => {
+        let kit = kits.current.get(desk);
+        if (!kit) {
+          kit = new Passkeys({
+            rpcUrl: config.rpc_url, passphrase: config.passphrase, account: config.smart_account,
+            relayUrl: `${location.origin}/api/relay`, storage: new LocalStorageAdapter(slot(config.registry, desk)),
+          });
+          kits.current.set(desk, kit);
+        }
+        return kit;
+      },
+    };
+  }, [config]);
+
+  const setWallet = useCallback((desk: Desk, wallet: Wallet | undefined) => {
+    setWallets((w) => ({ ...w, [desk]: wallet }));
+    if (!wallet && config) {
+      localStorage.removeItem(`${slot(config.registry, desk)}.kind`);
+      localStorage.removeItem(`${slot(config.registry, desk)}.test`);
+    }
+  }, [config]);
+
+  // Reopens the accounts that this browser used before.
+  useEffect(() => {
+    if (!base) return;
+    for (const desk of ['seller', 'buyer', 'factor'] as const) {
+      const name = slot(base.config.registry, desk);
+      const secret = localStorage.getItem(`${name}.test`);
+      if (secret) setWallet(desk, keyWallet(Keypair.fromSecret(secret), base.net.server, base.net.passphrase));
+      else if (localStorage.getItem(`${name}.kind`) === 'passkey') {
+        base.passkeys(desk).open(false).then((w) => w && setWallet(desk, w), () => undefined);
+      }
+    }
+  }, [base, setWallet]);
+
+  const session = useMemo(() => (base ? { ...base, wallets, setWallet } : undefined), [base, wallets, setWallet]);
+  return <Context value={{ session, error }}>{children}</Context>;
+}
+
+// --- Accounts ---
+
+export async function createPasskey(s: Session, desk: Desk): Promise<Wallet> {
+  const wallet = await s.passkeys(desk).create(`${desk} desk`);
+  localStorage.setItem(`${slot(s.config.registry, desk)}.kind`, 'passkey');
+  return wallet;
+}
+
+export async function openPasskey(s: Session, desk: Desk): Promise<Wallet | undefined> {
+  const wallet = await s.passkeys(desk).open(true);
+  if (wallet) localStorage.setItem(`${slot(s.config.registry, desk)}.kind`, 'passkey');
+  return wallet;
+}
+
+/** A classic account needs a starting balance and a trustline to hold USDC. */
+async function prepareClassic(s: Session, { address, signTx }: Wallet) {
+  const { net, config } = s;
+  const exists = await net.server.getAccount(address).then(() => true, () => false);
+  if (!exists) {
+    const r = await fetch(`${config.friendbot}?addr=${address}`);
+    if (!r.ok) throw new Error('The test network did not create the account. Try again.');
+  }
+  const asset = new Asset('USDC', config.usdc_issuer);
+  if (await net.server.getTrustline(address, asset).then(() => true, () => false)) return;
+  const tx = new TransactionBuilder(await net.server.getAccount(address), { fee: String(Number(BASE_FEE) * 10), networkPassphrase: net.passphrase })
+    .addOperation(Operation.changeTrust({ asset })).setTimeout(120).build();
+  const sent = await net.server.sendTransaction(TransactionBuilder.fromXDR(await signTx!(tx.toXDR()), net.passphrase));
+  await net.server.pollTransaction(sent.hash, { attempts: 30 });
+}
+
+export async function createTestKey(s: Session, desk: Desk): Promise<Wallet> {
+  const key = Keypair.random();
+  const wallet = keyWallet(key, s.net.server, s.net.passphrase);
+  await prepareClassic(s, wallet);
+  localStorage.setItem(`${slot(s.config.registry, desk)}.test`, key.secret());
+  return wallet;
+}
+
+export async function connectBrowserWallet(s: Session): Promise<Wallet> {
+  // Loaded on demand: most visitors never need these libraries.
+  const { browserWallet } = await import('./browser-wallet');
+  const wallet = await browserWallet(s.net);
+  await prepareClassic(s, wallet);
+  return wallet;
+}
+
+export async function balanceOf(s: Session, token: string, address: string): Promise<bigint> {
+  const sim = await simulate(s.net, hostCall(token, 'balance', [Address.fromString(address).toScVal()])).catch(() => undefined);
+  return sim?.result ? scValToNative(sim.result.retval) : 0n;
+}
+
+// --- Calls ---
+
+export const hostCall = (contract: string, fn: string, args: xdr.ScVal[]): xdr.HostFunction =>
+  xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({
+    contractAddress: Address.fromString(contract).toScAddress(), functionName: fn, args,
+  }));
+
+export const registryCall = (s: Session, fn: string, args: object) =>
+  hostCall(s.config.registry, fn, s.registry.spec.funcArgsToScVals(fn, args));
+
+/** Tells the service about a refusal, which leaves no trace on the ledger. */
+export function reportRefusal(func: xdr.HostFunction) {
+  fetch('/api/blocked', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ func: func.toXdr('base64') }),
+  }).catch(() => undefined);
+}
+
+export const relay: Submit = postTo('/api/relay');
+
+/** Has `wallet` approve a registry call and waits for the ledger. */
+export async function act<T>(s: Session, wallet: Wallet, fn: string, args: object, submit: Submit = relay): Promise<Sent<T>> {
+  const func = registryCall(s, fn, args);
+  try {
+    return await send<T>(s.net, wallet, func, submit);
+  } catch (e) {
+    if (e instanceof CallError && e.code !== undefined) reportRefusal(func);
+    throw e;
+  }
+}
+
+/** Turns anything that was thrown into one sentence for the reader. */
+export function explain(e: unknown): string {
+  const known = registryError(e);
+  if (known) return known.message;
+  const text = e instanceof Error ? e.message : String(e);
+  if (/NotAllowedError|not allowed by the user|timed out or was not allowed/i.test(`${(e as Error)?.name} ${text}`)) {
+    return 'The passkey request was cancelled. Try again when you are ready.';
+  }
+  return text.split('\n')[0]!.slice(0, 220);
+}
+
+export type { Session };

@@ -1,0 +1,120 @@
+'use client';
+import { Status } from '@pledge/sdk';
+import { type ReactNode, useState } from 'react';
+import { LEVELS, STATUSES, short } from '@/lib/format';
+import { explain, useSession } from '@/lib/session';
+
+export function Lock({ open = false, className = 'size-4' }: { open?: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+      <path className={open ? '' : 'shackle'} d={open ? 'M7 10V6.5a5 5 0 0 1 9.6-2' : 'M7 11V7a5 5 0 0 1 10 0v4'} strokeLinecap="round" />
+      <rect x="4.5" y="11" width="15" height="10" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+const Tick = () => <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 4.8" /></svg>;
+const Cross = () => <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>;
+
+export function Verdict({ ok, children }: { ok: boolean; children: ReactNode }) {
+  return (
+    <span className={`chip ${ok ? 'border-green/30 bg-green-wash text-green' : 'border-red/30 bg-red-wash text-red'}`}>
+      {ok ? <Tick /> : <Cross />}{children}
+    </span>
+  );
+}
+
+export function LevelChip({ level }: { level: number }) {
+  return (
+    <span className="chip border-ink/25 bg-white" title={LEVELS[level]?.plain}>
+      <span aria-hidden="true" className="flex gap-px">
+        {[1, 2, 3].map((n) => <i key={n} className={`block h-3 w-1 ${n <= level ? 'bg-ink' : 'bg-rule'}`} />)}
+      </span>
+      L{level} {LEVELS[level]?.name}
+    </span>
+  );
+}
+
+export function StatusChip({ status, animate = false }: { status: number; animate?: boolean }) {
+  const held = status === Status.Pledged || status === Status.PartiallyPaid;
+  const look = held ? 'border-gold bg-gold-wash text-gold-ink'
+    : status === Status.Registered || status === Status.Paid ? 'border-green/30 bg-green-wash text-green'
+      : status === Status.Disputed || status === Status.Cancelled ? 'border-red/30 bg-red-wash text-red' : 'border-ink/25 bg-white';
+  return (
+    <span className={`chip ${look} ${animate ? 'stamp' : ''}`}>
+      {held && <Lock className="size-3" />}{STATUSES[status]}
+    </span>
+  );
+}
+
+/** A long identifier: shortened on screen, complete when copied or read out. */
+export function Id({ value, kind, n = 6 }: { value: string; kind?: 'tx' | 'contract' | 'account'; n?: number }) {
+  const { session } = useSession();
+  const [copied, setCopied] = useState(false);
+  const text = <span className="mono" title={value}>{short(value, n)}</span>;
+  if (kind && session?.config.network === 'testnet') {
+    return (
+      <a className="link" href={`https://stellar.expert/explorer/testnet/${kind}/${value}`} target="_blank" rel="noreferrer">
+        {text}<span className="sr-only"> (opens the block explorer)</span>
+      </a>
+    );
+  }
+  return (
+    <button type="button" className="link" onClick={() => navigator.clipboard.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>
+      {text}<span className="sr-only">, copy</span>{copied && <span role="status" className="ml-1 text-sm text-green">Copied</span>}
+    </button>
+  );
+}
+
+export function Notice({ tone = 'info', children }: { tone?: 'info' | 'bad' | 'good'; children: ReactNode }) {
+  const look = { info: 'border-ink/30 bg-white', bad: 'border-red bg-red-wash text-red', good: 'border-green bg-green-wash text-green' }[tone];
+  return <div role={tone === 'bad' ? 'alert' : 'status'} className={`border-l-4 px-4 py-3 text-[0.95rem] ${look}`}>{children}</div>;
+}
+
+export const Mock = ({ children = 'MOCK' }: { children?: ReactNode }) => (
+  <span className="chip border-dashed border-ink/50 bg-transparent text-ink-2">{children}</span>
+);
+
+export const Spinner = () => (
+  <svg viewBox="0 0 24 24" className="spin size-4" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6-8.5" /></svg>
+);
+
+/** Runs one action at a time and keeps what it said. */
+export function useTask() {
+  const [busy, setBusy] = useState<string>();
+  const [error, setError] = useState<string>();
+  const run = async (name: string, work: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(name);
+    setError(undefined);
+    try {
+      await work();
+    } catch (e) {
+      setError(explain(e));
+    } finally {
+      setBusy(undefined);
+    }
+  };
+  return { busy, error, run, clear: () => setError(undefined) };
+}
+
+export function TaskButton({ task, name, busyText, onRun, className = 'btn', disabled, children }: {
+  task: ReturnType<typeof useTask>; name: string; busyText: string; onRun: () => Promise<void>;
+  className?: string; disabled?: boolean; children: ReactNode;
+}) {
+  const mine = task.busy === name;
+  return (
+    <button type="button" className={className} disabled={disabled || task.busy !== undefined} aria-busy={mine} onClick={() => task.run(name, onRun)}>
+      {mine ? <><Spinner />{busyText}</> : children}
+    </button>
+  );
+}
+
+export function PageHead({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <header className="wrap pt-14 pb-8 md:pt-20">
+      <h1 className="max-w-[16ch]">{title}</h1>
+      <div className="mt-5 max-w-[62ch] text-lg text-ink-2">{children}</div>
+    </header>
+  );
+}
