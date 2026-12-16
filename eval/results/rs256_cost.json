@@ -1,0 +1,61 @@
+{
+  "generated_at": "2026-12-16T21:45:20.811Z",
+  "token_bytes": 937,
+  "wasm_bytes": 48196,
+  "networks": {
+    "local": {
+      "contract": "CCPFVMIE56GQD4BGAWCHT43L57BA2M5M6TV6HW6L4YTUBKGFCVQNLZRQ",
+      "tx_instruction_limit": 400000000,
+      "cost": {
+        "baseline": {
+          "instructions": 402576,
+          "percent_of_limit": 0.1,
+          "resource_fee_stroops": 8935
+        },
+        "verify": {
+          "instructions": 33029444,
+          "percent_of_limit": 8.26,
+          "resource_fee_stroops": 18723
+        },
+        "verify_limb32": {
+          "instructions": 25866245,
+          "percent_of_limit": 6.47,
+          "resource_fee_stroops": 16591
+        },
+        "verify_parse": {
+          "instructions": 33884477,
+          "percent_of_limit": 8.47,
+          "resource_fee_stroops": 19022
+        }
+      },
+      "verify_parse_tx": "60903215592f78dfc703e339922c74789b014074f6f61a4e904f868bf3da2a1f"
+    },
+    "testnet": {
+      "contract": "CB5RHFBVC36PFERJP53AKIMS6HZSHPOQ5C5YCAAD3MGT425BAQDHGIW7",
+      "tx_instruction_limit": 400000000,
+      "cost": {
+        "baseline": {
+          "instructions": 402576,
+          "percent_of_limit": 0.1,
+          "resource_fee_stroops": 8935
+        },
+        "verify": {
+          "instructions": 33029444,
+          "percent_of_limit": 8.26,
+          "resource_fee_stroops": 18723
+        },
+        "verify_limb32": {
+          "instructions": 25866245,
+          "percent_of_limit": 6.47,
+          "resource_fee_stroops": 16591
+        },
+        "verify_parse": {
+          "instructions": 33884477,
+          "percent_of_limit": 8.47,
+          "resource_fee_stroops": 19022
+        }
+      },
+      "verify_parse_tx": "ba1ddd559fea34129b413d23670ef42ea85f6ea09a6d7d76934a9ac1956e578a"
+    }
+  }
+}

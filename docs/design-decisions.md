@@ -1,0 +1,42 @@
+# Design decisions
+
+**1. The government's RSA signature is checked natively in the contract.** The gate was 60% of the
+per-transaction instruction limit. The measured cost, in `eval/results/rs256_cost.json`, is under a tenth of the
+limit, so neither a zero-knowledge proof nor an attestor is needed.
+
+**2. `crypto-bigint` does the arithmetic on-chain.** A hand-written 32-bit routine uses about a fifth less CPU. It
+stays in the repository as an independent implementation for differential tests, but a maintained library is worth
+more than the saving.
+
+**3. Parsing is strict and allocation-free.** Non-canonical base64, duplicate keys, nested values and escaped keys
+are rejected, so one document has one meaning.
+
+**4. `contracts/crypto` is its own crate.** The registry and the benchmark share it without linking each other's
+entry points.
+
+**5. A pledge needs the seller's consent.** If only the financier signed, anyone could take over an invoice with an
+advance of one stroop. The seller first records an *ask* (token, minimum advance, expiry and optionally one
+financier). `pledge` and `lock` must satisfy it.
+
+**6. Identifiers are bound to accounts by a separate binder role.** Holding a QR code does not prove who the seller
+is, because the buyer holds it too. The binder is the place for a KYC provider. On testnet it is a MOCK that
+approves demo identifiers.
+
+**7. Key validity is judged at the invoice's date.** Government keys rotate, and an invoice signed last year stays
+genuine. Revoking a key blocks every new registration under it.
+
+**8. The amount owed is fixed in tokens when the invoice is pledged.** The financier and buyer then settle in the
+token of the advance, and later rate moves do not change who owes what.
+
+**9. `release` is final.** It means the debt was settled elsewhere. Allowing a second pledge after a release would
+reopen double financing. A financier who wants out sells the position with `transfer_pledge`.
+
+**10. Payments are not routed through muxed addresses.** A muxed identifier is invisible to the receiving
+contract, so payments go through `pay`.
+
+**11. The registry holds no funds.** There is no pool and no token. Transfers go from financier to seller and from
+buyer to financier.
+
+**12. Registering a signed QR code publishes its contents.** Checking the signature on-chain requires the signed
+text, so the GSTINs, document number and value are visible in the transaction. Only published samples and
+synthetic invoices are used here. Stored records hold hashes only.

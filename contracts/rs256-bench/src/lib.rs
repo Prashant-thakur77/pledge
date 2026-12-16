@@ -22,14 +22,14 @@ impl Bench {
         !jwt.is_empty()
     }
 
-    /// Hash, decode the signature and verify with the 32-bit routine.
+    /// Hash, decode the signature and verify with `crypto-bigint`.
     pub fn verify(env: Env, jwt: Bytes, n: BytesN<256>) -> bool {
         Self::check(&env, &jwt, &n, rs256::verify)
     }
 
-    /// The same with `crypto-bigint`.
-    pub fn verify_bigint(env: Env, jwt: Bytes, n: BytesN<256>) -> bool {
-        Self::check(&env, &jwt, &n, rs256::verify_bigint)
+    /// The same with the 32-bit routine.
+    pub fn verify_limb32(env: Env, jwt: Bytes, n: BytesN<256>) -> bool {
+        Self::check(&env, &jwt, &n, rs256::verify_limb32)
     }
 
     /// Verify, then decode the payload and read the fields a record needs.

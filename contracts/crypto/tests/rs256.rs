@@ -29,7 +29,7 @@ fn sha(m: &[u8]) -> [u8; 32] {
 
 fn both(n: &[u8; 256], s: &[u8; 256], d: &[u8; 32]) -> bool {
     let r = rs256::verify(n, s, d);
-    assert_eq!(r, rs256::verify_bigint(n, s, d), "implementations disagree");
+    assert_eq!(r, rs256::verify_limb32(n, s, d), "implementations disagree");
     r
 }
 
@@ -143,7 +143,7 @@ proptest! {
         }
         let (n, s): ([u8; 256], [u8; 256]) = (n.try_into().unwrap(), s.try_into().unwrap());
         prop_assume!(s < n);
-        prop_assert_eq!(rs256::power(&n, &s), rs256::power_bigint(&n, &s));
+        prop_assert_eq!(rs256::power(&n, &s), rs256::power_limb32(&n, &s));
     }
 
     /// No input may panic the parsers.

@@ -37,23 +37,23 @@ pub fn is_valid_modulus(n: &[u8; LEN]) -> bool {
 /// Verifies `signature` over the message whose SHA-256 is `digest`.
 pub fn verify(n: &[u8; LEN], signature: &[u8; LEN], digest: &[u8; 32]) -> bool {
     // Big-endian arrays of equal length compare like the integers they encode.
-    if !is_valid_modulus(n) || signature >= n {
-        return false;
-    }
-    limb32::pow65537(n, signature) == encoded_message(digest)
-}
-
-/// The same check on top of `crypto-bigint`, kept as an independent
-/// implementation for differential tests and benchmarks.
-pub fn verify_bigint(n: &[u8; LEN], signature: &[u8; LEN], digest: &[u8; 32]) -> bool {
     is_valid_modulus(n)
         && signature < n
-        && power_bigint(n, signature) == Some(U2048::from_be_slice(&encoded_message(digest)))
+        && power(n, signature) == Some(U2048::from_be_slice(&encoded_message(digest)))
 }
 
-/// `s^65537 mod n` with `crypto-bigint`, or `None` for an even modulus.
+/// The same check with [`limb32`]. It needs about a fifth less CPU, but the
+/// maintained library is worth more than that, so this one only cross-checks it
+/// in tests and benchmarks.
+pub fn verify_limb32(n: &[u8; LEN], signature: &[u8; LEN], digest: &[u8; 32]) -> bool {
+    is_valid_modulus(n)
+        && signature < n
+        && limb32::pow65537(n, signature) == encoded_message(digest)
+}
+
+/// `s^65537 mod n`, or `None` for an even modulus.
 #[doc(hidden)]
-pub fn power_bigint(n: &[u8; LEN], s: &[u8; LEN]) -> Option<U2048> {
+pub fn power(n: &[u8; LEN], s: &[u8; LEN]) -> Option<U2048> {
     let modulus = Odd::new(U2048::from_be_slice(n)).into_option()?;
     let params = FixedMontyParams::new_vartime(modulus);
     let s = FixedMontyForm::new(&U2048::from_be_slice(s), &params);
@@ -66,7 +66,7 @@ pub fn power_bigint(n: &[u8; LEN], s: &[u8; LEN]) -> Option<U2048> {
 
 /// `s^65537 mod n` with the 32-bit routine, for differential tests.
 #[doc(hidden)]
-pub fn power(n: &[u8; LEN], s: &[u8; LEN]) -> Option<U2048> {
+pub fn power_limb32(n: &[u8; LEN], s: &[u8; LEN]) -> Option<U2048> {
     Some(U2048::from_be_slice(&limb32::pow65537(n, s)))
 }
 
