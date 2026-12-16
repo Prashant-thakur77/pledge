@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-12-16T22:40:44.539Z",
+  "network": "testnet",
+  "account": "CC6DOAY22SAZ63BGKXHESYJNMM4V3TJI6GPZJQFUR4PJMJBYOBXCDZTQ",
+  "relayer": "OpenZeppelin Channels (testnet)",
+  "device": "simulated in software",
+  "steps": [
+    {
+      "step": "Create the passkey account",
+      "hash": "c0dab97988c6a15f1522c929a6470ee4e74f70ae5f59dba21b9b4b6f017931a8",
+      "seconds": 15.1,
+      "link": "https://stellar.expert/explorer/testnet/tx/c0dab97988c6a15f1522c929a6470ee4e74f70ae5f59dba21b9b4b6f017931a8"
+    },
+    {
+      "step": "Link the made-up tax identifier (MOCK binder)",
+      "hash": "956f1201e3e40a1e72f86985c4acd4c173d176ad427919a5cd8a7925273f138b",
+      "seconds": 9.8,
+      "link": "https://stellar.expert/explorer/testnet/tx/956f1201e3e40a1e72f86985c4acd4c173d176ad427919a5cd8a7925273f138b"
+    },
+    {
+      "step": "Register the signed invoice",
+      "hash": "23049f5e9cc6fd0431f1cb6349d845ddaa9982cf0f7ad323378b873bf1c3fec6",
+      "seconds": 14.1,
+      "link": "https://stellar.expert/explorer/testnet/tx/23049f5e9cc6fd0431f1cb6349d845ddaa9982cf0f7ad323378b873bf1c3fec6"
+    },
+    {
+      "step": "Offer it for financing",
+      "hash": "6f76652cd270365ad3db30f5d8882b13690a586b0748a05021f0220c1e4baf49",
+      "seconds": 8.9,
+      "link": "https://stellar.expert/explorer/testnet/tx/6f76652cd270365ad3db30f5d8882b13690a586b0748a05021f0220c1e4baf49"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@pledge/wallet",
+  "version": "1.0.0",
+  "description": "Approves and sends registry calls with a passkey, a key or a browser wallet",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pledge/sdk": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0",
+    "smart-account-kit": "0.11.1"
+  },
+  "devDependencies": {
+    "@simplewebauthn/browser": "^13.3.0",
+    "vitest": "^5.1.2"
+  }
+}

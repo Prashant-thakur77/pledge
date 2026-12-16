@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-12-16T22:39:02.648Z",
+  "network": "local",
+  "operations": 506,
+  "refused_by_contract": 7257,
+  "lost_races": 10,
+  "by_operation": {
+    "register_plain": 60,
+    "ack": 118,
+    "ask": 62,
+    "pledge": 51,
+    "cancel": 13,
+    "register_india": 57,
+    "release": 14,
+    "dispute": 22,
+    "register_brazil": 70,
+    "transfer": 14,
+    "pay": 21,
+    "resolve": 4
+  },
+  "invoices_compared": 305,
+  "sellers_compared": 3,
+  "differences": 0,
+  "seconds": 104
+}

@@ -15,6 +15,8 @@ export interface Deployment {
   usdc_issuer: string;
   roles: Record<'deployer' | 'steward' | 'binder' | 'arbiter', string>;
   id_salt: string;
+  /** Contracts behind passkey accounts. */
+  smart_account: { wasm_hash: string; webauthn_verifier: string };
   gov_keys: { kid: string; issuer: string; test: boolean }[];
 }
 

@@ -50,3 +50,19 @@ Each key is rebuilt around a derived issuer number with a correct check digit. T
 is not published.
 
 **15. Document previews live in the SDK.** A separate package of adapter mirrors would have had one consumer.
+
+**16. One service in place of three.** The index, the check API and the fee relay share one small HTTP app. It runs as
+a Cloudflare Worker with D1 and on one machine with SQLite, from the same code.
+
+**17. The index rebuilds an invoice from all its events.** It never adds to a stored total. Reading a page of events
+twice, or from two workers at once, gives the same record.
+
+**18. A refused call is logged only after the service reproduces it.** Simulation stops a refused call before it
+reaches the ledger, so there is no transaction to point to. Visitors report the call, and the service asks the
+contract again before it counts it.
+
+**19. Every kind of account sends calls the same way.** A passkey, a test key and a browser wallet each sign an
+authorization entry, and the relay pays the fee. The relay can refuse a call but cannot change what was signed.
+
+**20. The demo binder only links identifiers that cannot exist.** It accepts Indian numbers with state code 00 and
+Brazilian numbers with wrong check digits. Nobody can use the demo to claim a real company.

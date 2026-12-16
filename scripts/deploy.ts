@@ -1,7 +1,7 @@
 // Deploys the registry and everything it needs, then writes the deployment file.
 // Usage: node scripts/deploy.ts local|testnet
 import { createPublicKey } from 'node:crypto';
-import { Address, Asset, Operation, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { Address, Asset, Keypair, Operation, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { Client, type Config, type Feed, type GovKey, sha256, toHex, utf8 } from '@pledge/sdk';
 import { saveDeployment } from './lib/deployment.ts';
 import { loadKeys } from './lib/keys.ts';
@@ -97,6 +97,21 @@ const { spec } = new Client({
 const registry = await net.deploy(deployer, code, spec.funcArgsToScVals('__constructor', { config, keys: govKeys }));
 // Keeps the code and the instance live for about 60 days without visitors.
 await net.extend(deployer, registry, code, 60 * 17_280);
+
+// Passkey accounts run shared, published contracts, which testnet already
+// has. A local network gets a copy of the same code.
+let passkeys = {
+  wasm_hash: 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1',
+  webauthn_verifier: 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F',
+};
+if (name === 'local') {
+  const testnet = new Net('testnet').server;
+  const verifier = await testnet.getContractWasmByContractId(passkeys.webauthn_verifier);
+  const wasm_hash = (await net.upload(deployer, Buffer.from(await testnet.getContractWasmByHash(passkeys.wasm_hash, 'hex')))).toString('hex');
+  // The passkey kit signs deployments as this shared account, which must exist.
+  await net.fund(Keypair.fromPublicKey('GAAH4OT36RRCCAGKARGPN2HLHT2NOBVFHO4GUHA6CF7UKQ4MMV24WQ4N'));
+  passkeys = { wasm_hash, webauthn_verifier: await net.deploy(deployer, Buffer.from(verifier)) };
+}
 const { sequence } = await net.server.getLatestLedger();
 
 saveDeployment({
@@ -112,6 +127,7 @@ saveDeployment({
   usdc_issuer: issuers.USDC,
   roles: { deployer: deployer.publicKey(), steward: steward.publicKey(), binder: config.binder, arbiter: config.arbiter },
   id_salt: toHex(salt),
+  smart_account: passkeys,
   gov_keys: govKeys.map((k) => ({
     kid: new TextDecoder().decode(k.kid), issuer: new TextDecoder().decode(k.issuer), test: k.test,
   })),

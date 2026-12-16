@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@pledge/sdk": "workspace:*",
+    "@pledge/wallet": "workspace:*",
     "@stellar/stellar-sdk": "17.5.0"
   }
 }

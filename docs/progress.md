@@ -54,3 +54,18 @@ Registering a government-signed invoice uses 8.65% of the limit, against a gate 
 shared fixtures       identical keys from Rust and TypeScript (fixtures/keys.json)
 real access keys      124,759 checked, 12,476 of them damaged on purpose, 0 mismatches
 ```
+
+## Gate 4: SDK, indexer, sponsored fees
+
+```
+random operations     506 accepted, 7,257 refused by the contract, 10 lost a race
+index against chain   305 invoices, 3 sellers' exposure, 0 differences
+
+passkey account with no XLM, testnet, fees paid by OpenZeppelin Channels (testnet)
+ 15.1 s  Create the passkey account  c0dab979
+  9.8 s  Link the made-up tax identifier (MOCK binder)  956f1201
+ 14.1 s  Register the signed invoice  23049f5e
+  8.9 s  Offer it for financing  6f76652c
+```
+
+The passkey device in this check is software. A check with a real phone is listed as a manual step.
