@@ -1,0 +1,85 @@
+// Starts everything on this machine: a local Stellar network in Docker, the
+// contracts, test invoices, the index, the API and the site.
+// Usage: pnpm demo
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import testnet from '../deployments/testnet.json' with { type: 'json' };
+import { loadDeployment } from './lib/deployment.ts';
+import { Net, networks, root, sleep } from './lib/net.ts';
+
+const CONTAINER = 'pledge-local';
+const PORT = process.env.PORT ?? '3000';
+const run = (command: string, ...args: string[]) =>
+  execFileSync(command, args, { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, NODE_NO_WARNINGS: '1' } });
+const docker = (...args: string[]) => spawnSync('docker', args, { encoding: 'utf8' });
+const step = (text: string) => console.log(`• ${text}`);
+
+// 1. The network.
+const answers = () => fetch(networks.local.friendbot.replace('/friendbot', '/rpc'), {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"getHealth"}',
+}).then((r) => r.ok && r.json().then((j) => (j as { result?: { status: string } }).result?.status === 'healthy'), () => false);
+if (!(await answers())) {
+  if (docker('info').status !== 0) {
+    console.error('Docker is not running. Start it and run pnpm demo again, or use the live site on testnet (see README).');
+    process.exit(1);
+  }
+  step('Starting a local Stellar network (the first time downloads about 1.6 GB)');
+  if (docker('start', CONTAINER).status !== 0) {
+    const made = spawnSync('docker', ['run', '-d', '--name', CONTAINER, '-p', '127.0.0.1:8000:8000',
+      'stellar/quickstart:testing', '--local', '--limits', 'testnet', '--enable', 'rpc,horizon'], { stdio: ['ignore', 'ignore', 'inherit'] });
+    if (made.status !== 0) process.exit(1);
+  }
+  for (let i = 0; !(await answers()); i++) {
+    if (i === 150) throw new Error('the local network did not start');
+    await sleep(2000);
+  }
+}
+const net = new Net('local');
+// Friendbot comes up after the RPC.
+for (let i = 0; ; i++) {
+  if (await net.fundedKey().then(() => true, () => false)) break;
+  if (i === 60) throw new Error('the local network cannot create accounts');
+  await sleep(2000);
+}
+
+// 2. The contracts. Without a Rust toolchain, use the code that testnet runs.
+const built = `${root}target/wasm32v1-none/release`;
+if (!existsSync(`${built}/pledge_registry.wasm`) || !existsSync(`${built}/mock_oracle.wasm`)) {
+  step('Fetching the contract code from testnet');
+  const { server } = new Net('testnet');
+  mkdirSync(built, { recursive: true });
+  writeFileSync(`${built}/pledge_registry.wasm`, await server.getContractWasmByHash(testnet.wasm_hash, 'hex'));
+  writeFileSync(`${built}/mock_oracle.wasm`, await server.getContractWasmByContractId(testnet.mock_oracle));
+}
+
+step('Building the packages and the site');
+run('pnpm', '-r', 'build');
+
+const live = async () => {
+  try {
+    await net.server.getContractWasmByContractId(loadDeployment('local').registry);
+    return true;
+  } catch {
+    return false;
+  }
+};
+if (!(await live())) {
+  step('Deploying the contracts');
+  run('node', 'scripts/deploy.ts', 'local');
+}
+step('Adding test invoices');
+run('node', 'scripts/seed.ts', 'local');
+
+// 3. The site.
+process.argv[2] = 'local';
+process.argv[3] = PORT;
+await import('../services/api/src/node.ts');
+console.log(`
+  Home       http://localhost:${PORT}
+  Seller     http://localhost:${PORT}/seller
+  Financier  http://localhost:${PORT}/factor
+  Buyer      http://localhost:${PORT}/buyer
+  Explorer   http://localhost:${PORT}/explorer
+
+  Stop with Ctrl+C. The network keeps running: docker rm -f ${CONTAINER}
+`);

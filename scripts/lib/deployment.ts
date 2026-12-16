@@ -17,6 +17,14 @@ export interface Deployment {
   id_salt: string;
   /** Contracts behind passkey accounts. */
   smart_account: { wasm_hash: string; webauthn_verifier: string };
+  /** TEST invoices that the site checks live. Written by scripts/seed.ts. */
+  showcase?: {
+    seller_gstin: string;
+    free: { key: string; document: string };
+    taken: { key: string; document: string };
+    factor_a: string;
+    factor_b: string;
+  };
   gov_keys: { kid: string; issuer: string; test: boolean }[];
 }
 

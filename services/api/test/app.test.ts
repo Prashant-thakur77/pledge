@@ -25,7 +25,7 @@ function setup(change: Partial<Context> = {}) {
     db: openSqlite(), rpc: { health: async () => { throw new Error('offline'); } },
     chain: { refusal: async () => 2, signed: async (func: unknown) => ({ func, auth: [] }) },
     relay: async (call: unknown) => { sent.push(call); return { success: true, hash: 'h', status: 'confirmed' }; },
-    demo: { binder: Keypair.random(), treasury: Keypair.random(), invoiceKey },
+    demo: { binder: Keypair.random(), treasury: Keypair.random(), seller: Keypair.random(), invoiceKey },
     allow: async () => true,
     ...change,
   } as unknown as Context;

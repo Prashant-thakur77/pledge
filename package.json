@@ -6,6 +6,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "demo": "node scripts/demo.ts",
     "build": "pnpm -r build",
     "build:contracts": "stellar contract build",
     "generate": "node scripts/generate-client.ts && node scripts/make-fixtures.ts",
@@ -13,6 +14,9 @@
     "test": "pnpm -r test",
     "deploy:local": "node scripts/deploy.ts local",
     "deploy:testnet": "node scripts/deploy.ts testnet",
+    "test:keys": "cargo test -p pledge-registry --release --test real_keys -- --ignored",
+    "test:e2e": "pnpm -C apps/web e2e",
+    "seed": "node scripts/seed.ts",
     "bench:rs256": "node eval/bench_rs256.ts"
   },
   "devDependencies": {

@@ -2,8 +2,8 @@
 // have: a tax identifier proven to be theirs, and an invoice signed by a
 // government. Both refuse identifiers that could belong to a real company.
 import { randomInt } from 'node:crypto';
-import { Jurisdiction, checkDigit, fromHex, identifierHash, parseChave, toHex } from '@pledge/sdk';
-import { scValToNative } from '@stellar/stellar-sdk';
+import { Jurisdiction, checkDigit, fromHex, identifierHash, parseChave, parseIndiaQr, toHex } from '@pledge/sdk';
+import { nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { testGstin, testQr } from '../../../scripts/lib/invoices.ts';
 import { address, i128, invoke, readCall, signerOf, type Submission } from './chain.ts';
 import type { Context } from './context.ts';
@@ -40,14 +40,14 @@ export function isMadeUp(jurisdiction: number, id: string): boolean {
   return false;
 }
 
-export function demoInvoice(country: 'IN' | 'BR', total: number, invoiceKey: string) {
+export function demoInvoice(country: 'IN' | 'BR', total: number, invoiceKey: string, sellerGstin = testGstin()) {
   if (country === 'IN') {
-    const sellerGstin = testGstin();
+    const buyer = testGstin();
     const qr = testQr({
-      sellerGstin, buyerGstin: testGstin(), number: `DEMO-${digits(6)}`, total,
+      sellerGstin, buyerGstin: buyer, number: `DEMO-${digits(6)}`, total,
       issued: new Date(Date.now() - 3 * 86_400_000),
     }, invoiceKey);
-    return { country, document: qr, identifier: sellerGstin };
+    return { country, document: qr, identifier: sellerGstin, buyer };
   }
   const issued = new Date(Date.now() - 3 * 86_400_000).toISOString();
   const identifier = testCnpj();
@@ -81,6 +81,28 @@ export async function demoBind(ctx: Context, call: Submission, identifier: strin
     return chain.sign(entry, demo.binder);
   }));
   return ctx.relay({ func: call.func, auth });
+}
+
+/** Has the demo seller register an invoice and offer it to anyone. */
+export async function demoOffer(ctx: Context): Promise<RelayResult & { key?: string }> {
+  const { demo, chain, deployment, relay } = ctx;
+  const gstin = deployment.showcase?.seller_gstin;
+  if (!demo || !gstin) return { success: false, error: 'The demo seller is not available.' };
+  const seller = address(demo.seller.publicKey());
+  const { document } = demoInvoice('IN', randomInt(40_000, 150_000) / 100, demo.invoiceKey, gstin);
+  const days = (n: number) => nativeToScVal(BigInt(Math.floor(Date.now() / 1000) + n * 86_400), { type: 'u64' });
+  const evidence = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('IndiaQr'), xdr.ScVal.scvBytes(Buffer.from(document))]);
+  const registered = await relay(await chain.signed(invoke(deployment.registry, 'register', seller, evidence, days(60)), demo.seller));
+  if (!registered.success) return registered;
+  // The relay may answer before the ledger closes.
+  await chain.server.pollTransaction(registered.hash, { attempts: 20 });
+  const key = parseIndiaQr(document).key;
+  const ask = xdr.ScVal.scvMap([
+    ['expires', days(30)], ['financier', xdr.ScVal.scvVoid()], ['min_advance', i128(1n)], ['token', address(deployment.tokens.USDC)],
+  ].map(([name, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name as string), val: val as xdr.ScVal })));
+  const offered = await relay(await chain.signed(
+    invoke(deployment.registry, 'ask', seller, xdr.ScVal.scvBytes(Buffer.from(key)), ask), demo.seller));
+  return { ...offered, key: toHex(key) };
 }
 
 /** Gives an account test money, once. */

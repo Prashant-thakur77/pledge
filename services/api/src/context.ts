@@ -13,6 +13,7 @@ export interface Deployment {
   tokens: { USDC: string; EURC: string };
   usdc_issuer: string;
   id_salt: string;
+  showcase?: { seller_gstin: string };
   smart_account?: { wasm_hash: string; webauthn_verifier: string };
   [other: string]: unknown;
 }
@@ -20,6 +21,7 @@ export interface Deployment {
 export interface Context {
   deployment: Deployment;
   rpcUrl: string;
+  friendbot: string;
   db: Db;
   rpc: Rpc;
   chain: Chain;
@@ -28,6 +30,8 @@ export interface Context {
   demo?: {
     binder: Keypair;
     treasury: Keypair;
+    /** Plays the seller for visitors who want to try the financier's side. */
+    seller: Keypair;
     /** PEM of the RSA key that signs TEST invoices. */
     invoiceKey: string;
   };

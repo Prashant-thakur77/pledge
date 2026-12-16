@@ -6,7 +6,7 @@ import { cors } from 'hono/cors';
 import { describeError, invoiceOf, invoke, readCall } from './chain.ts';
 import type { Context } from './context.ts';
 import { type Value, first } from './db.ts';
-import { demoBind, demoFund, demoInvoice } from './demo.ts';
+import { demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
 import type { Event, RecordRow } from './fold.ts';
 import { sync } from './indexer.ts';
 import { parseSubmission, refusedBy } from './relay.ts';
@@ -45,8 +45,8 @@ export function createApp(make: Make) {
   }
 
   app.get('/api/config', (c) => {
-    const { deployment, rpcUrl, demo } = make(c);
-    return c.json({ ...deployment, rpc_url: rpcUrl, demo: demo !== undefined });
+    const { deployment, rpcUrl, friendbot, demo } = make(c);
+    return c.json({ ...deployment, rpc_url: rpcUrl, friendbot, demo: demo !== undefined });
   });
 
   app.get('/api/health', async (c) => {
@@ -89,7 +89,7 @@ export function createApp(make: Make) {
     const match = (sql: string, ...values: Value[]) => { where.push(sql); args.push(...values); };
     if (q.seller) match('seller = ?', q.seller);
     if (q.owner) match('owner = ?', q.owner);
-    if (q.status) match('status = ?', Number(q.status));
+    if (q.status) match('status IN (SELECT value FROM json_each(?))', JSON.stringify(q.status.split(',').map(Number)));
     if (q.offered) match('offered = 1');
     if (q.before) match('registered_at < ?', q.before);
     // A buyer is named by a tax identifier linked to the account, or by the account itself.
@@ -215,6 +215,11 @@ export function createApp(make: Make) {
       return c.json({ error: 'That is not an account.' }, 400);
     }
     const result = await demoFund(make(c), account);
+    return c.json({ mock: true, ...result }, result.success ? 200 : 422);
+  });
+
+  app.post('/api/demo/offer', limited('demo'), async (c) => {
+    const result = await demoOffer(make(c));
     return c.json({ mock: true, ...result }, result.success ? 200 : 422);
   });
 

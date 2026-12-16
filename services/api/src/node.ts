@@ -2,6 +2,7 @@
 // Usage: node src/node.ts local|testnet [port]
 import { existsSync } from 'node:fs';
 import { serve } from '@hono/node-server';
+import { serveStatic } from '@hono/node-server/serve-static';
 import { loadDeployment } from '../../../scripts/lib/deployment.ts';
 import { loadKeys } from '../../../scripts/lib/keys.ts';
 import { networkArg, networks, root } from '../../../scripts/lib/net.ts';
@@ -17,25 +18,37 @@ if (existsSync(`${root}.env`)) process.loadEnvFile(`${root}.env`);
 const name = networkArg();
 const deployment = loadDeployment(name) as unknown as Context['deployment'];
 const keys = loadKeys(name);
-const { rpcUrl, passphrase } = networks[name];
+const { rpcUrl, friendbot, passphrase } = networks[name];
 const chain = new Chain(rpcUrl, passphrase);
 const { RELAYER_URL, RELAYER_API_KEY, INDEXER_DB_URL } = process.env;
 
 const context: Context = {
   deployment,
   rpcUrl,
+  friendbot,
   db: openSqlite(INDEXER_DB_URL || `${root}.local/${name}-${deployment.registry.slice(0, 8)}.db`),
   rpc: new Rpc(rpcUrl),
   chain,
   relay: name === 'testnet' && RELAYER_API_KEY
     ? channelsRelay(RELAYER_URL || 'https://channels.openzeppelin.com/testnet', RELAYER_API_KEY)
     : sponsorRelay(chain, keys.account('deployer')),
-  demo: { binder: keys.account('binder'), treasury: keys.account('treasury'), invoiceKey: keys.testInvoiceKey },
+  demo: {
+    binder: keys.account('binder'), treasury: keys.account('treasury'), seller: keys.account('seller'),
+    invoiceKey: keys.testInvoiceKey,
+  },
   allow: async () => true,
 };
 
+const app = createApp(() => context);
+// The exported site has one .html file per page.
+const site = `${root}apps/web/out`;
+if (existsSync(site)) {
+  const page = (path: string) => (path === '/' ? '/index.html' : /\.\w+$/.test(path) ? path : `${path.replace(/\/$/, '')}.html`);
+  app.get('*', serveStatic({ root: site, rewriteRequestPath: page }));
+  app.get('*', serveStatic({ root: site, rewriteRequestPath: () => '/404.html' }));
+}
 const port = Number(process.argv[3] ?? 8787);
-serve({ fetch: createApp(() => context).fetch, port }, () => console.log(`API for ${name} on http://localhost:${port}`));
+serve({ fetch: app.fetch, port }, () => console.log(`Running against ${name} on http://localhost:${port}`));
 
 const update = () => sync(context.db, context.rpc, deployment.registry, deployment.ledger, 50).catch((e) => console.error(e.message));
 await update();
