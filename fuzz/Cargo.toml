@@ -1,0 +1,43 @@
+[package]
+name = "pledge-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "=1.3.2", features = ["derive"] }
+pledge-crypto = { path = "../contracts/crypto" }
+pledge-registry = { path = "../contracts/registry", features = ["testutils"] }
+mock-oracle = { path = "../contracts/mock-oracle" }
+soroban-sdk = { version = "30.0.0", features = ["testutils"] }
+rsa = "0.9"
+rand = "0.8"
+sha2 = { version = "0.10", features = ["oid"] }
+base64 = "0.22"
+
+[[bin]]
+name = "parsers"
+path = "fuzz_targets/parsers.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "evidence"
+path = "fuzz_targets/evidence.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "operations"
+path = "fuzz_targets/operations.rs"
+test = false
+doc = false
+
+[profile.release]
+debug = 1
+
+[workspace]

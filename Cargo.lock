@@ -1314,6 +1314,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mock-oracle"
+version = "1.0.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "module-lattice"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1475,6 +1482,20 @@ dependencies = [
  "rand 0.8.8",
  "rsa",
  "sha2",
+]
+
+[[package]]
+name = "pledge-registry"
+version = "1.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "mock-oracle",
+ "pledge-crypto",
+ "proptest",
+ "rand 0.8.8",
+ "rsa",
+ "sha2",
+ "soroban-sdk",
 ]
 
 [[package]]

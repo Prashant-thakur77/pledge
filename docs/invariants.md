@@ -1,0 +1,32 @@
+# Invariants
+
+Each invariant names the tests that check it. `props.rs` applies random sequences of every operation, with
+random callers and amounts, and checks I1, I2, I5, I7, I8 and I9 after each step.
+
+| | Invariant | Tests |
+|---|---|---|
+| I1 | An invoice has at most one owner. The owner changes only through `transfer_pledge`, signed by the current owner. | `props.rs`, `lifecycle.rs` |
+| I2 | `paid` never exceeds `owed`. `pay` takes at most the remainder and never touches the rest. | `props.rs`, `lifecycle.rs` |
+| I3 | If any check or the token transfer fails, nothing changes. | `adversarial.rs` |
+| I4 | A `GovSigned` record was signed by a key that was active at registration and in use on the invoice's date. | `india.rs` |
+| I5 | At the time of the pledge, the advance is within the haircut of the converted face value, and the seller agreed to it. | `props.rs`, `fx.rs` |
+| I6 | No governance function can move funds or change an invoice. The registry never holds a balance. | `governance.rs`, `props.rs` |
+| I7 | `Paid`, `Released` and `Cancelled` are final, and a used key can never be registered again. | `props.rs`, `lifecycle.rs` |
+| I8 | `exposure(seller, currency)` equals the sum of the seller's financed, unsettled invoices at the two lowest levels. | `props.rs` |
+| I9 | Tokens are neither created nor lost: what payers and financiers give is what owners and sellers get. | `props.rs` |
+
+## What the registry does not guarantee
+
+- It cannot tell that an Indian invoice was cancelled at the portal. The signature stays valid. It only refuses
+  invoices that are young enough to be cancelled later.
+- A buyer and seller who collude can create a `BuyerAcked` invoice for a sale that never happened.
+- The same sale can be registered once per kind of evidence, for example as a signed QR code and again as a
+  buyer acknowledgement. A financier who requires `GovSigned` is safe from the weaker copy.
+- For `IssuerSigned`, the amount and the buyer are the seller's statement.
+- It only protects financiers who use it.
+
+## Rent
+
+Every write renews an entry to 120 days of rent once less than 30 days remain. `bump` lets anyone renew a record
+between writes. An archived record is not deleted: the network requires it to be restored before the key can be
+used again, so letting the rent lapse does not free an invoice for a second pledge.
