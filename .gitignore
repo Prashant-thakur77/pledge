@@ -1,0 +1,34 @@
+# dependencies and builds
+node_modules/
+target/
+dist/
+.next/
+.open-next/
+.wrangler/
+out/
+*.tsbuildinfo
+
+# secrets and local config
+.env
+.env.*
+!.env.example
+!.env.plan.example
+.dev.vars
+*.pem.key
+
+# local data
+*.db
+*.db-journal
+*.sqlite
+eval/data/raw/
+__pycache__/
+.venv/
+test-results/
+playwright-report/
+coverage/
+.stellar/
+
+# editor and OS
+.vscode/
+.idea/
+.DS_Store
