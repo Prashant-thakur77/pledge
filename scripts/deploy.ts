@@ -95,6 +95,8 @@ const { spec } = new Client({
   contractId: mockOracle, rpcUrl: networks[name].rpcUrl, networkPassphrase: net.passphrase, allowHttp: name === 'local',
 });
 const registry = await net.deploy(deployer, code, spec.funcArgsToScVals('__constructor', { config, keys: govKeys }));
+// Keeps the code and the instance live for about 60 days without visitors.
+await net.extend(deployer, registry, code, 60 * 17_280);
 const { sequence } = await net.server.getLatestLedger();
 
 saveDeployment({

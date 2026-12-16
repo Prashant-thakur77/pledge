@@ -344,9 +344,9 @@ impl Registry {
         Ok(())
     }
 
-    /// Anyone can pay to keep a record from being archived.
+    /// Anyone can pay to keep a record live for 120 days.
     pub fn bump(env: Env, key: BytesN<32>) -> Result<(), Error> {
-        storage::renew_record(&env, &key)
+        storage::bump(&env, &key)
     }
 
     // --- Governance: no function here can touch an invoice or a balance ---

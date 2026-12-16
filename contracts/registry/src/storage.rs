@@ -4,9 +4,8 @@ use crate::{
 };
 use soroban_sdk::{contracttype, Address, Bytes, BytesN, Env, IntoVal, Symbol, TryFromVal, Val};
 
-const DAY: u32 = 17_280; // ledgers, at five seconds each
-const RENEW_BELOW: u32 = 30 * DAY;
-const RENEW_TO: u32 = 120 * DAY;
+/// 120 days, at five seconds per ledger.
+const BUMP_TO: u32 = 120 * 17_280;
 
 #[contracttype]
 #[derive(Clone)]
@@ -27,19 +26,9 @@ fn get<V: TryFromVal<Env, Val>>(env: &Env, key: &Slot) -> Option<V> {
 
 fn set<V: IntoVal<Env, Val>>(env: &Env, key: &Slot, value: &V) {
     env.storage().persistent().set(key, value);
-    renew(env, key);
-}
-
-fn renew(env: &Env, key: &Slot) {
-    let to = RENEW_TO.min(env.storage().max_ttl());
-    env.storage()
-        .persistent()
-        .extend_ttl(key, RENEW_BELOW.min(to), to);
 }
 
 pub fn config(env: &Env) -> Config {
-    let to = RENEW_TO.min(env.storage().max_ttl());
-    env.storage().instance().extend_ttl(RENEW_BELOW.min(to), to);
     env.storage().instance().get(&Slot::Config).unwrap()
 }
 
@@ -71,9 +60,14 @@ pub fn remove_ask(env: &Env, key: &BytesN<32>) {
     env.storage().persistent().remove(&Slot::Ask(key.clone()));
 }
 
-pub fn renew_record(env: &Env, key: &BytesN<32>) -> Result<(), Error> {
+/// Pays the rent of a record for the next 120 days. Writes do not do this:
+/// an archived entry can be restored but never created again, so an unpaid rent
+/// cannot free an invoice.
+pub fn bump(env: &Env, key: &BytesN<32>) -> Result<(), Error> {
     record(env, key)?;
-    renew(env, &Slot::Invoice(key.clone()));
+    let to = BUMP_TO.min(env.storage().max_ttl());
+    let slot = Slot::Invoice(key.clone());
+    env.storage().persistent().extend_ttl(&slot, to, to);
     Ok(())
 }
 

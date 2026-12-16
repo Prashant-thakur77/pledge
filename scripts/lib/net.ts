@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  Address, Asset, BASE_FEE, Contract, Keypair, Networks, Operation, TransactionBuilder, rpc, scValToNative, xdr,
+  Address, Asset, BASE_FEE, Contract, Keypair, Networks, Operation, SorobanDataBuilder, TransactionBuilder, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
 import { type AssembledTransaction, basicNodeSigner } from '@stellar/stellar-sdk/contract';
 import { type Registry, connect } from '@pledge/sdk';
@@ -133,6 +133,22 @@ export class Net {
       address: Address.fromString(signer.publicKey()), wasmHash, constructorArgs,
     }));
     return Address.fromScVal(done.returnValue!).toString();
+  }
+
+  /** Pays the rent of a contract's code and instance for the next `ledgers`. */
+  async extend(signer: Keypair, id: string, code: Buffer, ledgers: number) {
+    const footprint = new SorobanDataBuilder().setReadOnly([
+      new Contract(id).getFootprint(),
+      xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: createHash('sha256').update(code).digest() })),
+    ]).build();
+    const tx = new TransactionBuilder(await this.server.getAccount(signer.publicKey()), {
+      fee: BASE_FEE, networkPassphrase: this.passphrase,
+    }).addOperation(Operation.extendFootprintTtl({ extendTo: ledgers })).setSorobanData(footprint).setTimeout(120).build();
+    const prepared = await this.server.prepareTransaction(tx);
+    prepared.sign(signer);
+    const { hash } = await this.server.sendTransaction(prepared);
+    const done = await this.server.pollTransaction(hash, { attempts: 60 });
+    if (done.status !== 'SUCCESS') throw new Error(`rent: ${done.status} ${hash}`);
   }
 
   /** Deploys the contract of a classic asset, unless someone already did. */

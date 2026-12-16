@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-12-16T22:13:31.976Z",
+  "network": "testnet",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "invoice": "ebfb26013e794fc5e4d328404d33f06daa88598bc3d63be26a7445451ced47da",
+  "government_sample": "aa5f623645af1d8afa1c9028fd3af30a6a241ca17a1a8604d2fcf4f34d2bb581",
+  "financing_attempts": 3,
+  "blocked": 2,
+  "steps": [
+    {
+      "step": "Register the published government-signed sample",
+      "outcome": "VERIFIED ON-CHAIN",
+      "hash": "aa5f623645af1d8afa1c9028fd3af30a6a241ca17a1a8604d2fcf4f34d2bb581",
+      "link": "https://stellar.expert/explorer/testnet/tx/aa5f623645af1d8afa1c9028fd3af30a6a241ca17a1a8604d2fcf4f34d2bb581"
+    },
+    {
+      "step": "Register the invoice with one changed character",
+      "outcome": "BadGovSignature",
+      "hash": "f3bfc26e9b0c810f79f7c23d3218ed9de17d22395c7112c0278bac4540e72544",
+      "link": "https://stellar.expert/explorer/testnet/tx/f3bfc26e9b0c810f79f7c23d3218ed9de17d22395c7112c0278bac4540e72544"
+    },
+    {
+      "step": "Register the original invoice",
+      "outcome": "REGISTERED",
+      "hash": "6f9f83eb75e68390ffd8ea7c6ea5bffdfa87832cfbfeb651fbe59dd1729a6481",
+      "link": "https://stellar.expert/explorer/testnet/tx/6f9f83eb75e68390ffd8ea7c6ea5bffdfa87832cfbfeb651fbe59dd1729a6481"
+    },
+    {
+      "step": "Factor A asks for 15.83 USDC on an inflated amount",
+      "outcome": "AmountExceedsSigned",
+      "hash": "c03e38d3469483bfe48ee65344a7805be56ed65326af9aa2e2ba938c1daf8305",
+      "link": "https://stellar.expert/explorer/testnet/tx/c03e38d3469483bfe48ee65344a7805be56ed65326af9aa2e2ba938c1daf8305"
+    },
+    {
+      "step": "Factor A locks the invoice and pays 7.97 USDC in one transaction",
+      "outcome": "PLEDGED",
+      "hash": "cbc878a84d330b65eb16841d2b7ecb82bd1712bd95688bb1fb31fba7e859ca7e",
+      "link": "https://stellar.expert/explorer/testnet/tx/cbc878a84d330b65eb16841d2b7ecb82bd1712bd95688bb1fb31fba7e859ca7e"
+    },
+    {
+      "step": "Factor B tries to finance the same invoice",
+      "outcome": "AlreadyPledged",
+      "hash": "be4c13e326df01115a695e045d74555db6999adfbcae7e4d08c7f5fd40cd7a1d",
+      "link": "https://stellar.expert/explorer/testnet/tx/be4c13e326df01115a695e045d74555db6999adfbcae7e4d08c7f5fd40cd7a1d"
+    },
+    {
+      "step": "The buyer pays 9.96 USDC, which goes to Factor A",
+      "outcome": "PAID",
+      "hash": "c8524ae3596409d8adc4a640014a7072824d329cca9b8889753a6187a148362e",
+      "link": "https://stellar.expert/explorer/testnet/tx/c8524ae3596409d8adc4a640014a7072824d329cca9b8889753a6187a148362e"
+    }
+  ]
+}

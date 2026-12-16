@@ -27,6 +27,6 @@ random callers and amounts, and checks I1, I2, I5, I7, I8 and I9 after each step
 
 ## Rent
 
-Every write renews an entry to 120 days of rent once less than 30 days remain. `bump` lets anyone renew a record
-between writes. An archived record is not deleted: the network requires it to be restored before the key can be
-used again, so letting the rent lapse does not free an invoice for a second pledge.
+Writes leave an entry with the network's minimum lifetime, and `bump` lets anyone pay for 120 days. Safety does not
+depend on it. The network archives an entry whose rent has run out, but does not forget it: the next transaction that
+touches the key restores it first, so an unpaid rent never frees an invoice for a second pledge.
