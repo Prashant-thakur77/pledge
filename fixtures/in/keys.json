@@ -1,0 +1,9 @@
+{
+  "source": "https://einvoice1.gst.gov.in/Others/Publickeys",
+  "keys": [
+    { "file": "nic_irp1_4DE1544A.pem", "kid": "4DE1544AE695BDC84EC7BC12F2F57F813F44E301", "issuer": "NIC", "from": "2024-09-01", "to": "2026-06-20" },
+    { "file": "nic_irp1_CD01AC2B.pem", "kid": "CD01AC2B6E720CF0B9E048F1CCBC7509C766AF78", "issuer": "NIC", "from": "2026-06-03", "to": "2027-05-01" },
+    { "file": "nic_irp2_DEB2031A.pem", "kid": "DEB2031A279F203BBDDF3538E77D4122ACB4D07D", "issuer": "NIC", "from": "2024-09-01", "to": "2026-06-20" },
+    { "file": "nic_irp2_644956C4.pem", "kid": "644956C46E4E947AAD72FD15DFDB01EB9A96A66B", "issuer": "NIC", "from": "2026-06-03", "to": "2027-05-01" }
+  ]
+}

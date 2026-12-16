@@ -1,0 +1,33 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { type NetworkName, root } from './net.ts';
+
+/** Public facts about a deployment. Safe to commit. */
+export interface Deployment {
+  network: NetworkName;
+  passphrase: string;
+  deployed_at: string;
+  ledger: number;
+  registry: string;
+  wasm_hash: string;
+  mock_oracle: string;
+  reflector_fx: string | null;
+  tokens: { USDC: string; EURC: string };
+  usdc_issuer: string;
+  roles: Record<'deployer' | 'steward' | 'binder' | 'arbiter', string>;
+  id_salt: string;
+  gov_keys: { kid: string; issuer: string; test: boolean }[];
+}
+
+const path = (network: NetworkName) =>
+  // A local deployment only exists on one machine.
+  network === 'local' ? `${root}.local/deployment.json` : `${root}deployments/${network}.json`;
+
+export function loadDeployment(network: NetworkName): Deployment {
+  if (!existsSync(path(network))) throw new Error(`Nothing is deployed on ${network}. Run pnpm deploy:${network}.`);
+  return JSON.parse(readFileSync(path(network), 'utf8'));
+}
+
+export function saveDeployment(d: Deployment) {
+  mkdirSync(`${root}.local`, { recursive: true });
+  writeFileSync(path(d.network), JSON.stringify(d, null, 2) + '\n');
+}

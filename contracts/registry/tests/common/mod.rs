@@ -6,9 +6,10 @@ use mock_oracle::{MockOracle, MockOracleClient};
 use pledge_registry::*;
 use rsa::{
     pkcs1v15::SigningKey,
+    pkcs8::DecodePublicKey,
     signature::{SignatureEncoding, Signer},
     traits::PublicKeyParts,
-    RsaPrivateKey,
+    RsaPrivateKey, RsaPublicKey,
 };
 use sha2::{Digest, Sha256};
 use soroban_sdk::{
@@ -26,6 +27,24 @@ pub const UNIT: i128 = 10_000_000;
 pub const SELLER_ID: &str = "29AAAAA0000A1ZT";
 pub const BUYER_ID: &str = "27BBBBB0000B1ZT";
 pub const TEST_KID: &str = "TEST-KEY-1";
+
+pub const NIC_SAMPLE: &str = include_str!("../../../../fixtures/in/nic_published_sample.jwt");
+const NIC_KEY: &str = include_str!("../../../../fixtures/in/keys/nic_irp1_4DE1544A.pem");
+
+pub fn nic_key(w: &World) -> GovKey {
+    let n = RsaPublicKey::from_public_key_pem(NIC_KEY)
+        .unwrap()
+        .n()
+        .to_bytes_be();
+    GovKey {
+        kid: w.bytes("4DE1544AE695BDC84EC7BC12F2F57F813F44E301"),
+        modulus: BytesN::from_array(&w.env, &n.try_into().unwrap()),
+        issuer: w.bytes("NIC"),
+        not_before: 1_725_840_000, // September 2024
+        not_after: 1_780_444_800,  // 3 June 2026
+        test: false,
+    }
+}
 
 pub fn test_key() -> &'static RsaPrivateKey {
     static K: OnceLock<RsaPrivateKey> = OnceLock::new();

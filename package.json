@@ -7,12 +7,20 @@
   },
   "scripts": {
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "build:contracts": "stellar contract build",
+    "generate": "node scripts/generate-client.ts && node scripts/make-fixtures.ts",
+    "typecheck": "pnpm -r build && tsc -p . && pnpm -r typecheck",
     "test": "pnpm -r test",
+    "deploy:local": "node scripts/deploy.ts local",
+    "deploy:testnet": "node scripts/deploy.ts testnet",
     "bench:rs256": "node eval/bench_rs256.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@pledge/sdk": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0"
   }
 }

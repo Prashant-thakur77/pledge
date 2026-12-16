@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "erasableSyntaxOnly": false, "verbatimModuleSyntax": false, "rewriteRelativeImportExtensions": true },
+  "include": ["src", "test"]
+}

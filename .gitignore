@@ -32,3 +32,10 @@ coverage/
 .vscode/
 .idea/
 .DS_Store
+
+# keys and state of local deployments
+.local/
+
+# regenerated on every run
+test_snapshots/
+eval/results/*_local.json

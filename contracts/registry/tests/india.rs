@@ -1,27 +1,7 @@
 mod common;
 use common::*;
 use pledge_registry::*;
-use rsa::{pkcs8::DecodePublicKey, RsaPublicKey};
-use soroban_sdk::{symbol_short, testutils::Address as _, vec, Address, Bytes, BytesN};
-
-const SAMPLE: &str = include_str!("../../../fixtures/in/nic_published_sample.jwt");
-const SAMPLE_KEY: &str = include_str!("../../../fixtures/in/keys/nic_irp1_4DE1544A.pem");
-
-fn nic_key(w: &World) -> GovKey {
-    use rsa::traits::PublicKeyParts;
-    let n = RsaPublicKey::from_public_key_pem(SAMPLE_KEY)
-        .unwrap()
-        .n()
-        .to_bytes_be();
-    GovKey {
-        kid: w.bytes("4DE1544AE695BDC84EC7BC12F2F57F813F44E301"),
-        modulus: BytesN::from_array(&w.env, &n.try_into().unwrap()),
-        issuer: w.bytes("NIC"),
-        not_before: 1_725_840_000, // September 2024
-        not_after: 1_780_444_800,  // 3 June 2026
-        test: false,
-    }
-}
+use soroban_sdk::{symbol_short, testutils::Address as _, vec, Address, Bytes};
 
 #[test]
 fn accepts_the_published_government_sample() {
@@ -30,7 +10,7 @@ fn accepts_the_published_government_sample() {
         .env
         .register(Registry, (&w.config, vec![&w.env, nic_key(&w)]));
     let reg = RegistryClient::new(&w.env, &id);
-    let evidence = Evidence::IndiaQr(w.bytes(SAMPLE.trim()));
+    let evidence = Evidence::IndiaQr(w.bytes(NIC_SAMPLE.trim()));
     let d = reg.inspect(&w.seller, &evidence);
     assert_eq!(d.level, Level::GovSigned);
     assert_eq!(d.face, 200);

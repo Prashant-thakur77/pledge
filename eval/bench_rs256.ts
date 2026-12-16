@@ -2,7 +2,7 @@
 // Usage: node eval/bench_rs256.ts [local] [testnet]
 import { createPublicKey } from 'node:crypto';
 import { xdr } from '@stellar/stellar-sdk';
-import { Net, call, read, writeResult, type NetworkName } from './lib/net.ts';
+import { Net, call, read, writeResult, type NetworkName } from '../scripts/lib/net.ts';
 
 const token = read('fixtures/in/nic_published_sample.jwt').toString().trim();
 const jwk = createPublicKey(read('fixtures/in/keys/nic_irp1_4DE1544A.pem')).export({ format: 'jwk' });

@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-12-16T22:08:12.145Z",
+  "network": "local",
+  "registry": "CDPXZTYN2RGE2YUHEX35U45PYNTTXQJHZ4AGCRCQVK6PP4SZVPLRORMP",
+  "invoice": "4eb397a99e63c76a335a249e017b67f8e295d5268c4a5afd2085fb43225a3461",
+  "government_sample": "already registered",
+  "financing_attempts": 3,
+  "blocked": 2,
+  "steps": [
+    {
+      "step": "Register the invoice with one changed character",
+      "outcome": "BadGovSignature",
+      "hash": "1cef816e5047dc16d67ab6ef8c2b6e1c9162b552a92848986841258fb470c3f8"
+    },
+    {
+      "step": "Register the original invoice",
+      "outcome": "REGISTERED",
+      "hash": "bf0d84dd0fffb112a09d0dc237518802d214c7336980719a96428595c7986bd8"
+    },
+    {
+      "step": "Factor A asks for 15.83 USDC on an inflated amount",
+      "outcome": "AmountExceedsSigned",
+      "hash": "514fa0119c2a9f854271ed2069638dea1d83f227ff8231aae9f35576d20a3981"
+    },
+    {
+      "step": "Factor A locks the invoice and pays 7.97 USDC in one transaction",
+      "outcome": "PLEDGED",
+      "hash": "dfa8d9a5a56b0065f26c0bde5195852bef2367e5637c7436e2cbb0ef3e99ddad"
+    },
+    {
+      "step": "Factor B tries to finance the same invoice",
+      "outcome": "AlreadyPledged",
+      "hash": "90c2609b763722cb4ab640b56c379220dd2f8de6c3a0d05d285db7a71fe3d474"
+    },
+    {
+      "step": "The buyer pays 9.96 USDC, which goes to Factor A",
+      "outcome": "PAID",
+      "hash": "0e9cf6af2191d9fc983cbb3f3b1cb399ebad44737356ce50ed42e06af4552ff7"
+    }
+  ]
+}

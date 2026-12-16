@@ -1,0 +1,29 @@
+{
+  "name": "@pledge/sdk",
+  "version": "1.0.0",
+  "description": "Typed client and helpers for the PLEDGE invoice registry",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "generate": "node ../../scripts/generate-client.ts"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "buffer": "^6.0.3"
+  }
+}
