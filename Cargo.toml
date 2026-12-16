@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = ["contracts/crypto", "contracts/rs256-bench"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+soroban-sdk = "30.0.0"
+crypto-bigint = { version = "0.7.12", default-features = false }
+pledge-crypto = { path = "contracts/crypto" }
+proptest = "1.12.0"
+
+[profile.release]
+opt-level = 3
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+# RSA key generation and big-integer tests are unusably slow unoptimised.
+[profile.dev.package."*"]
+opt-level = 2
+[profile.dev.package.pledge-crypto]
+opt-level = 2
