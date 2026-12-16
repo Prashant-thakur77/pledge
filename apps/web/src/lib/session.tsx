@@ -1,8 +1,8 @@
 'use client';
 // Network, contract client and the three desks' accounts, shared by all pages.
-import { Address, Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { type Registry, connect, registryError } from '@pledge/sdk';
-import { CallError, LocalStorageAdapter, type Network, Passkeys, type Sent, type Submit, type Wallet, keyWallet, postTo, send, simulate } from '@pledge/wallet';
+import { CallError, LocalStorageAdapter, type Network, Passkeys, type Sent, type Submit, type Wallet, hostCall, keyWallet, postTo, send, simulate } from '@pledge/wallet';
 import { type ReactNode, createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface SiteConfig {
@@ -149,11 +149,6 @@ export async function balanceOf(s: Session, token: string, address: string): Pro
 }
 
 // --- Calls ---
-
-export const hostCall = (contract: string, fn: string, args: xdr.ScVal[]): xdr.HostFunction =>
-  xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({
-    contractAddress: Address.fromString(contract).toScAddress(), functionName: fn, args,
-  }));
 
 export const registryCall = (s: Session, fn: string, args: object) =>
   hostCall(s.config.registry, fn, s.registry.spec.funcArgsToScVals(fn, args));

@@ -1,6 +1,7 @@
 import type { Keypair } from '@stellar/stellar-sdk';
 import type { Chain } from './chain.ts';
 import type { Db } from './db.ts';
+import type { PaidCheck } from './paid.ts';
 import type { Relay } from './relay.ts';
 import type { Rpc } from './rpc.ts';
 
@@ -35,6 +36,8 @@ export interface Context {
     /** PEM of the RSA key that signs TEST invoices. */
     invoiceKey: string;
   };
+  /** Left out where payments do not work, such as a local network. */
+  paid?: PaidCheck;
   /** Whether a visitor may make one more request of this kind. */
   allow: (kind: 'relay' | 'demo' | 'read', visitor: string) => Promise<boolean>;
 }

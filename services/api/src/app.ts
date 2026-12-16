@@ -9,6 +9,7 @@ import { type Value, first } from './db.ts';
 import { demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
 import type { Event, RecordRow } from './fold.ts';
 import { sync } from './indexer.ts';
+import { answer } from './paid.ts';
 import { parseSubmission, refusedBy } from './relay.ts';
 
 /** How old the index may be before a reader waits for an update. */
@@ -153,6 +154,20 @@ export function createApp(make: Make) {
     const { chain, deployment } = make(c);
     const free = await chain.read<boolean>(invoke(deployment.registry, 'is_free', xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))));
     return c.json({ key, free });
+  });
+
+  // --- The paid check ---
+
+  app.use('/v1/*', cors({
+    origin: '*', allowMethods: ['GET'], allowHeaders: ['PAYMENT-SIGNATURE'], exposeHeaders: ['PAYMENT-REQUIRED', 'PAYMENT-RESPONSE'],
+  }));
+  app.get('/v1/check/:key', async (c) => {
+    const key = c.req.param('key').toLowerCase();
+    // Checked first, so that nobody pays for a typing mistake.
+    if (!KEY.test(key)) return c.json({ error: 'An invoice key has 64 hexadecimal characters.' }, 400);
+    const ctx = make(c);
+    if (!ctx.paid) return c.json({ error: 'Paid checks run on testnet only.' }, 404);
+    return ctx.paid.handle(c, () => answer(ctx, key));
   });
 
   // --- Requests from sellers to buyers ---

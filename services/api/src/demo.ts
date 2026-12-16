@@ -84,7 +84,7 @@ export async function demoBind(ctx: Context, call: Submission, identifier: strin
 }
 
 /** Has the demo seller register an invoice and offer it to anyone. */
-export async function demoOffer(ctx: Context): Promise<RelayResult & { key?: string }> {
+export async function demoOffer(ctx: Context): Promise<RelayResult & { key?: string; seller?: string; document?: string }> {
   const { demo, chain, deployment, relay } = ctx;
   const gstin = deployment.showcase?.seller_gstin;
   if (!demo || !gstin) return { success: false, error: 'The demo seller is not available.' };
@@ -102,7 +102,7 @@ export async function demoOffer(ctx: Context): Promise<RelayResult & { key?: str
   ].map(([name, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name as string), val: val as xdr.ScVal })));
   const offered = await relay(await chain.signed(
     invoke(deployment.registry, 'ask', seller, xdr.ScVal.scvBytes(Buffer.from(key)), ask), demo.seller));
-  return { ...offered, key: toHex(key) };
+  return { ...offered, key: toHex(key), seller: demo.seller.publicKey(), document };
 }
 
 /** Gives an account test money, once. */

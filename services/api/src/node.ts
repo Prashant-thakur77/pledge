@@ -10,6 +10,7 @@ import { createApp } from './app.ts';
 import { Chain } from './chain.ts';
 import type { Context } from './context.ts';
 import { sync } from './indexer.ts';
+import { PaidCheck, facilitatorAt } from './paid.ts';
 import { channelsRelay, sponsorRelay } from './relay.ts';
 import { Rpc } from './rpc.ts';
 import { openSqlite } from './sqlite.ts';
@@ -20,7 +21,7 @@ const deployment = loadDeployment(name) as unknown as Context['deployment'];
 const keys = loadKeys(name);
 const { rpcUrl, friendbot, passphrase } = networks[name];
 const chain = new Chain(rpcUrl, passphrase);
-const { RELAYER_URL, RELAYER_API_KEY, INDEXER_DB_URL } = process.env;
+const { RELAYER_URL, RELAYER_API_KEY, INDEXER_DB_URL, X402_FACILITATOR_URL, CHECK_API_PRICE_USD } = process.env;
 
 const context: Context = {
   deployment,
@@ -36,6 +37,12 @@ const context: Context = {
     binder: keys.account('binder'), treasury: keys.account('treasury'), seller: keys.account('seller'),
     invoiceKey: keys.testInvoiceKey,
   },
+  ...(name === 'testnet' && {
+    paid: new PaidCheck({
+      network: 'stellar:testnet', payTo: keys.account('payee').publicKey(), price: `$${CHECK_API_PRICE_USD || '0.001'}`,
+      facilitator: facilitatorAt(X402_FACILITATOR_URL || 'https://x402.org/facilitator'),
+    }),
+  }),
   allow: async () => true,
 };
 

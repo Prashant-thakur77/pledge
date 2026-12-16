@@ -61,10 +61,13 @@ export class Chain {
   simulate = (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = []) =>
     this.server.simulateTransaction(this.build(new Account(NOBODY, '0'), { func, auth }));
 
-  async read<T>(func: xdr.HostFunction): Promise<T> {
+  read = async <T>(func: xdr.HostFunction) => (await this.readAt<T>(func)).value;
+
+  /** An answer from the contract, with the ledger it was true in. */
+  async readAt<T>(func: xdr.HostFunction): Promise<{ value: T; ledger: number }> {
     const sim = await this.simulate(func);
     if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
-    return scValToNative(sim.result!.retval);
+    return { value: scValToNative(sim.result!.retval), ledger: sim.latestLedger };
   }
 
   /** The registry error that a call runs into, if any. */

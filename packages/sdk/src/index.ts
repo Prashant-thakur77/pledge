@@ -1,3 +1,4 @@
+export * from './bucket.ts';
 export * from './bytes.ts';
 export * from './documents.ts';
 export * from './registry.ts';

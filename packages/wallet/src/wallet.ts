@@ -49,6 +49,11 @@ export interface Network {
   passphrase: string;
 }
 
+export const hostCall = (contract: string, fn: string, args: xdr.ScVal[]): xdr.HostFunction =>
+  xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({
+    contractAddress: Address.fromString(contract).toScAddress(), functionName: fn, args,
+  }));
+
 export async function simulate(net: Network, func: xdr.HostFunction) {
   const tx = new TransactionBuilder(new Account(NOBODY, '0'), { fee: BASE_FEE, networkPassphrase: net.passphrase })
     .addOperation(Operation.invokeHostFunction({ func, auth: [] }))
