@@ -5,7 +5,7 @@ use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
     auth::{Context, ContractContext, ContractExecutable, CreateContractHostFnContext},
     contract, contractimpl, map,
-    testutils::{Address as _, Ledger},
+    testutils::{Address as _, Ledger, MuxedAddress as _},
     token::{StellarAssetClient, TokenClient},
     vec,
     xdr::{
@@ -13,7 +13,7 @@ use soroban_sdk::{
         ScSymbol, ScVal, SorobanAddressCredentials, SorobanAuthorizationEntry,
         SorobanAuthorizedFunction, SorobanAuthorizedInvocation, SorobanCredentials, VecM, WriteXdr,
     },
-    Address, Bytes, BytesN, Env, IntoVal, Symbol, TryFromVal, Val, Vec,
+    Address, Bytes, BytesN, Env, IntoVal, MuxedAddress, Symbol, TryFromVal, Val, Vec,
 };
 use std::cell::Cell;
 
@@ -46,6 +46,21 @@ fn public(env: &Env, k: &SigningKey) -> BytesN<32> {
 
 impl World {
     fn new() -> Self {
+        Self::build(None)
+    }
+
+    /// Runs the compiled account in place of the one built into the test.
+    fn with_wasm() -> Self {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/wasm32v1-none/release/agent_account.wasm"
+        );
+        Self::build(Some(
+            std::fs::read(path).expect("run `stellar contract build` first"),
+        ))
+    }
+
+    fn build(wasm: Option<std::vec::Vec<u8>>) -> Self {
         let env = Env::default();
         env.ledger().with_mut(|l| {
             l.timestamp = NOW;
@@ -65,10 +80,11 @@ impl World {
             limits: map![&env, (usdc.clone(), LIMIT)],
             payees: vec![&env, shop.clone()],
         };
-        let account = env.register(
-            AgentAccount,
-            (public(&env, &owner), public(&env, &agent), policy),
-        );
+        let arguments = (public(&env, &owner), public(&env, &agent), policy);
+        let account = match wasm {
+            Some(code) => env.register(code.as_slice(), arguments),
+            None => env.register(AgentAccount, arguments),
+        };
         for token in [&usdc, &other_token] {
             StellarAssetClient::new(&env, token).mint(&account, &(1_000 * UNIT));
         }
@@ -315,6 +331,25 @@ fn the_agent_may_not_approve_or_call_anything_but_transfer() {
 }
 
 #[test]
+fn a_muxed_payee_counts_as_its_base_account() {
+    let w = World::new();
+    let muxed = MuxedAddress::generate(&w.env);
+    let policy = Policy {
+        limits: map![&w.env, (w.usdc.clone(), LIMIT)],
+        payees: vec![&w.env, muxed.address()],
+    };
+    w.env.mock_all_auths();
+    w.client.set_policy(&policy);
+    let to = |m: &MuxedAddress| {
+        let args = (w.account.clone(), m.clone(), UNIT).into_val(&w.env);
+        w.check(&[&w.agent], &[w.call(&w.usdc, "transfer", args)])
+    };
+    assert_eq!(to(&MuxedAddress::new(muxed.clone(), 7)), Ok(()));
+    let stranger = MuxedAddress::generate(&w.env);
+    assert_eq!(to(&stranger), Err(Error::UnknownPayee));
+}
+
+#[test]
 fn the_owner_may_do_anything() {
     let w = World::new();
     let e = &w.env;
@@ -502,4 +537,26 @@ fn a_bad_policy_is_refused() {
     );
     let same = public(&w.env, &w.owner);
     assert_eq!(w.client.try_set_agent(&same), Err(Ok(Error::BadPolicy)));
+}
+
+/// What a payment costs when the account runs as compiled wasm.
+#[test]
+#[ignore = "needs the compiled contract"]
+fn measure_a_payment() {
+    let w = World::with_wasm();
+    let args = (w.account.clone(), w.shop.clone(), UNIT).into_val(&w.env);
+    w.env
+        .set_auths(&[w.entry(&w.usdc, "transfer", args, 1, &[&w.agent])]);
+    w.env.cost_estimate().budget().reset_default();
+    TokenClient::new(&w.env, &w.usdc).transfer(&w.account, &w.shop, &UNIT);
+    let budget = w.env.cost_estimate().budget();
+    println!(
+        "payment by the agent key, wasm: {} instructions, {} bytes of memory",
+        budget.cpu_instruction_cost(),
+        budget.memory_bytes_cost()
+    );
+    assert_eq!(w.client.spent_today(&w.usdc), UNIT);
+    // The same checks hold for the compiled code.
+    assert!(!w.pay(&[&w.agent], &w.usdc, &w.stranger, UNIT));
+    assert!(!w.pay(&[&w.agent], &w.usdc, &w.shop, LIMIT));
 }

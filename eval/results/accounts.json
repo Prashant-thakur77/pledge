@@ -1,0 +1,27 @@
+{
+  "generated_at": "2026-12-17",
+  "how": "stellar contract build, then cargo test -p agent-account -p pq-account --release -- --include-ignored --nocapture. Costs come from the soroban-sdk 30.0.0 test host with the default budget.",
+  "tx_instruction_limit_testnet": 400000000,
+  "wasm_bytes": {
+    "agent_account": 10613,
+    "pq_account": 3818
+  },
+  "ml_dsa_44": {
+    "decode_verifying_key_instructions": 849110,
+    "decode_signature_instructions": 37888,
+    "verify_instructions": 686690,
+    "total_instructions": 1573688,
+    "public_key_bytes": 1312,
+    "signature_bytes": 2420
+  },
+  "pq_account": {
+    "check_auth_wasm_instructions": 1884394,
+    "check_auth_wasm_memory_bytes": 1201136,
+    "ack_with_pq_buyer_wasm_instructions": 2695267,
+    "ack_with_pq_buyer_wasm_memory_bytes": 2445355
+  },
+  "agent_account": {
+    "payment_wasm_instructions": 1577470,
+    "payment_wasm_memory_bytes": 1248128
+  }
+}
