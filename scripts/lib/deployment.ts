@@ -19,6 +19,12 @@ export interface Deployment {
   smart_account: { wasm_hash: string; webauthn_verifier: string };
   /** EXAMPLE financing contract that uses the register. Written by eval/pool_check.ts. */
   example_pool?: string;
+  /** Contract that issues a note token per financed invoice. Written by eval/notes_vault_check.ts. */
+  notes?: string;
+  /** Hash of the note contract that `notes` deploys. */
+  note_wasm_hash?: string;
+  /** Vault that funds only invoices meeting its policy. Written by eval/notes_vault_check.ts. */
+  vault?: string;
   /** Entries in the Stellar Registry. */
   stellar_registry?: { code: string; version: string; name: string; publish_tx: string; name_tx: string };
   /** TEST invoices that the site checks live. Written by scripts/seed.ts. */

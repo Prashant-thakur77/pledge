@@ -1,0 +1,213 @@
+{
+  "generated_at": "2026-12-17T15:50:51.175Z",
+  "network": "testnet",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "contracts": {
+    "notes": "CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C",
+    "note_wasm_hash": "ff7efbb9456c7b0b90ef3322c9bcfffb908ff14d84d256d366b3cfe632abc04d",
+    "vault": "CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63",
+    "note": "CCZBG7KJYMY6GHENVD22NZPF7FOFYBZTQURYTKJEH2U6ELCIFRDLOI55"
+  },
+  "vault_policy": {
+    "min_level": 3,
+    "max_advance_bps": 8000,
+    "max_seller_bps": 2500,
+    "max_term_days": 120,
+    "allow_test_keys": true,
+    "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "invoices": {
+    "vault": "53fde89f8919e61fefde777b193a8703f83e970c31547160f691c05c1ce2c36f",
+    "notes": "44e3b11320f5839c022ca29f92aba8c9a8fe4a2054526e71a5f64abbb352e805"
+  },
+  "vault": {
+    "deposit_usdc": "20.00",
+    "shares_minted": "200000000000",
+    "advance_usdc": "3.55",
+    "owed_usdc": "4.44",
+    "redeemed_shares": "200000000000",
+    "redeemed_usdc": "20.89",
+    "before": {
+      "total_assets_units": "0",
+      "total_assets_usdc": "0.00",
+      "usdc_per_share": "1.0000000"
+    },
+    "after_deposit": {
+      "total_assets_units": "200000000",
+      "total_assets_usdc": "20.00",
+      "usdc_per_share": "1.0000000"
+    },
+    "after_finance": {
+      "total_assets_units": "200000000",
+      "total_assets_usdc": "20.00",
+      "usdc_per_share": "1.0000000"
+    },
+    "after_payment": {
+      "total_assets_units": "208880000",
+      "total_assets_usdc": "20.89",
+      "usdc_per_share": "1.0443999"
+    },
+    "after_redeem": {
+      "total_assets_units": "1",
+      "total_assets_usdc": "0.00",
+      "usdc_per_share": "2.0000000"
+    }
+  },
+  "notes": {
+    "supply": "9.99",
+    "owed_usdc": "9.99",
+    "payouts": {
+      "The second holder": {
+        "notes": "4.00",
+        "paid_usdc": "4.00",
+        "tx": "9eb112c54d030f5c220155eb2ade92d45833e5c04e95a146f141fa7f776ce935"
+      },
+      "Factor A": {
+        "notes": "5.99",
+        "paid_usdc": "5.99",
+        "tx": "0233ae730a2631c9f78e62cbd199dabeb7f17a0a75f1a004bbad0f2845993d09"
+      }
+    },
+    "note_status_after": 3
+  },
+  "refusals_moved_money": 0,
+  "steps": [
+    {
+      "step": "A depositor puts 20.00 USDC into the vault",
+      "outcome": "DEPOSITED",
+      "hash": "c3030ec36206c45b7a1c6beb0495ecd301066a42f62de06ad330a13e3940adad",
+      "link": "https://stellar.expert/explorer/testnet/tx/c3030ec36206c45b7a1c6beb0495ecd301066a42f62de06ad330a13e3940adad"
+    },
+    {
+      "step": "A stranger, not the depositor, has the vault finance the invoice; the seller gets 3.55 USDC",
+      "outcome": "FINANCED",
+      "hash": "d2251c082d940340926be95a31283cd1cdb981e39aca9d7e7002b71cb188ce15",
+      "link": "https://stellar.expert/explorer/testnet/tx/d2251c082d940340926be95a31283cd1cdb981e39aca9d7e7002b71cb188ce15"
+    },
+    {
+      "step": "Anyone asks the vault to finance the same invoice again",
+      "outcome": "NotOpen",
+      "hash": "a13972d4902194624cef6b983e5d837fb535fef780195dac3860ad95e9900855",
+      "link": "https://stellar.expert/explorer/testnet/tx/a13972d4902194624cef6b983e5d837fb535fef780195dac3860ad95e9900855"
+    },
+    {
+      "step": "The buyer pays 4.44 USDC through the register, which sends it to the vault",
+      "outcome": "PAID",
+      "hash": "a846fa25ea26d08c099095afce1a8b00c74ab003b18027bdf3b7c24db6d81c7a",
+      "link": "https://stellar.expert/explorer/testnet/tx/a846fa25ea26d08c099095afce1a8b00c74ab003b18027bdf3b7c24db6d81c7a"
+    },
+    {
+      "step": "Anyone settles the paid position",
+      "outcome": "SETTLED",
+      "hash": "3a8f7d7fd694fc5aa737abe0f30061c18ccbee3413638f023e37629236e389f1",
+      "link": "https://stellar.expert/explorer/testnet/tx/3a8f7d7fd694fc5aa737abe0f30061c18ccbee3413638f023e37629236e389f1"
+    },
+    {
+      "step": "The depositor redeems 200000000000 share units for 20.89 USDC",
+      "outcome": "REDEEMED",
+      "hash": "c456714935ca86a97473c7a4d4670f39feab732357c0f6b94f1763092e58d706",
+      "link": "https://stellar.expert/explorer/testnet/tx/c456714935ca86a97473c7a4d4670f39feab732357c0f6b94f1763092e58d706"
+    },
+    {
+      "step": "Factor A takes a second invoice for 7.99 USDC",
+      "outcome": "PLEDGED",
+      "hash": "8719427931aee529b12bc4866b1d37435fc43e47fba0faf39e3832740082678d",
+      "link": "https://stellar.expert/explorer/testnet/tx/8719427931aee529b12bc4866b1d37435fc43e47fba0faf39e3832740082678d"
+    },
+    {
+      "step": "Factor A turns the invoice into 9.99 notes; the note now owns it",
+      "outcome": "ISSUED",
+      "hash": "8c7ce36ad10a9e3f24e63362dbad3de91bdefc9e5011a3d6a9f35c7e5ca5fea8",
+      "link": "https://stellar.expert/explorer/testnet/tx/8c7ce36ad10a9e3f24e63362dbad3de91bdefc9e5011a3d6a9f35c7e5ca5fea8"
+    },
+    {
+      "step": "Factor A asks for a second note on the same invoice",
+      "outcome": "AlreadyIssued",
+      "hash": "f8ac3fb25748f0e484d6499a566e2a10d62f87d3b45fdf9c87dfbef31f48668f",
+      "link": "https://stellar.expert/explorer/testnet/tx/f8ac3fb25748f0e484d6499a566e2a10d62f87d3b45fdf9c87dfbef31f48668f"
+    },
+    {
+      "step": "Factor A sells 4.00 notes (40%) to a second holder",
+      "outcome": "TRANSFERRED",
+      "hash": "7f4e8c0f03a6f22f2877e47b9a96a7e656c65a85d28eade9d25295c44d7bc135",
+      "link": "https://stellar.expert/explorer/testnet/tx/7f4e8c0f03a6f22f2877e47b9a96a7e656c65a85d28eade9d25295c44d7bc135"
+    },
+    {
+      "step": "The buyer pays 9.99 USDC through the register, which sends it to the note",
+      "outcome": "PAID",
+      "hash": "ecefffed8d79d7e79f2737aebd2f849c7f358dc8579b1f3f7a62799df352a6cb",
+      "link": "https://stellar.expert/explorer/testnet/tx/ecefffed8d79d7e79f2737aebd2f849c7f358dc8579b1f3f7a62799df352a6cb"
+    },
+    {
+      "step": "The second holder redeems 4.00 notes for 4.00 USDC",
+      "outcome": "REDEEMED",
+      "hash": "9eb112c54d030f5c220155eb2ade92d45833e5c04e95a146f141fa7f776ce935",
+      "link": "https://stellar.expert/explorer/testnet/tx/9eb112c54d030f5c220155eb2ade92d45833e5c04e95a146f141fa7f776ce935"
+    },
+    {
+      "step": "Factor A redeems 5.99 notes for 5.99 USDC",
+      "outcome": "REDEEMED",
+      "hash": "0233ae730a2631c9f78e62cbd199dabeb7f17a0a75f1a004bbad0f2845993d09",
+      "link": "https://stellar.expert/explorer/testnet/tx/0233ae730a2631c9f78e62cbd199dabeb7f17a0a75f1a004bbad0f2845993d09"
+    }
+  ],
+  "costs": {
+    "vault.deposit": {
+      "instructions": 1110771,
+      "fee_xlm": 33.0229976,
+      "tx": "c3030ec36206c45b7a1c6beb0495ecd301066a42f62de06ad330a13e3940adad"
+    },
+    "vault.finance": {
+      "instructions": 4287600,
+      "fee_xlm": 0.055161,
+      "tx": "d2251c082d940340926be95a31283cd1cdb981e39aca9d7e7002b71cb188ce15"
+    },
+    "register.pay (to the vault)": {
+      "instructions": 1203747,
+      "fee_xlm": 0.0011939,
+      "tx": "a846fa25ea26d08c099095afce1a8b00c74ab003b18027bdf3b7c24db6d81c7a"
+    },
+    "vault.settle": {
+      "instructions": 1523190,
+      "fee_xlm": 0.0004261,
+      "tx": "3a8f7d7fd694fc5aa737abe0f30061c18ccbee3413638f023e37629236e389f1"
+    },
+    "vault.redeem": {
+      "instructions": 1164344,
+      "fee_xlm": 0.0010982,
+      "tx": "c456714935ca86a97473c7a4d4670f39feab732357c0f6b94f1763092e58d706"
+    },
+    "notes.issue": {
+      "instructions": 3181049,
+      "fee_xlm": 34.176502,
+      "tx": "8c7ce36ad10a9e3f24e63362dbad3de91bdefc9e5011a3d6a9f35c7e5ca5fea8"
+    },
+    "note.transfer": {
+      "instructions": 725131,
+      "fee_xlm": 19.4419115,
+      "tx": "7f4e8c0f03a6f22f2877e47b9a96a7e656c65a85d28eade9d25295c44d7bc135"
+    },
+    "register.pay (to a note)": {
+      "instructions": 1203751,
+      "fee_xlm": 0.0531367,
+      "tx": "ecefffed8d79d7e79f2737aebd2f849c7f358dc8579b1f3f7a62799df352a6cb"
+    },
+    "note.redeem (the second holder)": {
+      "instructions": 1853550,
+      "fee_xlm": 0.0011252,
+      "tx": "9eb112c54d030f5c220155eb2ade92d45833e5c04e95a146f141fa7f776ce935"
+    },
+    "note.redeem (factor a)": {
+      "instructions": 1853550,
+      "fee_xlm": 0.0011252,
+      "tx": "0233ae730a2631c9f78e62cbd199dabeb7f17a0a75f1a004bbad0f2845993d09"
+    }
+  },
+  "caveats": [
+    "Every invoice here is signed with a TEST key, not a government key, so the vault policy sets allow_test_keys to true.",
+    "Amounts are kept to 20 USDC or less of testnet USDC.",
+    "The first call that touches a new contract extends its code and instance for 30 days and pays that rent, which is why vault.deposit, notes.issue and note.transfer charged 19 to 34 XLM on a fresh deployment. The other calls charged 0.0004 to 0.06 XLM.",
+    "Once the depositor redeems everything the vault is empty, and its share price then reflects only rounding dust and the virtual offset that guards the first deposit.",
+    "Testnet only. Rupees convert to USDC at the register's feed, a MOCK rate set by hand."
+  ]
+}
