@@ -95,6 +95,11 @@ describe('blocked attempts', () => {
     expect(blocked).toHaveLength(1);
     expect(blocked[0]).toMatchObject({ fn: 'pledge', code: 2, key: '07'.repeat(32) });
   });
+  it('gives the reason even when it cannot be logged', async () => {
+    const { post, ctx } = setup();
+    ctx.db.batch = async () => { throw new Error('D1_ERROR: daily row write limit'); };
+    expect(await post('/api/blocked', { func })).toMatchObject({ status: 200, body: { blocked: true, name: 'AlreadyPledged' } });
+  });
   it('ignores calls that would succeed', async () => {
     const { post, ctx } = setup();
     ctx.chain.refusal = async () => undefined;
@@ -130,6 +135,16 @@ describe('demo helpers', () => {
     expect((await post('/api/demo/fund', { account: someone })).status).toBe(200);
     expect((await post('/api/demo/fund', { account: someone })).status).toBe(422);
     expect((await post('/api/demo/fund', { account: 'me' })).status).toBe(400);
+    expect(sent).toHaveLength(1);
+  });
+  it('fund an empty account, and only an empty one, while the database takes no writes', async () => {
+    let held = 0n;
+    const { post, ctx, sent } = setup();
+    ctx.db.batch = async () => { throw new Error('D1_ERROR: daily row write limit'); };
+    ctx.chain.read = (async () => held) as never;
+    expect((await post('/api/demo/fund', { account: someone })).status).toBe(200);
+    held = 1n;
+    expect((await post('/api/demo/fund', { account: someone })).status).toBe(422);
     expect(sent).toHaveLength(1);
   });
   it('let an account try again when funding failed', async () => {

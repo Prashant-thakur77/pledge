@@ -155,7 +155,8 @@ export function createApp(make: Make) {
     const at = new Date().toISOString();
     const id = createHash('sha256').update(`${func.toXdr('base64')}${at.slice(0, 16)}`).digest('hex');
     const key = call.fn === 'register' || call.fn === 'bind' ? null : invoiceOf(call);
-    await ctx.db.batch([['INSERT OR IGNORE INTO blocked VALUES (?, ?, ?, ?, ?)', id, at, call.fn, code, key]]);
+    await ctx.db.batch([['INSERT OR IGNORE INTO blocked VALUES (?, ?, ?, ?, ?)', id, at, call.fn, code, key]])
+      .catch((e) => console.error(e)); // The visitor still gets the reason.
     return c.json({ blocked: true, ...describeError(code) });
   });
 

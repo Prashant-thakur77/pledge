@@ -116,16 +116,20 @@ export async function demoFund(ctx: Context, account: string): Promise<RelayResu
   const { n } = (await first<{ n: number }>(db, 'SELECT count(*) AS n FROM faucet WHERE at > ?', `${at.slice(0, 10)}`))!;
   if (n >= GIFTS_PER_DAY) return { success: false, error: 'The demo treasury is empty for today.' };
   // Written first, so that two requests at once cannot both be paid.
-  await db.batch([["INSERT INTO faucet VALUES (?, ?, '')", account, at]]);
+  const noted = await db.batch([["INSERT INTO faucet VALUES (?, ?, '')", account, at]]).then(() => true, (e) => (console.error(e), false));
   let result: RelayResult;
   try {
+    // Without a note of earlier gifts, only an empty account may have one.
+    if (!noted && await chain.read<bigint>(invoke(deployment.tokens.USDC, 'balance', address(account))) > 0n) {
+      return { success: false, error: 'This account already has test money.' };
+    }
     const transfer = invoke(deployment.tokens.USDC, 'transfer', address(demo.treasury.publicKey()), address(account), i128(GIFT));
     result = await ctx.relay(await chain.signed(transfer, demo.treasury));
   } catch (e) {
     result = { success: false, error: e instanceof Error ? e.message.split('\n')[0]! : String(e) };
   }
-  await db.batch([result.success
+  if (noted) await db.batch([result.success
     ? ['UPDATE faucet SET tx = ? WHERE account = ?', result.hash, account]
-    : ['DELETE FROM faucet WHERE account = ?', account]]);
+    : ['DELETE FROM faucet WHERE account = ?', account]]).catch((e) => console.error(e));
   return result;
 }
