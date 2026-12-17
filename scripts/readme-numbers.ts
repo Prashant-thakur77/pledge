@@ -1,0 +1,124 @@
+// Writes every measured number in the documents from eval/results. A document
+// marks the place with <!-- numbers:NAME --> and <!-- /numbers -->.
+// Usage: node scripts/readme-numbers.ts [--check]
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { root } from './lib/net.ts';
+
+const load = (name: string) => JSON.parse(readFileSync(`${root}eval/results/${name}.json`, 'utf8'));
+const d = JSON.parse(readFileSync(`${root}deployments/testnet.json`, 'utf8'));
+const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, indexer, dataset, keys, checks, site, clerk] = [
+  'fraud', 'soak', 'latency', 'testnet_sample', 'costs', 'rs256_cost', 'replay', 'x402', 'passkey', 'example_pool', 'indexer', 'dataset',
+  'access_keys', 'checks', 'lighthouse', 'clerk',
+].map(load);
+
+const n = (x: number) => x.toLocaleString('en-US');
+const pct = (x: number) => `${Number(x.toFixed(1))}%`;
+const explorer = (kind: string, id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
+const tx = (hash: string) => `[${hash.slice(0, 8)}](${explorer('tx', hash)})`;
+const contract = (id: string) => `[\`${id}\`](${explorer('contract', id)})`;
+const table = (head: string[], rows: (string | number)[][]) =>
+  [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
+
+const KINDS: [string, string][] = [
+  ['sold_twice', 'Same invoice sold twice'],
+  ['sold_after_part_payment', 'Sold again after a part payment'],
+  ['raised_and_resold', 'Resold with a higher amount'],
+  ['raised_before_sale', 'Amount raised before the first sale'],
+  ['renumbered', 'Copy with a changed number'],
+  ['invented', 'Invented, invalid number'],
+  ['invented_valid_key', 'Invented, valid number'],
+  ['reissued', 'Same sale, second genuine invoice'],
+  ['collusion', 'Fake sale confirmed by the buyer'],
+];
+const SYSTEMS: [string, string][] = [
+  ['b1', 'Company lien search'], ['b2_number', 'Fingerprint: seller and number'], ['b2_similar', 'Fingerprint: similar invoices'],
+  ['pledge_access_key', 'PLEDGE, document number'], ['pledge_signed', 'PLEDGE, signed'],
+];
+function fraudTable(month: string, systems = SYSTEMS) {
+  const s = fraud.months[month].systems;
+  return table(['', ...systems.map(([, name]) => name)], [
+    ...KINDS.map(([kind, name]) => [name, ...systems.map(([id]) => pct(s[id].by_kind[kind].percent))]),
+    ['**All fraud caught**', ...systems.map(([id]) => `**${pct(s[id].caught_percent)}**`)],
+    ['**Honest requests stopped**', ...systems.map(([id]) => `**${pct(s[id].false_block_percent)}**`)],
+  ]);
+}
+const feb = fraud.months['202402'];
+const signed = feb.systems.pledge_signed;
+const warned = feb.systems.pledge_signed_with_warning;
+
+const OPERATIONS: Record<string, string> = {
+  register_india: 'Register a government-signed invoice', register_brazil: 'Register a Brazilian NF-e', ack: 'Buyer confirms a debt', ask: 'Offer an invoice',
+  pledge: 'Finance an invoice and pay the advance', pay_part: 'Pay part of an invoice', pay_rest: 'Pay the rest', bump: 'Pay 120 days of storage',
+};
+
+const blocks: Record<string, () => string> = {
+  replay: () => table(['Step', 'The contract answers', 'Transaction'], replay.steps.map((s: { step: string; outcome: string; hash: string }) =>
+    [s.step, `\`${s.outcome}\``, tx(s.hash)])),
+  contracts: () => table(['Contract', 'Address'], [
+    ['Invoice registry', contract(d.registry)], ['Example pool (EXAMPLE)', contract(d.example_pool)], ['USDC (Circle)', contract(d.tokens.USDC)],
+    ['EURC (Circle)', contract(d.tokens.EURC)], ['Exchange rates (Reflector)', contract(d.reflector_fx)], ['Rupee rate (MOCK)', contract(d.mock_oracle)],
+  ]) + `\n\nRegistry Wasm SHA-256: \`${d.wasm_hash}\`\n\n`
+    + `On the Stellar Registry the contract is [\`${d.stellar_registry.name}\`](https://testnet.rgstry.xyz/contracts/${d.stellar_registry.name}) (${tx(d.stellar_registry.name_tx)}) and its code is `
+    + `[\`${d.stellar_registry.code}\`](https://testnet.rgstry.xyz/wasms/${d.stellar_registry.code}) ${d.stellar_registry.version} (${tx(d.stellar_registry.publish_tx)}).`,
+  fraud: () => `${n(feb.requests)} requests: ${n(feb.honest)} honest ones from February 2024 and ${n(fraud.frauds_per_kind)} of each fraud.\n\n${fraudTable('202402')}`,
+  fraud_january: () => `${n(fraud.months['202401'].requests)} requests, ${n(fraud.months['202401'].honest)} of them honest.\n\n${fraudTable('202401')}`,
+  exact: () => `An exact fingerprint of seller, buyer, number, date and amount caught ${pct(feb.systems.b2_exact.caught_percent)} of the fraud. `
+    + `It stopped ${n(feb.systems.b2_exact.false_blocks)} honest requests.`,
+  weak: () => `- With a signed invoice, PLEDGE missed ${n(signed.missed)} of ${n(signed.caught + signed.missed)} frauds. All of them were second genuine invoices for one sale, or fake sales that both companies confirmed.\n`
+    + `- Warning about similar invoices raises the share caught from ${pct(signed.caught_percent)} to ${pct(warned.caught_percent)}, but the warning also appears on ${pct(warned.false_block_percent)} of honest requests. The contract does not use it.\n`
+    + `- Without a government signature, PLEDGE caught ${pct(feb.systems.pledge_access_key.caught_percent)}. The simpler fingerprint of similar invoices caught ${pct(feb.systems.b2_similar.caught_percent)}, and stopped ${pct(feb.systems.b2_similar.false_block_percent)} of honest requests.\n`
+    + `- The company lien search caught more fraud than any other method. It also stopped ${pct(feb.systems.b1.false_block_percent)} of honest requests.`,
+  interval: () => `No honest request was stopped in ${n(feb.honest)}. With 95% confidence the true rate is below ${signed.false_block_interval[1]}%.`,
+  dataset: () => table(['Month', 'Invoices', 'Companies', 'Used in the test', 'Total value'], Object.entries<{ invoices: number; issuers: number; usable_invoices: number; total_brl: number }>(dataset.months)
+    .map(([m, v]) => [`${m.slice(0, 4)}-${m.slice(4)}`, n(v.invoices), n(v.issuers), n(v.usable_invoices), `R$ ${(v.total_brl / 1e9).toFixed(2)} billion`])),
+  measured: () => table(['What', 'Result', 'Repeat it'], [
+    ['Check one RSA-2048 signature on testnet', `${rs256.networks.testnet.cost.verify.percent_of_limit}% of the instruction limit`, '`node eval/bench_rs256.ts testnet`'],
+    ['Register a signed invoice', `${costs.operations.register_india.percent_of_limit}% of the limit, ${costs.operations.register_india.fee_xlm.toFixed(3)} XLM`, '`node eval/costs.ts testnet`'],
+    ['Finance an invoice', `${costs.operations.pledge.percent_of_limit}% of the limit, ${costs.operations.pledge.fee_xlm.toFixed(3)} XLM`, '`node eval/costs.ts testnet`'],
+    ['From a pasted QR code to a financed invoice, fees sponsored', `p50 ${latency.total.p50} s, p95 ${latency.total.p95} s over ${n(latency.runs)} runs`, '`node eval/latency.ts testnet`'],
+    ['Full cycles on testnet', `${n(soak.cycles)} cycles, ${n(soak.transactions)} transactions, ${n(soak.violations)} broken invariants`, '`node eval/soak.ts testnet 1000 25`'],
+    ['Fraud decisions repeated on testnet', `${n(sample.same_decision)} of ${n(sample.requests)} the same as in the local run`, '`node eval/testnet_sample.ts testnet`'],
+    ['Real Brazilian access keys through the contract’s parser', `${n(keys.keys_checked)} keys, ${n(keys.mismatches)} wrong answers`, '`pnpm test:keys`'],
+    ['Paid checks by a program (x402)', `${x402.confirmed_on_ledger} of ${x402.payments} payments on the ledger, p50 ${x402.seconds.p50} s`, '`node eval/x402_check.ts`'],
+    ['Explorer index against the chain', `${n(indexer.operations)} random operations, ${indexer.differences} differences`, '`node eval/indexer_check.ts local 500`'],
+    ['Live pages, Lighthouse', `accessibility ${site.lowest.accessibility}, performance ${site.lowest.performance} or better`, '`node eval/lighthouse.ts <url>`'],
+  ]),
+  costs: () => table(['Operation', 'Instructions', 'Share of the limit', 'Fee', 'Transaction'], Object.entries<{ instructions: number; percent_of_limit: number; fee_xlm: number; tx: string }>(costs.operations)
+    .map(([k, v]) => [OPERATIONS[k] ?? k, n(v.instructions), `${v.percent_of_limit}%`, `${v.fee_xlm.toFixed(4)} XLM`, tx(v.tx)])),
+  latency: () => table(['Step', 'p50', 'p95'], ([['register', 'Register the invoice'], ['offer', 'Offer it'], ['finance', 'Finance it'], ['total', 'All three']] as const)
+    .map(([k, name]) => [name, `${latency[k].p50} s`, `${latency[k].p95} s`]))
+    + `\n\n${n(latency.runs)} runs on testnet, ${latency.at_once} at a time, ${latency.failed} failed.`,
+  soak: () => `${n(soak.cycles)} full cycles by ${soak.accounts} accounts in ${soak.minutes} minutes: ${n(soak.transactions)} transactions and ${n(soak.refused_total)} calls that the contract had to refuse. `
+    + `The record was compared with the expected one ${n(soak.record_checks)} times. Broken invariants: ${soak.violations}. Cycles cut short by network errors: ${soak.incomplete}.`,
+  sample: () => `${n(sample.requests)} requests from ${n(sample.sellers)} companies were sent to testnet: ${n(sample.financed)} were financed and ${n(sample.refused)} refused. `
+    + `${n(sample.same_decision)} decisions matched the local run and ${n(sample.different)} differed. Requests lost to network errors: ${sample.incomplete} groups.`,
+  checks: () => `${checks.contract_tests} contract tests, ${checks.package_tests} tests of the packages and services, and ${checks.browser_tests} browser tests. `
+    + `${checks.contract_line_coverage_percent}% of the contract’s lines are covered. ${n(checks.random_sequences)} random operation sequences and `
+    + `${n(Object.values<number>(checks.fuzz_runs).reduce((a, b) => a + b, 0))} fuzzing runs found no broken invariant and no crash.`,
+  agent: () => table(['Application', 'Decision', 'Reason', 'Payment'], x402.applications.map((a: { name: string; accepted: boolean; reason: string; payment?: string }) =>
+    [a.name, a.accepted ? 'Accept' : 'Decline', a.reason, a.payment ? tx(a.payment) : 'None needed'])),
+  passkey: () => table(['Step', 'Seconds', 'Transaction'], passkey.steps.map((s: { step: string; seconds: number; hash: string }) => [s.step, s.seconds.toFixed(1), tx(s.hash)])),
+  clerk: () => table(['Who', 'Step', 'Result', 'Transaction'], clerk.steps.map((s: { who: string; step: string; outcome: string; hash?: string }) =>
+    [s.who, s.step, s.outcome, s.hash ? tx(s.hash) : 'None. The call was stopped before it was sent']))
+    + `\n\nThe account's error code for the refusal was ${clerk.refusal_code}: no rule covers this call.`,
+  pool: () => table(['Step', 'Result', 'Transaction'], pool.steps.map((s: { step: string; outcome: string; hash: string }) => [s.step, `\`${s.outcome}\``, tx(s.hash)])),
+};
+
+const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'submission/buidl.md'];
+const check = process.argv.includes('--check');
+let outdated = 0;
+for (const path of DOCUMENTS) {
+  if (!existsSync(root + path)) continue;
+  const old = readFileSync(root + path, 'utf8');
+  const text = old.replace(/(<!-- numbers:(\w+) -->\n)[\s\S]*?(<!-- \/numbers -->)/g, (_, open: string, name: string, close: string) => {
+    const block = blocks[name];
+    if (!block) throw new Error(`${path}: there is no block called ${name}`);
+    return `${open}${block()}\n${close}`;
+  });
+  if (text === old) continue;
+  outdated++;
+  if (check) console.error(`${path} does not match eval/results. Run pnpm readme:numbers.`);
+  else writeFileSync(root + path, text);
+}
+console.log(check ? `${outdated} documents out of date` : `${outdated} documents updated`);
+process.exit(check && outdated ? 1 : 0);

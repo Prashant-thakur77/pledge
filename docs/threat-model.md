@@ -1,0 +1,50 @@
+# Threat model
+
+PLEDGE answers one question for a lender: can I finance this invoice without someone else already having done so? This page
+lists who might attack that answer, what stops them, and what does not.
+
+## Who can do what
+
+| Role | Power | Limit |
+|---|---|---|
+| Seller | Registers, offers and cancels their own invoices | Must be linked to the tax number on the document. Cannot change anything once the invoice is financed |
+| Financier | Takes an offered invoice, sells or releases the position | Cannot exceed the cap, and needs the seller's offer |
+| Buyer | Confirms, pays or disputes a debt | A dispute stops payment until the arbiter decides |
+| Binder | Links a tax number to an account | **MOCK on testnet.** Cannot move money or change an invoice |
+| Arbiter | Decides disputes | Can cancel a disputed invoice or put it back. Cannot change its owner or amount |
+| Steward (2 of 3 keys) | Proposes keys, settings and new code | Every proposal waits two days in public before anyone can carry it out. Revoking a key is immediate |
+| Fee relay | Pays network fees | Can refuse a call. Cannot change what a user signed |
+
+## Attacks
+
+| Attack | What stops it | Test |
+|---|---|---|
+| Finance one invoice twice | One record and one owner for each key, checked in the transaction that pays | [`first_brands.rs`](../contracts/registry/tests/first_brands.rs), [`props.rs`](../contracts/registry/tests/props.rs) |
+| Two lenders at the same moment | The ledger orders transactions. The second one fails and its money does not move | [`indexer_check.ts`](../eval/indexer_check.ts) runs into such races |
+| Change the amount, number or parties | The RSA signature covers them | `one_changed_byte_breaks_the_signature` |
+| Sign with one's own key | Only keys in the contract count, and a TEST key marks the record for good | [`india.rs`](../contracts/registry/tests/india.rs) |
+| Write one document in two ways to get two keys | One accepted encoding. Duplicate fields, odd base64 and escaped names are refused | `rejects_signed_but_ambiguous_documents` |
+| Cancel the invoice after selling it | Indian invoices can be cancelled for 24 hours. Younger ones are refused | `the_cancellation_window_ends_after_a_day` |
+| Register somebody else's invoice | The account must be linked to the seller's tax number | `nobody_can_register_anothers_invoice` |
+| Take an invoice for one unit of money | The seller signs a lowest advance | `a_dust_advance_cannot_capture_an_invoice` |
+| Mark a competitor's invoice as financed | `lock` needs an offer that names the calling contract | `lock_needs_the_sellers_named_consent` |
+| A token that fails or calls back | The transaction is undone, and re-entry is refused | `a_failing_token_leaves_no_trace` |
+| Push the exchange rate for one round | The rate must be fresh and close to the average of the rounds before it | [`fx.rs`](../contracts/registry/tests/fx.rs) |
+| Let the storage rent run out | An archived record is restored before use, not forgotten | [Rent](invariants.md#rent) |
+| Make the relay pay for something else | It pays only for the registry, its tokens and passkey accounts | [`app.test.ts`](../services/api/test/app.test.ts) |
+
+## What remains
+
+- **Trust in the steward.** New code can change every rule. The two-day wait gives users time to leave, nothing more.
+- **Trust in the binder.** A careless one could link a tax number to the wrong person, who could then offer invoices that
+  belong to someone else.
+- **A leaked government key.** Anyone holding it could invent invoices until the steward revokes it. Invoices registered
+  before that stay valid.
+- **A wrong rate for a long time.** On testnet one oracle serves both as the source and, through its earlier rounds, as the
+  check. A steady error would pass. The cap on advances limits the loss, and contracts can name a second oracle.
+- **A cancelled invoice** whose seller waited more than a day, and **a fake sale** that both companies confirm. The
+  contract cannot see either.
+- **Privacy.** Registering a signed QR code publishes both tax numbers, the invoice number and the amount.
+- **The explorer and the API are conveniences.** They read the chain but could be wrong or offline. A contract or a
+  lender should call the register itself, as `lock` does.
+- **No audit.** The tests and the fuzzing are ours.

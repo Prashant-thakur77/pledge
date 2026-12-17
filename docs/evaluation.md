@@ -1,0 +1,174 @@
+# Evaluation
+
+Every number between markers on this page is written by `pnpm readme:numbers` from the files in
+[`eval/results`](../eval/results). CI fails when a document and its result file differ.
+
+## Does it stop fraud, and whom does it stop by mistake?
+
+### Data
+
+The requests are built on real invoices: the NF-e files of Brazil's federal transparency portal, which list invoices
+issued to the federal government.
+
+<!-- numbers:dataset -->
+| Month | Invoices | Companies | Used in the test | Total value |
+| --- | --- | --- | --- | --- |
+| 2024-01 | 124,759 | 20,026 | 124,648 | R$ 4.50 billion |
+| 2024-02 | 62,771 | 15,433 | 62,724 | R$ 2.38 billion |
+<!-- /numbers -->
+
+Issuer numbers are pseudonymised before anything enters this repository. The method keeps each access key's structure
+and check digit valid, so that the contract's parser can be tested on it. [`eval/data/fetch_nfe.py`](../eval/data) downloads
+and converts the files. The test leaves out invoices with a zero amount.
+
+### Method
+
+1. Every invoice is offered for financing once by its seller. Those are the honest requests.
+2. A fixed random seed picks invoices for nine kinds of fraud and adds one request for each.
+3. Ten lenders receive the requests in date order.
+4. The same stream goes through every method. PLEDGE's answers come from the compiled contract, not from a model of it.
+5. Settings of the other methods were chosen on January. February was only scored. PLEDGE has no settings.
+
+The other methods are models of two kinds of existing register:
+
+- **Company lien search.** It shows that another financier has a claim on the seller, not on which invoice. The lender
+  declines when such a claim exists.
+- **Fingerprint register.** Lenders share a hash of each invoice. One variant matches seller and number, one also stops
+  invoices between the same two companies with nearly the same amount and date, and one needs all five fields to match.
+
+PLEDGE runs twice: once with the document number alone, as for Brazil, and once with a signed document, as for India.
+
+### February, not used for any choice
+
+<!-- numbers:fraud -->
+78,724 requests: 60,724 honest ones from February 2024 and 2,000 of each fraud.
+
+|  | Company lien search | Fingerprint: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
+| --- | --- | --- | --- | --- | --- |
+| Same invoice sold twice | 100% | 100% | 100% | 100% | 100% |
+| Sold again after a part payment | 100% | 100% | 100% | 100% | 100% |
+| Resold with a higher amount | 100% | 100% | 100% | 100% | 100% |
+| Amount raised before the first sale | 81.2% | 0% | 6.3% | 0% | 100% |
+| Copy with a changed number | 100% | 0% | 100% | 0% | 100% |
+| Invented, invalid number | 98.5% | 0% | 18% | 90.9% | 100% |
+| Invented, valid number | 98.6% | 0% | 16.6% | 0% | 100% |
+| Same sale, second genuine invoice | 100% | 0% | 100% | 0% | 0% |
+| Fake sale confirmed by the buyer | 97.8% | 0% | 18.6% | 0% | 0% |
+| **All fraud caught** | **97.3%** | **33.3%** | **62.2%** | **43.4%** | **77.8%** |
+| **Honest requests stopped** | **79.8%** | **0%** | **15.1%** | **0%** | **0%** |
+<!-- /numbers -->
+
+<!-- numbers:exact -->
+An exact fingerprint of seller, buyer, number, date and amount caught 22.2% of the fraud. It stopped 0 honest requests.
+<!-- /numbers -->
+
+<!-- numbers:interval -->
+No honest request was stopped in 60,724. With 95% confidence the true rate is below 0.01%.
+<!-- /numbers -->
+
+### Where PLEDGE is weak
+
+<!-- numbers:weak -->
+- With a signed invoice, PLEDGE missed 4,000 of 18,000 frauds. All of them were second genuine invoices for one sale, or fake sales that both companies confirmed.
+- Warning about similar invoices raises the share caught from 77.8% to 88.9%, but the warning also appears on 9.4% of honest requests. The contract does not use it.
+- Without a government signature, PLEDGE caught 43.4%. The simpler fingerprint of similar invoices caught 62.2%, and stopped 15.1% of honest requests.
+- The company lien search caught more fraud than any other method. It also stopped 79.8% of honest requests.
+<!-- /numbers -->
+
+### What this test does not show
+
+- **The signed documents are simulated.** Brazil does not put a signature in the access key, and no open data set of
+  signed Indian invoices exists. The same real trades were therefore written as Indian invoices and signed with a TEST key.
+- **The fraud is injected.** Nobody publishes labelled cases of double financing. The mix of fraud kinds is our choice,
+  so the total depends on it. The rows for each kind do not.
+- **The other methods are models.** They believe the document they are shown. A service that also asks the tax office
+  about each document would stop the invented and altered ones.
+- **Everyone takes part.** The test assumes that all ten lenders use the same register. A lender outside it is not protected.
+
+### January, used to choose the settings
+
+<!-- numbers:fraud_january -->
+140,648 requests, 122,648 of them honest.
+
+|  | Company lien search | Fingerprint: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
+| --- | --- | --- | --- | --- | --- |
+| Same invoice sold twice | 100% | 100% | 100% | 100% | 100% |
+| Sold again after a part payment | 100% | 100% | 100% | 100% | 100% |
+| Resold with a higher amount | 100% | 100% | 100% | 100% | 100% |
+| Amount raised before the first sale | 87.5% | 0% | 8.7% | 0% | 100% |
+| Copy with a changed number | 100% | 0% | 100% | 0% | 100% |
+| Invented, invalid number | 98.8% | 0% | 19.9% | 90.2% | 100% |
+| Invented, valid number | 98.7% | 0% | 18.6% | 0% | 100% |
+| Same sale, second genuine invoice | 100% | 0% | 100% | 0% | 0% |
+| Fake sale confirmed by the buyer | 99.3% | 0% | 20.8% | 0% | 0% |
+| **All fraud caught** | **98.3%** | **33.3%** | **63.1%** | **43.4%** | **77.8%** |
+| **Honest requests stopped** | **86.7%** | **0%** | **18.7%** | **0%** | **0%** |
+<!-- /numbers -->
+
+Repeat it: `eval/fraud/run.sh`, or `eval/fraud/run.sh --smoke` for 1,000 invoices. It needs Python 3, Rust and stellar-cli.
+
+## Does testnet decide the same way?
+
+<!-- numbers:sample -->
+2,000 requests from 954 companies were sent to testnet: 1,349 were financed and 651 refused. 2,000 decisions matched the local run and 0 differed. Requests lost to network errors: 0 groups.
+<!-- /numbers -->
+
+The sample holds every kind of fraud in both document forms and honest requests of all sizes. Advances were cut to
+0.0001 USDC, because the decision does not depend on the amount moved. Every decision and its transaction are in
+[`testnet_sample.csv`](../eval/results/testnet_sample.csv).
+
+## Does it stay correct under load?
+
+<!-- numbers:soak -->
+1,000 full cycles by 75 accounts in 26 minutes: 5,594 transactions and 5,560 calls that the contract had to refuse. The record was compared with the expected one 11,154 times. Broken invariants: 0. Cycles cut short by network errors: 0.
+<!-- /numbers -->
+
+Each cycle registers an invoice with one of three kinds of proof, offers it, finances it, sometimes sells or disputes the
+position, and ends in payment or release. Along the way it attempts inflated advances, second sales and payments on closed
+invoices. At the end, the test accounts held exactly the USDC that they started with, and the registry held none. All
+transactions are in [`soak_transactions.csv`](../eval/results/soak_transactions.csv).
+
+An earlier run of the same length reported one fault: a payment on a settled invoice seemed to be accepted. It was a
+question to the server, not a transaction. The ledger showed that the invoice had been paid exactly once and that the
+contract refuses another payment. The script had not recorded which ledger the server answered from, so the cause could not
+be proven. It now records the ledger, repeats any answer from before the last change, and was run again in full. The first
+result is kept in [`soak_run1.json`](../eval/results/soak_run1.json).
+
+## How long does it take?
+
+<!-- numbers:latency -->
+| Step | p50 | p95 |
+| --- | --- | --- |
+| Register the invoice | 8.4 s | 13.6 s |
+| Offer it | 8.4 s | 13.6 s |
+| Finance it | 8.6 s | 13.9 s |
+| All three | 30.1 s | 31.1 s |
+
+200 runs on testnet, 8 at a time, 0 failed.
+<!-- /numbers -->
+
+A run starts with a signed document and ends when the advance is confirmed. It goes through the same service and fee
+sponsor that the site uses. Each step waits for its own ledger, and a ledger closes about every five seconds.
+
+## What does it cost?
+
+<!-- numbers:costs -->
+| Operation | Instructions | Share of the limit | Fee | Transaction |
+| --- | --- | --- | --- | --- |
+| Register a government-signed invoice | 34,581,086 | 8.65% | 0.0370 XLM | [984c735f](https://stellar.expert/explorer/testnet/tx/984c735feaa1cef29dad87762f911808c2aeaf14cc65ccdff24e4f6420d61d48) |
+| Register a Brazilian NF-e | 1,029,634 | 0.26% | 0.0357 XLM | [9d76304c](https://stellar.expert/explorer/testnet/tx/9d76304cbee0be24b69ffde598ccab27eb30406596b0077fe4e0e39fa3dc7d92) |
+| Buyer confirms a debt | 942,147 | 0.24% | 0.0356 XLM | [0ea8c689](https://stellar.expert/explorer/testnet/tx/0ea8c6896620c904e5865b063d5f0e9ae586cfa194ac1b57b350a958558828f2) |
+| Offer an invoice | 947,907 | 0.24% | 0.0137 XLM | [c98cdf70](https://stellar.expert/explorer/testnet/tx/c98cdf70ee8d272ded85c68ac39dfefaa7ac3cb6b7a5c2a962059165dbbbfde7) |
+| Finance an invoice and pay the advance | 2,185,672 | 0.55% | 0.0049 XLM | [2a958b84](https://stellar.expert/explorer/testnet/tx/2a958b846210021109d26063bc274eaf4ae938cc08839e8a64c46fe992dfabf8) |
+| Pay part of an invoice | 1,094,450 | 0.27% | 0.0011 XLM | [8237d8f7](https://stellar.expert/explorer/testnet/tx/8237d8f78576849d0e941facce7b54d8fc48693b56a550ad5045f97b88284a79) |
+| Pay the rest | 1,146,399 | 0.29% | 0.0013 XLM | [61a19ef8](https://stellar.expert/explorer/testnet/tx/61a19ef80e80e08975be5dc258f36cfc8de40f8ed8955257933ba9d7bd1e2b5a) |
+| Pay 120 days of storage | 815,759 | 0.2% | 0.6219 XLM | [80acd396](https://stellar.expert/explorer/testnet/tx/80acd3968eeb3ece7a0f699405bfffcd8e0ccbf30004199dc3c5cb148e825126) |
+<!-- /numbers -->
+
+## Tests
+
+<!-- numbers:checks -->
+70 contract tests, 68 tests of the packages and services, and 21 browser tests. 96.69% of the contract’s lines are covered. 10,000 random operation sequences and 4,025,481 fuzzing runs found no broken invariant and no crash.
+<!-- /numbers -->
+
+Repeat it: `node eval/checks.ts`.

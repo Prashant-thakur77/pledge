@@ -19,7 +19,8 @@
     "test:keys": "cargo test -p pledge-registry --release --test real_keys -- --ignored",
     "test:e2e": "pnpm -C apps/web e2e",
     "seed": "node scripts/seed.ts",
-    "bench:rs256": "node eval/bench_rs256.ts"
+    "bench:rs256": "node eval/bench_rs256.ts",
+    "readme:numbers": "node scripts/readme-numbers.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

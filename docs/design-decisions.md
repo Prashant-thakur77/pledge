@@ -88,3 +88,19 @@ always give the same decision. Its owner sets one limit for checks and another f
 
 **28. The integration example shares no code with the register.** It declares the two functions it calls, as an outside
 team would. It pays the seller named in the record, because a caller could name someone else.
+
+**29. The site and the service are one Worker.** Static pages, the check API, the fee relay and the index share an
+address, so the browser needs no cross-origin rules and a visitor's first page makes no second connection.
+
+**30. A reader waits at most 2.5 seconds for the index.** After that the service answers from what it has stored and
+finishes reading the new events in the background.
+
+**31. A clerk gets a rule, not a key.** A company's passkey account can allow a second key to call the register and
+nothing else. Such a rule is safe on an account that only confirms debts. It is unsafe on one that also sells or owns
+invoices, because those calls move value through the same contract.
+
+**32. The Stellar Registry entry points to the code that already runs.** Publishing the full Wasm again failed on
+testnet, so the entry was published by hash. The hash on the registry is the hash of the deployed contract.
+
+**33. A test answer must be as new as the last change.** Testnet is served by several machines, and some are a ledger
+behind. The long runs record the ledger of every answer and ask again when it is older than their own last transaction.

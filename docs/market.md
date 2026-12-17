@@ -1,0 +1,56 @@
+# Who needs this
+
+A factor buys an unpaid invoice and collects from the buyer later. Two questions decide whether that is safe: is the
+invoice real, and has someone else already bought it? The factor cannot answer the second one alone, because only the
+other factors know.
+
+## What happens without a shared answer
+
+First Brands, a US maker of car parts, filed for bankruptcy on 28 September 2025 with about
+[$2.3 billion in factoring liabilities](https://www.willkie.com/publications/2026/01/first-brands-how-to-avoid-being-two-timed-by-your-collateral).
+US prosecutors describe one invoice for $8,976.24 that was sold to one factor as $17,826.26 and three days later to
+another as [$463,734.92](https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands).
+These are allegations.
+
+That single example contains both faults that PLEDGE stops: an amount above the real one, and a second sale. The
+contract test [`first_brands.rs`](../contracts/registry/tests/first_brands.rs) replays it.
+
+## Registers are becoming law
+
+- **India.** Since June 2026, platforms that auction trade receivables must file each assignment with a
+  [central registry](https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026).
+- **Brazil.** Registered electronic invoices become mandatory for credit
+  [in phases from mid-2027](https://www.infomoney.com.br/business/duplicata-escritural-promete-destravar-r-11-trilhoes-em-credito-empresarial/),
+  starting with large companies.
+
+Each of these covers one country and its licensed platforms. A lender that pays in USDC, or that funds a seller abroad,
+has nowhere to look.
+
+## Users
+
+| User | What they do today | What changes |
+|---|---|---|
+| A financing contract on Stellar | Trusts the document that the seller uploads | One call, `lock`, before it pays. The transaction fails if the invoice is taken |
+| A factor or fund that pays in stablecoins | Searches for liens on the company and calls the buyer | Sees the invoice itself: proof level, status and the seller's other debts |
+| A program that underwrites loans | Needs an account and a contract with a data vendor | Pays 0.001 USDC for each check, without an account |
+| An exporter in India or Brazil | Is turned away, or pays for the lender's doubt | Shows an invoice that the lender can verify |
+
+## Why lenders would join before everyone else has
+
+A register is worth most when every lender uses it, which is a hard start. PLEDGE is useful to the first one:
+
+1. **The signature check needs no other lender.** An invented or altered Indian e-invoice fails for the first user too.
+2. **A claim protects the lender who makes it.** The buyer's payment goes through the contract to the owner on record.
+3. **The exposure total** shows how much a seller already owes on weakly proven invoices that were financed here.
+
+## Who pays
+
+Checks are the product. A single lookup is free, so that a seller or a small lender can always ask. A program that wants
+proof level, size and exposure pays for each answer. The contract itself takes no fee and holds no money.
+
+## What would have to change for real use
+
+- A verification provider that links accounts to tax numbers. On testnet a MOCK binder does this.
+- Audited contracts, and stewards from more than one organisation.
+- A private way to present an invoice. Today, checking a signature on-chain publishes the invoice's contents.
+- Legal advice in each country on whether a record here counts as notice of an assignment.

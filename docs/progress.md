@@ -120,3 +120,25 @@ AlreadyPledged      The pool is asked to finance that invoice too  036ea1b3
 
 The pool is an EXAMPLE contract written for this project. It shares no code with the register. An integration with a
 contract from another team has not been run yet.
+
+## Gate 8: measurements
+
+```
+fraud, February 2024, 78,724 requests          caught   honest requests stopped
+  PLEDGE, signed invoices                       77.8%    0%
+  PLEDGE, document number only                  43.4%    0%
+  fingerprints that also match similar ones     62.2%    15.1%
+  company lien search                           97.4%    79.8%
+same decisions on testnet                       2,000 of 2,000 requests
+full cycles on testnet                          1,000, with 5,594 transactions, 11,154 record checks, 0 violations
+QR code to financed invoice, fees sponsored     200 of 200 runs, p50 30.1 s, p95 31.1 s
+tests                                           70 contract, 68 package and service, 21 browser; 96.69% of contract lines
+random sequences and fuzzing                    10,000 sequences, 4,025,481 runs, 0 crashes
+documents                                       pnpm readme:numbers --check finds no difference
+```
+
+Three results are worse than hoped. PLEDGE catches nothing when one sale gets a second genuine invoice or when buyer and
+seller lie together. Without a government signature it catches less than a fingerprint register. A seller waits half a
+minute, because registering, offering and financing each need their own ledger.
+
+The first long run on testnet reported one violation. [evaluation.md](evaluation.md) explains it.

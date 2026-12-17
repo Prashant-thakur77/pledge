@@ -1,45 +1,208 @@
 # PLEDGE
 
-**One invoice, one financier.** A shared invoice registry on Stellar that every financier checks before advancing
-money, so the same invoice cannot be sold twice.
+[![CI](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml/badge.svg)](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml)
 
-Work in progress on testnet. What exists today: the registry contract, its TypeScript SDK, and scripts that deploy
-and exercise both.
+**One invoice, one financier.** PLEDGE is a shared invoice register on Stellar. Its contract checks the government's
+signature on an invoice, then lets one financier take it and pay the seller in the same transaction. Nobody can sell
+that invoice a second time.
 
-## What it does
-
-- Checks the government's RSA signature on an Indian e-invoice QR code inside a Soroban contract.
-- Locks the invoice and pays the advance in one transaction.
-- Sends the buyer's payment to whoever owns the invoice.
-- Lets another financing contract make the same check with one call.
+**[Open the live site](https://pledge.prashantthakur.dev)** (testnet, no wallet needed) ·
+[Evidence](https://pledge.prashantthakur.dev/evidence) · [Use it in your contract](docs/integrate.md)
 
 ## One invoice, offered three times
 
-Every row is a testnet transaction. The invoice is synthetic and signed with a TEST key.
+Each row is a transaction on testnet. The invoice is synthetic and signed with a TEST key.
 
-| Step | Result | Transaction |
-|---|---|---|
+<!-- numbers:replay -->
+| Step | The contract answers | Transaction |
+| --- | --- | --- |
 | Register the invoice with one changed character | `BadGovSignature` | [3855da77](https://stellar.expert/explorer/testnet/tx/3855da77c06f1d87304d6bec6299d117e521c5c4d98287b730447980cccce105) |
 | Register the original invoice | `REGISTERED` | [79e637f0](https://stellar.expert/explorer/testnet/tx/79e637f0d72623f0227571d3af06dfad35feb264c24ee2da67a6aef33d452525) |
 | Factor A asks for 15.83 USDC on an inflated amount | `AmountExceedsSigned` | [750ef0cc](https://stellar.expert/explorer/testnet/tx/750ef0cc4ee746a0301ecceac0f501e2137124737b4480622fe8163a9b1638dc) |
 | Factor A locks the invoice and pays 7.97 USDC in one transaction | `PLEDGED` | [f9ef3758](https://stellar.expert/explorer/testnet/tx/f9ef37587e1ed8b879202a9ad807a044750aa916d33c39d9d814d62d56348ef3) |
 | Factor B tries to finance the same invoice | `AlreadyPledged` | [c2f0aa93](https://stellar.expert/explorer/testnet/tx/c2f0aa93854f0916755206977be033e7a8e59eaef43969969799cdecf4cbe586) |
 | The buyer pays 9.96 USDC, which goes to Factor A | `PAID` | [701c5844](https://stellar.expert/explorer/testnet/tx/701c5844cf9ce4c0c296e7547cfc46b707a4cb6b813e286291b64bc66fdff317) |
+<!-- /numbers -->
 
-Registry contract: [`CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ`](https://stellar.expert/explorer/testnet/contract/CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ)
+## Why it matters
 
-## Build and test
+A factor who is handed an invoice has no shared place to ask whether it is real and whether someone has already bought
+it. First Brands filed for bankruptcy in September 2025 with about
+[$2.3 billion in factoring liabilities](https://www.willkie.com/publications/2026/01/first-brands-how-to-avoid-being-two-timed-by-your-collateral).
+US prosecutors describe one invoice for $8,976.24 that was sold as $17,826.26 and then again as
+[$463,734.92](https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands).
+These are allegations.
 
-```bash
-cargo test --workspace     # contract tests
-stellar contract build     # needs stellar-cli 30 or later
-pnpm install && pnpm typecheck && pnpm test
+India and Brazil now require registers for their own licensed platforms. Nothing covers a lender who pays in stablecoins
+across a border. [Who needs this](docs/market.md)
+
+## How it works
+
+![A seller registers an invoice, one financier locks it and pays, the buyer pays the owner](docs/images/how-it-works.svg)
+
+1. **Register.** The contract checks the document and stores its hash, amount and proof level.
+2. **Finance.** The seller offers the invoice. A financier takes it, and the advance reaches the seller in the same
+   transaction. The contract caps the advance at a share of the signed amount, converted at Reflector's exchange rate.
+3. **Pay.** The buyer pays through the contract, which sends the money to whoever owns the invoice.
+
+The contract never holds money, and it has no token.
+
+Not every country signs its invoices, so each record says how much the contract could prove:
+
+| Level | Proof | Example |
+|---|---|---|
+| 3, government signed | The contract verifies the tax authority's RSA-2048 signature over seller, buyer, date and amount | India e-invoice QR code |
+| 2, valid document number | The contract checks the number's structure and check digit, and that its issuer is this seller | Brazil NF-e |
+| 1, buyer confirmed | The buyer signs for the debt | Any country |
+| 0, unverified | The seller's word. Counts towards the seller's public total | Last resort |
+
+Another contract needs one call before it pays. The transaction fails if the invoice is taken, unknown, disputed, too
+weakly proven, or worth less than the advance:
+
+```rust
+register.lock(&me, &key, &owner, &advance, &usdc, &3);
 ```
 
-## Documentation
+## Results
 
-[Invariants](docs/invariants.md) · [Design decisions](docs/design-decisions.md) · [Discovery](docs/discovery.md) ·
-[Progress](docs/progress.md)
+The test took real invoices from Brazil's open government data, added nine kinds of fraud and sent the same requests
+through PLEDGE's compiled contract and through models of the registers that exist today. The signed documents carry a
+TEST key, because no open data set of signed invoices exists.
+
+<!-- numbers:fraud -->
+78,724 requests: 60,724 honest ones from February 2024 and 2,000 of each fraud.
+
+|  | Company lien search | Fingerprint: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
+| --- | --- | --- | --- | --- | --- |
+| Same invoice sold twice | 100% | 100% | 100% | 100% | 100% |
+| Sold again after a part payment | 100% | 100% | 100% | 100% | 100% |
+| Resold with a higher amount | 100% | 100% | 100% | 100% | 100% |
+| Amount raised before the first sale | 81.2% | 0% | 6.3% | 0% | 100% |
+| Copy with a changed number | 100% | 0% | 100% | 0% | 100% |
+| Invented, invalid number | 98.5% | 0% | 18% | 90.9% | 100% |
+| Invented, valid number | 98.6% | 0% | 16.6% | 0% | 100% |
+| Same sale, second genuine invoice | 100% | 0% | 100% | 0% | 0% |
+| Fake sale confirmed by the buyer | 97.8% | 0% | 18.6% | 0% | 0% |
+| **All fraud caught** | **97.3%** | **33.3%** | **62.2%** | **43.4%** | **77.8%** |
+| **Honest requests stopped** | **79.8%** | **0%** | **15.1%** | **0%** | **0%** |
+<!-- /numbers -->
+
+What it does not do:
+
+<!-- numbers:weak -->
+- With a signed invoice, PLEDGE missed 4,000 of 18,000 frauds. All of them were second genuine invoices for one sale, or fake sales that both companies confirmed.
+- Warning about similar invoices raises the share caught from 77.8% to 88.9%, but the warning also appears on 9.4% of honest requests. The contract does not use it.
+- Without a government signature, PLEDGE caught 43.4%. The simpler fingerprint of similar invoices caught 62.2%, and stopped 15.1% of honest requests.
+- The company lien search caught more fraud than any other method. It also stopped 79.8% of honest requests.
+<!-- /numbers -->
+
+[Method, caveats and the other month](docs/evaluation.md)
+
+<!-- numbers:measured -->
+| What | Result | Repeat it |
+| --- | --- | --- |
+| Check one RSA-2048 signature on testnet | 8.26% of the instruction limit | `node eval/bench_rs256.ts testnet` |
+| Register a signed invoice | 8.65% of the limit, 0.037 XLM | `node eval/costs.ts testnet` |
+| Finance an invoice | 0.55% of the limit, 0.005 XLM | `node eval/costs.ts testnet` |
+| From a pasted QR code to a financed invoice, fees sponsored | p50 30.1 s, p95 31.1 s over 200 runs | `node eval/latency.ts testnet` |
+| Full cycles on testnet | 1,000 cycles, 5,594 transactions, 0 broken invariants | `node eval/soak.ts testnet 1000 25` |
+| Fraud decisions repeated on testnet | 2,000 of 2,000 the same as in the local run | `node eval/testnet_sample.ts testnet` |
+| Real Brazilian access keys through the contract’s parser | 124,759 keys, 0 wrong answers | `pnpm test:keys` |
+| Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.5 s | `node eval/x402_check.ts` |
+| Explorer index against the chain | 506 random operations, 0 differences | `node eval/indexer_check.ts local 500` |
+| Live pages, Lighthouse | accessibility 100, performance 99 or better | `node eval/lighthouse.ts <url>` |
+<!-- /numbers -->
+
+## What it uses on Stellar
+
+| Part | Role | Where |
+|---|---|---|
+| Soroban contract | RSA-2048 signature check, one owner per invoice, atomic lock and advance | [`contracts/registry`](contracts/registry), [`contracts/crypto`](contracts/crypto) |
+| USDC and EURC token contracts | Advances and payments | `pledge`, `pay` |
+| Passkey smart accounts | Sellers, buyers and financiers sign with a fingerprint or a face | [`packages/wallet`](packages/wallet) |
+| Fee sponsorship (Channels relayer) | Visitors need no XLM | [`relay.ts`](services/api/src/relay.ts) |
+| Reflector exchange rates | Cap the advance, with checks for stale and jumping rates | [`fx.rs`](contracts/registry/src/fx.rs) |
+| x402 | Programs pay 0.001 USDC for a check | [`paid.ts`](services/api/src/paid.ts), [`agents/underwriter`](agents/underwriter) |
+| RPC events | The explorer rebuilds each invoice from its events | [`indexer.ts`](services/api/src/indexer.ts) |
+| SEP-45, SEP-10 and SEP-24 | Withdraw the advance through an anchor | [`/withdraw`](https://pledge.prashantthakur.dev/withdraw) |
+| Contract-to-contract calls | An example pool takes the lock before it pays | [`contracts/example-pool`](contracts/example-pool) |
+
+## Run it
+
+You need Node 24, pnpm 12 and Docker. This starts a local Stellar network, the contracts, test invoices and the site on
+http://localhost:3000. The first start downloads about 1.6 GB.
+
+```bash
+git clone https://github.com/Prashant-thakur77/pledge && cd pledge
+pnpm install
+pnpm demo
+```
+
+| Command | What it does |
+|---|---|
+| `cargo test --workspace` | Contract tests. Needs Rust |
+| `pnpm typecheck && pnpm test` | Tests of the packages and services |
+| `pnpm test:e2e` | The whole journey in a browser |
+| `node eval/replay.ts testnet` | The replay above, with new transactions |
+| `pnpm agent` | The underwriting program. It makes its own test key and stops at its budget |
+| `eval/fraud/run.sh --smoke` | The fraud test on 1,000 invoices. Needs Rust, stellar-cli and Python 3 |
+
+No setting is required. [`.env.example`](.env.example) lists the optional ones, and [AGENTS.md](AGENTS.md) describes the
+repository.
+
+## Contracts on testnet
+
+<!-- numbers:contracts -->
+| Contract | Address |
+| --- | --- |
+| Invoice registry | [`CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ`](https://stellar.expert/explorer/testnet/contract/CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ) |
+| Example pool (EXAMPLE) | [`CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM`](https://stellar.expert/explorer/testnet/contract/CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM) |
+| USDC (Circle) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+| EURC (Circle) | [`CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ`](https://stellar.expert/explorer/testnet/contract/CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ) |
+| Exchange rates (Reflector) | [`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
+| Rupee rate (MOCK) | [`CDIPJBDJZSN3YQUSQWKEL4ABEDG6NMLSGM2EG7EQE3SZL54SRV6WHX6B`](https://stellar.expert/explorer/testnet/contract/CDIPJBDJZSN3YQUSQWKEL4ABEDG6NMLSGM2EG7EQE3SZL54SRV6WHX6B) |
+
+Registry Wasm SHA-256: `873a566cd834d7b45e1e9bffd985d5fee08f98802098a4aaaddd4bf6c489faed`
+
+On the Stellar Registry the contract is [`unverified/pledge`](https://testnet.rgstry.xyz/contracts/unverified/pledge) ([52adafa5](https://stellar.expert/explorer/testnet/tx/52adafa509d10f66c0ac34533ddd9e560d186216facfc517f79936cc9b0084f5)) and its code is [`unverified/pledge-registry`](https://testnet.rgstry.xyz/wasms/unverified/pledge-registry) 1.0.0 ([5e02f91e](https://stellar.expert/explorer/testnet/tx/5e02f91e07d38f236c76bb51b3b3c5494066437a7467fbaf9b03f17580613110)).
+<!-- /numbers -->
+
+## What is simulated
+
+| Part | What happens here |
+|---|---|
+| Link between account and tax number | MOCK. A demo key approves it, and only for numbers that cannot exist |
+| Invoices made on the site | Synthetic, signed with a TEST key. The contract marks each such record |
+| Rupee exchange rate | MOCK, a fixed rate. The testnet oracle has no rupee price. Real and euro rates are live |
+| The seller on the financier page | A demo account, so that one person can try that side alone |
+| Withdrawals | A public TEST ANCHOR. No bank is contacted |
+| Example pool | EXAMPLE, written for this project |
+| Money | Circle's testnet USDC, without value |
+
+The signature check itself is real. The contract holds the public keys that India's e-invoice portal publishes, and the
+sample invoice on the home page was signed with one of them.
+
+## Limits
+
+- It protects only financiers who check it.
+- A signed QR code stays valid after its invoice is cancelled at the tax office. The contract cannot see that. It waits
+  24 hours, the time in which India allows a cancellation.
+- Two companies that collude can still get a signed invoice for a sale that never happened.
+- Checking a signature on-chain publishes the invoice's contents. Use test invoices.
+- The contracts are not audited.
+
+## Security
+
+<!-- numbers:checks -->
+70 contract tests, 68 tests of the packages and services, and 21 browser tests. 96.69% of the contract’s lines are covered. 10,000 random operation sequences and 4,025,481 fuzzing runs found no broken invariant and no crash.
+<!-- /numbers -->
+
+[Invariants](docs/invariants.md) · [Threat model](docs/threat-model.md) · [Design decisions](docs/design-decisions.md)
+
+## More
+
+[Evaluation](docs/evaluation.md) · [Integration guide](docs/integrate.md) · [Market](docs/market.md) ·
+[Facts checked before building](docs/discovery.md) · [Gate results](docs/progress.md)
 
 ## License
 

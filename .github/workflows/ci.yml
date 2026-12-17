@@ -31,6 +31,8 @@ jobs:
           size=$(stat -c %s target/wasm32v1-none/release/pledge_registry.wasm)
           echo "pledge_registry.wasm: $size bytes"
           test "$size" -lt 131072
+      - name: Fraud test on 1,000 invoices
+        run: eval/fraud/run.sh --smoke
   web:
     runs-on: ubuntu-latest
     steps:
@@ -45,6 +47,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Documents show the measured numbers
+        run: pnpm readme:numbers --check
   browser:
     runs-on: ubuntu-latest
     steps:
