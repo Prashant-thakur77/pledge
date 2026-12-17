@@ -141,3 +141,11 @@ both have their testnet transactions next to them so the evidence page's ledger 
 
 **43. A desk explains itself before sign-in.** Until an account is open, each desk lists what happens on it, in order,
 beside the account card. A visitor can see the whole flow before choosing a passkey or a test key.
+
+**44. Visitors use the vault and the notes from their own accounts.** The vault and the notes are on the desks, not only in
+a recorded run. The relay pays fees for the vault's four calls, the notes factory's `issue`, and `transfer` and `redeem` on
+a note, but only on a contract whose code hash equals the note code the factory deploys. Any other contract is refused.
+
+**45. A record not yet indexed answers "pending", not "not found".** The explorer reads the database first. When a key is
+missing there, the service asks the registry on chain. If the record exists, it answers 202 and the page waits for the
+index, so a visitor who just registered an invoice never sees it reported as missing.
