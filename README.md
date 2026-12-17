@@ -119,7 +119,7 @@ What it does not do:
 | Notes and the vault on testnet | 13 steps, 0 refusals that moved money; one vault share went from 1.0000 to 1.0444 USDC | `node eval/notes_vault_check.ts testnet` |
 | A buyer confirms an invoice with an ML-DSA-44 signature on testnet | 3,122,163 instructions, 0.8% of the limit | `node eval/accounts_check.ts testnet` |
 | An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | `node eval/accounts_check.ts testnet` |
-| Live pages, Lighthouse | accessibility 100, performance 92 or better | `node eval/lighthouse.ts <url>` |
+| Live pages, Lighthouse | accessibility 100, performance 99 or better | `node eval/lighthouse.ts <url>` |
 <!-- /numbers -->
 
 ## What it uses on Stellar
