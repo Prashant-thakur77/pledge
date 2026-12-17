@@ -109,7 +109,7 @@ const blocks: Record<string, () => string> = {
   pool: () => table(['Step', 'Result', 'Transaction'], pool.steps.map((s: { step: string; outcome: string; hash: string }) => [s.step, `\`${s.outcome}\``, tx(s.hash)])),
 };
 
-const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'submission/buidl.md'];
+const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'docs/mainnet.md', 'submission/buidl.md'];
 const check = process.argv.includes('--check');
 let outdated = 0;
 for (const path of DOCUMENTS) {

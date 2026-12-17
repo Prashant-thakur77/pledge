@@ -218,6 +218,7 @@ sample invoice on the home page was signed with one of them.
 ## More
 
 [Evaluation](docs/evaluation.md) · [Integration guide](docs/integrate.md) · [Market](docs/market.md) ·
+[Before real money](docs/mainnet.md) ·
 [Facts checked before building](docs/discovery.md) · [Gate results](docs/progress.md)
 
 ## License

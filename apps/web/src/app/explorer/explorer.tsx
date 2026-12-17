@@ -72,7 +72,7 @@ function Detail({ id }: { id: string }) {
   const { data, error } = useApi<{ record: Row; events: TimelineEvent[]; blocked: { at: string; fn: string; code: number }[]; similar: Similar[] }>(`/api/records/${id}`, 8);
   if (error) return <div className="mt-8"><Notice tone="bad">{error}</Notice></div>;
   if (!data) return null;
-  const { record: r, events, blocked, similar } = data;
+  const { record: r, events, blocked, similar = [] } = data;
   return (
     <section className="mt-12" aria-labelledby="record">
       <h2 id="record">{r.status === Status.Registered ? 'This invoice is free' : r.owner && r.status < Status.Paid ? 'This invoice is taken' : 'This invoice is closed'}</h2>

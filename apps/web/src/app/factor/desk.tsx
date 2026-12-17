@@ -145,7 +145,7 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
     }, () => undefined);
     get<{ exposure: Record<string, string> }>(`/api/seller/${row.seller}/exposure`).then(({ exposure: e }) =>
       setExposure(Object.entries(e).filter(([, v]) => v !== '0').map(([c, v]) => money(v, c)).join(', ') || 'none'), () => undefined);
-    get<{ similar: Similar[] }>(`/api/records/${row.key}`).then((d) => setSimilar(d.similar), () => undefined);
+    get<{ similar: Similar[] }>(`/api/records/${row.key}`).then((d) => setSimilar(d.similar ?? []), () => undefined);
   }, [s, row.key, row.seller, token]);
   const advance = parseAmount(text, 7);
   const take = async () => {
