@@ -7,7 +7,7 @@ import { Seal } from '@/components/seal';
 import { Tamper } from '@/components/tamper';
 import { count } from '@/lib/format';
 import { LADDER } from '@/lib/story';
-import { accessKeys, costs, indexer, replay, rs256 } from '@/lib/results';
+import { accessKeys, accountsLocal, accountsTestnet, costs, indexer, notesVault, replay, rs256 } from '@/lib/results';
 
 const src = (href: string, text: string) => <a className="link" href={href}>{text}</a>;
 
@@ -16,6 +16,19 @@ export default function Home() {
   const { register_india, pledge } = costs.operations;
   const step = (outcome: string) => replay.steps.find((s) => s.outcome === outcome);
   const usdc = (outcome: string) => step(outcome)?.step.match(/([\d.]+) USDC/)?.[1];
+  const pqAck = accountsTestnet.steps.find((s) => s.outcome === 'ACKNOWLEDGED')!;
+  const agentRefused = accountsTestnet.steps.slice(accountsTestnet.steps.findIndex((s) => s.step.startsWith('Deploy agent_account'))).filter((s) => s.outcome.startsWith('REFUSED')).length;
+  const share = (v: string) => Number(v).toFixed(4);
+  const STANDS = [
+    ['/market#notes', 'Receivable notes', 'A held invoice splits into notes. When the buyer pays, every holder redeems their share.',
+      Object.values(notesVault.notes.payouts).map((h) => h.paid_usdc).join(' + ') + ' USDC', `paid out to ${Object.keys(notesVault.notes.payouts).length} holders`],
+    ['/market#vault', 'A vault anyone can fund', 'Depositors share the returns. The contract finances only invoices that meet its rules.',
+      `${share(notesVault.vault.before.usdc_per_share)} → ${share(notesVault.vault.after_payment.usdc_per_share)}`, 'USDC per share, once the buyer paid'],
+    ['/build#agent', 'An agent with a spending limit', 'A program pays for checks over x402 from a contract account. Its own key may only pay listed payees, up to a daily limit.',
+      `${agentRefused} refused`, `calls outside its rules; the paid check returned HTTP ${accountsTestnet.x402.status}`],
+    ['/build#pq', 'A post-quantum buyer', 'A buyer confirms what it owes with an ML-DSA-44 signature, checked by the network.',
+      `${((pqAck.instructions! / accountsLocal.tx_instruction_limit_testnet) * 100).toFixed(1)}%`, 'of a transaction’s instruction limit'],
+  ] as const;
   return (
     <>
       <div className="wrap grid items-start gap-x-16 gap-y-12 overflow-x-clip pt-12 pb-20 lg:grid-cols-[1fr_1.05fr] lg:pt-20">
@@ -92,6 +105,22 @@ export default function Home() {
           <p className="mt-2"><Link className="link" href="/evidence#pool">See an example pool refused on testnet</Link></p>
         </div>
         <pre tabIndex={0} className="on-night self-start overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{CODE}</code></pre>
+      </Reveal>
+
+      <Reveal as="section" className="wrap pt-28" aria-labelledby="stands">
+        <SectionHead tag="Running on testnet" id="stands" className="max-w-[20ch]">New markets that stand on the register</SectionHead>
+        <p className="lead mt-5 max-w-[56ch] text-ink-2">Once an invoice can only be taken once, it can be passed on, pooled and paid for by programs. Each of these is a separate contract that calls the register.</p>
+        <ul className="mt-10 border-t-2 border-ink">
+          {STANDS.map(([href, title, line, figure, note]) => (
+            <li key={href} className="rise border-b border-rule">
+              <Link href={href} className="group grid gap-x-10 gap-y-2 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_15rem] md:items-baseline">
+                <span className="font-display text-[1.7rem] leading-tight group-hover:underline">{title}</span>
+                <span className="text-ink-2">{line}</span>
+                <span><span className="figure block text-[1.5rem] leading-tight font-semibold">{figure}</span><span className="text-[0.92rem] text-ink-2">{note}</span></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="measured">
