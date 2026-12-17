@@ -70,7 +70,7 @@ No honest request was stopped in 60,724. With 95% confidence the true rate is be
 
 <!-- numbers:weak -->
 - With a signed invoice, PLEDGE missed 4,000 of 18,000 frauds. All of them were second genuine invoices for one sale, or fake sales that both companies confirmed.
-- Warning about similar invoices raises the share caught from 77.8% to 88.9%, but the warning also appears on 9.4% of honest requests. The contract does not use it.
+- Warning about similar invoices raises the share caught from 77.8% to 88.9%, but the warning also appears on 9.4% of honest requests. The site shows the warning to financiers. The contract does not act on it.
 - Without a government signature, PLEDGE caught 43.4%. The simpler fingerprint of similar invoices caught 62.2%, and stopped 15.1% of honest requests.
 - The company lien search caught more fraud than any other method. It also stopped 79.8% of honest requests.
 <!-- /numbers -->

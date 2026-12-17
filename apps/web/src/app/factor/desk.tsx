@@ -4,9 +4,10 @@ import type { Wallet } from '@pledge/wallet';
 import { useEffect, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
+import { SimilarInvoices } from '@/components/similar';
 import { Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { LEVELS, amount, money, parseAmount } from '@/lib/format';
-import { type Row, get, useApi } from '@/lib/records';
+import { type Row, type Similar, get, useApi } from '@/lib/records';
 import { type Session, act, useSession } from '@/lib/session';
 import type { Receipt } from '@/lib/contract';
 
@@ -134,6 +135,7 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
   const [quote, setQuote] = useState<bigint>();
   const [text, setText] = useState('');
   const [exposure, setExposure] = useState<string>();
+  const [similar, setSimilar] = useState<Similar[]>([]);
   const token = s.config.tokens.USDC;
   useEffect(() => {
     s.registry.quote_max_advance({ key: fromHex(row.key), token }).then((t) => {
@@ -143,6 +145,7 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
     }, () => undefined);
     get<{ exposure: Record<string, string> }>(`/api/seller/${row.seller}/exposure`).then(({ exposure: e }) =>
       setExposure(Object.entries(e).filter(([, v]) => v !== '0').map(([c, v]) => money(v, c)).join(', ') || 'none'), () => undefined);
+    get<{ similar: Similar[] }>(`/api/records/${row.key}`).then((d) => setSimilar(d.similar), () => undefined);
   }, [s, row.key, row.seller, token]);
   const advance = parseAmount(text, 7);
   const take = async () => {
@@ -151,6 +154,7 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
   };
   return (
     <div className="grid gap-3">
+      <SimilarInvoices list={similar} />
       <p className="text-[0.95rem]">Seller&rsquo;s other unproven debts: <strong>{exposure ?? '…'}</strong>. Largest advance today: <strong className="figure">{quote ? `${amount(quote)} USDC` : '…'}</strong>.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="field"><span>Advance in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>

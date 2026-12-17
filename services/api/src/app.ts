@@ -5,9 +5,9 @@ import { type Context as HttpContext, Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { describeError, invoiceOf, invoke, readCall } from './chain.ts';
 import type { Context } from './context.ts';
-import { type Value, first } from './db.ts';
+import { type Db, type Value, first } from './db.ts';
 import { demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
-import type { Event, RecordRow } from './fold.ts';
+import type { Event } from './fold.ts';
 import { type DetailedRow, type Late, readLate, sync } from './indexer.ts';
 import { answer } from './paid.ts';
 import { parseSubmission, refusedBy } from './relay.ts';
@@ -18,6 +18,26 @@ const FRESH_MS = 4_000;
 const PATIENCE_MS = 2_500;
 const KEY = /^[0-9a-f]{64}$/;
 const OPEN = [Status.Pledged, Status.PartiallyPaid, Status.Disputed];
+
+/** The day of an invoice in India. Brazilian keys only tell the month, which is read as its first day. */
+const dayOf = (r: DetailedRow) => (r.issued ? Math.floor((r.issued + 19_800) / 86_400) : undefined);
+
+/**
+ * Other invoices that could stand for the same sale. The contract accepts them,
+ * because honest sellers have such pairs too, so this is only a hint.
+ */
+async function similar(db: Db, late: Late, r: DetailedRow) {
+  const rows = await db.all<DetailedRow>(
+    'SELECT * FROM records WHERE seller = ? AND face = ? AND currency = ? AND key <> ? LIMIT 50', r.seller, r.face, r.currency, r.key);
+  const all = new Map([...rows, ...late.records.values()].map((o) => [o.key, late.records.get(o.key) ?? o]));
+  return [...all.values()]
+    .filter((o) => o.key !== r.key && o.seller === r.seller && o.face === r.face && o.currency === r.currency)
+    .flatMap((o) => {
+      const sameDay = o.buyer_ref !== null && o.buyer_ref === r.buyer_ref && dayOf(o) !== undefined && dayOf(o) === dayOf(r);
+      const why = sameDay ? 'same_buyer_and_day' as const : o.level !== r.level ? 'other_proof' as const : undefined;
+      return why ? [{ key: o.key, status: o.status, level: o.level, why }] : [];
+    }).slice(0, 5);
+}
 
 type Make = (c: HttpContext) => Context;
 
@@ -138,11 +158,11 @@ export function createApp(make: Make) {
     const key = c.req.param('key').toLowerCase();
     if (!KEY.test(key)) return c.json({ error: 'An invoice key has 64 hexadecimal characters.' }, 400);
     const { db, late } = await fresh(c);
-    const record = late.records.get(key) ?? await first<RecordRow>(db, 'SELECT * FROM records WHERE key = ?', key);
+    const record = late.records.get(key) ?? await first<DetailedRow>(db, 'SELECT * FROM records WHERE key = ?', key);
     if (!record) return c.json({ error: describeError(20).message }, 404);
     const events = await db.all<Omit<Event, 'data'> & { data: string }>('SELECT * FROM events WHERE key = ? ORDER BY id', key);
     const blocked = await db.all('SELECT at, fn, code FROM blocked WHERE key = ? ORDER BY at DESC LIMIT 20', key);
-    return c.json({ record, events: [...events.map((e) => ({ ...e, data: JSON.parse(e.data) })), ...late.events.filter((e) => e.key === key)], blocked });
+    return c.json({ record, events: [...events.map((e) => ({ ...e, data: JSON.parse(e.data) })), ...late.events.filter((e) => e.key === key)], blocked, similar: await similar(db, late, record) });
   });
 
   app.get('/api/seller/:account/exposure', async (c) => {
@@ -151,8 +171,8 @@ export function createApp(make: Make) {
     const rows = [
       ...(await db.all<{ key: string; currency: string; face: string }>(
         `SELECT key, currency, face FROM records WHERE seller = ? AND level <= ? AND status IN (${OPEN.join()}) AND owner IS NOT NULL`,
-        seller, Level.BuyerAcked)).filter((r) => !late.records.has(r.key)),
-      ...[...late.records.values()].filter((r) => r.seller === seller && r.level <= Level.BuyerAcked && OPEN.includes(r.status) && r.owner),
+        seller, Level.IssuerSigned)).filter((r) => !late.records.has(r.key)),
+      ...[...late.records.values()].filter((r) => r.seller === seller && r.level <= Level.IssuerSigned && OPEN.includes(r.status) && r.owner),
     ];
     const exposure: { [currency: string]: string } = {};
     for (const r of rows) exposure[r.currency] = String(BigInt(exposure[r.currency] ?? 0) + BigInt(r.face));

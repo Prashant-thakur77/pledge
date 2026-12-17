@@ -8,6 +8,8 @@ export interface Row {
   external: number; registered_at: string; buyer_ref: string | null; issued: number | null; due: number | null;
 }
 export interface TimelineEvent { id: string; type: string; tx: string; ledger: number; at: string; data: Record<string, string | number | boolean | null> }
+/** Another invoice that may stand for the same sale. */
+export interface Similar { key: string; status: number; level: number; why: 'same_buyer_and_day' | 'other_proof' }
 export interface Blocked { at: string; fn: string; code: number; name: string; message: string; key: string | null }
 
 export async function get<T>(path: string): Promise<T> {

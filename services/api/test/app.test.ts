@@ -175,6 +175,21 @@ describe('reading', () => {
     expect(await keys('offered=1&visitors=1')).toEqual(['b']);
     expect((await keys('offered=1')).sort()).toEqual(['a', 'b']);
   });
+  it('points out invoices that may stand for the same sale', async () => {
+    const { app, ctx } = setup();
+    const add = (key: string, face: string, level: number, buyer: string, issued: number) => ctx.db.all(
+      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event, buyer_ref, issued)
+       VALUES (?, 'S', ?, 0, ?, 'INR', 1, 0, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '', ?, ?) RETURNING key`, key.repeat(64), level, face, buyer, issued);
+    const noon = Date.parse('2026-12-10T06:30:00Z') / 1000;
+    await add('a', '500', 3, 'B', noon);
+    await add('b', '500', 3, 'B', noon + 3600);
+    await add('c', '500', 1, 'X', noon + 900_000);
+    await add('d', '500', 3, 'B', noon + 86_400); // the next day
+    await add('e', '501', 3, 'B', noon);
+    await add('f', '500', 3, 'C', noon); // another buyer
+    const { similar } = (await (await app.request(`/api/records/${'a'.repeat(64)}`)).json()) as { similar: { key: string; why: string }[] };
+    expect(similar.map((s) => [s.key[0], s.why]).sort()).toEqual([['b', 'same_buyer_and_day'], ['c', 'other_proof']]);
+  });
   it('keeps a seller\'s request for the buyer it names', async () => {
     const { app, post } = setup();
     const claim = { buyer: someone, seller: REGISTRY, invoice_ref: 'ab'.repeat(32), face: '1000', currency: 'USD', due: 1_800_000_000 };

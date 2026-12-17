@@ -3,9 +3,10 @@ import { Level, Status, indiaKey, parseChave, parseIndiaQr, toHex } from '@pledg
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { InvoiceLine } from '@/components/invoice-line';
+import { SimilarInvoices } from '@/components/similar';
 import { Id, Notice, Verdict } from '@/components/ui';
 import { amount, count, moment, short } from '@/lib/format';
-import { type Blocked, type Row, type TimelineEvent, get, useApi } from '@/lib/records';
+import { type Blocked, type Row, type Similar, type TimelineEvent, get, useApi } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 interface Stats {
@@ -68,13 +69,14 @@ function describe(e: TimelineEvent): string {
 }
 
 function Detail({ id }: { id: string }) {
-  const { data, error } = useApi<{ record: Row; events: TimelineEvent[]; blocked: { at: string; fn: string; code: number }[] }>(`/api/records/${id}`, 8);
+  const { data, error } = useApi<{ record: Row; events: TimelineEvent[]; blocked: { at: string; fn: string; code: number }[]; similar: Similar[] }>(`/api/records/${id}`, 8);
   if (error) return <div className="mt-8"><Notice tone="bad">{error}</Notice></div>;
   if (!data) return null;
-  const { record: r, events, blocked } = data;
+  const { record: r, events, blocked, similar } = data;
   return (
     <section className="mt-12" aria-labelledby="record">
       <h2 id="record">{r.status === Status.Registered ? 'This invoice is free' : r.owner && r.status < Status.Paid ? 'This invoice is taken' : 'This invoice is closed'}</h2>
+      {similar.length > 0 && <div className="mt-6"><SimilarInvoices list={similar} /></div>}
       <div className="sheet mt-6">
         <InvoiceLine row={r} />
         <dl className="grid gap-x-8 gap-y-3 border-t border-rule px-5 py-4 sm:grid-cols-3">
