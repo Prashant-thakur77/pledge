@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { preload } from 'react-dom';
-import { Footer, Header, TestnetLabel } from '@/components/frame';
+import { Footer, Header } from '@/components/frame';
 import { SessionProvider } from '@/lib/session';
 import archivo from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2';
 import martian from '@fontsource-variable/martian-mono/files/martian-mono-latin-wght-normal.woff2';
@@ -28,7 +28,6 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Header />
           <main id="main" className="min-h-svh">{children}</main>
           <Footer />
-          <TestnetLabel />
         </SessionProvider>
       </body>
     </html>

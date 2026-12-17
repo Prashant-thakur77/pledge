@@ -45,7 +45,8 @@ export default function Fraud() {
           {count(month.honest)} real invoices from Brazil&rsquo;s open government data, February 2024, with {count(fraud.frauds_per_kind)} frauds of each kind added.
           The compiled contract answered every request. The other two columns are models of registers that exist today. The signed documents carry a TEST key.
         </p>
-        <div className="sheet scrolls mt-10 overflow-x-auto" tabIndex={0} role="region" aria-label="Share of requests stopped">
+        <p className="mt-8 text-[0.9rem] text-ink-2 sm:hidden" aria-hidden="true">Swipe the table sideways for the other registers &rarr;</p>
+        <div className="sheet scrolls mt-3 overflow-x-auto sm:mt-10" tabIndex={0} role="region" aria-label="Share of requests stopped">
           <table className="w-full min-w-2xl text-left">
             <thead><tr><th scope="col" className="head border-b border-rule px-4 py-3">Stopped</th>{SYSTEMS.map((s) => <th key={s} scope="col" className="head border-b border-rule px-4 py-3">{NAMES[s]}</th>)}</tr></thead>
             <tbody className="rows">

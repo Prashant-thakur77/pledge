@@ -31,7 +31,7 @@ if (await checkFree(registry, key)) {
 }`;
 
 const Code = ({ children, label }: { children: string; label: string }) => (
-  <pre tabIndex={0} aria-label={label} className="on-night overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{children}</code></pre>
+  <pre tabIndex={0} aria-label={label} className="on-night self-start overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{children}</code></pre>
 );
 
 export default function Build() {
@@ -62,7 +62,7 @@ export default function Build() {
           {pool.steps.map((s) => (
             <li key={s.hash} className="rise grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[1fr_14rem_9rem] md:items-baseline">
               <span>{s.step}</span>
-              <span className={`mono ${ACCEPTED.has(s.outcome) ? 'text-ok' : 'text-red'}`}>{s.outcome}</span>
+              <span className={`mono ${!ACCEPTED.has(s.outcome) ? 'text-red' : ['FINANCED', 'PLEDGED'].includes(s.outcome) ? 'text-taken' : ''}`}>{s.outcome}</span>
               <Tx hash={s.hash} refused={!ACCEPTED.has(s.outcome)} />
             </li>
           ))}
@@ -96,13 +96,13 @@ export default function Build() {
         </dl>
       </Reveal>
 
-      <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-2" aria-labelledby="index">
-        <div>
+      <Reveal as="section" className="wrap pt-28" aria-labelledby="index">
+        <div className="max-w-[48rem]">
           <SectionHead tag="Events" id="index" className="max-w-[14ch]">An index you can rebuild from the chain</SectionHead>
           <p className="lead mt-5 max-w-[44ch] text-ink-2">The explorer reads the contract&rsquo;s events from Stellar RPC. After {count(indexer.operations)} random operations its index had {indexer.differences} differences from the chain.</p>
         </div>
-        <div className="grid content-start gap-4 self-end">
-          <a className="btn justify-self-start" href={GUIDE}>Read the integration guide</a>
+        <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+          <a className="btn" href={GUIDE}>Read the integration guide</a>
           <Link className="link" href="/evidence">Every contract address and transaction</Link>
           <a className="link" href="https://github.com/Prashant-thakur77/pledge">Source code</a>
         </div>

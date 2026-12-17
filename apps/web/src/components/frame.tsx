@@ -63,6 +63,7 @@ export function Header() {
   const deskHere = [...DESKS, ...PROOF].some(([h]) => h === path);
   return (
     <header className="sticky top-0 z-30 border-b border-ink bg-paper/95 backdrop-blur-sm">
+      <p className="bg-night py-1 text-center font-mono text-[0.66rem] leading-5 tracking-[0.06em] text-paper uppercase">Testnet &middot; no real money<span className="hidden sm:inline"> &middot; invoices signed with TEST keys</span></p>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-ink focus:px-4 focus:py-3 focus:text-paper">Skip to content</a>
       <div ref={box} className="wrap flex min-h-16 items-center justify-between gap-x-6">
         <Link href="/" className="logo flex min-h-11 items-center gap-2.5 font-display text-[1.45rem] font-bold tracking-[0.07em]" onClick={done}>
@@ -79,7 +80,7 @@ export function Header() {
             <li>
               <button type="button" aria-expanded={open === 'desks'} aria-controls="desks" onClick={() => setOpen(open === 'desks' ? undefined : 'desks')}
                 className={`flex min-h-11 items-center gap-1.5 px-3 font-medium underline-offset-8 hover:underline ${deskHere ? 'underline decoration-2' : ''}`}>
-                Desks and proof
+                Try it
                 <svg viewBox="0 0 10 6" className={`w-2.5 transition-transform ${open === 'desks' ? 'rotate-180' : ''}`} aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
               </button>
             </li>
@@ -90,7 +91,7 @@ export function Header() {
           </button>
         </nav>
         {open === 'desks' && (
-          <div id="desks" style={{ right: 'max(2.5rem, calc((100% - 80rem) / 2))' }} className="slip-drop absolute top-full hidden w-[36rem] border border-t-0 border-ink bg-sheet px-6 pt-5 pb-6 shadow-[6px_8px_0_-2px_var(--color-rule)] lg:block">
+          <div id="desks" style={{ right: 'max(2.5rem, calc((100% - 80rem) / 2))' }} className="slip-drop absolute top-full hidden w-[36rem] border border-t-0 border-ink bg-sheet px-6 pt-5 pb-6 shadow-[0_1px_0_var(--color-ink),0_14px_28px_-12px_rgb(33_26_22/0.3)] lg:block">
             <div className="grid grid-cols-2 gap-8">
               <Group title="Desks" items={DESKS} here={path} done={done} />
               <Group title="Proof" items={PROOF} here={path} done={done} />
@@ -143,9 +144,4 @@ export function Footer() {
       </div>
     </footer>
   );
-}
-
-/** Always in view on wide screens: what this site is not. */
-export function TestnetLabel() {
-  return <p className="pointer-events-none fixed bottom-4 left-2 z-20 hidden rotate-180 border border-ink bg-paper px-1 py-2 font-mono text-[0.62rem] tracking-[0.04em] uppercase [writing-mode:vertical-rl] lg:block">[ Testnet &middot; no real money ]</p>;
 }

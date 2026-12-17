@@ -41,9 +41,9 @@ export function Explorer() {
   };
   return (
     <div className="wrap">
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void search(); }}>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void search(); }}>
         <label className="field grow"><span>Invoice</span><input className="input mono text-[0.85rem]!" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} /></label>
-        <button className="btn" type="submit" disabled={!text.trim()}>Look it up</button>
+        <button className="btn" type="submit">Look it up</button>
       </form>
       {error && <div className="mt-4"><Notice tone="bad">{error}</Notice></div>}
       {/^[0-9a-f]{64}$/.test(key) && <Detail key={key} id={key} />}

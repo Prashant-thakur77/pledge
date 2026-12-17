@@ -27,9 +27,9 @@ export function Verdict({ ok, children }: { ok: boolean; children: ReactNode }) 
 /** A TEST signature passes the same check, but no government made it. */
 export function LevelChip({ level, test = false }: { level: number; test?: boolean }) {
   return (
-    <span className="chip border-ink/25 bg-white" title={test ? 'The contract checked the signature. It was made with a TEST key.' : LEVELS[level]?.plain}>
+    <span className={`chip ${level >= 2 ? 'border-ok/30 bg-ok-wash text-ok' : 'border-ink/25 bg-sheet'}`} title={test ? 'The contract checked the signature. It was made with a TEST key.' : LEVELS[level]?.plain}>
       <span aria-hidden="true" className="flex gap-px">
-        {[1, 2, 3].map((n) => <i key={n} className={`block h-3 w-1 ${n <= level ? 'bg-ink' : 'bg-rule'}`} />)}
+        {[1, 2, 3].map((n) => <i key={n} className={`block h-3 w-1 ${n <= level ? 'bg-current' : 'bg-rule'}`} />)}
       </span>
       L{level} {test ? 'Signature checked' : LEVELS[level]?.name}
     </span>
@@ -39,8 +39,8 @@ export function LevelChip({ level, test = false }: { level: number; test?: boole
 export function StatusChip({ status, animate = false }: { status: number; animate?: boolean }) {
   const held = status === Status.Pledged || status === Status.PartiallyPaid;
   const look = held ? 'border-taken bg-taken-wash text-taken-ink'
-    : status === Status.Registered || status === Status.Paid ? 'border-ok/30 bg-ok-wash text-ok'
-      : status === Status.Disputed || status === Status.Cancelled ? 'border-red/30 bg-red-wash text-red' : 'border-ink/25 bg-white';
+    : status === Status.Paid ? 'border-ink bg-ink text-paper'
+      : status === Status.Disputed || status === Status.Cancelled ? 'border-red/30 bg-red-wash text-red' : 'border-ink/25 bg-sheet';
   return (
     <span className={`chip ${look} ${animate ? 'stamp' : ''}`}>
       {held && <Lock className="size-3" />}{STATUSES[status]}
@@ -68,7 +68,7 @@ export function Id({ value, kind, n = 6 }: { value: string; kind?: 'tx' | 'contr
 }
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'bad' | 'good'; children: ReactNode }) {
-  const look = { info: 'border-ink/30 bg-white', bad: 'border-red bg-red-wash text-red', good: 'border-ok bg-ok-wash text-ok' }[tone];
+  const look = { info: 'border-ink/30 bg-sheet', bad: 'border-red bg-red-wash text-red', good: 'border-ok bg-ok-wash text-ok' }[tone];
   return <div role={tone === 'bad' ? 'alert' : 'status'} className={`border-l-4 px-4 py-3 text-[0.95rem] ${look}`}>{children}</div>;
 }
 

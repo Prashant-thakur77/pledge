@@ -1,5 +1,8 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Seal } from '@/components/seal';
+
+export const metadata: Metadata = { title: 'No line for this page' };
 
 export default function NotFound() {
   return (

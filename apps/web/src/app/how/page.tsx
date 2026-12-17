@@ -35,7 +35,7 @@ export default function How() {
         <ol className="mt-10 border-t-2 border-ink">
           {LIFE.map((s, i) => (
             <li key={s.name} className="rise grid gap-x-10 gap-y-3 border-b border-rule py-8 md:grid-cols-[5rem_14rem_1fr]">
-              <span className="figure text-[2.6rem] leading-none font-semibold text-teal-ink [font-stretch:112%]">{i + 1}</span>
+              <span className="figure text-[2.6rem] leading-none font-semibold [font-stretch:112%]">{i + 1}</span>
               <div>
                 <h3 className="text-[1.5rem]!">{s.name}</h3>
                 <p className="mono mt-2 block text-ink-2">{s.fn}</p>

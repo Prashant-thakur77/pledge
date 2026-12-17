@@ -18,13 +18,14 @@ export default function Home() {
   const usdc = (outcome: string) => step(outcome)?.step.match(/([\d.]+) USDC/)?.[1];
   return (
     <>
-      <div className="wrap grid items-center gap-x-16 gap-y-12 overflow-x-clip pt-12 pb-24 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_1.05fr] lg:pt-10">
+      <div className="wrap grid items-start gap-x-16 gap-y-12 overflow-x-clip pt-12 pb-20 lg:grid-cols-[1fr_1.05fr] lg:pt-20">
         <div>
           <p className="tag">Invoice register &middot; Stellar testnet</p>
           <h1 className="display mt-5">One invoice. One financier.</h1>
           <p className="lead mt-7 max-w-[38ch]">
-            PLEDGE is a shared invoice register on Stellar. Its contract checks the government&rsquo;s signature, then lets one
-            financier take the invoice and pay for it in the same transaction.
+            Some sellers raise money by selling the same invoice to two financiers. PLEDGE is a shared register on Stellar:
+            its contract checks the tax authority&rsquo;s signature, lets one financier take the invoice and pay for it in the same
+            transaction, and refuses the next one.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <Link className="btn" href="/factor">Finance a test invoice</Link>
@@ -42,8 +43,8 @@ export default function Home() {
             <h2 id="problem" className="mt-5 max-w-[13ch]">The same invoice, sold at two prices</h2>
           </div>
           <div className="grid content-start gap-5 text-lg leading-relaxed">
-            <p>First Brands filed for bankruptcy on 28 September 2025 with about <strong className="text-khata-accent">$2.3 billion</strong> in {src('https://www.willkie.com/publications/2026/01/first-brands-how-to-avoid-being-two-timed-by-your-collateral', 'factoring liabilities')}.</p>
-            <p>US prosecutors describe an invoice for <strong className="text-khata-accent">$8,976.24</strong>. It was sold to one factor as $17,826.26 and three days later to another as {src('https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands', '$463,734.92')}. These are allegations.</p>
+            <p>First Brands filed for bankruptcy on 28 September 2025 with about <strong className="font-bold text-khata-ink">$2.3 billion</strong> in {src('https://www.willkie.com/publications/2026/01/first-brands-how-to-avoid-being-two-timed-by-your-collateral', 'factoring liabilities')}.</p>
+            <p>US prosecutors describe an invoice for <strong className="font-bold text-khata-ink">$8,976.24</strong>. It was sold to one factor as $17,826.26 and three days later to another as {src('https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands', '$463,734.92')}. These are allegations.</p>
             <p>A factor who is handed an invoice has no shared place to ask two questions: is it real, and has someone already bought it?</p>
             <p><Link className="link font-semibold" href="/fraud">What the register catches, and what it does not</Link></p>
           </div>
