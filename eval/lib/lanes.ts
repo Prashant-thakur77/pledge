@@ -38,9 +38,10 @@ export async function openLanes(s: Session, n: number, money: bigint): Promise<L
   const poor = keys.filter((k, i) => i % 3 > 0 && (held.get(k.publicKey()) ?? 0n) < money);
   const total = poor.reduce((sum, k) => sum + money - (held.get(k.publicKey()) ?? 0n), 0n);
   if (total > 0n) {
-    const treasury = await s.fund(s.keys.account('treasury'), total);
+    // Not the treasury, which belongs to the visitors of the demo.
+    const purse = await s.fund(s.keys.account('deployer'), total);
     for (let i = 0; i < poor.length; i += 50) {
-      await s.net.submit(treasury, ...poor.slice(i, i + 50).map((k) => Operation.payment({
+      await s.net.submit(purse, ...poor.slice(i, i + 50).map((k) => Operation.payment({
         asset, destination: k.publicKey(), amount: (Number(money - (held.get(k.publicKey()) ?? 0n)) / Number(USDC)).toFixed(7),
       })));
     }

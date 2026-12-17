@@ -47,8 +47,9 @@ export class Session {
       await net.submit(issuer, Operation.payment({ asset, amount: text, destination: key.publicKey() }));
     } else {
       // Testnet USDC is for sale on the testnet exchange, so no faucet is needed.
+      // The network drops an offer of more than the account holds without a word.
       await net.submit(key, Operation.pathPaymentStrictReceive({
-        sendAsset: Asset.native(), sendMax: String(Math.ceil(Number(text) * 12)),
+        sendAsset: Asset.native(), sendMax: String(Math.ceil(Number(text) * 2)),
         destination: key.publicKey(), destAsset: asset, destAmount: text, path: [],
       }));
     }

@@ -13,7 +13,7 @@ const seller = await s.fund(s.keys.account('seller'));
 const factorA = await s.fund(s.keys.account('factorA'), 20n * USDC);
 const factorB = await s.fund(s.keys.account('factorB'), 20n * USDC);
 // Visitors receive 25 USDC each from here.
-await s.fund(s.keys.account('treasury'), (s.net.name === 'local' ? 5_000n : 500n) * USDC);
+await s.fund(s.keys.account('treasury'), (s.net.name === 'local' ? 5_000n : 20_000n) * USDC);
 // Receives the payments for checks.
 await s.fund(s.keys.account('payee'));
 const me = seller.publicKey();
