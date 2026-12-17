@@ -72,6 +72,15 @@
     border-radius: var(--radius-md); color: var(--color-ink);
   }
   .input:hover { border-color: var(--color-ink); }
+  /* A shade at the edge shows that a table goes on sideways, and leaves at the end. */
+  .scrolls {
+    background:
+      linear-gradient(to right, var(--color-sheet) 40%, transparent) left / 2.5rem 100%,
+      linear-gradient(to left, var(--color-sheet) 40%, transparent) right / 2.5rem 100%,
+      linear-gradient(to right, rgb(11 29 56 / 0.28), transparent) left / 0.9rem 100%,
+      linear-gradient(to left, rgb(11 29 56 / 0.28), transparent) right / 0.9rem 100%;
+    background-color: var(--color-sheet); background-repeat: no-repeat; background-attachment: local, local, scroll, scroll;
+  }
   textarea.input { font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; word-break: break-all; }
 
   /* The ledger sheet: ruled rows and a double margin line. */

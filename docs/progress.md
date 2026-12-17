@@ -128,7 +128,7 @@ fraud, February 2024, 78,724 requests          caught   honest requests stopped
   PLEDGE, signed invoices                       77.8%    0%
   PLEDGE, document number only                  43.4%    0%
   fingerprints that also match similar ones     62.2%    15.1%
-  company lien search                           97.4%    79.8%
+  company lien search                           97.3%    79.8%
 same decisions on testnet                       2,000 of 2,000 requests
 full cycles on testnet                          1,000, with 5,594 transactions, 11,154 record checks, 0 violations
 QR code to financed invoice, fees sponsored     200 of 200 runs, p50 30.1 s, p95 31.1 s

@@ -3,11 +3,13 @@
 [![CI](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml/badge.svg)](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml)
 
 **One invoice, one financier.** PLEDGE is a shared invoice register on Stellar. Its contract checks the government's
-signature on an invoice, then lets one financier take it and pay the seller in the same transaction. Nobody can sell
-that invoice a second time.
+signature on an invoice, then lets one financier take it and pay the seller in the same transaction.
+From then on it refuses every other financier who asks.
 
 **[Open the live site](https://pledge.prashantthakur.dev)** (testnet, no wallet needed) ·
 [Evidence](https://pledge.prashantthakur.dev/evidence) · [Use it in your contract](docs/integrate.md)
+
+![The testnet contract answers five steps: it registers an invoice, refuses twice the amount, pays the first factor and refuses the second](docs/images/replay.gif)
 
 ## One invoice, offered three times
 
@@ -39,6 +41,10 @@ across a border. [Who needs this](docs/market.md)
 ## How it works
 
 ![A seller registers an invoice, one financier locks it and pays, the buyer pays the owner](docs/images/how-it-works.svg)
+
+| Change one character, and the signature check fails | A second financier is refused |
+| --- | --- |
+| ![The home page after one character of a signed invoice was changed. The contract refuses the signature](docs/images/tampered.png) | ![The financier page. An invoice that another financier holds is refused](docs/images/refused.png) |
 
 1. **Register.** The contract checks the document and stores its hash, amount and proof level.
 2. **Finance.** The seller offers the invoice. A financier takes it, and the advance reaches the seller in the same

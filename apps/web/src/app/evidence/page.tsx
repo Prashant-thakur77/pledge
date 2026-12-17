@@ -8,16 +8,16 @@ import { accessKeys, costs, dataset, fraud, indexer, latency, passkey, pool, rep
 export const metadata: Metadata = { title: 'Evidence', description: 'Contracts, transactions, measurements and everything that is simulated.' };
 
 const explorer = (kind: string, id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
-const Out = ({ href, children }: { href: string; children: ReactNode }) => <a className="link break-all" href={href} target="_blank" rel="noreferrer">{children}</a>;
+const Out = ({ href, children }: { href: string; children: ReactNode }) => <a className="link wrap-anywhere" href={href} target="_blank" rel="noreferrer">{children}</a>;
 const Tx = ({ hash }: { hash: string }) => <Out href={explorer('tx', hash)}><span className="mono">{hash.slice(0, 10)}</span></Out>;
 
 function Table({ label, head, rows }: { label: string; head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="sheet mt-6 overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
-      <table className="w-full min-w-xl text-left">
-        <thead><tr>{head.map((h) => <th key={h} scope="col" className="head border-b border-rule px-5 py-3">{h}</th>)}</tr></thead>
+    <div className="sheet scrolls mt-6 overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
+      <table className={`w-full text-left ${head.length > 3 ? 'min-w-xl' : 'min-w-md'}`}>
+        <thead><tr>{head.map((h) => <th key={h} scope="col" className="head border-b border-rule px-3 py-3 md:px-5">{h}</th>)}</tr></thead>
         <tbody className="rows">
-          {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={`px-5 py-3 align-top ${j > 0 ? 'figure' : ''}`}>{c}</td>)}</tr>)}
+          {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={`px-3 py-3 align-top md:px-5 ${j > 0 ? 'figure' : ''}`}>{c}</td>)}</tr>)}
         </tbody>
       </table>
     </div>
@@ -41,7 +41,7 @@ const KINDS = [
   ['raised_before_sale', 'Amount raised before the first sale'], ['renumbered', 'Copy with a changed number'], ['invented', 'Invented, invalid number'],
   ['invented_valid_key', 'Invented, valid number'], ['reissued', 'Same sale, second genuine invoice'], ['collusion', 'Fake sale confirmed by the buyer'],
 ] as const;
-const SYSTEMS = ['b1', 'b2_similar', 'pledge_access_key', 'pledge_signed'] as const;
+const SYSTEMS = ['pledge_signed', 'pledge_access_key', 'b2_similar', 'b1'] as const;
 const percent = (n: number) => `${Number(n.toFixed(1))}%`;
 
 export default function Evidence() {
@@ -72,7 +72,7 @@ export default function Evidence() {
           {count(february.honest)} real invoices from Brazil&rsquo;s open government data, February 2024, with {count(fraud.frauds_per_kind)} frauds of each kind added.
           The compiled contract answered every request. The other columns are models of registers that exist today. The signed documents carry a TEST key.
         </p>
-        <Table label="Share of requests stopped" head={['Stopped', 'Company lien search', 'Fingerprint register', 'PLEDGE, document number', 'PLEDGE, signed']} rows={[
+        <Table label="Share of requests stopped" head={['Stopped', 'PLEDGE, signed', 'PLEDGE, document number', 'Fingerprint register', 'Company lien search']} rows={[
           ...KINDS.map(([kind, name]) => [name, ...SYSTEMS.map((s) => percent(systems[s].by_kind[kind].percent))]),
           [<strong key="h">Honest requests stopped by mistake</strong>, ...SYSTEMS.map((s) => <strong key={s}>{percent(systems[s].false_block_percent)}</strong>)],
         ]} />
