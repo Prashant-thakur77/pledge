@@ -13,7 +13,7 @@ const stage = (t: AnchorTransaction | undefined) =>
 
 export function Withdraw() {
   return (
-    <WithAccount desk="seller" wantsMoney why="Use the account that received your advance.">
+    <WithAccount desk="seller" wantsMoney why="Use the account that received your advance." seal="/withdraw" steps={["Use the account that received your advance.", "Sign in to the test anchor with that account.", "Fill in the anchor’s form. Invented details are fine.", "Send the USDC. The anchor reports the payout; no bank is contacted."]}>
       {(s, wallet, { usdc, refresh }) => <Flow s={s} wallet={wallet} usdc={usdc} refresh={refresh} />}
     </WithAccount>
   );

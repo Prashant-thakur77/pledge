@@ -13,7 +13,7 @@ interface Request { id: string; at: string; seller: string; claim: { seller: str
 
 export function BuyerDesk() {
   return (
-    <WithAccount desk="buyer" wantsMoney why="The account signs for your debts and pays them.">
+    <WithAccount desk="buyer" wantsMoney why="The account signs for your debts and pays them." seal="/buyer" steps={["Open an account. Fees are paid for you.", "Confirm a debt a seller asked you about. Your signature registers the invoice.", "Pay an invoice that names you. The contract sends the money to whoever holds it now.", "Or pay one of the test invoices to see where the money goes."]}>
       {(s, wallet, account) => <Desk s={s} wallet={wallet} refresh={account.refresh} />}
     </WithAccount>
   );

@@ -3,13 +3,16 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { amount } from '@/lib/format';
 import { type Desk, type Session, balanceOf, connectBrowserWallet, createPasskey, createTestKey, openPasskey, useSession } from '@/lib/session';
 import type { Wallet } from '@pledge/wallet';
+import { Seal } from './seal';
 import { Id, Notice, Spinner, TaskButton, useTask } from './ui';
 
 const KINDS = { passkey: 'Passkey account', test: 'Test key in this browser', extension: 'Browser wallet' };
 
 /** Shows the desk once an account is open, and ways to open one before that. */
-export function WithAccount({ desk, why, wantsMoney, children }: {
+export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
   desk: Desk; why: string; wantsMoney?: boolean;
+  /** What happens on this page, in order; shown beside the account card until an account is open. */
+  steps?: string[]; seal?: string;
   children: (s: Session, wallet: Wallet, account: { usdc: bigint; refresh: () => void }) => ReactNode;
 }) {
   const { session, error } = useSession();
@@ -27,8 +30,8 @@ export function WithAccount({ desk, why, wantsMoney, children }: {
   if (!wallet) {
     const open = (work: () => Promise<Wallet | undefined>) => async () => { const w = await work(); if (w) session.setWallet(desk, w); };
     return (
-      <section className="wrap" aria-labelledby="open-account">
-        <div className="sheet max-w-3xl p-6 md:p-8">
+      <section className="wrap grid gap-10 lg:grid-cols-[minmax(0,46rem)_1fr] lg:items-start" aria-labelledby="open-account">
+        <div className="sheet p-6 md:p-8">
           <h2 id="open-account" className="text-[1.5rem]!">Open a test account</h2>
           <p className="mt-2 max-w-[56ch] text-ink-2">{why} Fees are paid for you.</p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -44,6 +47,17 @@ export function WithAccount({ desk, why, wantsMoney, children }: {
           <TaskButton task={task} name="open" busyText="Waiting for your passkey…" className="link mt-3 min-h-11" onRun={open(() => openPasskey(session, desk))}>I already have a passkey here</TaskButton>
           {task.error && <div className="mt-4"><Notice tone="bad">{task.error}</Notice></div>}
         </div>
+        {steps && (
+          <aside aria-labelledby="desk-steps" className="lg:pl-4">
+            {seal && <div className="mb-6 hidden lg:block"><Seal id={seal} size={132} engrave className="text-hundi" label={`Seal drawn from ${seal}`} /></div>}
+            <h2 id="desk-steps" className="tag !text-[0.78rem]">What happens here</h2>
+            <ol className="mt-4 grid gap-0 border-t border-ink">
+              {steps.map((step, i) => (
+                <li key={step} className="grid grid-cols-[2rem_1fr] border-b border-rule py-3"><span className="figure text-ink-2">{i + 1}</span><span>{step}</span></li>
+              ))}
+            </ol>
+          </aside>
+        )}
       </section>
     );
   }

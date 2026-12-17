@@ -29,7 +29,7 @@ const post = async <T,>(path: string, body: object): Promise<T> => {
 
 export function SellerDesk() {
   return (
-    <WithAccount desk="seller" why="The account owns your invoices and receives the advance.">
+    <WithAccount desk="seller" why="The account owns your invoices and receives the advance." seal="/seller" steps={["Open an account. Fees are paid for you.", "Register an invoice: paste a signed QR code or a document number, make a test invoice, or ask the buyer to confirm it.", "Offer it. It goes on offer to every financier.", "The first financier to take it pays your advance in the same transaction. After that the contract refuses everyone else."]}>
       {(s, wallet) => <Desk s={s} wallet={wallet} />}
     </WithAccount>
   );

@@ -18,7 +18,7 @@ export function FactorDesk() {
   const { session } = useSession();
   return (
     <>
-    <WithAccount desk="factor" wantsMoney why="The account pays the advance and receives the buyer’s payment.">
+    <WithAccount desk="factor" wantsMoney why="The account pays the advance and receives the buyer’s payment." seal="/factor" steps={["Open an account and get test USDC.", "Pick an invoice on offer, at the level of proof you need.", "Take it. The lock and the advance are one transaction.", "If anyone else already holds it, the contract refuses and your money does not move."]}>
       {(s, wallet, account) => <Desk s={s} wallet={wallet} usdc={account.usdc} refresh={account.refresh} />}
     </WithAccount>
     {session && !session.wallets.factor && <Preview s={session} />}
