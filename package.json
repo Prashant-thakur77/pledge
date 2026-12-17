@@ -14,6 +14,7 @@
     "agent": "pnpm --filter @pledge/sdk --filter @pledge/wallet build >&2 && node agents/underwriter/src/main.ts",
     "replay": "pnpm --filter @pledge/sdk --filter @pledge/wallet build >&2 && node eval/replay.ts testnet",
     "test": "pnpm -r test",
+    "test:pq": "node --test scripts/pq-sign.test.ts",
     "deploy:local": "node scripts/deploy.ts local",
     "deploy:testnet": "node scripts/deploy.ts testnet",
     "upgrade": "node scripts/upgrade.ts",
@@ -25,6 +26,7 @@
     "readme:numbers": "node scripts/readme-numbers.ts"
   },
   "devDependencies": {
+    "@noble/post-quantum": "0.8.0",
     "@types/node": "^24.19.5",
     "typescript": "^7.0.2"
   },

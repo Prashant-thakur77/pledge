@@ -30,6 +30,8 @@ jobs:
         run: cargo test -p pledge-registry --release --locked --test upgrade -- --ignored
       - name: Notes and vault run as compiled on the compiled register
         run: cargo test -p pledge-notes -p pledge-vault --locked --test compiled -- --ignored --nocapture
+      - name: The accounts work as compiled wasm
+        run: cargo test -p agent-account -p pq-account --release --locked -- --ignored --nocapture
       - name: Wasm stays under the network's 128 KiB limit
         run: |
           size=$(stat -c %s target/wasm32v1-none/release/pledge_registry.wasm)
@@ -51,6 +53,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm test:pq
       - name: Documents show the measured numbers
         run: pnpm readme:numbers --check
   browser:
