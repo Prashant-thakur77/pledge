@@ -62,7 +62,7 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
       <div className="sheet grid gap-8 p-6 md:grid-cols-[16rem_1fr] md:p-8">
         <ol className="grid content-start gap-3">
           {STEPS.map((name, i) => (
-            <li key={name} aria-current={i === at ? 'step' : undefined} className={i === at ? 'font-bold' : i < at ? 'text-green' : 'text-ink-2'}>
+            <li key={name} aria-current={i === at ? 'step' : undefined} className={i === at ? 'font-bold' : i < at ? 'text-ok' : 'text-ink-2'}>
               <span className="figure mr-2">{i + 1}</span>{name}{i < at && <span className="sr-only"> (done)</span>}
             </li>
           ))}

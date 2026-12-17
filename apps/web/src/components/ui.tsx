@@ -18,7 +18,7 @@ const Cross = () => <svg viewBox="0 0 16 16" className="size-3.5" fill="none" st
 
 export function Verdict({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
-    <span className={`chip ${ok ? 'border-green/30 bg-green-wash text-green' : 'border-red/30 bg-red-wash text-red'}`}>
+    <span className={`chip ${ok ? 'border-ok/30 bg-ok-wash text-ok' : 'border-red/30 bg-red-wash text-red'}`}>
       {ok ? <Tick /> : <Cross />}{children}
     </span>
   );
@@ -38,8 +38,8 @@ export function LevelChip({ level, test = false }: { level: number; test?: boole
 
 export function StatusChip({ status, animate = false }: { status: number; animate?: boolean }) {
   const held = status === Status.Pledged || status === Status.PartiallyPaid;
-  const look = held ? 'border-gold bg-gold-wash text-gold-ink'
-    : status === Status.Registered || status === Status.Paid ? 'border-green/30 bg-green-wash text-green'
+  const look = held ? 'border-taken bg-taken-wash text-taken-ink'
+    : status === Status.Registered || status === Status.Paid ? 'border-ok/30 bg-ok-wash text-ok'
       : status === Status.Disputed || status === Status.Cancelled ? 'border-red/30 bg-red-wash text-red' : 'border-ink/25 bg-white';
   return (
     <span className={`chip ${look} ${animate ? 'stamp' : ''}`}>
@@ -62,13 +62,13 @@ export function Id({ value, kind, n = 6 }: { value: string; kind?: 'tx' | 'contr
   }
   return (
     <button type="button" className="link" onClick={() => navigator.clipboard.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>
-      {text}<span className="sr-only">, copy</span>{copied && <span role="status" className="ml-1 text-sm text-green">Copied</span>}
+      {text}<span className="sr-only">, copy</span>{copied && <span role="status" className="ml-1 text-sm text-ok">Copied</span>}
     </button>
   );
 }
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'bad' | 'good'; children: ReactNode }) {
-  const look = { info: 'border-ink/30 bg-white', bad: 'border-red bg-red-wash text-red', good: 'border-green bg-green-wash text-green' }[tone];
+  const look = { info: 'border-ink/30 bg-white', bad: 'border-red bg-red-wash text-red', good: 'border-ok bg-ok-wash text-ok' }[tone];
   return <div role={tone === 'bad' ? 'alert' : 'status'} className={`border-l-4 px-4 py-3 text-[0.95rem] ${look}`}>{children}</div>;
 }
 

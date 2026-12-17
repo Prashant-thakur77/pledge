@@ -105,13 +105,13 @@ export function Replay() {
           const now = running && i === answers.length;
           const held = a?.ok && i === 2;
           return (
-            <li key={row.what} className={`grid gap-x-6 gap-y-1 px-5 py-4 md:grid-cols-[6rem_1fr_1.25fr_6.5rem] md:items-start ${held ? 'bg-gold-wash' : ''}`}>
+            <li key={row.what} className={`grid gap-x-6 gap-y-1 px-5 py-4 md:grid-cols-[6rem_1fr_1.25fr_6.5rem] md:items-start ${held ? 'bg-taken-wash' : ''}`}>
               <span className="font-bold">{row.who}</span>
               <span>{row.what}</span>
               <span className="min-h-12" aria-live="polite">
                 {a ? (
                   <span className="write block">
-                    {held ? <span className="chip stamp border-gold bg-gold text-night"><Lock className="size-3" />{a.title}</span> : <Verdict ok={a.ok}>{a.title}</Verdict>}
+                    {held ? <span className="chip stamp border-taken bg-taken text-night"><Lock className="size-3" />{a.title}</span> : <Verdict ok={a.ok}>{a.title}</Verdict>}
                     <span className="mt-1 block text-[0.95rem] text-ink-2">{a.detail}</span>
                   </span>
                 ) : now ? <span className="flex items-center gap-2 text-ink-2"><Spinner />Asking the contract</span> : null}

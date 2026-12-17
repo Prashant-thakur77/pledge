@@ -5,6 +5,7 @@ import { type Derived, registryError, native, utf8 } from '@/lib/contract';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { count, day, money } from '@/lib/format';
 import { registryCall, useSession } from '@/lib/session';
+import { Seal } from './seal';
 import { Id, Spinner, Verdict } from './ui';
 import { simulate } from '@pledge/wallet';
 
@@ -59,7 +60,7 @@ export function Tamper({ sample }: { sample: string }) {
   return (
     <section aria-labelledby="tamper" className="sheet">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-3">
-        <h2 id="tamper" className="text-[1.05rem]! tracking-normal!">Signed e-invoice from India&rsquo;s tax portal</h2>
+        <div className="flex items-center gap-3"><Seal id={text} size={40} className={changed.length ? 'text-red' : 'text-rose-ink'} /><h2 id="tamper" className="font-sans! text-[1.05rem]! font-semibold! tracking-normal!">Signed e-invoice from India&rsquo;s tax portal</h2></div>
         <div className="flex gap-2">
           {changed.length > 0
             ? <button type="button" className="btn btn-small" onClick={restore}>Restore</button>
@@ -70,7 +71,7 @@ export function Tamper({ sample }: { sample: string }) {
       <div aria-hidden="true" className="margin-line mx-5 my-4 cursor-pointer select-none py-1 pl-4 font-mono text-[0.63rem] leading-[1.75] break-all text-ink-2 sm:text-[0.68rem]"
         onClick={(e) => { const i = (e.target as HTMLElement).dataset.i; if (i) change(Number(i)); }}>
         {[...text].map((c, i) => (
-          <span key={i} data-i={i} className={changed.includes(i) ? 'bg-red px-0.5 font-bold text-white' : 'hover:bg-gold hover:text-night'}>{c}</span>
+          <span key={i} data-i={i} className={changed.includes(i) ? 'bg-red px-0.5 font-bold text-white' : 'hover:bg-rose hover:text-ink'}>{c}</span>
         ))}
       </div>
       <div aria-live="polite" className="min-h-28 border-t border-rule px-5 py-4">

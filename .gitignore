@@ -39,3 +39,4 @@ coverage/
 # regenerated on every run
 test_snapshots/
 eval/results/*_local.json
+.design-refs/

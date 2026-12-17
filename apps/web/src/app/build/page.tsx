@@ -1,0 +1,112 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { TxLink as Tx } from '@/components/audit';
+import { Reveal, SectionHead } from '@/components/reveal';
+import { StoryHead } from '@/components/story';
+import { count } from '@/lib/format';
+import { indexer, pool, x402 } from '@/lib/results';
+
+export const metadata: Metadata = { title: 'Build', description: 'Call the register from your own contract, from JavaScript, or over HTTP with a paid check.' };
+
+const GUIDE = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md';
+const ACCEPTED = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
+
+const RUST = `#[contractclient(name = "RegisterClient")]
+pub trait Register {
+    fn lock(env: Env, caller: Address, key: BytesN<32>, owner: Address,
+            advance: i128, token: Address, min_level: u32) -> Map<Symbol, Val>;
+    fn record(env: Env, key: BytesN<32>) -> Option<Map<Symbol, Val>>;
+}
+
+// Take the invoice before you pay. 3: signed by a government.
+register.lock(&me, &key, &owner, &advance, &token, &3);
+// ... then transfer the advance to the seller on record`;
+
+const JS = `import { connect, parseIndiaQr, checkFree } from '@pledge/sdk';
+
+const registry = connect({ contractId, rpcUrl, networkPassphrase });
+const { key } = parseIndiaQr(qrText);
+if (await checkFree(registry, key)) {
+  // nobody has financed it
+}`;
+
+const Code = ({ children, label }: { children: string; label: string }) => (
+  <pre tabIndex={0} aria-label={label} className="on-night overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{children}</code></pre>
+);
+
+export default function Build() {
+  const paid = x402.applications.filter((a) => a.payment).length;
+  return (
+    <>
+      <StoryHead tag="Build" title="Ask the register before you pay" seal="/build" ink="text-hundi">
+        <p>A financing contract, a marketplace or a program can check an invoice here before money moves. Nobody needs permission, and reading is free.</p>
+      </StoryHead>
+
+      <Reveal as="section" className="wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="soroban">
+        <div>
+          <SectionHead tag="From a Soroban contract" id="soroban" className="max-w-[12ch]">One call before the transfer</SectionHead>
+          <p className="lead mt-5 max-w-[40ch] text-ink-2">Declare the two functions you call; your contract does not need our code. <code className="mono">lock</code> stops the whole transaction if the invoice is taken, unknown, disputed or weaker than you asked for.</p>
+          <ol className="mt-8 grid gap-3 text-[0.98rem]">
+            {['The seller must name your contract in its offer.', 'Pay the seller in the record, never an address a caller gives you.', 'The owner you set receives the buyer’s payment.', 'If the buyer pays some other way, call release.'].map((t, i) => (
+              <li key={t} className="rise grid grid-cols-[2rem_1fr] border-t border-rule pt-3"><span className="figure text-ink-2">{i + 1}</span>{t}</li>
+            ))}
+          </ol>
+        </div>
+        <Code label="Rust">{RUST}</Code>
+      </Reveal>
+
+      <Reveal as="section" className="wrap pt-28" aria-labelledby="pool">
+        <SectionHead tag="Running on testnet" id="pool" className="max-w-[18ch]">Another contract already calls it</SectionHead>
+        <p className="lead mt-5 max-w-[56ch] text-ink-2">An example lending pool written for this project takes the register&rsquo;s lock before it pays. The refused calls moved none of its money.</p>
+        <ol className="sheet rows mt-10">
+          {pool.steps.map((s) => (
+            <li key={s.hash} className="rise grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[1fr_14rem_9rem] md:items-baseline">
+              <span>{s.step}</span>
+              <span className={`mono ${ACCEPTED.has(s.outcome) ? 'text-ok' : 'text-red'}`}>{s.outcome}</span>
+              <Tx hash={s.hash} refused={!ACCEPTED.has(s.outcome)} />
+            </li>
+          ))}
+        </ol>
+      </Reveal>
+
+      <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="js">
+        <div>
+          <SectionHead tag="From JavaScript" id="js" className="max-w-[12ch]">The same check in a browser</SectionHead>
+          <p className="lead mt-5 max-w-[40ch] text-ink-2"><code className="mono">@pledge/sdk</code> parses the document, derives the key and asks the contract. It lives in the repository and is not on npm.</p>
+        </div>
+        <Code label="TypeScript">{JS}</Code>
+      </Reveal>
+
+      <Reveal as="section" className="wrap pt-28" aria-labelledby="http">
+        <SectionHead tag="Over HTTP" id="http" className="max-w-[16ch]">A check an agent pays for itself</SectionHead>
+        <div className="sheet rows mt-10">
+          {[['GET /api/check/{key}', 'Is it free?', 'Nothing, with a rate limit'], ['GET /v1/check/{key}', 'Status, proof level, size and seller exposure as ranges', `${x402.price_usdc} USDC over x402`]].map(([req, what, price]) => (
+            <div key={req} className="grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[16rem_1fr_14rem]"><span className="mono">{req}</span><span>{what}</span><span className="figure text-ink-2">{price}</span></div>
+          ))}
+        </div>
+        <dl className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            [`${x402.confirmed_on_ledger} of ${x402.payments}`, 'paid checks by an underwriting program, confirmed on the ledger'],
+            [`${x402.seconds.p50} s`, 'for half of the paid checks, payment included'],
+            [`${x402.agent_xlm_spent} XLM`, 'spent by the program on fees: the facilitator paid them'],
+            [`${paid} of ${x402.applications.length}`, 'applications decided after a paid check'],
+          ].map(([v, l]) => (
+            <div key={l} className="rise border-t-2 border-ink pt-4"><dt className="sr-only">{l}</dt><dd><span className="figure block text-[2.2rem] leading-none font-semibold [font-stretch:112%]">{v}</span><span className="mt-3 block text-ink-2">{l}</span></dd></div>
+          ))}
+        </dl>
+      </Reveal>
+
+      <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-2" aria-labelledby="index">
+        <div>
+          <SectionHead tag="Events" id="index" className="max-w-[14ch]">An index you can rebuild from the chain</SectionHead>
+          <p className="lead mt-5 max-w-[44ch] text-ink-2">The explorer reads the contract&rsquo;s events from Stellar RPC. After {count(indexer.operations)} random operations its index had {indexer.differences} differences from the chain.</p>
+        </div>
+        <div className="grid content-start gap-4 self-end">
+          <a className="btn justify-self-start" href={GUIDE}>Read the integration guide</a>
+          <Link className="link" href="/evidence">Every contract address and transaction</Link>
+          <a className="link" href="https://github.com/Prashant-thakur77/pledge">Source code</a>
+        </div>
+      </Reveal>
+    </>
+  );
+}

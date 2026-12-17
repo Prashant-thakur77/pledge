@@ -13,7 +13,7 @@ export function InvoiceLine({ row: r, children }: { row: Row; children?: ReactNo
   const held = r.status === Status.Pledged || r.status === Status.PartiallyPaid;
   const symbol = r.token === session?.config.tokens.EURC ? 'EURC' : 'USDC';
   return (
-    <article className={`px-5 py-4 ${held ? 'bg-gold-wash/60' : ''}`}>
+    <article className={`px-5 py-4 ${held ? 'bg-taken-wash/60' : ''}`}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <h3 className="figure min-w-36 text-xl">{money(r.face, r.currency)}</h3>
         <StatusChip status={r.status} animate={held} />

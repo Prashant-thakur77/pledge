@@ -58,6 +58,9 @@ importers:
       '@fontsource-variable/archivo':
         specifier: ^5
         version: 5.3.1
+      '@fontsource-variable/bodoni-moda':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource-variable/martian-mono':
         specifier: ^5
         version: 5.3.1
@@ -231,6 +234,9 @@ packages:
 
   '@fontsource-variable/archivo@5.3.1':
     resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
+
+  '@fontsource-variable/bodoni-moda@5.3.1':
+    resolution: {integrity: sha512-EqTx5JD+f4foczINhaKWY4JyuPsrQh6O4cpnDXcIoWR65OI/R0ApYGBOBZsx5eAe0fdg6rnlk3OKvRR76aSdPg==}
 
   '@fontsource-variable/martian-mono@5.3.1':
     resolution: {integrity: sha512-9SNMM0/LeboU5IAey0nbKeiM6jkdEsC3vFb9SURbWggcotSB26lvtLIPDKS8V5a43epWabJZalZCUVhjvYsaqA==}
@@ -3315,6 +3321,8 @@ snapshots:
       '@noble/hashes': 2.5.0
 
   '@fontsource-variable/archivo@5.3.1': {}
+
+  '@fontsource-variable/bodoni-moda@5.3.1': {}
 
   '@fontsource-variable/martian-mono@5.3.1': {}
 

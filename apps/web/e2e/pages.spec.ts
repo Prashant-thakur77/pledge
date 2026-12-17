@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const PAGES = ['/', '/seller', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
+const PAGES = ['/', '/how', '/fraud', '/build', '/seller', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
 
 test('the contract refuses a signature after one character changes', async ({ page }) => {
   await page.goto('/');

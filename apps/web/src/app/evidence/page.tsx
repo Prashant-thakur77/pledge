@@ -4,6 +4,7 @@ import deployment from '../../../../../deployments/testnet.json';
 import { Audit, TxLink as Tx } from '@/components/audit';
 import { PageHead } from '@/components/ui';
 import { count } from '@/lib/format';
+import { KINDS, SYSTEMS, percent } from '@/lib/story';
 import { accessKeys, costs, dataset, fraud, indexer, latency, passkey, pool, replay, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
 
 const upgrade: { propose_tx: string; ready_at: string; execute_tx?: string } = deployment.upgrade;
@@ -38,15 +39,8 @@ const OPERATIONS: Record<string, string> = {
   pledge: 'Take an invoice and pay the advance', pay_part: 'Pay part of an invoice', pay_rest: 'Pay the rest', bump: 'Pay 120 days of storage',
 };
 
-const KINDS = [
-  ['sold_twice', 'Same invoice sold twice'], ['sold_after_part_payment', 'Sold again after a part payment'], ['raised_and_resold', 'Resold with a higher amount'],
-  ['raised_before_sale', 'Amount raised before the first sale'], ['renumbered', 'Copy with a changed number'], ['invented', 'Invented, invalid number'],
-  ['invented_valid_key', 'Invented, valid number'], ['reissued', 'Same sale, second genuine invoice'], ['collusion', 'Fake sale confirmed by the buyer'],
-] as const;
-const SYSTEMS = ['pledge_signed', 'pledge_access_key', 'b2_similar', 'b1'] as const;
 /** Every other outcome is the name of the error with which the contract refused. */
 const ACCEPTED = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
-const percent = (n: number) => `${Number(n.toFixed(1))}%`;
 
 export default function Evidence() {
   const february = fraud.months['202402'];

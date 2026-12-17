@@ -28,7 +28,7 @@ export function TxLink({ hash, refused = false }: { hash: string; refused?: bool
     <>
       <a className="link wrap-anywhere" href={`https://stellar.expert/explorer/testnet/tx/${hash}`} target="_blank" rel="noreferrer"><span className="mono">{hash.slice(0, 10)}</span></a>
       {answer && (
-        <span className={`ml-2 text-[0.85rem] font-medium whitespace-nowrap ${answer.found && answer.successful === !refused ? 'text-green' : 'text-red'}`}>
+        <span className={`ml-2 text-[0.85rem] font-medium whitespace-nowrap ${answer.found && answer.successful === !refused ? 'text-ok' : 'text-red'}`}>
           {!answer.found ? 'not found' : `${answer.successful ? 'succeeded' : 'refused'}, ledger ${count(answer.ledger!)}`}
         </span>
       )}

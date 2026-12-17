@@ -7,7 +7,7 @@ import type { Similar } from '@/lib/records';
 export function SimilarInvoices({ list }: { list: Similar[] }) {
   if (!list.length) return null;
   return (
-    <div className="border-l-4 border-gold bg-gold-wash px-4 py-3 text-[0.95rem]">
+    <div className="border-l-4 border-taken bg-taken-wash px-4 py-3 text-[0.95rem]">
       <p className="font-medium">Ask the seller about this first. It may be one sale with two invoices.</p>
       <ul className="mt-1">
         {list.map((s) => (
