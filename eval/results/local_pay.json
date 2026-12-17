@@ -1,0 +1,145 @@
+{
+  "generated_at": "2026-12-17T17:05:16.286Z",
+  "network": "testnet",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "soroswap": {
+    "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+    "factory": "CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY",
+    "pairs_at_start": 1046,
+    "protocol_fees_enabled": false
+  },
+  "contracts": {
+    "local_pay": "CD6VGA76C4JBQ5FDAP6AQSW72MGGC6PEHNJFIMBAPPVOCBOSSMVFF7YY",
+    "local_token": "CCQ6DQJW2IESMNCOO4QABDJD26SWMNY4N6QM4IPHFYD5DRVVVBUOIUBZ",
+    "local_token_issuer": "GCEKMOTMXTNYA4UJ3LVT32TOHMNBEYCXEF2TCNL4PH2AWYURLY257OYG",
+    "pair": "CAA2HWEKXABFQPWQ4NJK7CASCUDSEOSUARUDEIRVBKKKETA3BRKWHREM",
+    "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "local_token": {
+    "code": "INRTMOCK",
+    "mock": true,
+    "what": "MOCK rupee token issued by us on testnet. Not money, not backed, not redeemable."
+  },
+  "invoice": {
+    "key": "133693966eea4f8d8b205e10cb3a66c1f2f2af9df74654cf4a3c40d702fd001f",
+    "rupees": 90,
+    "owed_usdc": "1.00",
+    "advance_usdc": "0.80",
+    "register_rupees_per_usdc": 90.0901
+  },
+  "unfinanced_invoice": "a32c2fedeece34ae22ce31d694c9dd6e3c6083085f9d1e0f3166aa4ef7d2e212",
+  "pool_seed": {
+    "by": "Factor B",
+    "usdc": "15.00",
+    "local": "1351.35",
+    "local_per_usdc": 90.0901,
+    "rate_set_by": "us, at the register's own rupee rate"
+  },
+  "payment": {
+    "quote_local": "96.7118198",
+    "max_in_signed_local": "97.6789379",
+    "spent_local": "96.7118198",
+    "returned_to_payer_local": "0.9671181",
+    "paid_usdc": "1.00",
+    "owner_received_usdc": "1.00",
+    "invoice_status_after": 3,
+    "pool_local_per_usdc_before": 90.0901,
+    "effective_local_per_usdc": 96.8086,
+    "paid_above_pool_rate_pct": 7.458,
+    "left_in_local_pay_units": [
+      "0",
+      "0"
+    ]
+  },
+  "pool_withdrawn": {
+    "local": "1448.06",
+    "usdc": "14.00"
+  },
+  "refusals": [
+    {
+      "what": "max_in one unit below the quote",
+      "code": 4,
+      "name": "MaxInExceeded",
+      "by": "local-pay",
+      "hash": "1967752505662b88773b08a798d2047bd986ee10058ab4c8c445de90de19cf08",
+      "balances_unchanged": true
+    },
+    {
+      "what": "an invoice nobody financed",
+      "code": 17,
+      "name": "NothingOwed",
+      "by": "the register",
+      "hash": "20bb466aa42c6a161bd74bf9e30978f96af2ff80036ec31a1845341001c3ec3d",
+      "balances_unchanged": true
+    }
+  ],
+  "refusals_moved_money": 0,
+  "usdc_bought_for_run": "0.00",
+  "usdc_returned_from_throwaway_accounts": "0.80",
+  "steps": [
+    {
+      "step": "Factor B finances an invoice of 90 rupees and pays the seller 0.80 USDC",
+      "outcome": "PLEDGED",
+      "hash": "6b3f0b4212bef6bd6e0344a53baa402696ddc5f8671d19679c411a3a6364d8ea",
+      "ledger": 6300678,
+      "fee_stroops": 55164,
+      "instructions": 2195756,
+      "link": "https://stellar.expert/explorer/testnet/tx/6b3f0b4212bef6bd6e0344a53baa402696ddc5f8671d19679c411a3a6364d8ea"
+    },
+    {
+      "step": "Factor B opens a Soroswap pair of INRTMOCK and USDC with 1351.35 INRTMOCK and 15.00 USDC",
+      "outcome": "POOL OPENED",
+      "hash": "fcd26a7e45becd41fe379cb1eb62bbd88077d5b2839772e8f4b436f62b68bcb8",
+      "ledger": 6300683,
+      "fee_stroops": 6845948,
+      "instructions": 5546238,
+      "link": "https://stellar.expert/explorer/testnet/tx/fcd26a7e45becd41fe379cb1eb62bbd88077d5b2839772e8f4b436f62b68bcb8"
+    },
+    {
+      "step": "The payer allows 96.7118197 INRTMOCK, one smallest unit less than the swap needs",
+      "outcome": "MaxInExceeded",
+      "hash": "1967752505662b88773b08a798d2047bd986ee10058ab4c8c445de90de19cf08",
+      "ledger": 6300685,
+      "fee_stroops": 21978,
+      "instructions": 6827400,
+      "link": "https://stellar.expert/explorer/testnet/tx/1967752505662b88773b08a798d2047bd986ee10058ab4c8c445de90de19cf08"
+    },
+    {
+      "step": "The payer tries to pay an invoice that nobody financed; the register refuses",
+      "outcome": "NothingOwed",
+      "hash": "20bb466aa42c6a161bd74bf9e30978f96af2ff80036ec31a1845341001c3ec3d",
+      "ledger": 6300687,
+      "fee_stroops": 22222,
+      "instructions": 6827400,
+      "link": "https://stellar.expert/explorer/testnet/tx/20bb466aa42c6a161bd74bf9e30978f96af2ff80036ec31a1845341001c3ec3d"
+    },
+    {
+      "step": "The payer spends 96.7118198 INRTMOCK; in the same transaction Factor B receives 1.00 USDC",
+      "outcome": "PAID",
+      "hash": "7a620ab6e416e2a5c5ce9f99296a732c4fcc82c0506f1e951c4f89cdde9e4ccf",
+      "ledger": 6300689,
+      "fee_stroops": 558626,
+      "instructions": 6827400,
+      "link": "https://stellar.expert/explorer/testnet/tx/7a620ab6e416e2a5c5ce9f99296a732c4fcc82c0506f1e951c4f89cdde9e4ccf"
+    },
+    {
+      "step": "Factor B withdraws the pool: 1448.06 INRTMOCK and 14.00 USDC",
+      "outcome": "POOL CLOSED",
+      "hash": "a01b2a57803958cacd254ee1411bae5266f0c06f36bc7b28d76dcd09ad3af062",
+      "ledger": 6300691,
+      "fee_stroops": 21777,
+      "instructions": 3906865,
+      "link": "https://stellar.expert/explorer/testnet/tx/a01b2a57803958cacd254ee1411bae5266f0c06f36bc7b28d76dcd09ad3af062"
+    }
+  ],
+  "caveats": [
+    "INRTMOCK is a MOCK token that we issue on testnet. It is not a rupee, not backed and not redeemable.",
+    "The exchange rate comes from a Soroswap pool that we seeded ourselves, at the register's own testnet rupee rate. It is not a market rate.",
+    "The payer pays above that rate: the Soroswap fee of 0.3% plus the price impact of taking USDC out of a small pool.",
+    "A thin pool can be moved by anyone with a few test tokens. max_in is the payer's only protection: the payment fails if the swap would cost more.",
+    "The invoice is signed with a TEST key and its rupees convert to USDC at the register's testnet rate.",
+    "The unfinanced invoice is registered but never offered. In an earlier attempt an invoice offered to anyone was financed by an account that is not ours within seconds, so the refusal could not be shown on it.",
+    "The throwaway seller sends its USDC back to Factor B at the end; usdc_returned_from_throwaway_accounts says how much.",
+    "instructions is what each transaction declared from simulation, not a separate measurement. Simulation stops at a refusal, so the two refused transactions declare the resources of the successful payment."
+  ]
+}

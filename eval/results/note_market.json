@@ -1,0 +1,164 @@
+{
+  "generated_at": "2026-12-17T17:03:00.312Z",
+  "network": "testnet",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "soroswap": {
+    "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+    "factory": "CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY",
+    "pairs_at_start": 1046,
+    "protocol_fees_enabled": false
+  },
+  "contracts": {
+    "notes": "CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C",
+    "note": "CCHVDRY53GECQU4AAXQQK6B2GGO5DGP6AG7MLTMGNIWYDUAGQNU7UNQJ",
+    "pair": "CBSF5WIG5CMMWQL4DHFQ4A456NMDQY32ZUDMJ2NNFEX3ZFOKN5632HIH",
+    "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "invoice": {
+    "key": "0a8cb954352019288af2feda2b610e19cb6db23e39f107b42bc437d6d6ee3d73",
+    "rupees": 1350,
+    "owed_usdc": "14.98",
+    "advance_usdc": "11.99",
+    "due": "2027-03-17T17:01:25.000Z",
+    "days_to_due_at_trade": 90
+  },
+  "notes_issued": "14.98",
+  "pool_seed": {
+    "by": "Factor A",
+    "notes": "11.99",
+    "usdc": "11.51",
+    "lp_tokens": "117456932",
+    "price_usdc_per_note": 0.96,
+    "price_set_by": "us, when seeding the pool"
+  },
+  "trade": {
+    "notes_bought": "0.2000000",
+    "usdc_paid": "0.1958452",
+    "max_in_signed_usdc": "0.1978036",
+    "price_usdc_per_note": 0.979226,
+    "pool_price_before": 0.96,
+    "pool_price_after": 0.9929017,
+    "paid_above_pool_price_pct": 2.003,
+    "discount_to_face_pct": 2.077,
+    "implied_simple_annual_yield_pct": 8.604,
+    "implied_simple_annual_yield_at_pool_price_pct": 16.898,
+    "formula": "yield = (1 / price - 1) * 365 / days to due. One note repays 1 USDC if the buyer pays in full."
+  },
+  "quote_for_half_the_pool": {
+    "notes": "5.9940000",
+    "usdc": "11.5431095",
+    "price_usdc_per_note": 1.9257774,
+    "note": "Quoted by the router, not traded."
+  },
+  "pool_withdrawn": {
+    "notes": "11.7878996",
+    "usdc": "11.7042255"
+  },
+  "payouts": {
+    "The second wallet": {
+      "notes": "0.2000000",
+      "paid_usdc": "0.2000000",
+      "tx": "d8f25f61cf418f61a689ade4c11d8c971a00dac345ed6f9d6116ae7e633bb4f4"
+    },
+    "Factor A": {
+      "notes": "14.7848996",
+      "paid_usdc": "14.7848996",
+      "tx": "aa7e83deb6c53eecddad3e2b67a12f5dba490ab1444775b154b375a5fc6d285e"
+    }
+  },
+  "note_after": {
+    "status": 3,
+    "cash_units": "1004",
+    "notes_outstanding_units": "1004",
+    "notes_locked_in_pair_units": "1004"
+  },
+  "usdc_bought_for_run": "1.01",
+  "usdc_returned_from_throwaway_accounts": "13.00",
+  "steps": [
+    {
+      "step": "Factor A finances an invoice of 1350 rupees and pays the seller 11.99 USDC",
+      "outcome": "PLEDGED",
+      "hash": "78f51ee46500109653a3b5c19a1fdb1ef24bf3d85e975a188e317c9717e37a6b",
+      "ledger": 6300650,
+      "fee_stroops": 55121,
+      "instructions": 2195756,
+      "link": "https://stellar.expert/explorer/testnet/tx/78f51ee46500109653a3b5c19a1fdb1ef24bf3d85e975a188e317c9717e37a6b"
+    },
+    {
+      "step": "Factor A turns it into 14.98 notes; the note contract now owns the invoice",
+      "outcome": "ISSUED",
+      "hash": "0df3daf36b3b60bceabd8ab26091b2f0508d88488663d385b0e103c4bee39ede",
+      "ledger": 6300651,
+      "fee_stroops": 2099592,
+      "instructions": 3180129,
+      "link": "https://stellar.expert/explorer/testnet/tx/0df3daf36b3b60bceabd8ab26091b2f0508d88488663d385b0e103c4bee39ede"
+    },
+    {
+      "step": "Factor A opens a note/USDC pair on Soroswap with 11.99 notes and 11.51 USDC",
+      "outcome": "POOL OPENED",
+      "hash": "e39e00681454c82693050bf21a86d13b2315fc806b985a26a0faa39c5c441b95",
+      "ledger": 6300652,
+      "fee_stroops": 7391773,
+      "instructions": 6838162,
+      "link": "https://stellar.expert/explorer/testnet/tx/e39e00681454c82693050bf21a86d13b2315fc806b985a26a0faa39c5c441b95"
+    },
+    {
+      "step": "A second wallet buys 0.20 notes through the Soroswap router for 0.1958452 USDC",
+      "outcome": "BOUGHT",
+      "hash": "e1036668ee238de853811131535b7cbe666a7c23b1f77713aede17b03cb12661",
+      "ledger": 6300657,
+      "fee_stroops": 365709,
+      "instructions": 3382983,
+      "link": "https://stellar.expert/explorer/testnet/tx/e1036668ee238de853811131535b7cbe666a7c23b1f77713aede17b03cb12661"
+    },
+    {
+      "step": "Factor A withdraws the pool: 11.79 notes and 11.70 USDC",
+      "outcome": "POOL CLOSED",
+      "hash": "21dbf89a0bc6447e48161fecb0010e2f8b49438d6929316b78638696e2ba8b06",
+      "ledger": 6300659,
+      "fee_stroops": 21285,
+      "instructions": 5225570,
+      "link": "https://stellar.expert/explorer/testnet/tx/21dbf89a0bc6447e48161fecb0010e2f8b49438d6929316b78638696e2ba8b06"
+    },
+    {
+      "step": "The buyer pays 14.98 USDC through the register, which sends it to the note",
+      "outcome": "PAID",
+      "hash": "df1693c1eade49a6ac6a620215976f9a836c5aa355d0fef81f0313342e5496f5",
+      "ledger": 6300661,
+      "fee_stroops": 541540,
+      "instructions": 1203751,
+      "link": "https://stellar.expert/explorer/testnet/tx/df1693c1eade49a6ac6a620215976f9a836c5aa355d0fef81f0313342e5496f5"
+    },
+    {
+      "step": "The second wallet redeems 0.2000000 notes for 0.2000000 USDC",
+      "outcome": "REDEEMED",
+      "hash": "d8f25f61cf418f61a689ade4c11d8c971a00dac345ed6f9d6116ae7e633bb4f4",
+      "ledger": 6300662,
+      "fee_stroops": 11252,
+      "instructions": 1853550,
+      "link": "https://stellar.expert/explorer/testnet/tx/d8f25f61cf418f61a689ade4c11d8c971a00dac345ed6f9d6116ae7e633bb4f4"
+    },
+    {
+      "step": "Factor A redeems 14.7848996 notes for 14.7848996 USDC",
+      "outcome": "REDEEMED",
+      "hash": "aa7e83deb6c53eecddad3e2b67a12f5dba490ab1444775b154b375a5fc6d285e",
+      "ledger": 6300663,
+      "fee_stroops": 11252,
+      "instructions": 1853550,
+      "link": "https://stellar.expert/explorer/testnet/tx/aa7e83deb6c53eecddad3e2b67a12f5dba490ab1444775b154b375a5fc6d285e"
+    }
+  ],
+  "caveats": [
+    "The pool was opened and seeded by us. Its starting price of 0.96 USDC per note is our choice, not a market price.",
+    "Only one outside wallet traded, and it is ours too. The trade price is set by our own liquidity, not by independent buyers and sellers.",
+    "The pool is thin. Buying half of it would cost the price shown under quote_for_half_the_pool, far above face value.",
+    "The price paid includes the Soroswap fee of 0.3% and the price impact of the trade.",
+    "The buyer paid minutes after the trade, not on the due date. The yield is what the trade price implies over the days to due, not a return anyone earned over that time.",
+    "Factor A withdrew the pool before the buyer paid. A pool left open after payment would sell notes below their redemption value to anyone who noticed.",
+    "Soroswap keeps a minimum of liquidity in every pair for ever, so a few units of notes stay in the pair and are never redeemed. notes_locked_in_pair_units says how many.",
+    "The invoice is signed with a TEST key and its rupees convert to USDC at the register's testnet rate.",
+    "Throwaway accounts (the seller and the second wallet) send their USDC back to Factor A at the end; usdc_returned_from_throwaway_accounts says how much.",
+    "instructions is what each transaction declared from simulation, not a separate measurement.",
+    "Receivable notes would probably be securities if sold to the public. This runs on testnet only."
+  ]
+}

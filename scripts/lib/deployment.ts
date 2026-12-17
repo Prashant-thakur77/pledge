@@ -27,6 +27,10 @@ export interface Deployment {
   vault?: string;
   /** Test USDC the project put into the vault so that visitors' invoices fit its rules. Written by scripts/seed-vault.ts. */
   vault_seed?: { depositor: string; usdc: string; tx: string; at: string };
+  /** The Soroswap testnet router and factory that eval/soroswap_check.ts trades through. */
+  soroswap?: { router: string; factory: string };
+  /** Contract that pays an invoice from local-currency tokens through a Soroswap swap. Written by eval/soroswap_check.ts. */
+  local_pay?: string;
   /** Entries in the Stellar Registry. */
   stellar_registry?: { code: string; version: string; name: string; publish_tx: string; name_tx: string };
   /** TEST invoices that the site checks live. Written by scripts/seed.ts. */
