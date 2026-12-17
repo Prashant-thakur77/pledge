@@ -28,6 +28,8 @@ jobs:
       - run: stellar contract build
       - name: The first version upgrades to this one with invoices open
         run: cargo test -p pledge-registry --release --locked --test upgrade -- --ignored
+      - name: Notes and vault run as compiled on the compiled register
+        run: cargo test -p pledge-notes -p pledge-vault --locked --test compiled -- --ignored --nocapture
       - name: Wasm stays under the network's 128 KiB limit
         run: |
           size=$(stat -c %s target/wasm32v1-none/release/pledge_registry.wasm)
