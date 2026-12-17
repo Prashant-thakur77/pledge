@@ -42,6 +42,7 @@ function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
   const recent = useRecent(s);
   const invoices = recent.merge(mine.data?.records);
   const changed = async (key: string) => { await recent.refresh(key); void mine.reload(); };
+  const [paid, setPaid] = useState<{ key: string; usdc: string }>();
   const exposure = useApi<{ exposure: Record<string, string> }>(`/api/seller/${wallet.address}/exposure`, 15);
   const open = Object.entries(exposure.data?.exposure ?? {}).filter(([, v]) => v !== '0');
   return (
@@ -76,9 +77,10 @@ function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
         </div>
         {open.length > 0 && <p className="mt-3 text-ink-2">Financed without government or issuer proof: {open.map(([c, v]) => money(v, c)).join(', ')}. Every financier can see this total.</p>}
         {mine.error && <div className="mt-4"><Notice tone="bad">{mine.error}</Notice></div>}
+        {paid && <div className="mt-4"><Notice tone="good">The vault paid you {paid.usdc} USDC for invoice <span className="mono">{paid.key.slice(0, 8)}</span>. It now holds the invoice, and the buyer&rsquo;s payment will go to its depositors.</Notice></div>}
         <div className="sheet rows mt-6">
           {invoices?.length === 0 && <p className="px-5 py-6">Nothing here yet. Register an invoice above, and offer it from this list.</p>}
-          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}>{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} />}</InvoiceLine>)}
+          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}>{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} financed={(usdc) => setPaid({ key: r.key, usdc })} />}</InvoiceLine>)}
         </div>
       </section>
     </>
@@ -209,11 +211,10 @@ function AskBuyer({ wallet }: { wallet: Wallet }) {
   );
 }
 
-function Offer({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row; done: () => Promise<void> }) {
+function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet; row: Row; done: () => Promise<void>; financed: (usdc: string) => void }) {
   const task = useTask();
   const [quote, setQuote] = useState<bigint>();
   const [toVault, setToVault] = useState(false);
-  const [paid, setPaid] = useState<string>();
   const vault = s.config.vault;
   useEffect(() => {
     s.registry.quote_max_advance({ key: fromHex(row.key), token: s.config.tokens.USDC })
@@ -232,10 +233,9 @@ function Offer({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row;
   };
   const finance = async () => {
     const { value } = await call<bigint>(s, wallet, vault!, 'finance', [bytes32(row.key)], explainVault);
-    setPaid(amount(value));
+    financed(amount(value));
     await done();
   };
-  if (paid) return <Notice tone="good">The vault paid you {paid} USDC. It now holds the invoice, and the buyer&rsquo;s payment will go to its depositors.</Notice>;
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
       {row.offered && toVault && <>

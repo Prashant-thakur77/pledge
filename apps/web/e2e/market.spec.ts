@@ -35,7 +35,8 @@ test('a seller offers an invoice to the vault, and the vault finances it', async
   await line.getByRole('button', { name: 'Offer it to the vault' }).click();
   await expect(line.getByText('On offer to the vault only.')).toBeVisible();
   await line.getByRole('button', { name: 'Have the vault finance it' }).click();
-  await expect(line.getByText(/^The vault paid you [\d.,]+ USDC\./)).toBeVisible();
+  await expect(page.getByText(/^The vault paid you [\d.,]+ USDC for invoice/)).toBeVisible();
+  await expect(line.getByText('Financed', { exact: true })).toBeVisible();
 });
 
 test('a financier splits a held invoice into notes, and early redemption is refused', async ({ page }) => {
