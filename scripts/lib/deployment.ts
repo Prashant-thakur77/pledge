@@ -19,6 +19,8 @@ export interface Deployment {
   smart_account: { wasm_hash: string; webauthn_verifier: string };
   /** EXAMPLE financing contract that uses the register. Written by eval/pool_check.ts. */
   example_pool?: string;
+  /** Entries in the Stellar Registry. */
+  stellar_registry?: { code: string; version: string; name: string; publish_tx: string; name_tx: string };
   /** TEST invoices that the site checks live. Written by scripts/seed.ts. */
   showcase?: {
     seller_gstin: string;

@@ -63,5 +63,12 @@
     "factor_a": "GA4DZZNUMXI3PFHEFX2LGKJQATYIZGGPO7BQSPQRBUCFYJA5AFNFOOES",
     "factor_b": "GC2KCGYK2MT5RL7XAGHSJW73YTGPDZHRVY3UCXPGJIYTWH3MWBBPABGB"
   },
-  "example_pool": "CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM"
+  "example_pool": "CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM",
+  "stellar_registry": {
+    "code": "unverified/pledge-registry",
+    "version": "1.0.0",
+    "name": "unverified/pledge",
+    "publish_tx": "5e02f91e07d38f236c76bb51b3b3c5494066437a7467fbaf9b03f17580613110",
+    "name_tx": "52adafa509d10f66c0ac34533ddd9e560d186216facfc517f79936cc9b0084f5"
+  }
 }
