@@ -119,3 +119,18 @@ the ones that it adds and subtracts only those. Disputes from version 1 have no 
 
 **37. A buyer has one dispute for each invoice.** The seller names the buyer at levels 2 and 0, and could name a friend who
 disputes again and again. The contract never forces a buyer to pay, so the limit costs an honest buyer nothing.
+
+**38. The site looks like the paper it replaces.** Invoices are traded on stamp paper, counterfoils and ledgers, so the
+site uses them: a warm paper ground, an engraved seal drawn from each record's key, and an invoice shown as a stub and a
+slip joined by a perforation. One colour keeps one meaning: green for an invoice that is taken, red for a refusal, teal for
+a check that passed. The red of a cloth ledger is used only for the fraud chapter.
+
+**39. A record's seal comes from its key.** Every character of the key feeds the pattern, so a copy with one changed
+character draws a visibly different seal. The seal is decoration with a meaning, never a proof: the contract is the proof.
+
+**40. The hero is a real invoice.** The slip on the home page is the invoice from the recorded replay. Its amounts come from
+`eval/results/replay.json`, and each state links to the transaction that happened on testnet.
+
+**41. New markets go in new contracts.** Receivable notes and the vault call the registry like any other contract. The
+registry is close to the size limit and changes only after two days in public, so new products sit beside it rather than
+inside it.
