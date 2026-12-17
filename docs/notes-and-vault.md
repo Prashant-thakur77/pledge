@@ -207,6 +207,8 @@ holds, so the project put test USDC into it with `node scripts/seed-vault.ts tes
 The first call that creates a contract's storage pays rent for it, so the first fees of a new vault or note are far
 above the later ones. The caveats in the result file say which calls those were.
 
+Notes can also trade against USDC in a Soroswap pool. [Notes on Soroswap](soroswap.md) shows a testnet run.
+
 ## Running the tests
 
 ```sh

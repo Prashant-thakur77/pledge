@@ -6,9 +6,9 @@ import { root } from './lib/net.ts';
 
 const load = (name: string) => JSON.parse(readFileSync(`${root}eval/results/${name}.json`, 'utf8'));
 const d = JSON.parse(readFileSync(`${root}deployments/testnet.json`, 'utf8'));
-const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, indexer, dataset, keys, checks, site, clerk, nv, acc, accLocal] = [
+const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, indexer, dataset, keys, checks, site, clerk, nv, acc, accLocal, nm, lp] = [
   'fraud', 'soak', 'latency', 'testnet_sample', 'costs', 'rs256_cost', 'replay', 'x402', 'passkey', 'example_pool', 'indexer', 'dataset',
-  'access_keys', 'checks', 'lighthouse', 'clerk', 'notes_vault', 'accounts_testnet', 'accounts',
+  'access_keys', 'checks', 'lighthouse', 'clerk', 'notes_vault', 'accounts_testnet', 'accounts', 'note_market', 'local_pay',
 ].map(load);
 const pqAck = acc.steps.find((s: { outcome: string }) => s.outcome === 'ACKNOWLEDGED');
 const refusedSteps = (steps: { outcome: string }[]) => steps.filter((s) => s.outcome.startsWith('REFUSED')).length;
@@ -21,6 +21,8 @@ const contract = (id: string) => `[\`${id}\`](${explorer('contract', id)})`;
 const table = (head: string[], rows: (string | number)[][]) =>
   [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
 
+const swapSteps = (steps: { step: string; outcome: string; hash: string; fee_stroops: number }[]) =>
+  table(['Step', 'Result', 'Fee (XLM)', 'Transaction'], steps.map((s) => [s.step, `\`${s.outcome}\``, (s.fee_stroops / 1e7).toFixed(4), tx(s.hash)]));
 const minute = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 const upgrade = (u: { wasm_hash: string; replaces: string; ready_at: string; propose_tx: string; execute_tx?: string } | undefined) => !u ? ''
   : u.execute_tx ? `This is version 2. It replaced \`${u.replaces}\` through the contract's own governance: two of three keys proposed it (${tx(u.propose_tx)}), and it was carried out after two days in public (${tx(u.execute_tx)}).\n\n`
@@ -114,9 +116,25 @@ const blocks: Record<string, () => string> = {
     [s.who, s.step, s.outcome, s.hash ? tx(s.hash) : 'None. The call was stopped before it was sent']))
     + `\n\nThe account's error code for the refusal was ${clerk.refusal_code}: no rule covers this call.`,
   pool: () => table(['Step', 'Result', 'Transaction'], pool.steps.map((s: { step: string; outcome: string; hash: string }) => [s.step, `\`${s.outcome}\``, tx(s.hash)])),
+  swap_contracts: () => table(['Contract', 'Address'], [
+    ['Soroswap router', contract(nm.soroswap.router)], ['Soroswap factory', contract(nm.soroswap.factory)],
+    ['Note of the traded invoice', contract(nm.contracts.note)], ['Note/USDC pair', contract(nm.contracts.pair)],
+    ['Local-currency payment (local-pay)', contract(lp.contracts.local_pay)],
+    [`${lp.local_token.code} (MOCK rupee token)`, contract(lp.contracts.local_token)], [`${lp.local_token.code}/USDC pair`, contract(lp.contracts.pair)],
+  ]),
+  note_market: () => swapSteps(nm.steps) + `\n\nThe second wallet paid ${nm.trade.usdc_paid} USDC for ${nm.trade.notes_bought} notes: `
+    + `${nm.trade.price_usdc_per_note} USDC a note, ${nm.trade.discount_to_face_pct}% below face. With ${nm.invoice.days_to_due_at_trade} days to the due date, `
+    + `that price stands for a simple annual yield of ${nm.trade.implied_simple_annual_yield_pct}%. The pool's own price before the trade was `
+    + `${nm.trade.pool_price_before} (${nm.trade.implied_simple_annual_yield_at_pool_price_pct}% a year); the buyer paid ${nm.trade.paid_above_pool_price_pct}% above it, `
+    + `and the trade moved it to ${nm.trade.pool_price_after}. Buying half the pool would have cost ${nm.quote_for_half_the_pool.price_usdc_per_note} USDC a note.`,
+  local_pay: () => swapSteps(lp.steps) + `\n\nThe invoice was for ${lp.invoice.rupees} rupees, ${lp.invoice.owed_usdc} USDC at the register's rate of `
+    + `${lp.invoice.register_rupees_per_usdc} rupees to the dollar. The payer spent ${lp.payment.spent_local} ${lp.local_token.code}, `
+    + `${lp.payment.effective_local_per_usdc} to the dollar: ${lp.payment.paid_above_pool_rate_pct}% above the pool's starting rate. `
+    + `${lp.payment.returned_to_payer_local} of the ${lp.payment.max_in_signed_local} the payer allowed came back in the same transaction. `
+    + (lp.refusals_moved_money === 0 ? `Neither refusal moved any money.` : `The refusals moved money in ${lp.refusals_moved_money} cases.`),
 };
 
-const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'docs/mainnet.md', 'submission/buidl.md'];
+const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'docs/mainnet.md', 'docs/soroswap.md', 'submission/buidl.md'];
 const check = process.argv.includes('--check');
 let outdated = 0;
 for (const path of DOCUMENTS) {
