@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-12-17T00:44:11.688Z",
+  "network": "testnet",
+  "company": "CCVY4HWIKG3HXHX43XUPGDBR7XDOW7KAZ6HFBS52CZQB3VYH5KIRJ35J",
+  "clerk": "GCM6TY34DV6TGTRLM6RTUK6T5CI7AZHDUMOX5H6WERLIUV2QDJYKHQQ5",
+  "rule": "the clerk may call the registry contract only",
+  "refusal_code": 3002,
+  "device": "simulated in software",
+  "steps": [
+    {
+      "who": "company",
+      "step": "Open an account with a passkey",
+      "outcome": "done",
+      "hash": "08753d248ba4e6ef6c76883fbb569e35f5637bb4a8ddcbb540be712fd5f2580e",
+      "link": "https://stellar.expert/explorer/testnet/tx/08753d248ba4e6ef6c76883fbb569e35f5637bb4a8ddcbb540be712fd5f2580e"
+    },
+    {
+      "who": "company",
+      "step": "Let the clerk call the registry, and only that",
+      "outcome": "done",
+      "hash": "b9b1a2c12c1e0c18273007459fa3a7402c966cd4dd28ba841a697d1ab686af41",
+      "link": "https://stellar.expert/explorer/testnet/tx/b9b1a2c12c1e0c18273007459fa3a7402c966cd4dd28ba841a697d1ab686af41"
+    },
+    {
+      "who": "clerk",
+      "step": "Confirm a debt of 1.50 USD for the company",
+      "outcome": "done",
+      "hash": "07c8e1a968ba1d362ac44ebd73adb57e0e95f0c9f969b73a03057132f107427e",
+      "link": "https://stellar.expert/explorer/testnet/tx/07c8e1a968ba1d362ac44ebd73adb57e0e95f0c9f969b73a03057132f107427e"
+    },
+    {
+      "who": "clerk",
+      "step": "Pay the invoice with the company's money",
+      "outcome": "refused by the company's account"
+    },
+    {
+      "who": "company",
+      "step": "Pay the invoice",
+      "outcome": "done",
+      "hash": "16806fbf0f67a372ced65ab427ff8b73c34dde0f1a89c76f3ef50b5c4fdd5527",
+      "link": "https://stellar.expert/explorer/testnet/tx/16806fbf0f67a372ced65ab427ff8b73c34dde0f1a89c76f3ef50b5c4fdd5527"
+    }
+  ]
+}
