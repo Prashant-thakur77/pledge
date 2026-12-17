@@ -13,8 +13,10 @@ import sample from '../../../../eval/results/testnet_sample.json';
 import withdrawal from '../../../../eval/results/withdrawal.json';
 import x402 from '../../../../eval/results/x402.json';
 import accessKeys from '../../../../eval/results/access_keys.json';
+import localPay from '../../../../eval/results/local_pay.json';
+import noteMarket from '../../../../eval/results/note_market.json';
 import notesVault from '../../../../eval/results/notes_vault.json';
 import accountsLocal from '../../../../eval/results/accounts.json';
 import accountsTestnet from '../../../../eval/results/accounts_testnet.json';
 
-export { accessKeys, accountsLocal, accountsTestnet, notesVault, costs, dataset, fraud, indexer, latency, passkey, pool, replay, rs256, sample, soak, withdrawal, x402 };
+export { accessKeys, accountsLocal, accountsTestnet, localPay, noteMarket, notesVault, costs, dataset, fraud, indexer, latency, passkey, pool, replay, rs256, sample, soak, withdrawal, x402 };

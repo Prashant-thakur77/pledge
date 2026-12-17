@@ -79,6 +79,9 @@ register, and each can be tried on the live site:
   vault finances it only if it meets rules fixed in the contract. [How it works](docs/notes-and-vault.md)
 - **Receivable notes.** On the [financier desk](https://pledge.prashantthakur.dev/factor), a financier splits a held
   invoice into notes and sends some on. When the buyer pays, each holder redeems a share. Redeeming earlier is refused.
+- **Notes on an exchange, and paying in local money.** Notes are ordinary Stellar tokens, so a Soroswap pool can price
+  them before the invoice is due. A second contract swaps a buyer's MOCK rupee tokens for exactly what is owed and pays
+  the register in one transaction. [Both runs](docs/soroswap.md)
 - **Contract accounts.** An agent account pays for checks over x402 within a daily limit, and a buyer account confirms
   invoices with a post-quantum ML-DSA-44 signature. [Both accounts](docs/accounts.md)
 

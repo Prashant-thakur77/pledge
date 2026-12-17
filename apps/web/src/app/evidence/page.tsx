@@ -5,7 +5,7 @@ import { Audit, TxLink as Tx } from '@/components/audit';
 import { PageHead } from '@/components/ui';
 import { count, trimIds } from '@/lib/format';
 import { KINDS, SYSTEMS, percent } from '@/lib/story';
-import { accessKeys, accountsTestnet as acc, costs, dataset, fraud, indexer, latency, passkey, pool, replay, notesVault as nv, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
+import { accessKeys, accountsTestnet as acc, costs, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, replay, notesVault as nv, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
 
 const upgrade: { propose_tx: string; ready_at: string; execute_tx?: string } = deployment.upgrade;
 
@@ -41,11 +41,11 @@ const OPERATIONS: Record<string, string> = {
 
 /** Every other outcome is the name of the error with which the contract refused. */
 const ACCEPTED = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
-const NOTES_ACCEPTED = new Set(['DEPOSITED', 'FINANCED', 'PAID', 'SETTLED', 'REDEEMED', 'PLEDGED', 'ISSUED', 'TRANSFERRED']);
+const NOTES_ACCEPTED = new Set(['DEPOSITED', 'FINANCED', 'PAID', 'SETTLED', 'REDEEMED', 'PLEDGED', 'ISSUED', 'TRANSFERRED', 'POOL OPENED', 'BOUGHT', 'POOL CLOSED']);
 
 const INDEX = [
   ['contracts', 'Contracts'], ['mock', 'What is simulated'], ['replay', 'One invoice, three offers'], ['fraud', 'Fraud caught'], ['load', 'Testnet repeat'],
-  ['time', 'Time to money'], ['pool', 'Example pool'], ['market', 'Notes and vault'], ['accounts', 'Contract accounts'], ['signature', 'Signature cost'],
+  ['time', 'Time to money'], ['pool', 'Example pool'], ['market', 'Notes and vault'], ['exchange', 'Exchange and local money'], ['accounts', 'Contract accounts'], ['signature', 'Signature cost'],
   ['costs', 'Operation costs'], ['passkey', 'Passkeys'], ['agent', 'Paying agent'], ['withdrawal', 'Anchor'], ['real-data', 'Real invoices'],
   ['index', 'Explorer index'], ['limits', 'Limits'],
 ] as const;
@@ -71,6 +71,7 @@ export default function Evidence() {
           {[['Invoice registry', deployment.registry], ['USDC (Circle)', deployment.tokens.USDC], ['EURC (Circle)', deployment.tokens.EURC],
             ['Exchange rates (Reflector)', deployment.reflector_fx], ['Rupee rate (MOCK)', deployment.mock_oracle],
             ['Receivable notes, factory', deployment.notes], ['Invoice vault', deployment.vault],
+            ['Local-currency payment', lp.contracts.local_pay], ['Rupee token (MOCK)', lp.contracts.local_token], ['Exchange router (Soroswap)', nm.soroswap.router],
             ['Agent account', acc.contracts.agent_account], ['Post-quantum account', acc.contracts.pq_account]].map(([name, id]) => (
             <div key={name} className="grid gap-x-8 px-5 py-3 md:grid-cols-[16rem_1fr]"><dt>{name}</dt><dd><Out href={explorer('contract', id!)}><span className="mono">{id}</span></Out></dd></div>
           ))}
@@ -144,6 +145,16 @@ export default function Evidence() {
           Both take the register&rsquo;s lock in the same transaction. Refusals that moved money: {nv.refusals_moved_money}.
         </p>
         <Table label="Notes and vault run" head={['Step', 'Result', 'Transaction']} rows={nv.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!NOTES_ACCEPTED.has(s.outcome)} />])} />
+      </Section>
+
+      <Section id="exchange" title="Notes on an exchange, and paying in local money" command="node eval/soroswap_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          A note/USDC pool on Soroswap priced a note at {nm.trade.price_usdc_per_note} USDC, {nm.invoice.days_to_due_at_trade} days before the invoice was due. We opened that pool and set its
+          starting price. A second contract swaps a buyer&rsquo;s MOCK rupee tokens for exactly what is owed and pays the register in one transaction.
+          Refusals that moved money: {lp.refusals_moved_money}.
+        </p>
+        <Table label="Note trade run" head={['Step', 'Result', 'Transaction']} rows={nm.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!NOTES_ACCEPTED.has(s.outcome)} />])} />
+        <Table label="Local-currency payment run" head={['Step', 'Result', 'Transaction']} rows={lp.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!NOTES_ACCEPTED.has(s.outcome)} />])} />
       </Section>
 
       <Section id="accounts" title="Two contract accounts" command="node eval/accounts_check.ts testnet">
