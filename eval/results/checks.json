@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-17T01:21:21.525Z",
+  "contract_tests": 70,
+  "package_tests": 68,
+  "browser_tests": 21,
+  "contract_line_coverage_percent": 96.69,
+  "random_sequences": 10000,
+  "random_sequence_violations": 0,
+  "fuzz_minutes_per_target": 10,
+  "fuzz_runs": {
+    "parsers": 3995754,
+    "evidence": 13547,
+    "operations": 16180
+  },
+  "fuzz_crashes": 0,
+  "registry_wasm_bytes": 93485
+}

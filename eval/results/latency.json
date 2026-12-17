@@ -1,0 +1,24 @@
+{
+  "generated_at": "2026-12-17T01:50:35.891Z",
+  "network": "testnet",
+  "runs": 200,
+  "failed": 0,
+  "at_once": 8,
+  "unit": "seconds",
+  "total": {
+    "p50": 30.1,
+    "p95": 31.1
+  },
+  "register": {
+    "p50": 8.4,
+    "p95": 13.6
+  },
+  "offer": {
+    "p50": 8.4,
+    "p95": 13.6
+  },
+  "finance": {
+    "p50": 8.6,
+    "p95": 13.9
+  }
+}

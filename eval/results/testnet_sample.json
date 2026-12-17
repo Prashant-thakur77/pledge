@@ -1,0 +1,97 @@
+{
+  "generated_at": "2026-12-17T01:27:26.241Z",
+  "network": "testnet",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "month": "202402",
+  "requests": 2000,
+  "sellers": 954,
+  "same_decision": 2000,
+  "different": 0,
+  "incomplete": 0,
+  "financed": 1349,
+  "refused": 651,
+  "outdated_answers_repeated": 0,
+  "minutes": 21,
+  "cells": {
+    "collusion/access_key": {
+      "n": 60,
+      "refused": 0
+    },
+    "collusion/signed": {
+      "n": 60,
+      "refused": 0
+    },
+    "honest/access_key": {
+      "n": 460,
+      "refused": 0
+    },
+    "honest/signed": {
+      "n": 460,
+      "refused": 0
+    },
+    "invented/access_key": {
+      "n": 60,
+      "refused": 51
+    },
+    "invented/signed": {
+      "n": 60,
+      "refused": 60
+    },
+    "invented_valid_key/access_key": {
+      "n": 60,
+      "refused": 0
+    },
+    "invented_valid_key/signed": {
+      "n": 60,
+      "refused": 60
+    },
+    "raised_and_resold/access_key": {
+      "n": 60,
+      "refused": 60
+    },
+    "raised_and_resold/signed": {
+      "n": 60,
+      "refused": 60
+    },
+    "raised_before_sale/access_key": {
+      "n": 60,
+      "refused": 0
+    },
+    "raised_before_sale/signed": {
+      "n": 60,
+      "refused": 60
+    },
+    "reissued/access_key": {
+      "n": 60,
+      "refused": 0
+    },
+    "reissued/signed": {
+      "n": 60,
+      "refused": 0
+    },
+    "renumbered/access_key": {
+      "n": 60,
+      "refused": 0
+    },
+    "renumbered/signed": {
+      "n": 60,
+      "refused": 60
+    },
+    "sold_after_part_payment/access_key": {
+      "n": 60,
+      "refused": 60
+    },
+    "sold_after_part_payment/signed": {
+      "n": 60,
+      "refused": 60
+    },
+    "sold_twice/access_key": {
+      "n": 60,
+      "refused": 60
+    },
+    "sold_twice/signed": {
+      "n": 60,
+      "refused": 60
+    }
+  }
+}

@@ -1,12 +1,16 @@
 // Network access shared by the deployment and evaluation scripts.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import {
   Address, Asset, BASE_FEE, Contract, Keypair, Networks, Operation, SorobanDataBuilder, TransactionBuilder, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
 import { type AssembledTransaction, basicNodeSigner } from '@stellar/stellar-sdk/contract';
 import { type Registry, connect } from '@pledge/sdk';
+
+// Node gives up on an address after 250 ms, which a busy machine exceeds.
+setDefaultAutoSelectFamilyAttemptTimeout(5_000);
 
 export const root = fileURLToPath(new URL('../../', import.meta.url));
 export const read = (path: string) => readFileSync(root + path);
@@ -206,7 +210,7 @@ export async function send<T>(
   pending: Promise<AssembledTransaction<T>>,
   passphrase?: string,
   cosigners: Keypair[] = [],
-): Promise<{ value: Unwrapped<T>; hash: string; instructions: number; fee: number }> {
+): Promise<{ value: Unwrapped<T>; hash: string; ledger: number; instructions: number; fee: number }> {
   const tx = await pending;
   if (tx.simulation && rpc.Api.isSimulationError(tx.simulation)) throw new Error(tx.simulation.error);
   const result = tx.result as { isErr?: () => boolean; unwrapErr?: () => { message: string } };
@@ -222,6 +226,7 @@ export async function send<T>(
   return {
     value: typeof value?.unwrap === 'function' ? value.unwrap() : (sent.result as Unwrapped<T>),
     hash: sent.sendTransactionResponse!.hash,
+    ledger: response.ledger,
     instructions: response.envelopeXdr.type === 'envelopeTypeTx'
       ? sorobanInstructions(response.envelopeXdr.v1.tx.ext) : 0,
     fee: Number(response.resultXdr.feeCharged),

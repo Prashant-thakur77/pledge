@@ -1,0 +1,52 @@
+{
+  "generated_at": "2026-12-17T00:22:00.314Z",
+  "network": "testnet",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "cycles": 1000,
+  "incomplete": 6,
+  "accounts": 75,
+  "transactions": 5613,
+  "record_checks": 11186,
+  "violations": 1,
+  "operations": {
+    "register": 683,
+    "ack": 323,
+    "ask": 1005,
+    "pledge": 1004,
+    "pay": 2048,
+    "dispute": 107,
+    "transfer": 217,
+    "resolve": 107,
+    "release": 119
+  },
+  "endings": {
+    "paid": 828,
+    "released": 119,
+    "cancelled after a dispute": 53
+  },
+  "refused": {
+    "AlreadyRegistered": 683,
+    "AmountExceedsSigned": 1004,
+    "AlreadyPledged": 2004,
+    "NothingOwed": 946,
+    "Closed": 828,
+    "Disputed": 107
+  },
+  "refused_total": 5572,
+  "ledgers": {
+    "first": 6288335,
+    "last": 6288652
+  },
+  "minutes": 26,
+  "violation_list": [
+    "cycle 881: expected NothingOwed or Closed, got success"
+  ],
+  "incomplete_list": [
+    "cycle 134: [object Object]",
+    "cycle 249: [object Object]",
+    "cycle 468: [object Object]",
+    "cycle 889: [object Object]",
+    "cycle 891: [object Object]",
+    "cycle 904: [object Object]"
+  ]
+}

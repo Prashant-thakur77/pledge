@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-17T00:22:19.427Z",
+  "site": "https://pledge.prashantthakur.dev",
+  "lighthouse": "13.8.0",
+  "runs_per_page": 3,
+  "device": "emulated phone",
+  "lowest": {
+    "performance": 99,
+    "accessibility": 100
+  },
+  "pages": {
+    "/": {
+      "performance": 99,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0.057
+    },
+    "/seller": {
+      "performance": 100,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0.001
+    },
+    "/factor": {
+      "performance": 100,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0.001
+    },
+    "/buyer": {
+      "performance": 100,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0.001
+    },
+    "/explorer": {
+      "performance": 100,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0.001
+    },
+    "/evidence": {
+      "performance": 100,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0.001
+    },
+    "/withdraw": {
+      "performance": 100,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0.001
+    }
+  }
+}

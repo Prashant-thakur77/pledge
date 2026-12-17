@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-12-17T01:05:41.796Z",
+  "network": "testnet",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "cycles": 1000,
+  "incomplete": 0,
+  "accounts": 75,
+  "transactions": 5594,
+  "record_checks": 11154,
+  "outdated_answers_repeated": 1,
+  "violations": 0,
+  "operations": {
+    "register": 678,
+    "ack": 322,
+    "ask": 1000,
+    "pledge": 1000,
+    "pay": 2047,
+    "dispute": 107,
+    "transfer": 214,
+    "release": 119,
+    "resolve": 107
+  },
+  "endings": {
+    "paid": 828,
+    "released": 119,
+    "cancelled after a dispute": 53
+  },
+  "refused": {
+    "AlreadyRegistered": 678,
+    "AmountExceedsSigned": 1000,
+    "AlreadyPledged": 2000,
+    "NothingOwed": 947,
+    "Disputed": 107,
+    "Closed": 828
+  },
+  "refused_total": 5560,
+  "ledgers": {
+    "first": 6288870,
+    "last": 6289177
+  },
+  "minutes": 26
+}
