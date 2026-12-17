@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "contracts/agent-account",
     "contracts/crypto",
     "contracts/example-pool",
     "contracts/kit",

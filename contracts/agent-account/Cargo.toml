@@ -1,0 +1,18 @@
+[package]
+name = "agent-account"
+description = "A contract account for a program that pays: a hot key limited by an on-chain spending policy, and a cold key that sets the policy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ed25519-dalek = "2.2.0"
