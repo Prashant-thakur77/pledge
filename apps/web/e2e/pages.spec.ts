@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const result = (name: string) => JSON.parse(readFileSync(new URL(`../../../eval/results/${name}.json`, import.meta.url), 'utf8'));
 
 const PAGES = ['/', '/how', '/fraud', '/market', '/build', '/seller', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
 
@@ -53,5 +56,14 @@ test('the evidence page notices a transaction that did not end as written', asyn
   const answer = page.getByText(/transactions are on the ledger with the result shown here/);
   await expect(answer).toBeVisible();
   const [right, all] = (await answer.innerText()).match(/^(\d+) of (\d+)/)!.slice(1).map(Number);
-  expect(all! - right!).toBe(5); // the refusals recorded on the page
+  // The refusals recorded on the page: those of the replay and the pool, plus every refusal of the notes, vault and accounts runs that reached the ledger.
+  const accepted = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
+  const notesAccepted = new Set(['DEPOSITED', 'FINANCED', 'PAID', 'SETTLED', 'REDEEMED', 'PLEDGED', 'ISSUED', 'TRANSFERRED']);
+  type Step = { outcome: string; hash?: string };
+  const refused = [
+    ...[...result('replay').steps, ...result('example_pool').steps].filter((s: Step) => !accepted.has(s.outcome)),
+    ...result('notes_vault').steps.filter((s: Step) => !notesAccepted.has(s.outcome)),
+    ...result('accounts_testnet').steps.filter((s: Step) => s.hash && s.outcome.startsWith('REFUSED')),
+  ];
+  expect(all! - right!).toBe(refused.length);
 });

@@ -18,6 +18,8 @@ export function parseAmount(text: string, decimals: number): bigint | undefined 
   return n > 0n ? n : undefined;
 }
 
+/** Shortens contract ids, account ids and 64-digit hashes inside running text. */
+export const trimIds = (t: string) => t.replace(/\b([CG][A-Z2-7]{55}|[0-9a-f]{64})\b/g, (m) => `${m.slice(0, 8)}…`);
 export const short = (id: string, n = 6) => (id.length > 2 * n + 1 ? `${id.slice(0, n)}…${id.slice(-4)}` : id);
 
 export const LEVELS: Record<number, { name: string; plain: string }> = {

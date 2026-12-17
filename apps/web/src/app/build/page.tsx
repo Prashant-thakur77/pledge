@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { TxLink as Tx } from '@/components/audit';
 import { Reveal, SectionHead } from '@/components/reveal';
 import { StoryHead } from '@/components/story';
-import { LEVELS, amount, count, short } from '@/lib/format';
+import { LEVELS, amount, count, short, trimIds as trim } from '@/lib/format';
 import { accountsLocal as al, accountsTestnet as at, indexer, pool, x402 } from '@/lib/results';
 
 export const metadata: Metadata = { title: 'Build', description: 'Call the register from your own contract, from JavaScript, or over HTTP with a paid check.' };
@@ -12,7 +12,6 @@ const GUIDE = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/integr
 const ACCEPTED = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
 const ACCOUNTS_DOC = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/accounts.md';
 const contract = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
-const trim = (t: string) => t.replace(/\b([CG][A-Z2-7]{55}|[0-9a-f]{64})\b/g, (m) => `${m.slice(0, 8)}…`);
 
 function AccountSteps({ steps }: { steps: typeof at.steps }) {
   return (

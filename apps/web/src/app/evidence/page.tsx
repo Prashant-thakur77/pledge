@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import deployment from '../../../../../deployments/testnet.json';
 import { Audit, TxLink as Tx } from '@/components/audit';
 import { PageHead } from '@/components/ui';
-import { count } from '@/lib/format';
+import { count, trimIds } from '@/lib/format';
 import { KINDS, SYSTEMS, percent } from '@/lib/story';
-import { accessKeys, costs, dataset, fraud, indexer, latency, passkey, pool, replay, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
+import { accessKeys, accountsTestnet as acc, costs, dataset, fraud, indexer, latency, passkey, pool, replay, notesVault as nv, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
 
 const upgrade: { propose_tx: string; ready_at: string; execute_tx?: string } = deployment.upgrade;
 
@@ -41,6 +41,14 @@ const OPERATIONS: Record<string, string> = {
 
 /** Every other outcome is the name of the error with which the contract refused. */
 const ACCEPTED = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
+const NOTES_ACCEPTED = new Set(['DEPOSITED', 'FINANCED', 'PAID', 'SETTLED', 'REDEEMED', 'PLEDGED', 'ISSUED', 'TRANSFERRED']);
+
+const INDEX = [
+  ['contracts', 'Contracts'], ['mock', 'What is simulated'], ['replay', 'One invoice, three offers'], ['fraud', 'Fraud caught'], ['load', 'Testnet repeat'],
+  ['time', 'Time to money'], ['pool', 'Example pool'], ['market', 'Notes and vault'], ['accounts', 'Contract accounts'], ['signature', 'Signature cost'],
+  ['costs', 'Operation costs'], ['passkey', 'Passkeys'], ['agent', 'Paying agent'], ['withdrawal', 'Anchor'], ['real-data', 'Real invoices'],
+  ['index', 'Explorer index'], ['limits', 'Limits'],
+] as const;
 
 export default function Evidence() {
   const february = fraud.months['202402'];
@@ -51,11 +59,19 @@ export default function Evidence() {
     <>
       <PageHead title="Check it yourself"><p>Every number here comes from a result file in the repository, written by the script named beside it.</p></PageHead>
       <Audit registry={deployment.registry} wasmHash={deployment.wasm_hash} />
+      <nav aria-label="On this page" className="wrap pt-12">
+        <p className="tag">On this page</p>
+        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[0.95rem]">
+          {INDEX.map(([id, name]) => <li key={id}><a className="link" href={`#${id}`}>{name}</a></li>)}
+        </ul>
+      </nav>
 
       <Section id="contracts" title="Contracts on testnet">
         <dl className="sheet rows mt-6">
           {[['Invoice registry', deployment.registry], ['USDC (Circle)', deployment.tokens.USDC], ['EURC (Circle)', deployment.tokens.EURC],
-            ['Exchange rates (Reflector)', deployment.reflector_fx], ['Rupee rate (MOCK)', deployment.mock_oracle]].map(([name, id]) => (
+            ['Exchange rates (Reflector)', deployment.reflector_fx], ['Rupee rate (MOCK)', deployment.mock_oracle],
+            ['Receivable notes, factory', deployment.notes], ['Invoice vault', deployment.vault],
+            ['Agent account', acc.contracts.agent_account], ['Post-quantum account', acc.contracts.pq_account]].map(([name, id]) => (
             <div key={name} className="grid gap-x-8 px-5 py-3 md:grid-cols-[16rem_1fr]"><dt>{name}</dt><dd><Out href={explorer('contract', id!)}><span className="mono">{id}</span></Out></dd></div>
           ))}
         </dl>
@@ -63,6 +79,20 @@ export default function Evidence() {
         <p className="mt-4 max-w-[64ch] text-ink-2">{upgrade.execute_tx
           ? <>This is version 2. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />, and <Tx hash={upgrade.execute_tx} /> carried it out after two days in public. The address and the invoices stayed the same.</>
           : <>Version 2 is on its way. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />. The contract makes every change wait two days in public, so it can take effect from {upgrade.ready_at.slice(0, 10)}.</>}</p>
+      </Section>
+
+      <Section id="mock" title="What is simulated">
+        <ul className="sheet rows mt-6">
+          {[
+            ['Tax number links', 'On testnet a demo key approves the link between an account and a tax number. It only accepts numbers that cannot exist. A real register needs a verification provider here.'],
+            ['Invoices made on this site', 'They are synthetic and signed with a TEST key. The contract marks every such record.'],
+            ['Rupee exchange rate', 'A fixed rate from a MOCK oracle, because the testnet oracle has no rupee price. Real and euro rates are live.'],
+            ['The demo seller', 'Offers invoices on the financier page so that you can try it alone.'],
+            ['Bank withdrawals', 'They go to a public test anchor. No bank is contacted.'],
+            ['The vault', 'Its rules accept invoices signed with TEST keys, which only a testnet vault should do.'],
+            ['Money', 'USDC here is Circle’s testnet token and has no value.'],
+          ].map(([name, text]) => <li key={name} className="grid gap-x-8 px-5 py-4 md:grid-cols-[16rem_1fr]"><h3>{name}</h3><p className="max-w-[64ch]">{text}</p></li>)}
+        </ul>
       </Section>
 
       <Section id="replay" title="One invoice, offered three times" command="pnpm replay">
@@ -105,6 +135,23 @@ export default function Evidence() {
           It is an example written for this project. The refused calls moved none of its money.
         </p>
         <Table label="Example pool" head={['Step', 'Result', 'Transaction']} rows={pool.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!ACCEPTED.has(s.outcome)} />])} />
+      </Section>
+
+      <Section id="market" title="Notes and a vault that call the register" command="node eval/notes_vault_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          A factory turns a financed invoice into notes that holders redeem pro rata, and a vault that anyone funds finances only invoices that meet its rules.
+          Both take the register&rsquo;s lock in the same transaction. Refusals that moved money: {nv.refusals_moved_money}.
+        </p>
+        <Table label="Notes and vault run" head={['Step', 'Result', 'Transaction']} rows={nv.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!NOTES_ACCEPTED.has(s.outcome)} />])} />
+      </Section>
+
+      <Section id="accounts" title="Two contract accounts" command="node eval/accounts_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          A buyer account checks an ML-DSA-44 signature, added to the network in protocol {acc.protocol_version}, before it confirms an invoice.
+          An agent account lets its key pay only listed payees, up to {acc.agent_account_policy.daily_limit_usdc} USDC a day, and it paid for one check over x402.
+        </p>
+        <Table label="Contract accounts run" head={['Step', 'Result', 'Transaction']} rows={acc.steps.map((s) => [trimIds(s.step), s.outcome,
+          s.hash ? <Tx key="t" hash={s.hash} refused={s.outcome.startsWith('REFUSED')} /> : 'None. Stopped in simulation'])} />
       </Section>
 
       <Section id="signature" title="Cost of checking a signature" command="node eval/bench_rs256.ts testnet">
@@ -152,18 +199,6 @@ export default function Evidence() {
         </p>
       </Section>
 
-      <Section id="mock" title="What is simulated">
-        <ul className="sheet rows mt-6">
-          {[
-            ['Tax number links', 'On testnet a demo key approves the link between an account and a tax number. It only accepts numbers that cannot exist. A real register needs a verification provider here.'],
-            ['Invoices made on this site', 'They are synthetic and signed with a TEST key. The contract marks every such record.'],
-            ['Rupee exchange rate', 'A fixed rate from a MOCK oracle, because the testnet oracle has no rupee price. Real and euro rates are live.'],
-            ['The demo seller', 'Offers invoices on the financier page so that you can try it alone.'],
-            ['Bank withdrawals', 'They go to a public test anchor. No bank is contacted.'],
-            ['Money', 'USDC here is Circle’s testnet token and has no value.'],
-          ].map(([name, text]) => <li key={name} className="grid gap-x-8 px-5 py-4 md:grid-cols-[16rem_1fr]"><h3>{name}</h3><p className="max-w-[64ch]">{text}</p></li>)}
-        </ul>
-      </Section>
 
       <Section id="limits" title="What it cannot do">
         <ul className="mt-6 grid max-w-[68ch] list-disc gap-3 pl-5 text-lg">
