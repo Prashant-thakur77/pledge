@@ -186,6 +186,22 @@ cap is 64. Testnet's per-transaction limits on 17 December 2026 were 400 million
 400 footprint entries. A full vault uses about 12% of the instructions, a third of the memory and under a fifth of the
 entries.
 
+## On testnet
+
+Both run on testnet against the live register: the notes factory at
+[`CCIX4FAZ…QS2C`](https://stellar.expert/explorer/testnet/contract/CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C)
+and the vault at
+[`CA4YZWX2…PH63`](https://stellar.expert/explorer/testnet/contract/CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63).
+One run deposits, finances an invoice through the vault, splits a second invoice into notes, hands some notes on, lets
+the buyers pay and redeems everything. It also asks the vault to finance an invoice it already holds, and asks for a
+second note on one invoice; both are refused. Every step, its transaction, the share price before and after, each holder's payout, the fee of each call
+and the caveats are in [`eval/results/notes_vault.json`](../eval/results/notes_vault.json), and the site's
+[market page](https://pledge.prashantthakur.dev/market) is drawn from that file. Repeat it with
+`node eval/notes_vault_check.ts testnet`.
+
+The first call that creates a contract's storage pays rent for it, so the first fees of a new vault or note are far
+above the later ones. The caveats in the result file say which calls those were.
+
 ## Running the tests
 
 ```sh
