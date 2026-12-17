@@ -16,7 +16,7 @@ export function Mark({ className = 'size-7' }: { className?: string }) {
   );
 }
 
-const STORY = [['/how', 'How it works'], ['/fraud', 'Fraud'], ['/build', 'Build']] as const;
+const STORY = [['/how', 'How it works'], ['/fraud', 'Fraud'], ['/market', 'Market'], ['/build', 'Build']] as const;
 const DESKS = [
   ['/seller', 'Seller', 'Register an invoice and offer it'],
   ['/factor', 'Financier', 'Take an invoice and pay for it'],
@@ -100,7 +100,7 @@ export function Header() {
         )}
         {open === 'menu' && (
           <div id="menu" className="slip-drop absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-b border-ink bg-sheet px-5 pt-4 pb-8 lg:hidden">
-            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/build', 'Build', 'Call it from your own contract']]} here={path} done={done} />
+            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/market', 'Market', 'Notes and a vault on top of the register'], ['/build', 'Build', 'Call it from your own contract']]} here={path} done={done} />
             <div className="mt-6"><Group title="Desks" items={DESKS} here={path} done={done} /></div>
             <div className="mt-6"><Group title="Proof" items={PROOF} here={path} done={done} /></div>
             <Link href="/factor" className="btn mt-7 w-full" onClick={done}>Finance a test invoice</Link>

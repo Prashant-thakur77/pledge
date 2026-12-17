@@ -127,9 +127,9 @@ export default function Home() {
         <p className="lead mt-10 max-w-[56ch] text-ink-2">Each of those registers covers one country and its licensed platforms. A contract on Stellar can ask this one from anywhere.</p>
       </Reveal>
 
-      <nav aria-label="Read on" className="wrap mt-28 grid border-t-2 border-ink md:grid-cols-3">
+      <nav aria-label="Read on" className="wrap mt-28 grid border-t-2 border-ink md:grid-cols-2 xl:grid-cols-4">
         {NEXT.map(([href, title, line, ink]) => (
-          <Link key={href} href={href} className="group flex items-center gap-5 border-b border-rule py-7 md:border-r md:border-b-0 md:px-6 md:first:pl-0 md:last:border-r-0">
+          <Link key={href} href={href} className="group flex items-center gap-5 border-b border-rule py-7 md:px-6 md:first:pl-0 xl:border-r xl:border-b-0 xl:last:border-r-0">
             <Seal id={href} size={56} className={ink} />
             <span><span className="block font-display text-[1.7rem] leading-tight group-hover:underline">{title}</span><span className="text-ink-2">{line}</span></span>
           </Link>
@@ -142,6 +142,7 @@ export default function Home() {
 const NEXT = [
   ['/how', 'How it works', 'The life of one record', 'text-teal-ink'],
   ['/fraud', 'Fraud', 'What it catches, and what it does not', 'text-khata'],
+  ['/market', 'Market', 'Notes and a vault on top of it', 'text-taken'],
   ['/build', 'Build', 'Call it from your own contract', 'text-hundi'],
 ] as const;
 

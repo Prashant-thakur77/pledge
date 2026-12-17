@@ -13,5 +13,6 @@ import sample from '../../../../eval/results/testnet_sample.json';
 import withdrawal from '../../../../eval/results/withdrawal.json';
 import x402 from '../../../../eval/results/x402.json';
 import accessKeys from '../../../../eval/results/access_keys.json';
+import notesVault from '../../../../eval/results/notes_vault.json';
 
-export { accessKeys, costs, dataset, fraud, indexer, latency, passkey, pool, replay, rs256, sample, soak, withdrawal, x402 };
+export { accessKeys, notesVault, costs, dataset, fraud, indexer, latency, passkey, pool, replay, rs256, sample, soak, withdrawal, x402 };
