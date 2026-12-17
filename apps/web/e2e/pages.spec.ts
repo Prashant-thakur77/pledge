@@ -42,3 +42,16 @@ for (const width of [1280, 375]) {
     });
   }
 }
+
+test('the evidence page notices a transaction that did not end as written', async ({ page }) => {
+  // Stands in for the public server and claims that everything succeeded, refusals included.
+  await page.route('https://horizon-testnet.stellar.org/**', (r) => r.fulfill({
+    json: { successful: true, ledger: 5 }, headers: { 'access-control-allow-origin': '*' },
+  }));
+  await page.goto('/evidence');
+  await page.getByRole('button', { name: 'Check every transaction on this page' }).click();
+  const answer = page.getByText(/transactions are on the ledger with the result shown here/);
+  await expect(answer).toBeVisible();
+  const [right, all] = (await answer.innerText()).match(/^(\d+) of (\d+)/)!.slice(1).map(Number);
+  expect(all! - right!).toBe(5); // the refusals recorded on the page
+});

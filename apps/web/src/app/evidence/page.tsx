@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import deployment from '../../../../../deployments/testnet.json';
+import { Audit, TxLink as Tx } from '@/components/audit';
 import { PageHead } from '@/components/ui';
 import { count } from '@/lib/format';
 import { accessKeys, costs, dataset, fraud, indexer, latency, passkey, pool, replay, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
@@ -11,7 +12,6 @@ export const metadata: Metadata = { title: 'Evidence', description: 'Contracts, 
 
 const explorer = (kind: string, id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
 const Out = ({ href, children }: { href: string; children: ReactNode }) => <a className="link wrap-anywhere" href={href} target="_blank" rel="noreferrer">{children}</a>;
-const Tx = ({ hash }: { hash: string }) => <Out href={explorer('tx', hash)}><span className="mono">{hash.slice(0, 10)}</span></Out>;
 
 function Table({ label, head, rows }: { label: string; head: string[]; rows: ReactNode[][] }) {
   return (
@@ -44,6 +44,8 @@ const KINDS = [
   ['invented_valid_key', 'Invented, valid number'], ['reissued', 'Same sale, second genuine invoice'], ['collusion', 'Fake sale confirmed by the buyer'],
 ] as const;
 const SYSTEMS = ['pledge_signed', 'pledge_access_key', 'b2_similar', 'b1'] as const;
+/** Every other outcome is the name of the error with which the contract refused. */
+const ACCEPTED = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
 const percent = (n: number) => `${Number(n.toFixed(1))}%`;
 
 export default function Evidence() {
@@ -54,6 +56,7 @@ export default function Evidence() {
   return (
     <>
       <PageHead title="Check it yourself"><p>Every number here comes from a result file in the repository, written by the script named beside it.</p></PageHead>
+      <Audit registry={deployment.registry} wasmHash={deployment.wasm_hash} />
 
       <Section id="contracts" title="Contracts on testnet">
         <dl className="sheet rows mt-6">
@@ -69,7 +72,7 @@ export default function Evidence() {
       </Section>
 
       <Section id="replay" title="One invoice, offered three times" command="pnpm replay">
-        <Table label="Recorded run" head={['Step', 'Result', 'Transaction']} rows={replay.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} />])} />
+        <Table label="Recorded run" head={['Step', 'Result', 'Transaction']} rows={replay.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!ACCEPTED.has(s.outcome)} />])} />
       </Section>
 
       <Section id="fraud" title="Fraud caught, and honest sellers stopped" command="eval/fraud/run.sh">
@@ -107,7 +110,7 @@ export default function Evidence() {
           A separate lending pool, <Out href={explorer('contract', pool.pool)}><span className="mono">{pool.pool.slice(0, 10)}</span></Out>, takes the register&rsquo;s lock before it pays.
           It is an example written for this project. The refused calls moved none of its money.
         </p>
-        <Table label="Example pool" head={['Step', 'Result', 'Transaction']} rows={pool.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} />])} />
+        <Table label="Example pool" head={['Step', 'Result', 'Transaction']} rows={pool.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!ACCEPTED.has(s.outcome)} />])} />
       </Section>
 
       <Section id="signature" title="Cost of checking a signature" command="node eval/bench_rs256.ts testnet">
