@@ -70,6 +70,29 @@ describe('relay', () => {
     expect(sent).toHaveLength(0);
     expect((await post('/api/relay', { func: b64(invoke(REGISTRY, 'pay')), auth: [] })).body).toMatchObject({ success: true, hash: 'h' });
   });
+  it('pays for the vault and the notes factory, and for notes only by their code', async () => {
+    const VAULT = 'CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63';
+    const NOTES = 'CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C';
+    const NOTE = 'CCZBG7KJYMY6GHENVD22NZPF7FOFYBZTQURYTKJEH2U6ELCIFRDLOI55';
+    const IMPOSTOR = 'CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG';
+    const noteWasm = 'ab'.repeat(32);
+    const instance = (hex: string) => ({ val: { type: 'contractData', contractData: { val: { type: 'scvContractInstance', instance: {
+      executable: { type: 'contractExecutableWasm', wasmHash: { value: Buffer.from(hex, 'hex') } } } } } } });
+    const { post, sent } = setup({
+      deployment: { network: 'test', registry: REGISTRY, tokens: { USDC, EURC: OTHER }, id_salt: salt, ledger: 1, vault: VAULT, notes: NOTES, note_wasm_hash: noteWasm },
+      chain: { server: { getContractData: async (id: string) => instance(id === NOTE ? noteWasm : 'cd'.repeat(32)) } },
+    } as unknown as Partial<Context>);
+    const status = async (contract: string, fn: string) => (await post('/api/relay', { func: b64(invoke(contract, fn)), auth: [] })).status;
+    expect(await status(VAULT, 'deposit')).toBe(200);
+    expect(await status(VAULT, 'finance')).toBe(200);
+    expect(await status(NOTES, 'issue')).toBe(200);
+    expect(await status(NOTE, 'redeem')).toBe(200);
+    expect(await status(NOTE, 'transfer')).toBe(200);
+    expect(await status(VAULT, 'upgrade')).toBe(403);
+    expect(await status(NOTE, 'approve')).toBe(403);
+    expect(await status(IMPOSTOR, 'redeem')).toBe(403);
+    expect(sent).toHaveLength(5);
+  });
   it('stops visitors who ask too often', async () => {
     const { post } = setup({ allow: async () => false });
     expect((await post('/api/relay', {})).status).toBe(429);
@@ -161,6 +184,14 @@ describe('reading', () => {
     expect((await app.request(`/api/records/${'0'.repeat(64)}`)).status).toBe(404);
     expect((await app.request('/api/records/xyz')).status).toBe(400);
     expect((await app.request('/api/nothing')).status).toBe(404);
+  });
+  it('says an invoice is on its way when the ledger has it and the index does not yet', async () => {
+    const onChain = setup({ chain: { read: async () => ({ key: 'x' }) } } as unknown as Partial<Context>);
+    const r = await onChain.app.request(`/api/records/${'1'.repeat(64)}`);
+    expect(r.status).toBe(202);
+    expect(await r.json()).toEqual({ pending: true });
+    const nowhere = setup({ chain: { read: async () => null } } as unknown as Partial<Context>);
+    expect((await nowhere.app.request(`/api/records/${'1'.repeat(64)}`)).status).toBe(404);
   });
   it('tells visitors from load tests', async () => {
     const { app, ctx } = setup();

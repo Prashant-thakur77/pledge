@@ -54,15 +54,18 @@ export const hostCall = (contract: string, fn: string, args: xdr.ScVal[]): xdr.H
     contractAddress: Address.fromString(contract).toScAddress(), functionName: fn, args,
   }));
 
-export async function simulate(net: Network, func: xdr.HostFunction) {
+/** Turns a simulation error into a sentence, and a code when it knows one. The registry's by default. */
+export type Explainer = (error: string) => { message: string; code?: number } | undefined;
+
+export async function simulate(net: Network, func: xdr.HostFunction, known: Explainer = registryError) {
   const tx = new TransactionBuilder(new Account(NOBODY, '0'), { fee: BASE_FEE, networkPassphrase: net.passphrase })
     .addOperation(Operation.invokeHostFunction({ func, auth: [] }))
     .setTimeout(60)
     .build();
   const sim = await net.server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) {
-    const known = registryError(sim.error);
-    throw new CallError(known?.message ?? explain(sim.error), known?.code);
+    const why = known(sim.error);
+    throw new CallError(why?.message ?? explain(sim.error), why?.code as ErrorCode | undefined);
   }
   return sim;
 }
@@ -94,8 +97,8 @@ export const postTo = (url: string, extra: object = {}): Submit => async (body) 
  * Simulates a call, lets `wallet` approve its part, has `submit` pay for it and
  * waits until the ledger has it. A refused call throws before anyone signs.
  */
-export async function send<T>(net: Network, wallet: Wallet, func: xdr.HostFunction, submit: Submit): Promise<Sent<T>> {
-  const sim = await simulate(net, func);
+export async function send<T>(net: Network, wallet: Wallet, func: xdr.HostFunction, submit: Submit, known?: Explainer): Promise<Sent<T>> {
+  const sim = await simulate(net, func, known);
   const auth = await Promise.all((sim.result?.auth ?? []).map((entry) =>
     (signerOf(entry) === wallet.address ? wallet.approve(entry) : entry)));
   const answer = await submit({ func: func.toXdr('base64'), auth: auth.map((a) => a.toXdr('base64')) });

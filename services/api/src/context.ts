@@ -17,6 +17,10 @@ export interface Deployment {
   showcase?: { seller_gstin: string };
   load_test_sellers?: string[];
   smart_account?: { wasm_hash: string; webauthn_verifier: string };
+  /** Contracts built on the registry: the notes factory, the code of each note, and the vault. */
+  notes?: string;
+  note_wasm_hash?: string;
+  vault?: string;
   [other: string]: unknown;
 }
 

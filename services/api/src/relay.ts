@@ -11,6 +11,8 @@ export type Relay = (call: Submission) => Promise<RelayResult>;
 export interface RelayPolicy {
   registry: string;
   tokens: string[];
+  /** Other contracts that build on the registry, with the calls paid for on each. */
+  contracts?: Record<string, readonly string[]>;
   /** Code that a sponsored account may run, as hex SHA-256. */
   accountWasm?: string;
 }
@@ -18,6 +20,11 @@ export interface RelayPolicy {
 const REGISTRY_CALLS = new Set([
   'register', 'ack', 'bind', 'ask', 'pledge', 'pay', 'transfer_pledge', 'release', 'cancel', 'dispute', 'bump',
 ]);
+/** Calls on the vault and the notes factory. */
+export const VAULT_CALLS = ['deposit', 'redeem', 'finance', 'settle'] as const;
+export const NOTES_CALLS = ['issue'] as const;
+/** Calls on a note, which the factory deploys for each invoice, so only its code identifies it. */
+export const NOTE_CALLS = new Set(['transfer', 'redeem']);
 
 /** Says why the relay will not pay for a call, or nothing if it will. */
 export function refusedBy(policy: RelayPolicy, { func, auth }: Submission): string | undefined {
@@ -34,7 +41,8 @@ export function refusedBy(policy: RelayPolicy, { func, auth }: Submission): stri
   if (!call) return 'This service only pays for contract calls.';
   if (call.contract === policy.registry && REGISTRY_CALLS.has(call.fn)) return undefined;
   if (policy.tokens.includes(call.contract) && call.fn === 'transfer') return undefined;
-  return 'This service only pays for calls to the registry and its tokens.';
+  if (policy.contracts?.[call.contract]?.includes(call.fn)) return undefined;
+  return 'This service only pays for calls to the registry, its tokens, the vault and the notes.';
 }
 
 export function parseSubmission(body: unknown): Submission {

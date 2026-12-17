@@ -3,14 +3,14 @@ import { type ErrorCode, ERRORS, Level, Status } from '@pledge/sdk';
 import { createHash } from 'node:crypto';
 import { type Context as HttpContext, Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { describeError, invoiceOf, invoke, readCall } from './chain.ts';
+import { codeOf, describeError, invoiceOf, invoke, readCall } from './chain.ts';
 import type { Context } from './context.ts';
 import { type Db, type Value, first } from './db.ts';
 import { demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
 import type { Event } from './fold.ts';
 import { type DetailedRow, type Late, readLate, sync } from './indexer.ts';
 import { answer } from './paid.ts';
-import { parseSubmission, refusedBy } from './relay.ts';
+import { NOTE_CALLS, NOTES_CALLS, VAULT_CALLS, parseSubmission, refusedBy } from './relay.ts';
 
 /** How old the index may be before a reader waits for an update. */
 const FRESH_MS = 4_000;
@@ -157,9 +157,14 @@ export function createApp(make: Make) {
   app.get('/api/records/:key', async (c) => {
     const key = c.req.param('key').toLowerCase();
     if (!KEY.test(key)) return c.json({ error: 'An invoice key has 64 hexadecimal characters.' }, 400);
-    const { db, late } = await fresh(c);
+    const { db, late, chain, deployment } = await fresh(c);
     const record = late.records.get(key) ?? await first<DetailedRow>(db, 'SELECT * FROM records WHERE key = ?', key);
-    if (!record) return c.json({ error: describeError(20).message }, 404);
+    if (!record) {
+      // The index can trail the ledger by a few seconds. Ask the contract before saying no.
+      const onChain = await Promise.resolve()
+        .then(() => chain.read<unknown>(invoke(deployment.registry, 'record', xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))))).catch(() => undefined);
+      return onChain ? c.json({ pending: true }, 202) : c.json({ error: describeError(20).message }, 404);
+    }
     const events = await db.all<Omit<Event, 'data'> & { data: string }>('SELECT * FROM events WHERE key = ? ORDER BY id', key);
     const blocked = await db.all('SELECT at, fn, code FROM blocked WHERE key = ? ORDER BY at DESC LIMIT 20', key);
     return c.json({ record, events: [...events.map((e) => ({ ...e, data: JSON.parse(e.data) })), ...late.events.filter((e) => e.key === key)], blocked, similar: await similar(db, late, record) });
@@ -255,11 +260,19 @@ export function createApp(make: Make) {
   app.post('/api/relay', limited('relay'), async (c) => {
     const { relay, deployment } = make(c);
     const call = parseSubmission(await c.req.json());
-    const refused = refusedBy({
+    const { chain } = make(c);
+    const contracts: Record<string, readonly string[]> = {};
+    if (deployment.vault) contracts[deployment.vault] = VAULT_CALLS;
+    if (deployment.notes) contracts[deployment.notes] = NOTES_CALLS;
+    let refused = refusedBy({
       registry: deployment.registry,
       tokens: Object.values(deployment.tokens),
       accountWasm: deployment.smart_account?.wasm_hash,
+      contracts,
     }, call);
+    const target = readCall(call.func);
+    if (refused && target && NOTE_CALLS.has(target.fn) && deployment.note_wasm_hash
+      && await codeOf(chain, target.contract) === deployment.note_wasm_hash) refused = undefined;
     if (refused) return c.json({ success: false, error: refused }, 403);
     const result = await relay(call);
     return c.json(result, result.success ? 200 : 422);
