@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import deployment from '../../../../../deployments/testnet.json';
 import { PageHead } from '@/components/ui';
 import { count } from '@/lib/format';
-import { accessKeys, costs, dataset, indexer, passkey, pool, replay, rs256, withdrawal, x402 } from '@/lib/results';
+import { accessKeys, costs, dataset, fraud, indexer, latency, passkey, pool, replay, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
 
 export const metadata: Metadata = { title: 'Evidence', description: 'Contracts, transactions, measurements and everything that is simulated.' };
 
@@ -36,7 +36,17 @@ const OPERATIONS: Record<string, string> = {
   pledge: 'Take an invoice and pay the advance', pay_part: 'Pay part of an invoice', pay_rest: 'Pay the rest', bump: 'Pay 120 days of storage',
 };
 
+const KINDS = [
+  ['sold_twice', 'Same invoice sold twice'], ['sold_after_part_payment', 'Sold again after a part payment'], ['raised_and_resold', 'Resold with a higher amount'],
+  ['raised_before_sale', 'Amount raised before the first sale'], ['renumbered', 'Copy with a changed number'], ['invented', 'Invented, invalid number'],
+  ['invented_valid_key', 'Invented, valid number'], ['reissued', 'Same sale, second genuine invoice'], ['collusion', 'Fake sale confirmed by the buyer'],
+] as const;
+const SYSTEMS = ['b1', 'b2_similar', 'pledge_access_key', 'pledge_signed'] as const;
+const percent = (n: number) => `${Number(n.toFixed(1))}%`;
+
 export default function Evidence() {
+  const february = fraud.months['202402'];
+  const { systems } = february;
   const jan = dataset.months['202401'];
   const { cost } = rs256.networks.testnet;
   return (
@@ -55,6 +65,36 @@ export default function Evidence() {
 
       <Section id="replay" title="One invoice, offered three times" command="node eval/replay.ts testnet">
         <Table label="Recorded run" head={['Step', 'Result', 'Transaction']} rows={replay.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} />])} />
+      </Section>
+
+      <Section id="fraud" title="Fraud caught, and honest sellers stopped" command="eval/fraud/run.sh">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          {count(february.honest)} real invoices from Brazil&rsquo;s open government data, February 2024, with {count(fraud.frauds_per_kind)} frauds of each kind added.
+          The compiled contract answered every request. The other columns are models of registers that exist today. The signed documents carry a TEST key.
+        </p>
+        <Table label="Share of requests stopped" head={['Stopped', 'Company lien search', 'Fingerprint register', 'PLEDGE, document number', 'PLEDGE, signed']} rows={[
+          ...KINDS.map(([kind, name]) => [name, ...SYSTEMS.map((s) => percent(systems[s].by_kind[kind].percent))]),
+          [<strong key="h">Honest requests stopped by mistake</strong>, ...SYSTEMS.map((s) => <strong key={s}>{percent(systems[s].false_block_percent)}</strong>)],
+        ]} />
+        <p className="mt-4 max-w-[64ch] text-ink-2">
+          Nothing here catches a second genuine invoice for one sale without also stopping honest sellers.
+          {' '}<Out href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/evaluation.md">Method and caveats</Out>
+        </p>
+      </Section>
+
+      <Section id="load" title="The same answers on testnet" command="node eval/testnet_sample.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          {count(sample.requests)} of those requests were repeated on testnet. {count(sample.same_decision)} got the same decision as in the local run.
+          Separately, {soak.accounts} accounts went through {count(soak.cycles)} full cycles in {count(soak.transactions)} transactions. Broken invariants: {soak.violations}. An earlier
+          run had one answer that could not be explained, and{' '}
+          <Out href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/evaluation.md">both runs are published</Out>.
+        </p>
+      </Section>
+
+      <Section id="time" title="From a signed document to money" command="node eval/latency.ts testnet">
+        <Table label="Seconds for each step" head={['Step', 'Half of the runs within', '95% within']} rows={([['register', 'Register the invoice'], ['offer', 'Offer it'], ['finance', 'Finance it'], ['total', 'All three']] as const)
+          .map(([k, name]) => [name, `${latency[k].p50} s`, `${latency[k].p95} s`])} />
+        <p className="mt-4 text-ink-2">{count(latency.runs)} runs on testnet with sponsored fees. Each step waits for its own ledger.</p>
       </Section>
 
       <Section id="pool" title="Another contract uses the register" command="node eval/pool_check.ts testnet">

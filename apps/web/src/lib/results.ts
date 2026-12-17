@@ -2,12 +2,16 @@
 import costs from '../../../../eval/results/costs.json';
 import dataset from '../../../../eval/results/dataset.json';
 import pool from '../../../../eval/results/example_pool.json';
+import fraud from '../../../../eval/results/fraud.json';
 import indexer from '../../../../eval/results/indexer.json';
+import latency from '../../../../eval/results/latency.json';
 import passkey from '../../../../eval/results/passkey.json';
 import replay from '../../../../eval/results/replay.json';
 import rs256 from '../../../../eval/results/rs256_cost.json';
+import soak from '../../../../eval/results/soak.json';
+import sample from '../../../../eval/results/testnet_sample.json';
 import withdrawal from '../../../../eval/results/withdrawal.json';
 import x402 from '../../../../eval/results/x402.json';
 import accessKeys from '../../../../eval/results/access_keys.json';
 
-export { accessKeys, costs, dataset, indexer, passkey, pool, replay, rs256, withdrawal, x402 };
+export { accessKeys, costs, dataset, fraud, indexer, latency, passkey, pool, replay, rs256, sample, soak, withdrawal, x402 };
