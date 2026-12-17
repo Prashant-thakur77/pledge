@@ -210,7 +210,7 @@ sample invoice on the home page was signed with one of them.
 ## Security
 
 <!-- numbers:checks -->
-70 contract tests, 68 tests of the packages and services, and 21 browser tests. 96.69% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 16,180 runs of contract operations, 13,547 of whole documents and 3,995,754 of the parsers alone.
+73 contract tests, 73 tests of the packages and services, and 21 browser tests. 96.79% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 15,806 runs of contract operations, 17,403 of whole documents and 2,294,711 of the parsers alone.
 <!-- /numbers -->
 
 [Invariants](docs/invariants.md) · [Threat model](docs/threat-model.md) · [Design decisions](docs/design-decisions.md)
