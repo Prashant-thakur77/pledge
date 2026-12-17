@@ -75,6 +75,7 @@ export default function Evidence() {
             <div key={name} className="grid gap-x-8 px-5 py-3 md:grid-cols-[16rem_1fr]"><dt>{name}</dt><dd><Out href={explorer('contract', id!)}><span className="mono">{id}</span></Out></dd></div>
           ))}
         </dl>
+        {deployment.vault_seed && <p className="mt-4 max-w-[64ch] text-ink-2">The project put {deployment.vault_seed.usdc} test USDC into the vault so that visitors&rsquo; invoices fit its rules: <Tx hash={deployment.vault_seed.tx} />. That depositor&rsquo;s key was not kept.</p>}
         <p className="mt-4 text-ink-2">Registry Wasm SHA-256: <span className="mono break-all text-ink">{deployment.wasm_hash}</span></p>
         <p className="mt-4 max-w-[64ch] text-ink-2">{upgrade.execute_tx
           ? <>This is version 2. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />, and <Tx hash={upgrade.execute_tx} /> carried it out after two days in public. The address and the invoices stayed the same.</>

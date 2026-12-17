@@ -69,6 +69,19 @@ weakly proven, or worth less than the advance:
 register.lock(&me, &key, &owner, &advance, &usdc, &3);
 ```
 
+### Markets on top of it
+
+Once an invoice can be taken only once, it can be passed on and pooled. These are separate contracts that call the
+register, and each can be tried on the live site:
+
+- **The vault.** Anyone deposits test USDC for shares on the [market page](https://pledge.prashantthakur.dev/market).
+  A seller offers an invoice to the vault from the [seller desk](https://pledge.prashantthakur.dev/seller), and the
+  vault finances it only if it meets rules fixed in the contract. [How it works](docs/notes-and-vault.md)
+- **Receivable notes.** On the [financier desk](https://pledge.prashantthakur.dev/factor), a financier splits a held
+  invoice into notes and sends some on. When the buyer pays, each holder redeems a share. Redeeming earlier is refused.
+- **Contract accounts.** An agent account pays for checks over x402 within a daily limit, and a buyer account confirms
+  invoices with a post-quantum ML-DSA-44 signature. [Both accounts](docs/accounts.md)
+
 ## Results
 
 The test took real invoices from Brazil's open government data, added nine kinds of fraud and sent the same requests

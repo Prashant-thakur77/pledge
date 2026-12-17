@@ -199,6 +199,11 @@ and the caveats are in [`eval/results/notes_vault.json`](../eval/results/notes_v
 [market page](https://pledge.prashantthakur.dev/market) is drawn from that file. Repeat it with
 `node eval/notes_vault_check.ts testnet`.
 
+On the site, anyone can deposit test USDC in the vault on the market page, offer an invoice to it from the seller desk,
+and split a held invoice into notes from the financier desk. The vault lends one seller at most a quarter of what it
+holds, so the project put test USDC into it with `node scripts/seed-vault.ts testnet`; the deposit's transaction is in
+`deployments/testnet.json` under `vault_seed`. That depositor's key was not kept, so the money stays in the vault.
+
 The first call that creates a contract's storage pays rent for it, so the first fees of a new vault or note are far
 above the later ones. The caveats in the result file say which calls those were.
 
