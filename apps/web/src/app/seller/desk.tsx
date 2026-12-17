@@ -8,6 +8,7 @@ import { InvoiceLine } from '@/components/invoice-line';
 import { QrInput } from '@/components/qr-input';
 import { LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { amount, day, money, parseAmount, short } from '@/lib/format';
+import { useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
 import { type Session, act, useSession } from '@/lib/session';
 
@@ -37,6 +38,9 @@ export function SellerDesk() {
 function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
   const [kind, setKind] = useState<Kind>('IN');
   const mine = useApi<{ records: Row[] }>(`/api/records?seller=${wallet.address}&limit=50`, 8);
+  const recent = useRecent(s);
+  const invoices = recent.merge(mine.data?.records);
+  const changed = async (key: string) => { await recent.refresh(key); void mine.reload(); };
   const exposure = useApi<{ exposure: Record<string, string> }>(`/api/seller/${wallet.address}/exposure`, 15);
   const open = Object.entries(exposure.data?.exposure ?? {}).filter(([, v]) => v !== '0');
   return (
@@ -60,7 +64,7 @@ function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
           ))}
         </div>
         <div id="form" role="tabpanel" aria-labelledby={`tab-${kind}`} className="sheet border-t-0! p-5 md:p-7">
-          {kind === 'ACK' ? <AskBuyer wallet={wallet} /> : <RegisterForm key={kind} kind={kind} s={s} wallet={wallet} done={mine.reload} />}
+          {kind === 'ACK' ? <AskBuyer wallet={wallet} /> : <RegisterForm key={kind} kind={kind} s={s} wallet={wallet} done={changed} />}
         </div>
       </section>
 
@@ -72,15 +76,15 @@ function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
         {open.length > 0 && <p className="mt-3 text-ink-2">Financed without government or issuer proof: {open.map(([c, v]) => money(v, c)).join(', ')}. Every financier can see this total.</p>}
         {mine.error && <div className="mt-4"><Notice tone="bad">{mine.error}</Notice></div>}
         <div className="sheet rows mt-6">
-          {mine.data?.records.length === 0 && <p className="px-5 py-6">Nothing here yet. Register an invoice above, and offer it from this list.</p>}
-          {mine.data?.records.map((r) => <InvoiceLine key={r.key} row={r}>{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={mine.reload} />}</InvoiceLine>)}
+          {invoices?.length === 0 && <p className="px-5 py-6">Nothing here yet. Register an invoice above, and offer it from this list.</p>}
+          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}>{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} />}</InvoiceLine>)}
         </div>
       </section>
     </>
   );
 }
 
-function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s: Session; wallet: Wallet; done: () => void }) {
+function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s: Session; wallet: Wallet; done: (key: string) => Promise<void> }) {
   const task = useTask();
   const [text, setText] = useState('');
   const [face, setFace] = useState('');
@@ -130,9 +134,10 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
       : kind === 'BR' ? { tag: 'BrazilNfe', values: [{ chave: utf8(text.replace(/\s/g, '')), buyer_ref: crypto.getRandomValues(new Uint8Array(32)), face: good.face }] }
         : { tag: 'Unverified', values: [{ commitment: sha256(secret, utf8(text.trim())), buyer_ref: crypto.getRandomValues(new Uint8Array(32)), face: good.face, currency }] };
     const { value } = await act<Uint8Array>(s, wallet, 'register', { seller: wallet.address, evidence, due: inDays(60) });
-    setResult(toHex(new Uint8Array(value)));
+    const key = toHex(new Uint8Array(value));
+    await done(key);
+    setResult(key);
     setText('');
-    done();
   };
 
   return (
@@ -203,7 +208,7 @@ function AskBuyer({ wallet }: { wallet: Wallet }) {
   );
 }
 
-function Offer({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row; done: () => void }) {
+function Offer({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row; done: () => Promise<void> }) {
   const task = useTask();
   const [quote, setQuote] = useState<bigint>();
   useEffect(() => {
@@ -216,7 +221,7 @@ function Offer({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row;
       // Half a percent of room, because the exchange rate moves between now and the sale.
       ask: open ? { token: s.config.tokens.USDC, min_advance: ((quote ?? 1n) * 995n) / 1000n, expires: inDays(30), financier: undefined } : undefined,
     });
-    done();
+    await done();
   };
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
