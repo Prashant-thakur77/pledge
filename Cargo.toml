@@ -5,6 +5,7 @@ members = [
     "contracts/crypto",
     "contracts/example-pool",
     "contracts/kit",
+    "contracts/local-pay",
     "contracts/mock-oracle",
     "contracts/note",
     "contracts/notes",
