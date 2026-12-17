@@ -1,4 +1,5 @@
 'use client';
+import { Seal } from '@/components/seal';
 import { Level, Status, indiaKey, parseChave, parseIndiaQr, toHex } from '@pledge/sdk';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -75,7 +76,10 @@ function Detail({ id }: { id: string }) {
   const { record: r, events, blocked, similar = [] } = data;
   return (
     <section className="mt-12" aria-labelledby="record">
-      <h2 id="record">{r.status === Status.Registered ? 'This invoice is free' : r.owner && r.status < Status.Paid ? 'This invoice is taken' : 'This invoice is closed'}</h2>
+      <div className="flex items-center gap-5">
+        <Seal id={id} size={72} engrave className={r.status === Status.Registered ? 'text-rose-ink' : r.owner && r.status < Status.Paid ? 'text-taken' : 'text-ink-2'} label="The seal drawn from this invoice's key" />
+        <h2 id="record">{r.status === Status.Registered ? 'This invoice is free' : r.owner && r.status < Status.Paid ? 'This invoice is taken' : 'This invoice is closed'}</h2>
+      </div>
       {similar.length > 0 && <div className="mt-6"><SimilarInvoices list={similar} /></div>}
       <div className="sheet mt-6">
         <InvoiceLine row={r} />

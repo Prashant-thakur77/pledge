@@ -46,7 +46,7 @@ export function Counterfoil({ id, face, advance, pledged, refused }: {
           <div className="h-3 sm:h-5" />
           <p className="tag text-[0.62rem]! sm:text-[0.7rem]!">Stub</p>
           <p className="mt-1 text-[0.8rem] text-ink-2 sm:text-[0.9rem]">Stays in the register</p>
-          <p className="mono mt-3 block text-[0.7rem]! break-all sm:text-[0.78rem]!">{grouped}</p>
+          <a href={`/explorer?key=${id}`} className="mono link relative z-20 mt-3 block text-[0.7rem]! break-all sm:text-[0.78rem]!" title="Look this record up in the explorer">{grouped}<span className="sr-only">, look this invoice up</span></a>
           <div className="mt-6 hidden sm:block"><Seal id={id} size={84} /></div>
           <div className="mt-4 sm:hidden"><Seal id={id} size={44} /></div>
           {torn && (
