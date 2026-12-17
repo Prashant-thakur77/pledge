@@ -66,6 +66,11 @@ if (!(await live())) {
 }
 step('Adding test invoices');
 run('scripts/seed.ts', 'local');
+if (!loadDeployment('local').vault) {
+  step('Deploying the notes and the vault');
+  run('eval/notes_vault_check.ts', 'local');
+  run('scripts/seed-vault.ts', 'local', '50');
+}
 
 // 3. The site.
 process.argv[2] = 'local';
