@@ -44,12 +44,19 @@ for (let i = 0; ; i++) {
 
 // 2. The contracts. Without a Rust toolchain, use the code that testnet runs.
 const built = `${root}target/wasm32v1-none/release`;
-if (!existsSync(`${built}/pledge_registry.wasm`) || !existsSync(`${built}/mock_oracle.wasm`)) {
+const fromTestnet: Record<string, (server: Net['server']) => Promise<Uint8Array>> = {
+  pledge_registry: (sv) => sv.getContractWasmByHash(testnet.upgrade?.wasm_hash ?? testnet.wasm_hash, 'hex'),
+  mock_oracle: (sv) => sv.getContractWasmByContractId(testnet.mock_oracle),
+  pledge_note: (sv) => sv.getContractWasmByHash(testnet.note_wasm_hash, 'hex'),
+  pledge_notes: (sv) => sv.getContractWasmByContractId(testnet.notes),
+  pledge_vault: (sv) => sv.getContractWasmByContractId(testnet.vault),
+};
+const missing = Object.keys(fromTestnet).filter((name) => !existsSync(`${built}/${name}.wasm`));
+if (missing.length) {
   step('Fetching the contract code from testnet');
   const { server } = new Net('testnet');
   mkdirSync(built, { recursive: true });
-  writeFileSync(`${built}/pledge_registry.wasm`, await server.getContractWasmByHash(testnet.upgrade?.wasm_hash ?? testnet.wasm_hash, 'hex'));
-  writeFileSync(`${built}/mock_oracle.wasm`, await server.getContractWasmByContractId(testnet.mock_oracle));
+  for (const name of missing) writeFileSync(`${built}/${name}.wasm`, await fromTestnet[name]!(server));
 }
 
 const live = async () => {
