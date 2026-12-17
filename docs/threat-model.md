@@ -1,7 +1,8 @@
 # Threat model
 
 PLEDGE answers one question for a lender: can I finance this invoice without someone else already having done so? This page
-lists who might attack that answer, what stops them, and what does not.
+lists who might attack that answer, what stops them, and what does not. It describes version 2 of the contract. The
+[README](../README.md#contracts-on-testnet) says which version testnet runs.
 
 ## Who can do what
 

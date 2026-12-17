@@ -1,0 +1,12 @@
+# Improvement log
+
+What was found after the first complete version, what changed, and what the numbers said afterwards. A change stays only if
+no measured result gets worse.
+
+| Date | Found | Change | Result |
+|---|---|---|---|
+| 2026-12-17 | The hosted database stopped taking writes after a load test, and the test money ran out | The service answers from the ledger when it cannot write. Load tests use their own money | Browser tests pass, 21 of 21, while the database refuses writes |
+| 2026-12-17 | Only we could repeat the replay on testnet, because it needed our keys | The public demo service links the seller and signs the test invoice for everyone else | Works from a fresh clone without keys |
+| 2026-12-17 | The explorer did not say that our load tests made most of the invoices | It now gives both numbers, and the financier's list leaves the load tests out | The financier page is 2,986 px tall on a phone, down from 24,814 |
+| 2026-12-17 | The README claimed more than the contract does when one sale has several kinds of proof | The README, the threat model and the integration guide say so and name the level to ask for | No measured number changed |
+| 2026-12-17 | One proposal could remove the waiting period, a dispute could last for ever, the public total left out level 2, and company numbers with letters were refused | Version 2 of the contract, proposed on testnet through its own governance | Same decision on all fraud test requests. 10,000 random sequences broke no invariant |

@@ -1,8 +1,8 @@
 # Invariants
 
 Each invariant names the tests that check it. `props.rs` applies random sequences of every operation, with
-random callers and amounts, and checks I1, I2, I5, I7, I8 and I9 after each step. `upgrade.rs` upgrades the first version through governance while
-invoices are open, and checks that nothing about them changes.
+random callers and amounts, and checks I1, I2, I5, I7, I8 and I9 after each step. `upgrade.rs` upgrades the first version through governance
+while invoices are open, and checks that nothing about them changes.
 
 | | Invariant | Tests |
 |---|---|---|

@@ -48,7 +48,7 @@ if (!existsSync(`${built}/pledge_registry.wasm`) || !existsSync(`${built}/mock_o
   step('Fetching the contract code from testnet');
   const { server } = new Net('testnet');
   mkdirSync(built, { recursive: true });
-  writeFileSync(`${built}/pledge_registry.wasm`, await server.getContractWasmByHash(testnet.wasm_hash, 'hex'));
+  writeFileSync(`${built}/pledge_registry.wasm`, await server.getContractWasmByHash(testnet.upgrade?.wasm_hash ?? testnet.wasm_hash, 'hex'));
   writeFileSync(`${built}/mock_oracle.wasm`, await server.getContractWasmByContractId(testnet.mock_oracle));
 }
 

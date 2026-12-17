@@ -5,6 +5,8 @@ import { PageHead } from '@/components/ui';
 import { count } from '@/lib/format';
 import { accessKeys, costs, dataset, fraud, indexer, latency, passkey, pool, replay, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
 
+const upgrade: { propose_tx: string; ready_at: string; execute_tx?: string } = deployment.upgrade;
+
 export const metadata: Metadata = { title: 'Evidence', description: 'Contracts, transactions, measurements and everything that is simulated.' };
 
 const explorer = (kind: string, id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
@@ -61,6 +63,9 @@ export default function Evidence() {
           ))}
         </dl>
         <p className="mt-4 text-ink-2">Registry Wasm SHA-256: <span className="mono break-all text-ink">{deployment.wasm_hash}</span></p>
+        <p className="mt-4 max-w-[64ch] text-ink-2">{upgrade.execute_tx
+          ? <>This is version 2. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />, and <Tx hash={upgrade.execute_tx} /> carried it out after two days in public. The address and the invoices stayed the same.</>
+          : <>Version 2 is on its way. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />. The contract makes every change wait two days in public, so it can take effect from {upgrade.ready_at.slice(0, 10)}.</>}</p>
       </Section>
 
       <Section id="replay" title="One invoice, offered three times" command="pnpm replay">

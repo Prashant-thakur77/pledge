@@ -173,6 +173,8 @@ repository.
 
 Registry Wasm SHA-256: `873a566cd834d7b45e1e9bffd985d5fee08f98802098a4aaaddd4bf6c489faed`
 
+The source code here is version 2, `2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71`. Two of three keys proposed it on testnet ([ff8e70b0](https://stellar.expert/explorer/testnet/tx/ff8e70b01da0816ff71aa54f6ef219927b9d7906d28a61d970ff071136306d23)). The contract makes every change wait two days, so the first version runs until 2026-12-19 04:18 UTC.
+
 On the Stellar Registry the contract is [`unverified/pledge`](https://testnet.rgstry.xyz/contracts/unverified/pledge) ([52adafa5](https://stellar.expert/explorer/testnet/tx/52adafa509d10f66c0ac34533ddd9e560d186216facfc517f79936cc9b0084f5)) and its code is [`unverified/pledge-registry`](https://testnet.rgstry.xyz/wasms/unverified/pledge-registry) 1.0.0 ([5e02f91e](https://stellar.expert/explorer/testnet/tx/5e02f91e07d38f236c76bb51b3b3c5494066437a7467fbaf9b03f17580613110)).
 <!-- /numbers -->
 
