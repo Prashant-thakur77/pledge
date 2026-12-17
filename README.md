@@ -116,7 +116,7 @@ What it does not do:
 | Real Brazilian access keys through the contract’s parser | 124,759 keys, 0 wrong answers | `pnpm test:keys` |
 | Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.5 s | `node eval/x402_check.ts` |
 | Explorer index against the chain | 506 random operations, 0 differences | `node eval/indexer_check.ts local 500` |
-| Live pages, Lighthouse | accessibility 100, performance 94 or better | `node eval/lighthouse.ts <url>` |
+| Live pages, Lighthouse | accessibility 100, performance 92 or better | `node eval/lighthouse.ts <url>` |
 <!-- /numbers -->
 
 ## What it uses on Stellar
