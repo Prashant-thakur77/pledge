@@ -14,7 +14,7 @@ use rsa::{
 use sha2::{Digest, Sha256};
 use soroban_sdk::{
     map, symbol_short,
-    testutils::{Address as _, Ledger},
+    testutils::{Address as _, EnvTestConfig, Ledger},
     token::{StellarAssetClient, TokenClient},
     vec, Address, Bytes, BytesN, Env, String, Symbol,
 };
@@ -57,12 +57,16 @@ pub fn modulus(key: &RsaPrivateKey) -> [u8; 256] {
 
 /// Signs a compact JWS over raw header and payload text.
 pub fn jws(header: &str, payload: &str) -> std::string::String {
+    jws_by(test_key(), header, payload)
+}
+
+pub fn jws_by(key: &RsaPrivateKey, header: &str, payload: &str) -> std::string::String {
     let signed = format!(
         "{}.{}",
         URL_SAFE_NO_PAD.encode(header),
         URL_SAFE_NO_PAD.encode(payload)
     );
-    let s = SigningKey::<Sha256>::new(test_key().clone()).sign(signed.as_bytes());
+    let s = SigningKey::<Sha256>::new(key.clone()).sign(signed.as_bytes());
     format!("{signed}.{}", URL_SAFE_NO_PAD.encode(s.to_bytes()))
 }
 
@@ -140,7 +144,18 @@ pub struct World {
 
 impl World {
     pub fn new() -> Self {
-        let env = Env::default();
+        Self::deploy(None)
+    }
+
+    /// Runs the compiled contract in place of the one built into the test.
+    pub fn with_wasm(wasm: &[u8]) -> Self {
+        Self::deploy(Some(wasm))
+    }
+
+    fn deploy(wasm: Option<&[u8]>) -> Self {
+        let env = Env::new_with_config(EnvTestConfig {
+            capture_snapshot_at_drop: wasm.is_none(),
+        });
         env.mock_all_auths();
         env.ledger().with_mut(|l| {
             l.timestamp = NOW;
@@ -196,7 +211,11 @@ impl World {
             price_rounds: 3,
             timelock: 2 * DAY,
         };
-        let id = env.register(Registry, (&config, vec![&env, Self::key(&env)]));
+        let arguments = (&config, vec![&env, Self::key(&env)]);
+        let id = match wasm {
+            Some(code) => env.register(code, arguments),
+            None => env.register(Registry, arguments),
+        };
         let w = World {
             reg: RegistryClient::new(&env, &id),
             seller: Address::generate(&env),
