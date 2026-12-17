@@ -7,7 +7,7 @@ import { testGstin, testQr } from './lib/invoices.ts';
 import { networkArg, read, root } from './lib/net.ts';
 import { Session, USDC } from './lib/session.ts';
 
-const s = new Session(networkArg());
+const s = Session.withKeys(networkArg());
 const token = s.d.tokens.USDC;
 const seller = await s.fund(s.keys.account('seller'));
 const factorA = await s.fund(s.keys.account('factorA'), 20n * USDC);

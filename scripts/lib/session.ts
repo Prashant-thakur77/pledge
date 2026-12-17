@@ -1,9 +1,14 @@
 // Opens a deployment with funded demo accounts.
 import { Asset, Keypair, Operation } from '@stellar/stellar-sdk';
 import { type Registry, fromHex, identifierHash, Jurisdiction } from '@pledge/sdk';
+import { hostCall, keyWallet, postTo, send as sendSponsored } from '@pledge/wallet';
 import { type Deployment, loadDeployment } from './deployment.ts';
+import { testGstin, testQr } from './invoices.ts';
 import { type Keys, type Role, loadKeys } from './keys.ts';
 import { Net, type NetworkName, send } from './net.ts';
+
+/** Plays the binder and the issuer of TEST invoices for anyone without the keys of the deployment. MOCK. */
+const DEMO = process.env.DEMO_URL ?? 'https://pledge.prashantthakur.dev';
 
 export const USDC = 10_000_000n;
 export const usdc = (units: bigint) => (Number(units) / 1e7).toFixed(2);
@@ -19,6 +24,19 @@ export class Session {
     this.keys = loadKeys(network);
   }
 
+  /** Opens a deployment for a script that signs as its binder or with its TEST invoice key. */
+  static withKeys(network: NetworkName): Session {
+    const s = new Session(network);
+    if (s.hasKeys) return s;
+    console.error(`This script needs the private keys of the ${network} deployment. Start \`pnpm demo\` and run it with "local" instead.`);
+    process.exit(1);
+  }
+
+  /** False for someone who cloned the repository: the keys in .local/ are then new. */
+  get hasKeys(): boolean {
+    return this.keys.account('binder').publicKey() === this.d.roles.binder;
+  }
+
   as = (who: Role | Keypair): Registry =>
     this.net.registry(this.d.registry, typeof who === 'string' ? this.keys.account(who) : who);
 
@@ -27,9 +45,30 @@ export class Session {
   hashId = (id: string) => identifierHash(fromHex(this.d.id_salt), id);
 
   /** Links an identifier to an account. The demo binder approves anything: MOCK. */
-  bind(account: Keypair, jurisdiction: Jurisdiction, id: string) {
+  async bind(account: Keypair, jurisdiction: Jurisdiction, id: string) {
+    if (!this.hasKeys) {
+      const func = hostCall(this.d.registry, 'bind', this.as(account).spec.funcArgsToScVals('bind', {
+        account: account.publicKey(), jurisdiction, id: this.hashId(id),
+      }));
+      await sendSponsored(this.net, keyWallet(account, this.net.server, this.net.passphrase), func, postTo(`${DEMO}/api/demo/bind`, { identifier: id }));
+      return;
+    }
     const call = this.as('binder').bind({ account: account.publicKey(), jurisdiction, id: this.hashId(id) });
-    return this.send(call, undefined, [account]);
+    await this.send(call, undefined, [account]);
+  }
+
+  /** A synthetic invoice in rupees that `seller` may register, signed with the TEST key of the deployment. */
+  async testInvoice(seller: Keypair, total: number, number = `TEST-${Date.now()}`): Promise<string> {
+    let sellerGstin = testGstin(), document: string;
+    if (this.hasKeys) {
+      document = testQr({ sellerGstin, buyerGstin: testGstin(), number, total, issued: new Date(Date.now() - 3 * 86_400_000) }, this.keys.testInvoiceKey);
+    } else {
+      const r = await fetch(`${DEMO}/api/demo/invoice`, { method: 'POST', body: JSON.stringify({ country: 'IN', total }) });
+      if (!r.ok) throw new Error(`the demo service at ${DEMO} gave no invoice: HTTP ${r.status}`);
+      ({ document, identifier: sellerGstin } = (await r.json()) as { document: string; identifier: string });
+    }
+    await this.bind(seller, Jurisdiction.India, sellerGstin);
+    return document;
   }
 
   /** Creates the account if needed and gives it at least `amount` of USDC. */

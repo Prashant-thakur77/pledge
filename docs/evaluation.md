@@ -45,6 +45,8 @@ PLEDGE runs twice: once with the document number alone, as for Brazil, and once 
 
 |  | Company lien search | Fingerprint: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
 | --- | --- | --- | --- | --- | --- |
+| **Honest requests stopped** | **79.8%** | **0%** | **15.1%** | **0%** | **0%** |
+| **All fraud caught** | **97.3%** | **33.3%** | **62.2%** | **43.4%** | **77.8%** |
 | Same invoice sold twice | 100% | 100% | 100% | 100% | 100% |
 | Sold again after a part payment | 100% | 100% | 100% | 100% | 100% |
 | Resold with a higher amount | 100% | 100% | 100% | 100% | 100% |
@@ -54,8 +56,6 @@ PLEDGE runs twice: once with the document number alone, as for Brazil, and once 
 | Invented, valid number | 98.6% | 0% | 16.6% | 0% | 100% |
 | Same sale, second genuine invoice | 100% | 0% | 100% | 0% | 0% |
 | Fake sale confirmed by the buyer | 97.8% | 0% | 18.6% | 0% | 0% |
-| **All fraud caught** | **97.3%** | **33.3%** | **62.2%** | **43.4%** | **77.8%** |
-| **Honest requests stopped** | **79.8%** | **0%** | **15.1%** | **0%** | **0%** |
 <!-- /numbers -->
 
 <!-- numbers:exact -->
@@ -92,6 +92,8 @@ No honest request was stopped in 60,724. With 95% confidence the true rate is be
 
 |  | Company lien search | Fingerprint: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
 | --- | --- | --- | --- | --- | --- |
+| **Honest requests stopped** | **86.7%** | **0%** | **18.7%** | **0%** | **0%** |
+| **All fraud caught** | **98.3%** | **33.3%** | **63.1%** | **43.4%** | **77.8%** |
 | Same invoice sold twice | 100% | 100% | 100% | 100% | 100% |
 | Sold again after a part payment | 100% | 100% | 100% | 100% | 100% |
 | Resold with a higher amount | 100% | 100% | 100% | 100% | 100% |
@@ -101,8 +103,6 @@ No honest request was stopped in 60,724. With 95% confidence the true rate is be
 | Invented, valid number | 98.7% | 0% | 18.6% | 0% | 100% |
 | Same sale, second genuine invoice | 100% | 0% | 100% | 0% | 0% |
 | Fake sale confirmed by the buyer | 99.3% | 0% | 20.8% | 0% | 0% |
-| **All fraud caught** | **98.3%** | **33.3%** | **63.1%** | **43.4%** | **77.8%** |
-| **Honest requests stopped** | **86.7%** | **0%** | **18.7%** | **0%** | **0%** |
 <!-- /numbers -->
 
 Repeat it: `eval/fraud/run.sh`, or `eval/fraud/run.sh --smoke` for 1,000 invoices. It needs Python 3, Rust and stellar-cli.
@@ -126,7 +126,8 @@ The sample holds every kind of fraud in both document forms and honest requests 
 Each cycle registers an invoice with one of three kinds of proof, offers it, finances it, sometimes sells or disputes the
 position, and ends in payment or release. Along the way it attempts inflated advances, second sales and payments on closed
 invoices. At the end, the test accounts held exactly the USDC that they started with, and the registry held none. All
-transactions are in [`soak_transactions.csv`](../eval/results/soak_transactions.csv).
+transactions are in [`soak_transactions.csv`](../eval/results/soak_transactions.csv). For one of them, a dispute decision in
+cycle 505, the script lost the server's answer and found the change on the ledger. Its hash was added to the file afterwards.
 
 An earlier run of the same length reported one fault: a payment on a settled invoice seemed to be accepted. It was a
 question to the server, not a transaction. The ledger showed that the invoice had been paid exactly once and that the
@@ -148,7 +149,7 @@ result is kept in [`soak_run1.json`](../eval/results/soak_run1.json).
 <!-- /numbers -->
 
 A run starts with a signed document and ends when the advance is confirmed. It goes through the same service and fee
-sponsor that the site uses. Each step waits for its own ledger, and a ledger closes about every five seconds.
+sponsor that the site uses. Linking the tax number to the account happens once per seller and is not counted. Each step waits for its own ledger, and a ledger closes about every five seconds.
 
 ## What does it cost?
 
@@ -168,7 +169,7 @@ sponsor that the site uses. Each step waits for its own ledger, and a ledger clo
 ## Tests
 
 <!-- numbers:checks -->
-70 contract tests, 68 tests of the packages and services, and 21 browser tests. 96.69% of the contract’s lines are covered. 10,000 random operation sequences and 4,025,481 fuzzing runs found no broken invariant and no crash.
+70 contract tests, 68 tests of the packages and services, and 21 browser tests. 96.69% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 16,180 runs of contract operations, 13,547 of whole documents and 3,995,754 of the parsers alone.
 <!-- /numbers -->
 
 Repeat it: `node eval/checks.ts`.

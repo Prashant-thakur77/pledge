@@ -9,7 +9,7 @@ import { testGstin, testQr } from '../scripts/lib/invoices.ts';
 import { networkArg, sleep, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC } from '../scripts/lib/session.ts';
 
-const s = new Session(networkArg());
+const s = Session.withKeys(networkArg());
 const TARGET = Number(process.argv[3] ?? 500);
 const token = s.d.tokens.USDC;
 const now = () => Math.floor(Date.now() / 1000);

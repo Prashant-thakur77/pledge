@@ -7,7 +7,7 @@ import { testGstin, testQr } from '../scripts/lib/invoices.ts';
 import { networkArg, send, wasm, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC } from '../scripts/lib/session.ts';
 
-const s = new Session(networkArg());
+const s = Session.withKeys(networkArg());
 const token = s.d.tokens.USDC;
 const seller = await s.fund(Keypair.random());
 const buyer = await s.fund(s.keys.account('buyer'), 20n * USDC);

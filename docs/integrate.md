@@ -41,6 +41,14 @@ Four things to get right:
 for this project as an EXAMPLE. Its tests are in [`example_pool.rs`](../contracts/registry/tests/example_pool.rs), and
 `node eval/pool_check.ts testnet` runs it on testnet.
 
+### Which level to ask for
+
+| You finance | Ask for | Because |
+|---|---|---|
+| Indian invoices | 3 | The signature covers the amount and both parties. Weaker copies of the same sale cannot reach you |
+| Brazilian invoices | 2, and the buyer's confirmation | The number is checked. The amount and the buyer are the seller's word |
+| Anything else | 1 | The buyer signed for the debt |
+
 ## From JavaScript
 
 ```ts

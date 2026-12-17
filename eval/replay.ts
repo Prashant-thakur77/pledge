@@ -2,10 +2,10 @@
 // The amounts follow a court filing by prosecutors in the First Brands case, as
 // the press reported it. The parties are stand-ins and the invoice is signed
 // with a TEST key.
+// Without the keys of the deployment, the public demo service links the seller and signs the invoice.
 // Usage: node eval/replay.ts [local|testnet]
 import { Keypair } from '@stellar/stellar-sdk';
 import { Jurisdiction, Level, explorerLink, parseIndiaQr, registryError, toHex, utf8 } from '@pledge/sdk';
-import { testGstin, testQr } from '../scripts/lib/invoices.ts';
 import { networkArg, read, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
 
@@ -44,13 +44,7 @@ let government: string;
 }
 
 // 2. A synthetic invoice worth 897.62 rupees in every later step.
-const gstin = testGstin();
-await s.bind(seller, Jurisdiction.India, gstin);
-const REAL = 897.62;
-const text = testQr({
-  sellerGstin: gstin, buyerGstin: testGstin(), number: `FB-${Date.now()}`, total: REAL,
-  issued: new Date(Date.now() - 3 * 86_400_000),
-}, s.keys.testInvoiceKey);
+const text = await s.testInvoice(seller, 897.62, `FB-${Date.now()}`);
 const invoice = parseIndiaQr(text);
 const registerCall = { seller: seller.publicKey(), evidence: qr(text), due: BigInt(invoice.issued + 60 * 86_400) };
 

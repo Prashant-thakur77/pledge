@@ -15,6 +15,9 @@ lists who might attack that answer, what stops them, and what does not.
 | Steward (2 of 3 keys) | Proposes keys, settings and new code | Every proposal waits two days in public before anyone can carry it out. Revoking a key is immediate |
 | Fee relay | Pays network fees | Can refuse a call. Cannot change what a user signed |
 
+On testnet, one party holds all of these keys: this project. The separation above is in the code, not yet between people. A
+real register would give the steward keys to different institutions, and the binder and the arbiter to others again.
+
 ## Attacks
 
 | Attack | What stops it | Test |
@@ -38,6 +41,11 @@ lists who might attack that answer, what stops them, and what does not.
 - **Trust in the steward.** New code can change every rule. The two-day wait gives users time to leave, nothing more.
 - **Trust in the binder.** A careless one could link a tax number to the wrong person, who could then offer invoices that
   belong to someone else.
+- **One sale, several kinds of proof.** The register keys an invoice by its document. The same sale can be registered as a
+  signed QR code, as a document number and as a buyer's confirmation. A financier who accepts only level 3 is not affected by
+  the weaker copies. Anyone who accepts less should ask the seller for the signed document first.
+- **Unsigned amounts and buyers.** At levels 2 and 0 the seller states both. Level 2 ranks above level 1 because the number
+  is checked, but a buyer's own signature says more about the debt itself. Read the level as a kind of proof, not a score.
 - **A leaked government key.** Anyone holding it could invent invoices until the steward revokes it. Invoices registered
   before that stay valid.
 - **A wrong rate for a long time.** On testnet one oracle serves both as the source and, through its earlier rounds, as the

@@ -10,7 +10,7 @@ import { networkArg, networks, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC } from '../scripts/lib/session.ts';
 import { inParallel, openLanes, persist } from './lib/lanes.ts';
 
-const s = new Session(networkArg());
+const s = Session.withKeys(networkArg());
 const RUNS = Number(process.argv[3] ?? 200);
 const LANES = Number(process.argv[4] ?? 8);
 const token = s.d.tokens.USDC;

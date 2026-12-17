@@ -12,6 +12,7 @@
     "generate": "node scripts/generate-client.ts && node scripts/make-fixtures.ts",
     "typecheck": "pnpm -r build && tsc -p . && pnpm -r typecheck",
     "agent": "pnpm --filter @pledge/sdk --filter @pledge/wallet build >&2 && node agents/underwriter/src/main.ts",
+    "replay": "pnpm --filter @pledge/sdk --filter @pledge/wallet build >&2 && node eval/replay.ts testnet",
     "test": "pnpm -r test",
     "deploy:local": "node scripts/deploy.ts local",
     "deploy:testnet": "node scripts/deploy.ts testnet",

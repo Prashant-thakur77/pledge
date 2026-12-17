@@ -14,7 +14,7 @@ const MONTH = '202402';
 const PER_CELL = 60;
 /** A hundredth of a cent. The decision does not depend on the amount moved. */
 const TOKEN_ADVANCE = 1_000n;
-const s = new Session(networkArg());
+const s = Session.withKeys(networkArg());
 const TOTAL = Number(process.argv[3] ?? 2000);
 const LANES = Number(process.argv[4] ?? 25);
 const token = s.d.tokens.USDC;

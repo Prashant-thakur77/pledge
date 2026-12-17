@@ -1,11 +1,11 @@
 // A separate financing contract, contracts/example-pool, uses the register.
 // It finances one invoice, and is refused on another that was already taken.
 // Usage: node eval/pool_check.ts [local|testnet]
+import { existsSync } from 'node:fs';
 import { Address, Keypair, nativeToScVal, xdr } from '@stellar/stellar-sdk';
-import { Level, Jurisdiction, explorerLink, registryError, toHex, utf8 } from '@pledge/sdk';
+import { Level, explorerLink, registryError, toHex, utf8 } from '@pledge/sdk';
 import { loadDeployment, saveDeployment } from '../scripts/lib/deployment.ts';
-import { testGstin, testQr } from '../scripts/lib/invoices.ts';
-import { call, networkArg, wasm, writeResult } from '../scripts/lib/net.ts';
+import { Net, call, networkArg, root, wasm, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
 
 const s = new Session(networkArg());
@@ -26,20 +26,21 @@ const buyer = await s.fund(s.keys.account('buyer'), 20n * USDC);
 const seller = await s.fund(Keypair.random());
 const me = seller.publicKey();
 const desk = s.as(seller);
-const pool = d.example_pool ?? await net.deploy(manager, wasm('example_pool'), [manager.publicKey(), d.registry, token].map(address));
-if (!d.example_pool) saveDeployment({ ...loadDeployment(net.name), example_pool: pool });
+// Only its manager can use a pool, so anyone else gets a new one.
+const known = s.hasKeys ? d.example_pool : undefined;
+// Without a Rust build, use the code that testnet runs.
+const code = () => existsSync(`${root}target/wasm32v1-none/release/example_pool.wasm`)
+  ? wasm('example_pool') : new Net('testnet').server.getContractWasmByContractId(loadDeployment('testnet').example_pool!);
+const pool = known ?? await net.deploy(manager, Buffer.from(await code()), [manager.publicKey(), d.registry, token].map(address));
+if (s.hasKeys && !known) saveDeployment({ ...loadDeployment(net.name), example_pool: pool });
 const money = () => net.balance(token, pool, manager.publicKey());
 if (await money() < 15n * USDC) {
   await net.submit(manager, call(token, 'transfer', address(manager.publicKey()), address(pool), i128(15n * USDC)));
 }
 
-const gstin = testGstin();
-await s.bind(seller, Jurisdiction.India, gstin);
 const expires = BigInt(Math.floor(Date.now() / 1000) + 30 * 86_400);
 async function invoice(number: string) {
-  const document = testQr({
-    sellerGstin: gstin, buyerGstin: testGstin(), number: `${number}-${Date.now()}`, total: 897.62, issued: new Date(Date.now() - 3 * 86_400_000),
-  }, s.keys.testInvoiceKey);
+  const document = await s.testInvoice(seller, 897.62, `${number}-${Date.now()}`);
   const evidence = { tag: 'IndiaQr' as const, values: [utf8(document)] as const };
   return (await s.send(desk.register({ seller: me, evidence, due: expires }))).value;
 }

@@ -4,7 +4,7 @@
 
 **One invoice, one financier.** PLEDGE is a shared invoice register on Stellar. Its contract checks the government's
 signature on an invoice, then lets one financier take it and pay the seller in the same transaction.
-From then on it refuses every other financier who asks.
+After that, it refuses everyone else who offers money for the same document.
 
 **[Open the live site](https://pledge.prashantthakur.dev)** (testnet, no wallet needed) ·
 [Evidence](https://pledge.prashantthakur.dev/evidence) · [Use it in your contract](docs/integrate.md)
@@ -80,6 +80,8 @@ TEST key, because no open data set of signed invoices exists.
 
 |  | Company lien search | Fingerprint: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
 | --- | --- | --- | --- | --- | --- |
+| **Honest requests stopped** | **79.8%** | **0%** | **15.1%** | **0%** | **0%** |
+| **All fraud caught** | **97.3%** | **33.3%** | **62.2%** | **43.4%** | **77.8%** |
 | Same invoice sold twice | 100% | 100% | 100% | 100% | 100% |
 | Sold again after a part payment | 100% | 100% | 100% | 100% | 100% |
 | Resold with a higher amount | 100% | 100% | 100% | 100% | 100% |
@@ -89,8 +91,6 @@ TEST key, because no open data set of signed invoices exists.
 | Invented, valid number | 98.6% | 0% | 16.6% | 0% | 100% |
 | Same sale, second genuine invoice | 100% | 0% | 100% | 0% | 0% |
 | Fake sale confirmed by the buyer | 97.8% | 0% | 18.6% | 0% | 0% |
-| **All fraud caught** | **97.3%** | **33.3%** | **62.2%** | **43.4%** | **77.8%** |
-| **Honest requests stopped** | **79.8%** | **0%** | **15.1%** | **0%** | **0%** |
 <!-- /numbers -->
 
 What it does not do:
@@ -108,11 +108,11 @@ What it does not do:
 | What | Result | Repeat it |
 | --- | --- | --- |
 | Check one RSA-2048 signature on testnet | 8.26% of the instruction limit | `node eval/bench_rs256.ts testnet` |
-| Register a signed invoice | 8.65% of the limit, 0.037 XLM | `node eval/costs.ts testnet` |
-| Finance an invoice | 0.55% of the limit, 0.005 XLM | `node eval/costs.ts testnet` |
-| From a pasted QR code to a financed invoice, fees sponsored | p50 30.1 s, p95 31.1 s over 200 runs | `node eval/latency.ts testnet` |
-| Full cycles on testnet | 1,000 cycles, 5,594 transactions, 0 broken invariants | `node eval/soak.ts testnet 1000 25` |
-| Fraud decisions repeated on testnet | 2,000 of 2,000 the same as in the local run | `node eval/testnet_sample.ts testnet` |
+| Register a signed invoice | 8.65% of the limit, 0.037 XLM | `node eval/costs.ts local` |
+| Finance an invoice | 0.55% of the limit, 0.005 XLM | `node eval/costs.ts local` |
+| From a pasted QR code to a financed invoice, for a linked seller with sponsored fees | p50 30.1 s, p95 31.1 s over 200 runs | `node eval/latency.ts local 20` |
+| Full cycles on testnet | 1,000 cycles, 5,594 transactions, 0 broken invariants | `node eval/soak.ts local 100 10` |
+| Fraud decisions repeated on testnet | 2,000 of 2,000 the same as in the local run | `node eval/testnet_sample.ts local 200`, after the fraud test |
 | Real Brazilian access keys through the contract’s parser | 124,759 keys, 0 wrong answers | `pnpm test:keys` |
 | Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.5 s | `node eval/x402_check.ts` |
 | Explorer index against the chain | 506 random operations, 0 differences | `node eval/indexer_check.ts local 500` |
@@ -149,9 +149,12 @@ pnpm demo
 | `cargo test --workspace` | Contract tests. Needs Rust |
 | `pnpm typecheck && pnpm test` | Tests of the packages and services |
 | `pnpm test:e2e` | The whole journey in a browser |
-| `node eval/replay.ts testnet` | The replay above, with new transactions |
+| `pnpm replay` | The replay above, with new transactions on testnet. Needs no keys |
 | `pnpm agent` | The underwriting program. It makes its own test key and stops at its budget |
 | `eval/fraud/run.sh --smoke` | The fraud test on 1,000 invoices. Needs Rust, stellar-cli and Python 3 |
+
+Scripts in the table of measurements that end in `local` run while `pnpm demo` is up. They sign with keys that the testnet
+deployment keeps private.
 
 No setting is required. [`.env.example`](.env.example) lists the optional ones, and [AGENTS.md](AGENTS.md) describes the
 repository.
@@ -191,16 +194,21 @@ sample invoice on the home page was signed with one of them.
 ## Limits
 
 - It protects only financiers who check it.
+- One sale can be registered once for each kind of proof, for example as a signed QR code and again as a buyer's
+  confirmation. Where the country signs its invoices, a financier should accept only level 3.
+- At levels 2 and 0, the amount and the buyer are the seller's word.
 - A signed QR code stays valid after its invoice is cancelled at the tax office. The contract cannot see that. It waits
   24 hours, the time in which India allows a cancellation.
 - Two companies that collude can still get a signed invoice for a sale that never happened.
 - Checking a signature on-chain publishes the invoice's contents. Use test invoices.
+- On testnet, this project holds every key that governs the contract. A real register would share them out.
+- Passkeys were tested with simulated devices, not yet with a range of real phones.
 - The contracts are not audited.
 
 ## Security
 
 <!-- numbers:checks -->
-70 contract tests, 68 tests of the packages and services, and 21 browser tests. 96.69% of the contract’s lines are covered. 10,000 random operation sequences and 4,025,481 fuzzing runs found no broken invariant and no crash.
+70 contract tests, 68 tests of the packages and services, and 21 browser tests. 96.69% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 16,180 runs of contract operations, 13,547 of whole documents and 3,995,754 of the parsers alone.
 <!-- /numbers -->
 
 [Invariants](docs/invariants.md) · [Threat model](docs/threat-model.md) · [Design decisions](docs/design-decisions.md)

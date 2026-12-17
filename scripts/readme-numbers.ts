@@ -37,9 +37,9 @@ const SYSTEMS: [string, string][] = [
 function fraudTable(month: string, systems = SYSTEMS) {
   const s = fraud.months[month].systems;
   return table(['', ...systems.map(([, name]) => name)], [
-    ...KINDS.map(([kind, name]) => [name, ...systems.map(([id]) => pct(s[id].by_kind[kind].percent))]),
-    ['**All fraud caught**', ...systems.map(([id]) => `**${pct(s[id].caught_percent)}**`)],
     ['**Honest requests stopped**', ...systems.map(([id]) => `**${pct(s[id].false_block_percent)}**`)],
+    ['**All fraud caught**', ...systems.map(([id]) => `**${pct(s[id].caught_percent)}**`)],
+    ...KINDS.map(([kind, name]) => [name, ...systems.map(([id]) => pct(s[id].by_kind[kind].percent))]),
   ]);
 }
 const feb = fraud.months['202402'];
@@ -73,11 +73,11 @@ const blocks: Record<string, () => string> = {
     .map(([m, v]) => [`${m.slice(0, 4)}-${m.slice(4)}`, n(v.invoices), n(v.issuers), n(v.usable_invoices), `R$ ${(v.total_brl / 1e9).toFixed(2)} billion`])),
   measured: () => table(['What', 'Result', 'Repeat it'], [
     ['Check one RSA-2048 signature on testnet', `${rs256.networks.testnet.cost.verify.percent_of_limit}% of the instruction limit`, '`node eval/bench_rs256.ts testnet`'],
-    ['Register a signed invoice', `${costs.operations.register_india.percent_of_limit}% of the limit, ${costs.operations.register_india.fee_xlm.toFixed(3)} XLM`, '`node eval/costs.ts testnet`'],
-    ['Finance an invoice', `${costs.operations.pledge.percent_of_limit}% of the limit, ${costs.operations.pledge.fee_xlm.toFixed(3)} XLM`, '`node eval/costs.ts testnet`'],
-    ['From a pasted QR code to a financed invoice, fees sponsored', `p50 ${latency.total.p50} s, p95 ${latency.total.p95} s over ${n(latency.runs)} runs`, '`node eval/latency.ts testnet`'],
-    ['Full cycles on testnet', `${n(soak.cycles)} cycles, ${n(soak.transactions)} transactions, ${n(soak.violations)} broken invariants`, '`node eval/soak.ts testnet 1000 25`'],
-    ['Fraud decisions repeated on testnet', `${n(sample.same_decision)} of ${n(sample.requests)} the same as in the local run`, '`node eval/testnet_sample.ts testnet`'],
+    ['Register a signed invoice', `${costs.operations.register_india.percent_of_limit}% of the limit, ${costs.operations.register_india.fee_xlm.toFixed(3)} XLM`, '`node eval/costs.ts local`'],
+    ['Finance an invoice', `${costs.operations.pledge.percent_of_limit}% of the limit, ${costs.operations.pledge.fee_xlm.toFixed(3)} XLM`, '`node eval/costs.ts local`'],
+    ['From a pasted QR code to a financed invoice, for a linked seller with sponsored fees', `p50 ${latency.total.p50} s, p95 ${latency.total.p95} s over ${n(latency.runs)} runs`, '`node eval/latency.ts local 20`'],
+    ['Full cycles on testnet', `${n(soak.cycles)} cycles, ${n(soak.transactions)} transactions, ${n(soak.violations)} broken invariants`, '`node eval/soak.ts local 100 10`'],
+    ['Fraud decisions repeated on testnet', `${n(sample.same_decision)} of ${n(sample.requests)} the same as in the local run`, '`node eval/testnet_sample.ts local 200`, after the fraud test'],
     ['Real Brazilian access keys through the contract’s parser', `${n(keys.keys_checked)} keys, ${n(keys.mismatches)} wrong answers`, '`pnpm test:keys`'],
     ['Paid checks by a program (x402)', `${x402.confirmed_on_ledger} of ${x402.payments} payments on the ledger, p50 ${x402.seconds.p50} s`, '`node eval/x402_check.ts`'],
     ['Explorer index against the chain', `${n(indexer.operations)} random operations, ${indexer.differences} differences`, '`node eval/indexer_check.ts local 500`'],
@@ -93,8 +93,8 @@ const blocks: Record<string, () => string> = {
   sample: () => `${n(sample.requests)} requests from ${n(sample.sellers)} companies were sent to testnet: ${n(sample.financed)} were financed and ${n(sample.refused)} refused. `
     + `${n(sample.same_decision)} decisions matched the local run and ${n(sample.different)} differed. Requests lost to network errors: ${sample.incomplete} groups.`,
   checks: () => `${checks.contract_tests} contract tests, ${checks.package_tests} tests of the packages and services, and ${checks.browser_tests} browser tests. `
-    + `${checks.contract_line_coverage_percent}% of the contract’s lines are covered. ${n(checks.random_sequences)} random operation sequences and `
-    + `${n(Object.values<number>(checks.fuzz_runs).reduce((a, b) => a + b, 0))} fuzzing runs found no broken invariant and no crash.`,
+    + `${checks.contract_line_coverage_percent}% of the contract’s lines are covered. ${n(checks.random_sequences)} random operation sequences broke no invariant. `
+    + `The fuzzer found no crash in ${n(checks.fuzz_runs.operations)} runs of contract operations, ${n(checks.fuzz_runs.evidence)} of whole documents and ${n(checks.fuzz_runs.parsers)} of the parsers alone.`,
   agent: () => table(['Application', 'Decision', 'Reason', 'Payment'], x402.applications.map((a: { name: string; accepted: boolean; reason: string; payment?: string }) =>
     [a.name, a.accepted ? 'Accept' : 'Decline', a.reason, a.payment ? tx(a.payment) : 'None needed'])),
   passkey: () => table(['Step', 'Seconds', 'Transaction'], passkey.steps.map((s: { step: string; seconds: number; hash: string }) => [s.step, s.seconds.toFixed(1), tx(s.hash)])),
