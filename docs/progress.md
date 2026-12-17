@@ -142,3 +142,19 @@ seller lie together. Without a government signature it catches less than a finge
 minute, because registering, offering and financing each need their own ledger.
 
 The first long run on testnet reported one violation. [evaluation.md](evaluation.md) explains it.
+
+## Gate 9: testnet and the live site
+
+```
+registry              CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ
+Stellar Registry      unverified/pledge and unverified/pledge-registry 1.0.0
+replay                3855da77 79e637f0 750ef0cc f9ef3758 c2f0aa93 701c5844
+live site             https://pledge.prashantthakur.dev
+browser tests, live   21 of 21 pass
+Lighthouse, live      7 pages, lowest accessibility 100, lowest performance 97
+links                 65 checked, 0 broken, 1 opens only for people
+```
+
+The first live run failed. The load tests had used up the database's writes for the day and the test money of the demo.
+Load tests now use their own account. The service answers from the ledger when the database is full, and all 21 tests
+passed in that state.
