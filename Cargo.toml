@@ -9,6 +9,7 @@ members = [
     "contracts/notes",
     "contracts/registry",
     "contracts/rs256-bench",
+    "contracts/vault",
 ]
 
 [workspace.package]

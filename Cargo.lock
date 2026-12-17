@@ -1545,6 +1545,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "pledge-vault"
+version = "1.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "mock-oracle",
+ "pledge-kit",
+ "pledge-registry",
+ "rand 0.8.8",
+ "rsa",
+ "sha2",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
