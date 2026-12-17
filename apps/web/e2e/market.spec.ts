@@ -1,0 +1,60 @@
+import { type Page, expect, test } from '@playwright/test';
+
+/** Fails the test if a page logs an error. */
+function watch(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('pageerror', (e) => problems.push(e.message));
+  return problems;
+}
+
+test('a depositor puts test USDC into the vault and takes it out', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('/market');
+  const panel = page.locator('section[aria-labelledby=try-vault]');
+  await expect(panel.getByRole('definition').filter({ hasText: 'USDC that one share is worth now' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  await panel.getByRole('button', { name: 'Get 25 test USDC' }).click();
+  await expect(panel.getByText('25.00 USDC')).toBeVisible();
+  await panel.getByLabel('USDC to put in').fill('5');
+  await panel.getByRole('button', { name: 'Deposit' }).click();
+  await expect(panel.getByText(/^In\. You received [\d.,]+ shares\.$/)).toBeVisible();
+  await panel.getByRole('button', { name: 'Take all of it out' }).click();
+  await expect(panel.getByText(/^Out\. [\d.,]+ USDC went back to your account\.$/)).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('a seller offers an invoice to the vault, and the vault finances it', async ({ page }) => {
+  await page.goto('/seller');
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  await page.getByRole('button', { name: 'Make a test invoice' }).click();
+  await expect(page.getByText('TEST key, not a government')).toBeVisible();
+  await page.getByRole('button', { name: 'Register invoice' }).click();
+  await expect(page.getByText('Registered. The invoice is in your list below')).toBeVisible();
+  const line = page.getByRole('article').first();
+  await line.getByRole('button', { name: 'Offer it to the vault' }).click();
+  await expect(line.getByText('On offer to the vault only.')).toBeVisible();
+  await line.getByRole('button', { name: 'Have the vault finance it' }).click();
+  await expect(line.getByText(/^The vault paid you [\d.,]+ USDC\./)).toBeVisible();
+});
+
+test('a financier splits a held invoice into notes, and early redemption is refused', async ({ page }) => {
+  await page.goto('/factor');
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  await page.getByRole('button', { name: 'Get 25 test USDC' }).click();
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+  const queue = page.locator('section[aria-labelledby=queue]');
+  const ask = queue.getByRole('button', { name: 'Ask the demo seller for one' });
+  if (await ask.isVisible()) await ask.click();
+  const offer = queue.getByRole('article').first();
+  await offer.getByRole('button', { name: 'Take it and pay' }).click();
+  await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeVisible();
+  const held = page.locator('section[aria-labelledby=held]').getByRole('article').first();
+  await held.getByText('Sell, split or close this position').click();
+  await held.getByRole('button', { name: 'Split it into notes' }).click();
+  const notes = page.locator('section[aria-labelledby=notes]');
+  const note = notes.getByRole('article').first();
+  await expect(note.getByText(/^You hold [\d.,]+ of [\d.,]+ notes\./)).toBeVisible();
+  await note.getByRole('button', { name: 'Redeem' }).click();
+  await expect(note.getByRole('alert')).toHaveText(/Notes pay out once the invoice is paid or closed/);
+});

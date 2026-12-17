@@ -1,7 +1,7 @@
 'use client';
 import { Level, Status, fromHex } from '@pledge/sdk';
 import type { Wallet } from '@pledge/wallet';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
@@ -9,6 +9,7 @@ import { Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { LEVELS, amount, money, parseAmount } from '@/lib/format';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
 import { type Session, act, useSession } from '@/lib/session';
+import { address, bytes32, call, explainNote, explainNotes, i128, read } from '@/lib/market';
 import type { Receipt } from '@/lib/contract';
 
 /** How many invoices a list shows at first. */
@@ -117,6 +118,8 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
         </div>
       </section>
 
+      {s.config.notes && <Notes s={s} wallet={wallet} done={reload} />}
+
       {others && others.length > 0 && (
         <section className="wrap mt-16" aria-labelledby="others">
           <h2 id="others">Held by others</h2>
@@ -184,13 +187,17 @@ function Holding({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Ro
   const [to, setTo] = useState('');
   return (
     <details>
-      <summary className="link inline-flex min-h-11 items-center">Sell or close this position</summary>
+      <summary className="link inline-flex min-h-11 items-center">Sell, split or close this position</summary>
       <div className="mt-2 flex flex-wrap items-end gap-3">
         <label className="field grow"><span>New owner&rsquo;s account</span><input className="input mono text-[0.85rem]!" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <TaskButton task={task} name="sell" busyText="Transferring…" className="btn btn-line" disabled={!/^[GC][A-Z2-7]{55}$/.test(to.trim())} onRun={async () => {
           await act(s, wallet, 'transfer_pledge', { owner: wallet.address, key: fromHex(row.key), new_owner: to.trim() });
           done();
         }}>Transfer it</TaskButton>
+        {s.config.notes && <TaskButton task={task} name="notes" busyText="Making the notes…" className="btn btn-line" onRun={async () => {
+          await call(s, wallet, s.config.notes!, 'issue', [address(wallet.address), bytes32(row.key)], explainNotes);
+          done();
+        }}>Split it into notes</TaskButton>}
         <TaskButton task={task} name="close" busyText="Closing…" className="btn btn-line" onRun={async () => {
           if (!confirm('Close this position? The invoice can never be financed or paid here again.')) return;
           await act(s, wallet, 'release', { owner: wallet.address, key: fromHex(row.key) });
@@ -199,5 +206,69 @@ function Holding({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Ro
       </div>
       {task.error && <p role="alert" className="mt-2 text-red">{task.error}</p>}
     </details>
+  );
+}
+
+interface Held { row: Row; note: string; mine: bigint; supply: bigint; cash: bigint }
+
+/** Notes this account holds. A note owns its invoice in the register, so the invoice's owner is the note. */
+function Notes({ s, wallet, done }: { s: Session; wallet: Wallet; done: () => void }) {
+  const owned = useApi<{ records: Row[] }>('/api/records?status=1,2,3&visitors=1&limit=100', 15);
+  const [held, setHeld] = useState<Held[]>();
+  const load = useCallback(async () => {
+    const skip = new Set([s.config.vault, s.config.example_pool, wallet.address]);
+    const candidates = (owned.data?.records ?? []).filter((r) => r.owner?.startsWith('C') && !skip.has(r.owner));
+    const found = await Promise.all(candidates.map(async (row) => {
+      const note = await read<string | undefined>(s, s.config.notes!, 'note_of', [bytes32(row.key)]).catch(() => undefined);
+      if (note !== row.owner) return undefined;
+      const mine = await read<bigint>(s, note, 'balance', [address(wallet.address)]);
+      if (mine === 0n) return undefined;
+      const [cash, supply] = await read<[bigint, bigint, unknown]>(s, note, 'backing');
+      return { row, note, mine, supply, cash };
+    }));
+    setHeld(found.filter((h): h is Held => !!h));
+  }, [s, wallet.address, owned.data]);
+  useEffect(() => { if (owned.data) void load().catch(() => setHeld([])); }, [owned.data, load]);
+  const changed = () => { void owned.reload(); void load(); done(); };
+  return (
+    <section className="wrap mt-16" aria-labelledby="notes">
+      <h2 id="notes">Your notes</h2>
+      <p className="mt-3 max-w-[62ch] text-ink-2">Split an invoice you hold into notes, one for each unit still owed, and hand some on. When the buyer pays, each holder redeems a share of what came in.</p>
+      <div className="sheet rows mt-6">
+        {held === undefined && <p className="px-5 py-6 text-ink-2">Looking for notes you hold…</p>}
+        {held?.length === 0 && <p className="px-5 py-6">You hold no notes. Open &ldquo;Sell, split or close this position&rdquo; on an invoice above to make some.</p>}
+        {held?.map((h) => (
+          <InvoiceLine key={h.note} row={h.row}><NoteActions s={s} wallet={wallet} held={h} done={changed} /></InvoiceLine>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function NoteActions({ s, wallet, held, done }: { s: Session; wallet: Wallet; held: Held; done: () => void }) {
+  const task = useTask();
+  const [to, setTo] = useState('');
+  const [text, setText] = useState('');
+  const [message, setMessage] = useState<string>();
+  const units = parseAmount(text, 7);
+  const me = address(wallet.address);
+  return (
+    <div className="grid gap-3">
+      <p className="text-[0.95rem]">You hold <strong className="figure">{amount(held.mine)}</strong> of <span className="figure">{amount(held.supply)}</span> notes. Paid into the note so far: <strong className="figure">{amount(held.cash)} USDC</strong>.</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="field"><span>Notes</span><input className="input figure w-28!" inputMode="decimal" value={text} placeholder={amount(held.mine)} onChange={(e) => setText(e.target.value)} /></label>
+        <label className="field grow"><span>Send to account</span><input className="input mono text-[0.85rem]!" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <TaskButton task={task} name="send" busyText="Sending…" className="btn btn-line" disabled={!units || !/^[GC][A-Z2-7]{55}$/.test(to.trim())} onRun={async () => {
+          await call(s, wallet, held.note, 'transfer', [me, address(to.trim()), i128(units!)], explainNote);
+          setMessage(`Sent ${amount(units!)} notes.`); done();
+        }}>Send notes</TaskButton>
+        <TaskButton task={task} name="redeem" busyText="Redeeming…" className="btn btn-small" onRun={async () => {
+          const { value } = await call<bigint>(s, wallet, held.note, 'redeem', [me, i128(units ?? held.mine)], explainNote);
+          setMessage(`Redeemed. ${amount(value)} USDC came to your account.`); done();
+        }}>Redeem</TaskButton>
+      </div>
+      {message && <Notice tone="good">{message}</Notice>}
+      {task.error && <p role="alert" className="text-red">{task.error}</p>}
+    </div>
   );
 }

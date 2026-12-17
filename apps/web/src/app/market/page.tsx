@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { TxLink as Tx } from '@/components/audit';
 import { Reveal, SectionHead } from '@/components/reveal';
 import { StoryHead } from '@/components/story';
+import { VaultDesk } from '@/components/vault-desk';
 import { count } from '@/lib/format';
 import { notesVault as nv } from '@/lib/results';
 
@@ -92,6 +93,7 @@ export default function Market() {
         </div>
       </Reveal>
       <div className="wrap"><Steps steps={nv.steps.slice(0, split)} /></div>
+      <VaultDesk />
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="cost">
         <SectionHead tag="Cost on testnet" id="cost" className="max-w-[16ch]">What each call cost</SectionHead>

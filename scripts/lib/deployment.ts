@@ -25,6 +25,8 @@ export interface Deployment {
   note_wasm_hash?: string;
   /** Vault that funds only invoices meeting its policy. Written by eval/notes_vault_check.ts. */
   vault?: string;
+  /** Test USDC the project put into the vault so that visitors' invoices fit its rules. Written by scripts/seed-vault.ts. */
+  vault_seed?: { depositor: string; usdc: string; tx: string; at: string };
   /** Entries in the Stellar Registry. */
   stellar_registry?: { code: string; version: string; name: string; publish_tx: string; name_tx: string };
   /** TEST invoices that the site checks live. Written by scripts/seed.ts. */

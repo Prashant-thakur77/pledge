@@ -18,6 +18,11 @@ export interface SiteConfig {
   reflector_fx: string | null;
   smart_account: { wasm_hash: string; webauthn_verifier: string };
   showcase?: { free: { key: string; document: string }; taken: { key: string; document: string }; factor_a: string; factor_b: string };
+  /** Contracts built on the registry: the vault, the notes factory and the code of each note. */
+  vault?: string;
+  notes?: string;
+  note_wasm_hash?: string;
+  example_pool?: string;
   demo: boolean;
 }
 

@@ -42,7 +42,7 @@ test.describe.serial('one invoice', () => {
     const line = page.getByRole('article').first();
     await expect(line.getByText('Free', { exact: true })).toBeVisible();
     key = new URL((await line.getByRole('link').getAttribute('href'))!, 'http://x').searchParams.get('key')!;
-    await line.getByRole('button', { name: 'Offer it' }).click();
+    await line.getByRole('button', { name: 'Offer it', exact: true }).click();
     await expect(line.getByText('On offer to every financier.')).toBeVisible();
   });
 

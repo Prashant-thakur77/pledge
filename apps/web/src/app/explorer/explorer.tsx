@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
-import { Id, Notice, Verdict } from '@/components/ui';
+import { Id, Notice, Spinner, Verdict } from '@/components/ui';
 import { amount, count, moment, short } from '@/lib/format';
 import { type Blocked, type Row, type Similar, type TimelineEvent, get, useApi } from '@/lib/records';
 import { useSession } from '@/lib/session';
@@ -70,9 +70,10 @@ function describe(e: TimelineEvent): string {
 }
 
 function Detail({ id }: { id: string }) {
-  const { data, error } = useApi<{ record: Row; events: TimelineEvent[]; blocked: { at: string; fn: string; code: number }[]; similar: Similar[] }>(`/api/records/${id}`, 8);
+  const { data, error } = useApi<{ record: Row; events: TimelineEvent[]; blocked: { at: string; fn: string; code: number }[]; similar: Similar[] } | { pending: true }>(`/api/records/${id}`, 8);
   if (error) return <div className="mt-8"><Notice tone="bad">{error}</Notice></div>;
   if (!data) return null;
+  if ('pending' in data) return <div className="mt-8 flex items-center gap-2 text-ink-2" role="status"><Spinner />The ledger has this invoice. The explorer is adding it, and this page will show it in a few seconds.</div>;
   const { record: r, events, blocked, similar = [] } = data;
   return (
     <section className="mt-12" aria-labelledby="record">

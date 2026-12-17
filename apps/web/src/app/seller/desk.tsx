@@ -7,6 +7,7 @@ import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { QrInput } from '@/components/qr-input';
 import { LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
+import { bytes32, call, explainVault } from '@/lib/market';
 import { amount, day, money, parseAmount, short } from '@/lib/format';
 import { useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
@@ -29,7 +30,7 @@ const post = async <T,>(path: string, body: object): Promise<T> => {
 
 export function SellerDesk() {
   return (
-    <WithAccount desk="seller" why="The account owns your invoices and receives the advance." seal="/seller" steps={["Open an account. Fees are paid for you.", "Register an invoice: paste a signed QR code or a document number, make a test invoice, or ask the buyer to confirm it.", "Offer it. It goes on offer to every financier.", "The first financier to take it pays your advance in the same transaction. After that the contract refuses everyone else."]}>
+    <WithAccount desk="seller" why="The account owns your invoices and receives the advance." seal="/seller" steps={["Open an account. Fees are paid for you.", "Register an invoice: paste a signed QR code or a document number, make a test invoice, or ask the buyer to confirm it.", "Offer it to every financier, or only to the vault, which finances it if it meets the vault’s rules.", "The first financier to take it pays your advance in the same transaction. After that the contract refuses everyone else."]}>
       {(s, wallet) => <Desk s={s} wallet={wallet} />}
     </WithAccount>
   );
@@ -211,24 +212,43 @@ function AskBuyer({ wallet }: { wallet: Wallet }) {
 function Offer({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row; done: () => Promise<void> }) {
   const task = useTask();
   const [quote, setQuote] = useState<bigint>();
+  const [toVault, setToVault] = useState(false);
+  const [paid, setPaid] = useState<string>();
+  const vault = s.config.vault;
   useEffect(() => {
     s.registry.quote_max_advance({ key: fromHex(row.key), token: s.config.tokens.USDC })
       .then((t) => setQuote(t.result.isOk() ? t.result.unwrap() : undefined), () => undefined);
-  }, [s, row.key]);
-  const ask = (open: boolean) => async () => {
+    if (row.offered && vault) {
+      s.registry.offer({ key: fromHex(row.key) }).then((t) => setToVault(t.result?.financier === vault), () => undefined);
+    }
+  }, [s, row.key, row.offered, vault]);
+  const ask = (open: boolean, financier?: string) => async () => {
     await act(s, wallet, 'ask', {
       seller: wallet.address, key: fromHex(row.key),
       // Half a percent of room, because the exchange rate moves between now and the sale.
-      ask: open ? { token: s.config.tokens.USDC, min_advance: ((quote ?? 1n) * 995n) / 1000n, expires: inDays(30), financier: undefined } : undefined,
+      ask: open ? { token: s.config.tokens.USDC, min_advance: ((quote ?? 1n) * 995n) / 1000n, expires: inDays(30), financier } : undefined,
     });
     await done();
   };
+  const finance = async () => {
+    const { value } = await call<bigint>(s, wallet, vault!, 'finance', [bytes32(row.key)], explainVault);
+    setPaid(amount(value));
+    await done();
+  };
+  if (paid) return <Notice tone="good">The vault paid you {paid} USDC. It now holds the invoice, and the buyer&rsquo;s payment will go to its depositors.</Notice>;
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      {row.offered
-        ? <><span>On offer to every financier.</span><TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton></>
-        : <><span>{quote ? `Worth up to ${amount(quote)} USDC today.` : 'Reading the exchange rate…'}</span>
-          <TaskButton task={task} name="ask" busyText="Offering…" className="btn btn-small" disabled={!quote} onRun={ask(true)}>Offer it</TaskButton></>}
+      {row.offered && toVault && <>
+        <span>On offer to the vault only.</span>
+        <TaskButton task={task} name="finance" busyText="The vault is checking its rules…" className="btn btn-small" onRun={finance}>Have the vault finance it</TaskButton>
+        <TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton>
+      </>}
+      {row.offered && !toVault && <><span>On offer to every financier.</span><TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton></>}
+      {!row.offered && <>
+        <span>{quote ? `Worth up to ${amount(quote)} USDC today.` : 'Reading the exchange rate…'}</span>
+        <TaskButton task={task} name="ask" busyText="Offering…" className="btn btn-small" disabled={!quote} onRun={ask(true)}>Offer it</TaskButton>
+        {vault && <TaskButton task={task} name="vault" busyText="Offering…" className="btn btn-line btn-small" disabled={!quote} onRun={ask(true, vault)}>Offer it to the vault</TaskButton>}
+      </>}
       {task.error && <span role="alert" className="basis-full text-red">{task.error}</span>}
     </div>
   );
