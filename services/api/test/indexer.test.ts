@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.ts';
+import type { Context } from '../src/context.ts';
 import type { Db } from '../src/db.ts';
 import type { RpcEvent } from '../src/fold.ts';
 import { sync } from '../src/indexer.ts';
@@ -61,5 +63,21 @@ describe('sync', () => {
     await db.batch([["DELETE FROM meta WHERE k = 'cursor'"]]);
     await sync(db, fakeRpc(12), 'C', 5);
     expect(await record()).toMatchObject({ status: 2, paid: '400' });
+  });
+
+  it('still shows new invoices while the database takes no writes', async () => {
+    await sync(db, fakeRpc(10), 'C', 5);
+    const full = { ...db, batch: async () => { throw new Error('D1_ERROR: daily row write limit'); } };
+    const ctx = { db: full, rpc: fakeRpc(14), deployment: { registry: 'C', ledger: 5 } };
+    await db.batch([["UPDATE meta SET v = '0' WHERE k = 'synced_at'"]]);
+    const app = createApp(() => ctx as unknown as Context);
+    const get = async (path: string) => (await app.request(path)).json() as Promise<{ [k: string]: unknown }>;
+    expect((await get('/api/records?seller=SELLER')).records).toMatchObject([{ key: KEY, owner: 'FACTOR', status: 2, due: 2 }]);
+    expect((await get('/api/records?status=0')).records).toEqual([]);
+    expect((await get('/api/records?buyer=x&buyer_ref=ff')).records).toHaveLength(1);
+    const one = await get(`/api/records/${KEY}`);
+    expect(one.record).toMatchObject({ paid: '400' });
+    expect(one.events).toHaveLength(4);
+    expect(await db.all('SELECT * FROM records')).toHaveLength(0);
   });
 });

@@ -1,5 +1,5 @@
 import { type Db, type Statement, first } from './db.ts';
-import { type Event, fold, readEvent } from './fold.ts';
+import { type Event, type RecordRow, fold, readEvent } from './fold.ts';
 import type { Rpc } from './rpc.ts';
 
 const PAGE = 100;
@@ -44,6 +44,46 @@ export async function sync(db: Db, rpc: Rpc, contract: string, startLedger: numb
   }
 }
 
+/** Newer events than the database holds, and the invoices as they stand after them. */
+export interface Late {
+  events: Event[];
+  records: Map<string, DetailedRow>;
+}
+export type DetailedRow = RecordRow & { buyer_ref: string | null; issued: number | null; due: number | null };
+
+/** Reads past the end of the database without writing, for when it takes no writes. */
+export async function readLate(db: Db, rpc: Rpc, contract: string, maxPages = 3): Promise<Late> {
+  let cursor = (await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'cursor'"))?.v;
+  const events: Event[] = [];
+  for (let page = 1; cursor && page <= maxPages; page++) {
+    const batch = await rpc.events(contract, { cursor }, PAGE);
+    events.push(...batch.events.map(readEvent).filter((e) => e !== undefined));
+    if (batch.cursor === cursor || ledgerOf(batch.cursor) >= batch.latestLedger) break;
+    cursor = batch.cursor;
+  }
+  const rows = await refold(db, events);
+  const found = await rpc.records(contract, rows.slice(-100).map((r) => r.key));
+  return {
+    events,
+    records: new Map(rows.map((r) => {
+      const d = found.get(r.key);
+      return [r.key, { ...r, buyer_ref: (d?.buyer_ref as string) ?? null, issued: d ? Number(d.issued) : null, due: d ? Number(d.due) : null }];
+    })),
+  };
+}
+
+/** The invoices that `events` touch, rebuilt from their whole history. */
+async function refold(db: Db, events: Event[]): Promise<RecordRow[]> {
+  const keys = [...new Set(events.flatMap((e) => (e.key ? [e.key] : [])))];
+  if (keys.length === 0) return [];
+  const known = await db.all<Omit<Event, 'data'> & { data: string }>(
+    'SELECT * FROM events WHERE key IN (SELECT value FROM json_each(?))', JSON.stringify(keys));
+  const all = new Map(known.map((e) => [e.id, { ...e, data: JSON.parse(e.data) } as Event]));
+  events.forEach((e) => all.set(e.id, e));
+  const ordered = [...all.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+  return keys.map((key) => fold(ordered.filter((e) => e.key === key))).filter((r) => r !== undefined);
+}
+
 /** A cursor starts with ledger, transaction and operation packed into 64 bits. */
 const ledgerOf = (cursor: string) => Number(BigInt(cursor.split('-')[0]!) >> 32n);
 
@@ -63,14 +103,8 @@ async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor
         JSON.stringify([...bound.values()].map((e) => ({ id: e.data.id, account: e.data.account ?? null, last_event: e.id }))),
       ]);
     }
-    const keys = [...new Set(events.flatMap((e) => (e.key ? [e.key] : [])))];
-    if (keys.length > 0) {
-      const known = await db.all<Omit<Event, 'data'> & { data: string }>(
-        'SELECT * FROM events WHERE key IN (SELECT value FROM json_each(?))', JSON.stringify(keys));
-      const all = new Map(known.map((e) => [e.id, { ...e, data: JSON.parse(e.data) } as Event]));
-      events.forEach((e) => all.set(e.id, e));
-      const ordered = [...all.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
-      const rows = keys.map((key) => fold(ordered.filter((e) => e.key === key))).filter((r) => r !== undefined);
+    const rows = await refold(db, events);
+    if (rows.length > 0) {
       statements.push([
         `INSERT INTO records (${RECORD}) SELECT ${each(RECORD)} FROM json_each(?) WHERE true
          ON CONFLICT (key) DO UPDATE SET ${RECORD.slice(7).map((c) => `${c} = excluded.${c}`)}

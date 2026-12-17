@@ -8,7 +8,7 @@ import type { Context } from './context.ts';
 import { type Value, first } from './db.ts';
 import { demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
 import type { Event, RecordRow } from './fold.ts';
-import { sync } from './indexer.ts';
+import { type DetailedRow, type Late, readLate, sync } from './indexer.ts';
 import { answer } from './paid.ts';
 import { parseSubmission, refusedBy } from './relay.ts';
 
@@ -45,17 +45,23 @@ export function createApp(make: Make) {
   });
   app.use('/api/*', cors({ origin: '*', allowMethods: ['GET'] }));
 
-  /** Brings the index up to date, unless someone just did. */
-  async function fresh(c: HttpContext): Promise<Context> {
+  let late: { value: Late; at: number } | undefined;
+  /** Brings the index up to date, unless someone just did. `late` holds what it could not store. */
+  async function fresh(c: HttpContext): Promise<Context & { late: Late }> {
     const ctx = make(c);
     const last = await first<{ v: string }>(ctx.db, "SELECT v FROM meta WHERE k = 'synced_at'");
     if (Date.now() - Number(last?.v ?? 0) > FRESH_MS) {
       // Old data is better than none when the RPC is down.
-      const update = sync(ctx.db, ctx.rpc, ctx.deployment.registry, ctx.deployment.ledger).catch((e) => console.error(e));
+      const { db, rpc, deployment: { registry, ledger } } = ctx;
+      const update = sync(db, rpc, registry, ledger).then(() => { late = undefined; }, async (e) => {
+        console.error(e);
+        if (late && Date.now() - late.at < FRESH_MS) return;
+        late = { value: await readLate(db, rpc, registry), at: Date.now() };
+      }).catch((e) => console.error(e));
       afterwards(c, update);
       await Promise.race([update, new Promise((done) => setTimeout(done, PATIENCE_MS))]);
     }
-    return ctx;
+    return { ...ctx, late: late?.value ?? { events: [], records: new Map() } };
   }
 
   app.get('/api/config', (c) => {
@@ -96,8 +102,9 @@ export function createApp(make: Make) {
   });
 
   app.get('/api/records', async (c) => {
-    const { db } = await fresh(c);
+    const { db, late } = await fresh(c);
     const q = c.req.query();
+    const limit = Math.min(Number(q.limit) || 25, 100);
     const where: string[] = [];
     const args: Value[] = [];
     const match = (sql: string, ...values: Value[]) => { where.push(sql); args.push(...values); };
@@ -107,32 +114,43 @@ export function createApp(make: Make) {
     if (q.offered) match('offered = 1');
     if (q.before) match('registered_at < ?', q.before);
     // A buyer is named by a tax identifier linked to the account, or by the account itself.
-    if (q.buyer) match('(buyer_ref = ? OR buyer_ref IN (SELECT id FROM bindings WHERE account = ?))', q.buyer_ref ?? '', q.buyer);
-    const rows = await db.all<RecordRow>(
+    const buyers = q.buyer ? [q.buyer_ref, ...(await db.all<{ id: string }>('SELECT id FROM bindings WHERE account = ?', q.buyer)).map((b) => b.id),
+      ...late.events.filter((e) => e.type === 'bound' && e.data.account === q.buyer).map((e) => e.data.id as string)] : undefined;
+    if (buyers) match('buyer_ref IN (SELECT value FROM json_each(?))', JSON.stringify(buyers));
+    const rows = await db.all<DetailedRow>(
       `SELECT * FROM records ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY registered_at DESC LIMIT ?`,
-      ...args, Math.min(Number(q.limit) || 25, 100));
-    return c.json({ records: rows });
+      ...args, limit);
+    const wanted = (r: DetailedRow) => (!q.seller || r.seller === q.seller) && (!q.owner || r.owner === q.owner)
+      && (!q.status || q.status.split(',').map(Number).includes(r.status)) && (!q.offered || r.offered === 1)
+      && (!q.before || r.registered_at < q.before) && (!buyers || buyers.includes(r.buyer_ref ?? undefined));
+    const records = [...[...late.records.values()].filter(wanted), ...rows.filter((r) => !late.records.has(r.key))]
+      .sort((a, b) => (a.registered_at < b.registered_at ? 1 : -1)).slice(0, limit);
+    return c.json({ records });
   });
 
   app.get('/api/records/:key', async (c) => {
     const key = c.req.param('key').toLowerCase();
     if (!KEY.test(key)) return c.json({ error: 'An invoice key has 64 hexadecimal characters.' }, 400);
-    const { db } = await fresh(c);
-    const record = await first<RecordRow>(db, 'SELECT * FROM records WHERE key = ?', key);
+    const { db, late } = await fresh(c);
+    const record = late.records.get(key) ?? await first<RecordRow>(db, 'SELECT * FROM records WHERE key = ?', key);
     if (!record) return c.json({ error: describeError(20).message }, 404);
     const events = await db.all<Omit<Event, 'data'> & { data: string }>('SELECT * FROM events WHERE key = ? ORDER BY id', key);
     const blocked = await db.all('SELECT at, fn, code FROM blocked WHERE key = ? ORDER BY at DESC LIMIT 20', key);
-    return c.json({ record, events: events.map((e) => ({ ...e, data: JSON.parse(e.data) })), blocked });
+    return c.json({ record, events: [...events.map((e) => ({ ...e, data: JSON.parse(e.data) })), ...late.events.filter((e) => e.key === key)], blocked });
   });
 
   app.get('/api/seller/:account/exposure', async (c) => {
-    const { db } = await fresh(c);
-    const rows = await db.all<{ currency: string; face: string }>(
-      `SELECT currency, face FROM records WHERE seller = ? AND level <= ? AND status IN (${OPEN.join()}) AND owner IS NOT NULL`,
-      c.req.param('account'), Level.BuyerAcked);
+    const { db, late } = await fresh(c);
+    const seller = c.req.param('account');
+    const rows = [
+      ...(await db.all<{ key: string; currency: string; face: string }>(
+        `SELECT key, currency, face FROM records WHERE seller = ? AND level <= ? AND status IN (${OPEN.join()}) AND owner IS NOT NULL`,
+        seller, Level.BuyerAcked)).filter((r) => !late.records.has(r.key)),
+      ...[...late.records.values()].filter((r) => r.seller === seller && r.level <= Level.BuyerAcked && OPEN.includes(r.status) && r.owner),
+    ];
     const exposure: { [currency: string]: string } = {};
     for (const r of rows) exposure[r.currency] = String(BigInt(exposure[r.currency] ?? 0) + BigInt(r.face));
-    return c.json({ seller: c.req.param('account'), exposure });
+    return c.json({ seller, exposure });
   });
 
   // --- Refused calls ---

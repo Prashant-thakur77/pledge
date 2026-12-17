@@ -104,3 +104,7 @@ testnet, so the entry was published by hash. The hash on the registry is the has
 
 **33. A test answer must be as new as the last change.** Testnet is served by several machines, and some are a ledger
 behind. The long runs record the ledger of every answer and ask again when it is older than their own last transaction.
+
+**34. The ledger answers when the index cannot be written.** The hosted database accepts a fixed number of writes a day.
+Past that limit the service reads newer events from the network for each answer, so new invoices still appear. Test money
+and refusals do not need the database either.
