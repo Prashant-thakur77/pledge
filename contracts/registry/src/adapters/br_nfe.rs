@@ -41,10 +41,13 @@ pub fn derive(env: &Env, config: &Config, claim: &NfeClaim) -> Result<Derived, E
 /// Validates an access key and returns the start of its month of issue.
 ///
 /// Layout: state 2, year and month 4, issuer 14, model 2, series 3, number 9,
-/// emission type 1, random code 8, check digit 1.
+/// emission type 1, random code 8, check digit 1. Since July 2026 the first
+/// twelve characters of the issuer may be capital letters.
 fn check(c: &[u8; LEN]) -> Result<u64, Error> {
     let number = |from: usize, to: usize| digits(&c[from..to]).ok_or(Error::BadChave);
-    if !c.iter().all(u8::is_ascii_digit)
+    let plain =
+        |i: usize, b: &u8| b.is_ascii_digit() || (6..18).contains(&i) && b.is_ascii_uppercase();
+    if !c.iter().enumerate().all(|(i, b)| plain(i, b))
         || !STATES.contains(&number(0, 2)?)
         || number(20, 22)? != 55
         || number(25, 34)? == 0
@@ -52,7 +55,8 @@ fn check(c: &[u8; LEN]) -> Result<u64, Error> {
         return Err(Error::BadChave);
     }
     let issued = unix_date(2000 + number(2, 4)?, number(4, 6)?, 1).ok_or(Error::BadChave)?;
-    // Modulo 11 with weights 2 to 9, repeating from the right.
+    // Modulo 11 with weights 2 to 9, repeating from the right. A letter is
+    // worth its ASCII code less that of '0', so 'A' is 17.
     let sum: u32 = c[..LEN - 1]
         .iter()
         .rev()

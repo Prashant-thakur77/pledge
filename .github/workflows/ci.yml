@@ -26,6 +26,8 @@ jobs:
           echo "3b63e324c205273d06bced9a629b8b797b39bd160c75badfc261cebf0fcba67b  cli.tgz" | sha256sum -c
           sudo tar xzf cli.tgz -C /usr/local/bin stellar && rm cli.tgz
       - run: stellar contract build
+      - name: The first version upgrades to this one with invoices open
+        run: cargo test -p pledge-registry --release --locked --test upgrade -- --ignored
       - name: Wasm stays under the network's 128 KiB limit
         run: |
           size=$(stat -c %s target/wasm32v1-none/release/pledge_registry.wasm)

@@ -11,7 +11,7 @@ fn op(u: &mut Unstructured) -> Result<Op> {
     let mut who = || u.int_in_range(0u8..=3);
     let (by, other) = (who()?, who()?);
     let amount = i128::from(i64::arbitrary(u)?);
-    Ok(match u.int_in_range(0..=11)? {
+    Ok(match u.int_in_range(0..=13)? {
         0 => Op::Ack { n, face: amount },
         1 => Op::Plain { n, face: amount },
         2 => Op::Ask { n, by, min: amount, named: u.arbitrary::<bool>()?.then_some(other) },
@@ -23,6 +23,8 @@ fn op(u: &mut Unstructured) -> Result<Op> {
         8 => Op::Release { n, by },
         9 => Op::Cancel { n, by },
         10 => Op::Dispute { n, by },
+        11 => Op::Nfe { n, face: amount },
+        12 => Op::Lapse { n },
         _ => Op::Resolve { n, upheld: other % 2 == 0 },
     })
 }

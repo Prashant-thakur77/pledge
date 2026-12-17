@@ -55,6 +55,12 @@ describe('Brazilian access keys', () => {
     expect(toHex(parseChave(chave.replace(/(.{4})/g, '$1 ')).key)).toBe(key);
   });
 
+  it('accepts a company number with letters, which Brazil issues since July 2026', () => {
+    const key = '35261212ABC34501DE35550010000001231000000429'; // the same key as in the contract's test
+    expect(parseChave(key).issuer).toBe('12ABC34501DE35');
+    for (const bad of [key.toLowerCase(), `${key.slice(0, 18)}X5${key.slice(20)}`]) expect(() => parseChave(bad)).toThrow();
+  });
+
   it('rejects damaged keys', () => {
     const good: string = keys.brazil[0].chave;
     const redo = (body: string) => body + checkDigit(body);

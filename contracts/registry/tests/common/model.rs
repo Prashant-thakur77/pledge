@@ -14,6 +14,10 @@ pub enum Op {
         n: u8,
         face: i128,
     },
+    Nfe {
+        n: u8,
+        face: i128,
+    },
     Ask {
         n: u8,
         by: u8,
@@ -61,7 +65,19 @@ pub enum Op {
         n: u8,
         upheld: bool,
     },
+    /// As if 30 days had gone by since every dispute.
+    Lapse {
+        n: u8,
+    },
 }
+
+/// Access keys of four invoices by one company.
+pub const CHAVES: [&str; INVOICES as usize] = [
+    "35240111111111000191550010000000011000000425",
+    "35240111111111000191550010000000021000000422",
+    "35240111111111000191550010000000031000000420",
+    "35240111111111000191550010000000041000000427",
+];
 
 pub struct Model {
     pub w: World,
@@ -74,6 +90,8 @@ pub struct Model {
 impl Model {
     pub fn new() -> Self {
         let w = World::new();
+        let issuer = w.hash_id(&CHAVES[0][6..20]);
+        w.reg.bind(&w.seller, &Jurisdiction::Brazil, &issuer);
         let who = [
             w.seller.clone(),
             w.buyer.clone(),
@@ -81,7 +99,7 @@ impl Model {
             w.other.clone(),
         ];
         let supply = Self::total(&w, &who);
-        let n = INVOICES as usize * 2;
+        let n = INVOICES as usize * 3;
         Model {
             w,
             who,
@@ -98,13 +116,14 @@ impl Model {
     pub fn apply(&mut self, op: &Op) {
         let w = &self.w;
         let a = |i: u8| &self.who[i as usize];
-        // Invoices 0 to 3 are acknowledged and 4 to 7 unverified; operations
-        // reach whichever of the pair exists.
+        // Invoices 0 to 3 are acknowledged, 4 to 7 unverified and 8 to 11
+        // Brazilian; operations reach the first of the three that exists.
         let find = |n: u8| {
             let i = n as usize;
             self.keys[i]
                 .clone()
                 .or(self.keys[i + INVOICES as usize].clone())
+                .or(self.keys[i + 2 * INVOICES as usize].clone())
                 .unwrap_or(BytesN::from_array(&w.env, &[0; 32]))
         };
         match op.clone() {
@@ -124,6 +143,18 @@ impl Model {
                     currency: symbol_short!("USD"),
                 };
                 if let Ok(Ok(k)) = w.reg.try_register(a(0), &Evidence::Unverified(c), &0) {
+                    assert!(self.keys[i].is_none(), "I7: key reused");
+                    self.keys[i] = Some(k);
+                }
+            }
+            Op::Nfe { n, face } => {
+                let i = (n + 2 * INVOICES) as usize;
+                let claim = NfeClaim {
+                    chave: w.bytes(CHAVES[n as usize]),
+                    buyer_ref: BytesN::from_array(&w.env, &[n; 32]),
+                    face,
+                };
+                if let Ok(Ok(k)) = w.reg.try_register(a(0), &Evidence::BrazilNfe(claim), &0) {
                     assert!(self.keys[i].is_none(), "I7: key reused");
                     self.keys[i] = Some(k);
                 }
@@ -206,12 +237,22 @@ impl Model {
             Op::Resolve { n, upheld } => {
                 let _ = w.reg.try_resolve(&find(n), &upheld);
             }
+            Op::Lapse { n } => {
+                let k = find(n);
+                w.env.ledger().set_timestamp(NOW + 30 * DAY);
+                let before = w.reg.record(&k).map(|r| r.status);
+                if w.reg.try_lapse(&k).is_ok() {
+                    assert_eq!(before, Some(Status::Disputed));
+                }
+                // Back again, so that offers do not expire.
+                w.env.ledger().set_timestamp(NOW);
+            }
         }
     }
 
     pub fn check(&mut self, op: &Op) {
         let w = &self.w;
-        let mut exposure = 0;
+        let mut exposure = [0, 0];
         for (i, key) in self.keys.iter().enumerate() {
             let Some(key) = key else { continue };
             let r = w.reg.record(key).unwrap();
@@ -224,7 +265,7 @@ impl Model {
                 Status::Paid | Status::Released | Status::Cancelled
             );
             if r.owner.is_some() && !closed {
-                exposure += r.face;
+                exposure[(r.currency == symbol_short!("BRL")) as usize] += r.face;
             }
             if let Some(old) = &self.last[i] {
                 let was_closed = matches!(
@@ -247,8 +288,9 @@ impl Model {
             }
             self.last[i] = Some(r);
         }
+        let open = |currency| w.reg.exposure(&w.seller, &currency);
         assert_eq!(
-            w.reg.exposure(&w.seller, &symbol_short!("USD")),
+            [open(symbol_short!("USD")), open(symbol_short!("BRL"))],
             exposure,
             "I8"
         );

@@ -216,22 +216,42 @@ fn only_the_buyer_can_dispute() {
 
 #[test]
 fn a_rejected_dispute_restores_the_state() {
-    let w = World::new();
-    let key = w.offered();
-    let state = || w.reg.record(&key).unwrap().status;
-    let round = |want: Status| {
-        assert_eq!(state(), want);
-        w.reg.dispute(&w.buyer, &key, &symbol_short!("LATE"));
-        assert_eq!(state(), Status::Disputed);
+    for want in [Status::Registered, Status::Pledged, Status::PartiallyPaid] {
+        let w = World::new();
+        let key = w.offered();
+        if want != Status::Registered {
+            w.reg
+                .pledge(&w.factor, &key, &UNIT, &w.usdc, &Level::Unverified);
+        }
+        if want == Status::PartiallyPaid {
+            w.reg.pay(&w.buyer, &key, &1, &w.usdc);
+        }
+        let why = symbol_short!("LATE");
+        w.reg.dispute(&w.buyer, &key, &why);
+        assert_eq!(w.reg.record(&key).unwrap().status, Status::Disputed);
         w.reg.resolve(&key, &false);
-        assert_eq!(state(), want);
-    };
-    round(Status::Registered);
-    w.reg
-        .pledge(&w.factor, &key, &UNIT, &w.usdc, &Level::Unverified);
-    round(Status::Pledged);
-    w.reg.pay(&w.buyer, &key, &1, &w.usdc);
-    round(Status::PartiallyPaid);
+        assert_eq!(w.reg.record(&key).unwrap().status, want);
+        // The decision is final, so a buyer cannot freeze the invoice again.
+        assert_eq!(
+            w.reg.try_dispute(&w.buyer, &key, &why),
+            Err(Ok(Error::AlreadyDecided))
+        );
+    }
+}
+
+#[test]
+fn an_undecided_dispute_ends_after_thirty_days() {
+    let w = World::new();
+    let key = w.pledged();
+    assert_eq!(w.reg.try_lapse(&key), Err(Ok(Error::NotDisputed)));
+    w.reg.dispute(&w.buyer, &key, &symbol_short!("FAKE"));
+    w.env.ledger().set_timestamp(NOW + 30 * DAY - 1);
+    assert_eq!(w.reg.try_lapse(&key), Err(Ok(Error::TimelockActive)));
+    w.env.ledger().set_timestamp(NOW + 30 * DAY);
+    w.reg.lapse(&key);
+    assert_eq!(w.reg.record(&key).unwrap().status, Status::Pledged);
+    w.reg.pay(&w.buyer, &key, &(1000 * UNIT), &w.usdc);
+    assert_eq!(w.reg.record(&key).unwrap().status, Status::Paid);
 }
 
 #[test]
@@ -290,6 +310,32 @@ fn government_invoices_do_not_count_as_exposure() {
     assert_eq!(w.reg.exposure(&w.seller, &symbol_short!("INR")), 0);
     w.reg.release(&w.factor, &key);
     assert_eq!(w.reg.exposure(&w.seller, &symbol_short!("INR")), 0);
+}
+
+/// The amount of a Brazilian invoice is the seller's word, so it counts too.
+#[test]
+fn every_unsigned_amount_counts_as_exposure() {
+    let w = World::new();
+    let brl = symbol_short!("BRL");
+    let open = || w.reg.exposure(&w.seller, &brl);
+    w.reg.bind(
+        &w.seller,
+        &Jurisdiction::Brazil,
+        &w.hash_id("11111111000191"),
+    );
+    let claim = NfeClaim {
+        chave: w.bytes("35240111111111000191550010000001231000000428"),
+        buyer_ref: BytesN::from_array(&w.env, &[3; 32]),
+        face: 150_000,
+    };
+    let key = w.reg.register(&w.seller, &Evidence::BrazilNfe(claim), &0);
+    w.reg.ask(&w.seller, &key, &w.terms(1));
+    assert_eq!(open(), 0);
+    w.reg
+        .pledge(&w.factor, &key, &UNIT, &w.usdc, &Level::IssuerSigned);
+    assert_eq!(open(), 150_000);
+    w.reg.release(&w.factor, &key);
+    assert_eq!(open(), 0);
 }
 
 #[test]

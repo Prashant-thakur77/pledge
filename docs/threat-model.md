@@ -9,10 +9,10 @@ lists who might attack that answer, what stops them, and what does not.
 |---|---|---|
 | Seller | Registers, offers and cancels their own invoices | Must be linked to the tax number on the document. Cannot change anything once the invoice is financed |
 | Financier | Takes an offered invoice, sells or releases the position | Cannot exceed the cap, and needs the seller's offer |
-| Buyer | Confirms, pays or disputes a debt | A dispute stops payment until the arbiter decides |
+| Buyer | Confirms, pays or disputes a debt | Can dispute an invoice once. If the arbiter does not decide within 30 days, anyone can end the dispute |
 | Binder | Links a tax number to an account | **MOCK on testnet.** Cannot move money or change an invoice |
 | Arbiter | Decides disputes | Can cancel a disputed invoice or put it back. Cannot change its owner or amount |
-| Steward (2 of 3 keys) | Proposes keys, settings and new code | Every proposal waits two days in public before anyone can carry it out. Revoking a key is immediate |
+| Steward (2 of 3 keys) | Proposes keys, settings and new code | Every proposal waits at least two days in public before anyone can carry it out, and no setting can shorten that. Revoking a key is immediate |
 | Fee relay | Pays network fees | Can refuse a call. Cannot change what a user signed |
 
 On testnet, one party holds all of these keys: this project. The separation above is in the code, not yet between people. A
@@ -31,6 +31,8 @@ real register would give the steward keys to different institutions, and the bin
 | Register somebody else's invoice | The account must be linked to the seller's tax number | `nobody_can_register_anothers_invoice` |
 | Take an invoice for one unit of money | The seller signs a lowest advance | `a_dust_advance_cannot_capture_an_invoice` |
 | Mark a competitor's invoice as financed | `lock` needs an offer that names the calling contract | `lock_needs_the_sellers_named_consent` |
+| Freeze a financed invoice with one dispute after another | One dispute for each invoice, which ends after 30 days | `an_undecided_dispute_ends_after_thirty_days` |
+| Remove the waiting period first, then change the code at once | The contract refuses a wait below two days | `unusable_settings_and_keys_are_refused` |
 | A token that fails or calls back | The transaction is undone, and re-entry is refused | `a_failing_token_leaves_no_trace` |
 | Push the exchange rate for one round | The rate must be fresh and close to the average of the rounds before it | [`fx.rs`](../contracts/registry/tests/fx.rs) |
 | Let the storage rent run out | An archived record is restored before use, not forgotten | [Rent](invariants.md#rent) |

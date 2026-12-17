@@ -14,7 +14,8 @@ fn op() -> impl Strategy<Value = Op> {
     let amount = prop_oneof![1i128..1000, 1i128..(200_000 * UNIT), Just(0), Just(-5)];
     prop_oneof![
         3 => (n.clone(), face.clone()).prop_map(|(n, face)| Op::Ack { n, face }),
-        1 => (n.clone(), face).prop_map(|(n, face)| Op::Plain { n, face }),
+        1 => (n.clone(), face.clone()).prop_map(|(n, face)| Op::Plain { n, face }),
+        2 => (n.clone(), face).prop_map(|(n, face)| Op::Nfe { n, face }),
         4 => (n.clone(), prop_oneof![4 => Just(0u8), 1 => who.clone()], 1i128..1000, prop::option::weighted(0.4, who.clone()))
             .prop_map(|(n, by, min, named)| Op::Ask { n, by, min, named }),
         1 => n.clone().prop_map(|n| Op::Unask { n }),
@@ -25,7 +26,8 @@ fn op() -> impl Strategy<Value = Op> {
         1 => (n.clone(), who.clone()).prop_map(|(n, by)| Op::Release { n, by }),
         1 => (n.clone(), who.clone()).prop_map(|(n, by)| Op::Cancel { n, by }),
         1 => (n.clone(), who).prop_map(|(n, by)| Op::Dispute { n, by }),
-        1 => (n, any::<bool>()).prop_map(|(n, upheld)| Op::Resolve { n, upheld }),
+        1 => (n.clone(), any::<bool>()).prop_map(|(n, upheld)| Op::Resolve { n, upheld }),
+        1 => n.prop_map(|n| Op::Lapse { n }),
     ]
 }
 

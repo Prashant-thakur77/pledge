@@ -19,8 +19,8 @@ function keysFor(input: string): string[] {
   const text = input.trim();
   if (/^[0-9a-f]{64}$/i.test(text)) return [text.toLowerCase(), toHex(indiaKey(text.toLowerCase()))];
   if (text.split('.').length === 3) return [toHex(parseIndiaQr(text).key)];
-  if (/^[\d\s]{44,60}$/.test(text)) return [toHex(parseChave(text).key)];
-  throw new Error('Enter a 64-character key or IRN, a signed QR text, or a 44-digit access key.');
+  if (/^[\dA-Z\s]{44,60}$/.test(text)) return [toHex(parseChave(text).key)];
+  throw new Error('Enter a 64-character key or IRN, a signed QR text, or a 44-character access key.');
 }
 
 export function Explorer() {

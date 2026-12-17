@@ -99,7 +99,9 @@ const STATES = new Set(
 /** Parses a Brazilian NF-e access key. Spaces are ignored. */
 export function parseChave(input: string): Chave {
   const c = input.replace(/\s/g, '');
-  if (!/^\d{44}$/.test(c)) throw new DocumentError('An access key has 44 digits.');
+  if (!/^\d{6}[\dA-Z]{12}\d{26}$/.test(c)) {
+    throw new DocumentError('An access key has 44 digits. Only the company number in it may hold capital letters.');
+  }
   const month = Number(c.slice(4, 6));
   if (!STATES.has(c.slice(0, 2))) throw new DocumentError('The access key has no valid state code.');
   if (month < 1 || month > 12) throw new DocumentError('The access key has no valid month.');
@@ -121,11 +123,11 @@ export function parseChave(input: string): Chave {
 
 export const brazilKey = (chave: string): Uint8Array => sha256(utf8(`BR:${chave}`));
 
-/** Modulo 11 with weights 2 to 9, repeating from the right. */
+/** Modulo 11 with weights 2 to 9, repeating from the right. A letter is worth its ASCII code less 48. */
 export function checkDigit(digits: string): number {
   let sum = 0;
   for (let i = digits.length - 1, w = 2; i >= 0; i--, w = w === 9 ? 2 : w + 1) {
-    sum += Number(digits[i]) * w;
+    sum += (digits.charCodeAt(i) - 48) * w;
   }
   return sum % 11 < 2 ? 0 : 11 - (sum % 11);
 }

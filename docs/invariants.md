@@ -1,7 +1,8 @@
 # Invariants
 
 Each invariant names the tests that check it. `props.rs` applies random sequences of every operation, with
-random callers and amounts, and checks I1, I2, I5, I7, I8 and I9 after each step.
+random callers and amounts, and checks I1, I2, I5, I7, I8 and I9 after each step. `upgrade.rs` upgrades the first version through governance while
+invoices are open, and checks that nothing about them changes.
 
 | | Invariant | Tests |
 |---|---|---|
@@ -12,8 +13,9 @@ random callers and amounts, and checks I1, I2, I5, I7, I8 and I9 after each step
 | I5 | At the time of the pledge, the advance is within the haircut of the converted face value, and the seller agreed to it. | `props.rs`, `fx.rs` |
 | I6 | No governance function can move funds or change an invoice. The registry never holds a balance. | `governance.rs`, `props.rs` |
 | I7 | `Paid`, `Released` and `Cancelled` are final, and a used key can never be registered again. | `props.rs`, `lifecycle.rs` |
-| I8 | `exposure(seller, currency)` equals the sum of the seller's financed, unsettled invoices at the two lowest levels. | `props.rs` |
+| I8 | `exposure(seller, currency)` equals the sum of the seller's financed, unsettled invoices below level 3. Version 1 left out level 2, and invoices financed under it stay uncounted. | `props.rs` |
 | I9 | Tokens are neither created nor lost: what payers and financiers give is what owners and sellers get. | `props.rs` |
+| I10 | A buyer can dispute an invoice once, and a dispute that nobody decides ends after 30 days. | `lifecycle.rs` |
 
 ## What the registry does not guarantee
 

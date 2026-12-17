@@ -19,6 +19,11 @@ const contract = (id: string) => `[\`${id}\`](${explorer('contract', id)})`;
 const table = (head: string[], rows: (string | number)[][]) =>
   [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
 
+const minute = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+const upgrade = (u: { wasm_hash: string; replaces: string; ready_at: string; propose_tx: string; execute_tx?: string } | undefined) => !u ? ''
+  : u.execute_tx ? `This is version 2. It replaced \`${u.replaces}\` through the contract's own governance: two of three keys proposed it (${tx(u.propose_tx)}), and it was carried out after two days in public (${tx(u.execute_tx)}).\n\n`
+    : `The source code here is version 2, \`${u.wasm_hash}\`. Two of three keys proposed it on testnet (${tx(u.propose_tx)}). The contract makes every change wait two days, so the first version runs until ${minute(u.ready_at)}.\n\n`;
+
 const KINDS: [string, string][] = [
   ['sold_twice', 'Same invoice sold twice'],
   ['sold_after_part_payment', 'Sold again after a part payment'],
@@ -57,7 +62,7 @@ const blocks: Record<string, () => string> = {
   contracts: () => table(['Contract', 'Address'], [
     ['Invoice registry', contract(d.registry)], ['Example pool (EXAMPLE)', contract(d.example_pool)], ['USDC (Circle)', contract(d.tokens.USDC)],
     ['EURC (Circle)', contract(d.tokens.EURC)], ['Exchange rates (Reflector)', contract(d.reflector_fx)], ['Rupee rate (MOCK)', contract(d.mock_oracle)],
-  ]) + `\n\nRegistry Wasm SHA-256: \`${d.wasm_hash}\`\n\n`
+  ]) + `\n\nRegistry Wasm SHA-256: \`${d.wasm_hash}\`\n\n${upgrade(d.upgrade)}`
     + `On the Stellar Registry the contract is [\`${d.stellar_registry.name}\`](https://testnet.rgstry.xyz/contracts/${d.stellar_registry.name}) (${tx(d.stellar_registry.name_tx)}) and its code is `
     + `[\`${d.stellar_registry.code}\`](https://testnet.rgstry.xyz/wasms/${d.stellar_registry.code}) ${d.stellar_registry.version} (${tx(d.stellar_registry.publish_tx)}).`,
   fraud: () => `${n(feb.requests)} requests: ${n(feb.honest)} honest ones from February 2024 and ${n(fraud.frauds_per_kind)} of each fraud.\n\n${fraudTable('202402')}`,

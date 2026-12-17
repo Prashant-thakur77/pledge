@@ -108,3 +108,14 @@ behind. The long runs record the ledger of every answer and ask again when it is
 **34. The ledger answers when the index cannot be written.** The hosted database accepts a fixed number of writes a day.
 Past that limit the service reads newer events from the network for each answer, so new invoices still appear. Test money
 and refusals do not need the database either.
+
+**35. Version 2 of the contract goes through its own governance.** A review found four gaps: one proposal could remove the
+waiting period for the next, a dispute could last for ever, the public total left out level 2, and the new Brazilian company
+numbers with letters were refused. The registry keeps its address. The change waits two days in public like any other, so
+`deployments/testnet.json` names the code that runs and the code that waits.
+
+**36. Old invoices keep their accounting.** Version 1 did not add level 2 invoices to the public total, so version 2 marks
+the ones that it adds and subtracts only those. Disputes from version 1 have no date and wait for the arbiter.
+
+**37. A buyer has one dispute for each invoice.** The seller names the buyer at levels 2 and 0, and could name a friend who
+disputes again and again. The contract never forces a buyer to pay, so the limit costs an honest buyer nothing.

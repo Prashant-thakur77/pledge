@@ -84,6 +84,11 @@ fn unusable_settings_and_keys_are_refused() {
             price_rounds: 0,
             ..c.clone()
         },
+        // A shorter wait would let one proposal remove the wait for the next.
+        Config {
+            timelock: 2 * DAY - 1,
+            ..c.clone()
+        },
         Config { feeds, ..c.clone() },
         Config {
             tokens,
@@ -163,5 +168,5 @@ fn governance_cannot_touch_invoices_or_funds() {
 
 #[test]
 fn version_is_exposed() {
-    assert_eq!(World::new().reg.version(), 1);
+    assert_eq!(World::new().reg.version(), 2);
 }

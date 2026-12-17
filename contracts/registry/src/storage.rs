@@ -18,6 +18,11 @@ pub enum Slot {
     Binding(Jurisdiction, BytesN<32>),
     Exposure(Address, Symbol),
     Proposal(u32),
+    /// When the buyer disputed an invoice. Kept after the decision.
+    Disputed(BytesN<32>),
+    /// Marks a level 2 invoice that was added to the exposure. Version 1 did
+    /// not add them, and those must not be subtracted.
+    Counted(BytesN<32>),
 }
 
 fn get<V: TryFromVal<Env, Val>>(env: &Env, key: &Slot) -> Option<V> {
@@ -109,6 +114,28 @@ pub fn set_exposure(env: &Env, seller: &Address, currency: &Symbol, amount: i128
         &Slot::Exposure(seller.clone(), currency.clone()),
         &amount,
     );
+}
+
+pub fn disputed_at(env: &Env, key: &BytesN<32>) -> Option<u64> {
+    get(env, &Slot::Disputed(key.clone()))
+}
+
+pub fn set_disputed_at(env: &Env, key: &BytesN<32>, time: u64) {
+    set(env, &Slot::Disputed(key.clone()), &time);
+}
+
+pub fn mark_counted(env: &Env, key: &BytesN<32>) {
+    set(env, &Slot::Counted(key.clone()), &true);
+}
+
+/// Removes the mark and tells whether there was one.
+pub fn take_counted(env: &Env, key: &BytesN<32>) -> bool {
+    let slot = Slot::Counted(key.clone());
+    let marked = env.storage().persistent().has(&slot);
+    if marked {
+        env.storage().persistent().remove(&slot);
+    }
+    marked
 }
 
 pub fn add_proposal(env: &Env, p: &Proposal) -> u32 {

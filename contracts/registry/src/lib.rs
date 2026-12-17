@@ -30,6 +30,11 @@ use soroban_sdk::{
 
 const MAX_BPS: u32 = 10_000;
 const MAX_TOKEN_DECIMALS: u32 = 18;
+const DAY: u64 = 86_400;
+/// No setting can shorten the wait before a proposal takes effect below this.
+const MIN_TIMELOCK: u64 = 2 * DAY;
+/// How long the arbiter has to decide a dispute.
+const DISPUTE_PERIOD: u64 = 30 * DAY;
 
 #[contract]
 pub struct Registry;
@@ -312,6 +317,10 @@ impl Registry {
             Status::Disputed => return Err(Error::Disputed),
             _ => return Err(Error::Closed),
         }
+        if storage::disputed_at(&env, &key).is_some() {
+            return Err(Error::AlreadyDecided);
+        }
+        storage::set_disputed_at(&env, &key, env.ledger().timestamp());
         r.status = Status::Disputed;
         storage::save(&env, &r);
         events::Contested { key, buyer, reason }.publish(&env);
@@ -322,26 +331,22 @@ impl Registry {
     /// where it was.
     pub fn resolve(env: Env, key: BytesN<32>, upheld: bool) -> Result<(), Error> {
         storage::config(&env).arbiter.require_auth();
-        let mut r = storage::record(&env, &key)?;
-        if r.status != Status::Disputed {
+        settle_dispute(&env, key, upheld)
+    }
+
+    /// Anyone can end a dispute that the arbiter has not decided for 30 days.
+    /// The invoice goes back to where it was.
+    pub fn lapse(env: Env, key: BytesN<32>) -> Result<(), Error> {
+        if storage::record(&env, &key)?.status != Status::Disputed {
             return Err(Error::NotDisputed);
         }
-        if upheld {
-            close(&env, &mut r, Status::Cancelled);
-        } else {
-            r.status = match (&r.owner, r.paid) {
-                (None, _) => Status::Registered,
-                (Some(_), 0) => Status::Pledged,
-                (Some(_), _) => Status::PartiallyPaid,
-            };
+        // Version 1 kept no date, so its disputes wait for the arbiter.
+        let over = storage::disputed_at(&env, &key)
+            .is_some_and(|at| env.ledger().timestamp() >= at + DISPUTE_PERIOD);
+        if !over {
+            return Err(Error::TimelockActive);
         }
-        storage::save(&env, &r);
-        events::Resolved {
-            key,
-            status: r.status,
-        }
-        .publish(&env);
-        Ok(())
+        settle_dispute(&env, key, false)
     }
 
     /// Anyone can pay to keep a record live for 120 days.
@@ -412,7 +417,7 @@ impl Registry {
     }
 
     pub fn version() -> u32 {
-        1
+        2
     }
 }
 
@@ -505,7 +510,10 @@ fn take(
     r.owed = owed;
     storage::save(env, &r);
     storage::remove_ask(env, key);
-    if counts_as_exposure(&r) {
+    if r.level < Level::GovSigned {
+        if r.level == Level::IssuerSigned {
+            storage::mark_counted(env, key);
+        }
         let open = storage::exposure(env, &r.seller, &r.currency);
         let open = open.checked_add(r.face).ok_or(Error::BadAmount)?;
         storage::set_exposure(env, &r.seller, &r.currency, open);
@@ -552,13 +560,37 @@ fn owned(env: &Env, owner: &Address, key: &BytesN<32>) -> Result<Record, Error> 
     }
 }
 
-fn counts_as_exposure(r: &Record) -> bool {
-    r.level <= Level::BuyerAcked && r.owner.is_some()
+fn settle_dispute(env: &Env, key: BytesN<32>, upheld: bool) -> Result<(), Error> {
+    let mut r = storage::record(env, &key)?;
+    if r.status != Status::Disputed {
+        return Err(Error::NotDisputed);
+    }
+    if upheld {
+        close(env, &mut r, Status::Cancelled);
+    } else {
+        r.status = match (&r.owner, r.paid) {
+            (None, _) => Status::Registered,
+            (Some(_), 0) => Status::Pledged,
+            (Some(_), _) => Status::PartiallyPaid,
+        };
+    }
+    storage::save(env, &r);
+    events::Resolved {
+        key,
+        status: r.status,
+    }
+    .publish(env);
+    Ok(())
 }
 
 /// Moves a record to a final status. The caller saves it.
 fn close(env: &Env, r: &mut Record, status: Status) {
-    if counts_as_exposure(r) {
+    let counted = match r.level {
+        Level::GovSigned => false,
+        Level::IssuerSigned => storage::take_counted(env, &r.key),
+        Level::BuyerAcked | Level::Unverified => r.owner.is_some(),
+    };
+    if counted {
         let open = storage::exposure(env, &r.seller, &r.currency) - r.face;
         storage::set_exposure(env, &r.seller, &r.currency, open);
     }
@@ -575,6 +607,7 @@ fn check_config(c: &Config) -> Result<(), Error> {
     let ok = (1..=MAX_BPS).contains(&c.advance_bps)
         && (1..=MAX_BPS).contains(&c.max_deviation_bps)
         && c.max_price_age > 0
+        && c.timelock >= MIN_TIMELOCK
         && (1..=10).contains(&c.price_rounds)
         && c.tokens
             .values()

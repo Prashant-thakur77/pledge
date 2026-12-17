@@ -31,6 +31,15 @@ export interface Deployment {
   };
   /** Sellers of eval/soak.ts and eval/testnet_sample.ts, so that readers can tell them from visitors. */
   load_test_sellers?: string[];
+  /** The last change of code. Written by scripts/upgrade.ts. */
+  upgrade?: {
+    wasm_hash: string;
+    replaces: string;
+    proposal: number;
+    ready_at: string;
+    propose_tx: string;
+    execute_tx?: string;
+  };
   gov_keys: { kid: string; issuer: string; test: boolean }[];
 }
 

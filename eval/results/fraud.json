@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T00:06:56+00:00",
+  "generated_at": "2026-12-17T04:16:13+00:00",
   "seed": 20261229,
   "frauds_per_kind": 2000,
   "lenders": 10,
@@ -9,7 +9,7 @@
     "b2_percent": 5,
     "b2_days": 0
   },
-  "registry_wasm_sha256": "873a566cd834d7b45e1e9bffd985d5fee08f98802098a4aaaddd4bf6c489faed",
+  "registry_wasm_sha256": "2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71",
   "months": {
     "202401": {
       "requests": 140648,

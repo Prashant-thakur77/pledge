@@ -48,10 +48,12 @@ pub enum Error {
     NotBuyer = 24,
     /// The identifier belongs to another account.
     AlreadyBound = 25,
-    /// The proposal's waiting period has not ended.
+    /// The waiting period of a proposal or a dispute has not ended.
     TimelockActive = 26,
     BadConfig = 27,
     /// The invoice is paid, released or cancelled.
     Closed = 28,
     NotDisputed = 29,
+    /// The buyer's one dispute of this invoice is over.
+    AlreadyDecided = 30,
 }

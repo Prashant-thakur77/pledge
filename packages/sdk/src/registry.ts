@@ -42,6 +42,7 @@ export const ERRORS = {
   27: ['BadConfig', 'These settings are not valid.'],
   28: ['Closed', 'This invoice is already settled or cancelled.'],
   29: ['NotDisputed', 'This invoice is not disputed.'],
+  30: ['AlreadyDecided', 'A dispute about this invoice is already over.'],
 } as const satisfies { [code: number]: readonly [string, string] };
 
 export type ErrorCode = keyof typeof ERRORS;

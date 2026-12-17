@@ -417,7 +417,7 @@ export const Error = {
    */
   25 : { message: "AlreadyBound" },
   /**
-   * The proposal's waiting period has not ended.
+   * The waiting period of a proposal or a dispute has not ended.
    */
   26 : { message: "TimelockActive" },
   27 : { message: "BadConfig" },
@@ -425,7 +425,11 @@ export const Error = {
    * The invoice is paid, released or cancelled.
    */
   28 : { message: "Closed" },
-  29 : { message: "NotDisputed" }
+  29 : { message: "NotDisputed" },
+  /**
+   * The buyer's one dispute of this invoice is over.
+   */
+  30 : { message: "AlreadyDecided" }
 }
 
 /**
