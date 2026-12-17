@@ -1,7 +1,7 @@
 // Deploys the registry and everything it needs, then writes the deployment file.
 // Usage: node scripts/deploy.ts local|testnet
 import { createPublicKey } from 'node:crypto';
-import { Address, Asset, Keypair, Operation, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { Address, Asset, Keypair, Operation, nativeToScVal, xdr, StrKey } from '@stellar/stellar-sdk';
 import { Client, type Config, type Feed, type GovKey, sha256, toHex, utf8 } from '@pledge/sdk';
 import { saveDeployment } from './lib/deployment.ts';
 import { loadKeys } from './lib/keys.ts';
@@ -79,10 +79,12 @@ const config: Config = {
   mock_binder: true,
   id_salt: salt,
   feeds: new Map([['BRL', live], ['EUR', live], ['INR', mock]]),
-  tokens: new Map([
+  // The ledger refuses a map whose keys are out of order. Addresses sort by their bytes, not by their letters.
+  tokens: new Map(([
     [EURC, { currency: 'EUR', decimals: 7 }],
     [USDC, { currency: 'USD', decimals: 7 }],
-  ].sort(([a], [b]) => (a as string).localeCompare(b as string)) as [string, { currency: string; decimals: number }][]),
+  ] as [string, { currency: string; decimals: number }][])
+    .sort(([a], [b]) => Buffer.compare(StrKey.decodeContract(a), StrKey.decodeContract(b)))),
   advance_bps: 8000,
   max_price_age: 1800n,
   max_deviation_bps: 500,
