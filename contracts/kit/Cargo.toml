@@ -1,0 +1,13 @@
+[package]
+name = "pledge-kit"
+description = "Shared parts of the note and vault contracts: a reader for register records and a SEP-41 ledger"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }

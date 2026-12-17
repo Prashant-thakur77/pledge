@@ -1492,6 +1492,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "pledge-kit"
+version = "1.0.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pledge-note"
+version = "1.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "mock-oracle",
+ "pledge-kit",
+ "pledge-registry",
+ "proptest",
+ "rand 0.8.8",
+ "rsa",
+ "sha2",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pledge-notes"
+version = "1.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "mock-oracle",
+ "pledge-kit",
+ "pledge-note",
+ "pledge-registry",
+ "rand 0.8.8",
+ "rsa",
+ "sha2",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "pledge-registry"
 version = "2.0.0"
 dependencies = [

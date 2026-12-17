@@ -1,0 +1,25 @@
+[package]
+name = "pledge-note"
+description = "A token for one financed invoice: holders share every repayment pro rata"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+pledge-kit = { path = "../kit" }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+pledge-registry = { path = "../registry", features = ["testutils"] }
+mock-oracle = { path = "../mock-oracle" }
+proptest = { workspace = true }
+rsa = "0.9"
+rand = "0.8"
+sha2 = { version = "0.10", features = ["oid"] }
+base64 = "0.22"

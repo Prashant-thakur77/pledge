@@ -1,6 +1,15 @@
 [workspace]
 resolver = "2"
-members = ["contracts/crypto", "contracts/example-pool", "contracts/mock-oracle", "contracts/registry", "contracts/rs256-bench"]
+members = [
+    "contracts/crypto",
+    "contracts/example-pool",
+    "contracts/kit",
+    "contracts/mock-oracle",
+    "contracts/note",
+    "contracts/notes",
+    "contracts/registry",
+    "contracts/rs256-bench",
+]
 
 [workspace.package]
 version = "1.0.0"
