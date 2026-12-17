@@ -1,0 +1,153 @@
+{
+  "generated_at": "2026-12-17T15:57:01.550Z",
+  "network": "testnet",
+  "protocol_version": 30,
+  "rpc_version": "30.0.1-6b6ec60c8bde5a93984b6290065d3882d384b25d",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "contracts": {
+    "pq_account": "CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG",
+    "agent_account": "CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM"
+  },
+  "agent_account_policy": {
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "daily_limit_usdc": 2,
+    "day": "UTC calendar day",
+    "payees": [
+      "GD4AOGJT4HWR7ASOCENKGDFCLNRMKKDP52QZLUB47WLXXZ2TIWXTO2L6",
+      "GDFYZGWSDJANB57CCLV2FFNMV4WBMQUZK37CUJUIUJP52PXGNTT6EXCY"
+    ]
+  },
+  "invoice_key": "f76b7f4a651cdd13079020066508568364b5157f7eed61a52f4653791f4dde05",
+  "steps": [
+    {
+      "step": "Deploy pq_account: CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG",
+      "outcome": "DEPLOYED",
+      "hash": "65023160a0d20a402e1f7b4a7ceab25eb66a982d6df1f41c5e92109ed003c1d3",
+      "ledger": 6299852,
+      "fee_stroops": 3387961,
+      "instructions": 781571,
+      "link": "https://stellar.expert/explorer/testnet/tx/65023160a0d20a402e1f7b4a7ceab25eb66a982d6df1f41c5e92109ed003c1d3"
+    },
+    {
+      "step": "The post-quantum buyer confirms a 1.50 USD invoice (key f76b7f4a651cdd13079020066508568364b5157f7eed61a52f4653791f4dde05)",
+      "outcome": "ACKNOWLEDGED",
+      "hash": "4d0ad0b770f83aa96282f253f38ae9ade1b52905da8baa52bd471a6e03eed505",
+      "ledger": 6299853,
+      "fee_stroops": 421755,
+      "instructions": 3122163,
+      "link": "https://stellar.expert/explorer/testnet/tx/4d0ad0b770f83aa96282f253f38ae9ade1b52905da8baa52bd471a6e03eed505"
+    },
+    {
+      "step": "The same kind of confirmation, signed by another ML-DSA-44 key",
+      "outcome": "REFUSED on the ledger",
+      "hash": "c7564458aa8a092295895097b9317716950109f5cb500f09878d7bff624235a3",
+      "ledger": 6299855,
+      "fee_stroops": 12418,
+      "error": "simulation: HostError: Error(Auth, InvalidAction) (reason expected); ledger events: \"error\":{\"crypto\":\"invalid_input\"}, \"error\":{\"auth\":\"invalid_action\"}",
+      "link": "https://stellar.expert/explorer/testnet/tx/c7564458aa8a092295895097b9317716950109f5cb500f09878d7bff624235a3"
+    },
+    {
+      "step": "Deploy agent_account: CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM",
+      "outcome": "DEPLOYED",
+      "hash": "0b93dbf76dc492e8971e97a2506509be7fab2bef01ea78f3e5e4635838f36257",
+      "ledger": 6299864,
+      "fee_stroops": 1033023,
+      "instructions": 1044529,
+      "link": "https://stellar.expert/explorer/testnet/tx/0b93dbf76dc492e8971e97a2506509be7fab2bef01ea78f3e5e4635838f36257"
+    },
+    {
+      "step": "Put 3.00 USDC in the account",
+      "outcome": "FUNDED",
+      "hash": "d134a75284019e9014b695aa147c18bce1b73ca8d7a07116d3d555016cd8703d",
+      "ledger": 6299865,
+      "fee_stroops": 526801,
+      "instructions": 289658,
+      "link": "https://stellar.expert/explorer/testnet/tx/d134a75284019e9014b695aa147c18bce1b73ca8d7a07116d3d555016cd8703d"
+    },
+    {
+      "step": "The agent key pays the payee 1.00 USDC",
+      "outcome": "PAID",
+      "hash": "28f0728496277540d9d1efff44675791ac3738b6851db935b2c8a922beea1f1a",
+      "ledger": 6299866,
+      "fee_stroops": 335740,
+      "instructions": 1751508,
+      "link": "https://stellar.expert/explorer/testnet/tx/28f0728496277540d9d1efff44675791ac3738b6851db935b2c8a922beea1f1a"
+    },
+    {
+      "step": "The agent key pays 1.50 USDC with 1.00 USDC left today",
+      "outcome": "REFUSED on the ledger",
+      "hash": "1d91b4267a1a3172f60da080ddca010848433c56f158e94b41ae23a60363f74b",
+      "ledger": 6299867,
+      "fee_stroops": 9945,
+      "error": "simulation: HostError: Error(Auth, InvalidAction) (reason not shown in the simulation log); ledger events: \"error\":{\"contract\":7}, \"error\":{\"auth\":\"invalid_action\"}",
+      "link": "https://stellar.expert/explorer/testnet/tx/1d91b4267a1a3172f60da080ddca010848433c56f158e94b41ae23a60363f74b"
+    },
+    {
+      "step": "The agent key approves a spender",
+      "outcome": "REFUSED on the ledger",
+      "hash": "9c8b188c3b63290dc480eb476250af113712b028dbcbe23a14b04ed66edb9a78",
+      "ledger": 6299869,
+      "fee_stroops": 6367,
+      "error": "simulation: HostError: Error(Auth, InvalidAction) (reason not shown in the simulation log); ledger events: \"error\":{\"contract\":4}, \"error\":{\"auth\":\"invalid_action\"}",
+      "link": "https://stellar.expert/explorer/testnet/tx/9c8b188c3b63290dc480eb476250af113712b028dbcbe23a14b04ed66edb9a78"
+    },
+    {
+      "step": "The owner key adds 1 payee to the policy",
+      "outcome": "POLICY CHANGED",
+      "hash": "b66089f4e6aea4788bab4073d42cb2c27fde9a804cc1b98944d67a9835e1ed9c",
+      "ledger": 6299870,
+      "fee_stroops": 109721,
+      "instructions": 2008086,
+      "link": "https://stellar.expert/explorer/testnet/tx/b66089f4e6aea4788bab4073d42cb2c27fde9a804cc1b98944d67a9835e1ed9c"
+    },
+    {
+      "step": "The agent key tries to raise its own limit",
+      "outcome": "REFUSED in simulation",
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    {
+      "step": "The account buys one paid check over x402 for 0.001 USDC",
+      "outcome": "PAID OVER x402",
+      "hash": "67010fbab3ad0c0fc144ebe45f96a7fdff5a5c897954240429eb8ca1d31087ae",
+      "ledger": 6299873,
+      "fee_stroops": 12058,
+      "instructions": 1778318,
+      "detail": "transfer from CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM to GDFYZGWSDJANB57CCLV2FFNMV4WBMQUZK37CUJUIUJP52PXGNTT6EXCY, 10000 units; fee paid by the facilitator, in a fee bump",
+      "link": "https://stellar.expert/explorer/testnet/tx/67010fbab3ad0c0fc144ebe45f96a7fdff5a5c897954240429eb8ca1d31087ae"
+    }
+  ],
+  "x402": {
+    "attempted": true,
+    "status": 200,
+    "price_usdc": 0.001,
+    "pay_to": "GDFYZGWSDJANB57CCLV2FFNMV4WBMQUZK37CUJUIUJP52PXGNTT6EXCY",
+    "settled": {
+      "success": true,
+      "payer": "CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM",
+      "transaction": "67010fbab3ad0c0fc144ebe45f96a7fdff5a5c897954240429eb8ca1d31087ae",
+      "network": "stellar:testnet"
+    },
+    "answer": {
+      "key": "f76b7f4a651cdd13079020066508568364b5157f7eed61a52f4653791f4dde05",
+      "registered": true,
+      "free": true,
+      "status": "Registered",
+      "level": 1,
+      "level_name": "BuyerAcked",
+      "test_key": false,
+      "currency": "USD",
+      "face_bucket": "1-2",
+      "exposure_bucket": "0",
+      "due": 1802706915,
+      "ledger": 6299871
+    },
+    "spent_today_before": 10000000,
+    "spent_today_after": 10010000
+  },
+  "caveats": [
+    "The seller desk posts its \"Ask the buyer\" request to the site's request list. This check builds the same request but does not post it; the buyer signs the claim directly.",
+    "Instructions are those each transaction declared, taken from its simulation, not a meter reading.",
+    "A refusal sent to the ledger reuses the resources of a similar call that succeeds, because simulation stops at the refusal.",
+    "The ML-DSA-44 and ed25519 keys were made for this run and not kept."
+  ]
+}
