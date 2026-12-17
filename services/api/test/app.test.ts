@@ -206,6 +206,28 @@ describe('reading', () => {
     expect(await keys('offered=1&visitors=1')).toEqual(['b']);
     expect((await keys('offered=1')).sort()).toEqual(['a', 'b']);
   });
+  it('reads the invoices again only after the index changes', async () => {
+    const { app, ctx } = setup();
+    const scans: string[] = [];
+    const all = ctx.db.all;
+    ctx.db.all = (sql, ...args) => { if (/FROM records/.test(sql)) scans.push(sql); return all(sql, ...args); };
+    const add = (key: string) => all(
+      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event)
+       VALUES (?, 'S', 3, 0, '1', 'INR', 1, 1, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '') RETURNING key`, key);
+    const stats = async (on = app) => ((await (await on.request('/api/stats')).json()) as { invoices: number }).invoices;
+    const list = async () => ((await (await app.request('/api/records?offered=1')).json()) as { records: unknown[] }).records.length;
+    await add('a');
+    expect([await stats(), await list()]).toEqual([1, 1]);
+    const first = scans.length;
+    await add('b');
+    expect([await stats(), await list()]).toEqual([1, 1]);
+    expect(scans.length).toBe(first);
+    // Another copy of the service, as on another server, reuses the stored totals.
+    expect(await stats(createApp(() => ctx))).toBe(1);
+    expect(scans.length).toBe(first);
+    await ctx.db.batch([["INSERT INTO meta VALUES ('changed', '2') ON CONFLICT (k) DO UPDATE SET v = excluded.v"]]);
+    expect([await stats(), await list()]).toEqual([2, 2]);
+  });
   it('points out invoices that may stand for the same sale', async () => {
     const { app, ctx } = setup();
     const add = (key: string, face: string, level: number, buyer: string, issued: number) => ctx.db.all(

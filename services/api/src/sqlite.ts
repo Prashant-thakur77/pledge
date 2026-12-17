@@ -3,12 +3,14 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Db } from './db.ts';
 
 const schema = new URL('../migrations/0001_init.sql', import.meta.url);
+const later = [new URL('../migrations/0002_list_indexes.sql', import.meta.url)];
 
 export function openSqlite(path = ':memory:'): Db {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL');
   const fresh = db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'events'").all().length === 0;
   if (fresh) db.exec(readFileSync(schema, 'utf8'));
+  for (const file of later) db.exec(readFileSync(file, 'utf8'));
   return {
     all: async (sql, ...args) => db.prepare(sql).all(...args) as never,
     batch: async (statements) => {

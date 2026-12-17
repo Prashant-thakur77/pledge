@@ -66,8 +66,18 @@ export function createApp(make: Make) {
   app.use('/api/*', cors({ origin: '*', allowMethods: ['GET'] }));
 
   let late: { value: Late; at: number } | undefined;
+  /**
+   * Answers built from the invoice table, kept until the indexer stores new events. The free database allows a few
+   * million rows read a day, and every open desk asks again every few seconds.
+   */
+  const answers = new Map<string, { changed: string; body: unknown }>();
+  const remember = (url: string, changed: string, body: unknown) => {
+    if (answers.size > 500) answers.clear();
+    answers.set(url, { changed, body });
+    return body;
+  };
   /** Brings the index up to date, unless someone just did. `late` holds what it could not store. */
-  async function fresh(c: HttpContext): Promise<Context & { late: Late }> {
+  async function fresh(c: HttpContext): Promise<Context & { late: Late; changed: string | undefined }> {
     const ctx = make(c);
     const last = await first<{ v: string }>(ctx.db, "SELECT v FROM meta WHERE k = 'synced_at'");
     if (Date.now() - Number(last?.v ?? 0) > FRESH_MS) {
@@ -81,7 +91,10 @@ export function createApp(make: Make) {
       afterwards(c, update);
       await Promise.race([update, new Promise((done) => setTimeout(done, PATIENCE_MS))]);
     }
-    return { ...ctx, late: late?.value ?? { events: [], records: new Map() } };
+    const pending = late?.value;
+    const changed = pending && (pending.events.length || pending.records.size) ? undefined
+      : (await first<{ v: string }>(ctx.db, "SELECT v FROM meta WHERE k = 'changed'"))?.v ?? '0';
+    return { ...ctx, late: pending ?? { events: [], records: new Map() }, changed };
   }
 
   app.get('/api/config', (c) => {
@@ -96,7 +109,14 @@ export function createApp(make: Make) {
   });
 
   app.get('/api/stats', async (c) => {
-    const { db, deployment } = await fresh(c);
+    const { db, deployment, changed } = await fresh(c);
+    if (changed !== undefined) {
+      const kept = answers.get('stats');
+      if (kept?.changed === changed) return c.json(kept.body as object);
+      const stored = await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'stats'");
+      const saved = stored && (JSON.parse(stored.v) as { changed: string; body: object });
+      if (saved?.changed === changed) return c.json(remember('stats', changed, saved.body) as object);
+    }
     const groups = await db.all<{ level: number; status: number; test_key: number; n: number }>(
       'SELECT level, status, test_key, count(*) AS n FROM records GROUP BY level, status, test_key');
     const money = await db.all<{ token: string; advance: string; paid: string }>(
@@ -115,18 +135,26 @@ export function createApp(make: Make) {
       for (const m of money) by[m.token] = String(BigInt(by[m.token] ?? 0) + BigInt(m[field]));
       return by;
     };
-    return c.json({
+    const body = {
       invoices: sum(groups), sellers, financed: money.length,
       by_level: tally('level', Level), by_status: tally('status', Status),
       from_load_tests: load.n, signed_by_a_government: genuine.map((r) => r.key),
       signed_by_test_key: sum(groups.filter((g) => g.test_key)),
       advanced: total('advance'), repaid: total('paid'),
       blocked: blocked.map((b) => ({ ...describeError(b.code), n: b.n })),
-    });
+    };
+    if (changed !== undefined) {
+      remember('stats', changed, body);
+      await db.batch([["INSERT INTO meta VALUES ('stats', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify({ changed, body })]]);
+    }
+    return c.json(body);
   });
 
   app.get('/api/records', async (c) => {
-    const { db, late, deployment } = await fresh(c);
+    const { db, late, deployment, changed } = await fresh(c);
+    const url = new URL(c.req.url);
+    const kept = answers.get(url.search);
+    if (changed !== undefined && kept?.changed === changed) return c.json(kept.body as object);
     const q = c.req.query();
     const limit = Math.min(Number(q.limit) || 25, 100);
     const where: string[] = [];
@@ -151,6 +179,7 @@ export function createApp(make: Make) {
       && !tests.includes(r.seller) && (!q.before || r.registered_at < q.before) && (!buyers || buyers.includes(r.buyer_ref ?? undefined));
     const records = [...[...late.records.values()].filter(wanted), ...rows.filter((r) => !late.records.has(r.key))]
       .sort((a, b) => (a.registered_at < b.registered_at ? 1 : -1)).slice(0, limit);
+    if (changed !== undefined) remember(url.search, changed, { records });
     return c.json({ records });
   });
 

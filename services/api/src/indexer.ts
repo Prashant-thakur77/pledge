@@ -90,6 +90,8 @@ const ledgerOf = (cursor: string) => Number(BigInt(cursor.split('-')[0]!) >> 32n
 async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor: string) {
   const statements: Statement[] = [];
   if (events.length > 0) {
+    // Tells the service that answers built from the invoice table are out of date.
+    statements.push(["INSERT INTO meta VALUES ('changed', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", events.at(-1)!.id]);
     statements.push([
       `INSERT OR IGNORE INTO events SELECT ${each(['id', 'type', 'key', 'tx', 'ledger', 'at', 'data'])} FROM json_each(?)`,
       JSON.stringify(events.map((e) => ({ ...e, data: JSON.stringify(e.data) }))),
@@ -126,7 +128,7 @@ async function addDetails(db: Db, rpc: Rpc, contract: string) {
   const missing = await db.all<{ key: string }>('SELECT key FROM records WHERE buyer_ref IS NULL LIMIT 100');
   const records = await rpc.records(contract, missing.map((r) => r.key));
   if (records.size === 0) return;
-  await db.batch([[
+  await db.batch([["UPDATE meta SET v = v || '+' WHERE k = 'changed'"], [
     `UPDATE records SET buyer_ref = d.value ->> 'buyer_ref', issued = d.value ->> 'issued', due = d.value ->> 'due'
      FROM json_each(?) AS d WHERE records.key = d.value ->> 'key'`,
     JSON.stringify([...records.values()].map(({ key, buyer_ref, issued, due }) =>
