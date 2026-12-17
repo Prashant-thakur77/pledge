@@ -24,13 +24,14 @@ export function Verdict({ ok, children }: { ok: boolean; children: ReactNode }) 
   );
 }
 
-export function LevelChip({ level }: { level: number }) {
+/** A TEST signature passes the same check, but no government made it. */
+export function LevelChip({ level, test = false }: { level: number; test?: boolean }) {
   return (
-    <span className="chip border-ink/25 bg-white" title={LEVELS[level]?.plain}>
+    <span className="chip border-ink/25 bg-white" title={test ? 'The contract checked the signature. It was made with a TEST key.' : LEVELS[level]?.plain}>
       <span aria-hidden="true" className="flex gap-px">
         {[1, 2, 3].map((n) => <i key={n} className={`block h-3 w-1 ${n <= level ? 'bg-ink' : 'bg-rule'}`} />)}
       </span>
-      L{level} {LEVELS[level]?.name}
+      L{level} {test ? 'Signature checked' : LEVELS[level]?.name}
     </span>
   );
 }

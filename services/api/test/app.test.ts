@@ -162,6 +162,19 @@ describe('reading', () => {
     expect((await app.request('/api/records/xyz')).status).toBe(400);
     expect((await app.request('/api/nothing')).status).toBe(404);
   });
+  it('tells visitors from load tests', async () => {
+    const { app, ctx } = setup();
+    ctx.deployment.load_test_sellers = ['LOAD'];
+    const add = (key: string, seller: string, test: number) => ctx.db.all(
+      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event)
+       VALUES (?, ?, 3, 0, '1', 'INR', ?, 0, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '') RETURNING key`, key, seller, test);
+    await add('a', 'LOAD', 1);
+    await add('b', someone, 0);
+    expect(await (await app.request('/api/stats')).json()).toMatchObject({ invoices: 2, from_load_tests: 1, signed_by_a_government: ['b'] });
+    const keys = async (query: string) => ((await (await app.request(`/api/records?${query}`)).json()) as { records: { key: string }[] }).records.map((r) => r.key);
+    expect(await keys('offered=1&visitors=1')).toEqual(['b']);
+    expect((await keys('offered=1')).sort()).toEqual(['a', 'b']);
+  });
   it('keeps a seller\'s request for the buyer it names', async () => {
     const { app, post } = setup();
     const claim = { buyer: someone, seller: REGISTRY, invoice_ref: 'ab'.repeat(32), face: '1000', currency: 'USD', due: 1_800_000_000 };

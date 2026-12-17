@@ -7,14 +7,50 @@ import { InvoiceLine } from '@/components/invoice-line';
 import { Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { LEVELS, amount, money, parseAmount } from '@/lib/format';
 import { type Row, get, useApi } from '@/lib/records';
-import { type Session, act } from '@/lib/session';
+import { type Session, act, useSession } from '@/lib/session';
 import type { Receipt } from '@/lib/contract';
 
+/** How many invoices a list shows at first. */
+const FIRST = 8;
+
 export function FactorDesk() {
+  const { session } = useSession();
   return (
+    <>
     <WithAccount desk="factor" wantsMoney why="The account pays the advance and receives the buyer’s payment.">
       {(s, wallet, account) => <Desk s={s} wallet={wallet} usdc={account.usdc} refresh={account.refresh} />}
     </WithAccount>
+    {session && !session.wallets.factor && <Preview s={session} />}
+    </>
+  );
+}
+
+/** The load tests left hundreds of offers. They are in the explorer, not here. One invoice is kept free for the home page. */
+function useOffers(s: Session) {
+  const queue = useApi<{ records: Row[] }>('/api/records?offered=1&visitors=1&limit=50', 8);
+  return { offers: queue.data?.records.filter((r) => r.key !== s.config.showcase?.free.key), reload: queue.reload };
+}
+
+/** What is on offer, for visitors without an account. */
+function Preview({ s }: { s: Session }) {
+  const { offers } = useOffers(s);
+  const taken = useApi<{ records: Row[] }>('/api/records?status=1,2&visitors=1&limit=4', 15);
+  return (
+    <>
+      <section className="wrap mt-16" aria-labelledby="preview">
+        <h2 id="preview">On offer now</h2>
+        <p className="mt-3 max-w-[62ch] text-ink-2">Open an account above to finance one.</p>
+        <div className="sheet rows mt-6">
+          {offers?.length === 0 && <p className="px-5 py-6">Nothing at the moment. With an account you can ask the demo seller for one.</p>}
+          {offers?.slice(0, 4).map((r) => <InvoiceLine key={r.key} row={r} />)}
+        </div>
+      </section>
+      <section className="wrap mt-16" aria-labelledby="preview-taken">
+        <h2 id="preview-taken">Already financed</h2>
+        <p className="mt-3 max-w-[62ch] text-ink-2">The contract refuses these to everyone else.</p>
+        <div className="sheet rows mt-6">{taken.data?.records.map((r) => <InvoiceLine key={r.key} row={r} />)}</div>
+      </section>
+    </>
   );
 }
 
@@ -22,11 +58,11 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   const [level, setLevel] = useState<number>(Level.GovSigned);
   const [message, setMessage] = useState<string>();
   const task = useTask();
-  const queue = useApi<{ records: Row[] }>('/api/records?offered=1&limit=50', 8);
-  const taken = useApi<{ records: Row[] }>('/api/records?status=1,2&limit=8', 15);
+  const [all, setAll] = useState(false);
+  const queue = useOffers(s);
+  const taken = useApi<{ records: Row[] }>('/api/records?status=1,2&visitors=1&limit=8', 15);
   const mine = useApi<{ records: Row[] }>(`/api/records?owner=${wallet.address}&limit=50`, 8);
-  // One invoice is kept free for the live check on the home page.
-  const offers = queue.data?.records.filter((r) => r.level >= level && r.key !== s.config.showcase?.free.key);
+  const offers = queue.offers?.filter((r) => r.level >= level);
   const others = taken.data?.records.filter((r) => r.owner !== wallet.address);
   const reload = () => { void queue.reload(); void taken.reload(); void mine.reload(); refresh(); };
 
@@ -57,12 +93,15 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
               {task.error && <p role="alert" className="mt-3 text-red">{task.error}</p>}
             </div>
           )}
-          {offers?.map((r) => (
+          {offers?.slice(0, all ? undefined : FIRST).map((r) => (
             <InvoiceLine key={r.key} row={r}>
               <Take s={s} wallet={wallet} row={r} usdc={usdc} minLevel={level} done={(m) => { setMessage(m); reload(); }} />
             </InvoiceLine>
           ))}
         </div>
+        {!all && offers && offers.length > FIRST && (
+          <button type="button" className="btn btn-line mt-5" onClick={() => setAll(true)}>Show {offers.length - FIRST} more</button>
+        )}
       </section>
 
       <section className="wrap mt-16" aria-labelledby="held">

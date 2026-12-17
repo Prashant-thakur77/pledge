@@ -76,13 +76,16 @@ export function createApp(make: Make) {
   });
 
   app.get('/api/stats', async (c) => {
-    const { db } = await fresh(c);
+    const { db, deployment } = await fresh(c);
     const groups = await db.all<{ level: number; status: number; test_key: number; n: number }>(
       'SELECT level, status, test_key, count(*) AS n FROM records GROUP BY level, status, test_key');
     const money = await db.all<{ token: string; advance: string; paid: string }>(
       'SELECT token, advance, paid FROM records WHERE owner IS NOT NULL');
     const blocked = await db.all<{ code: ErrorCode; n: number }>('SELECT code, count(*) AS n FROM blocked GROUP BY code ORDER BY n DESC');
     const { sellers } = (await first<{ sellers: number }>(db, 'SELECT count(DISTINCT seller) AS sellers FROM records'))!;
+    const ours = JSON.stringify(deployment.load_test_sellers ?? []);
+    const load = (await first<{ n: number }>(db, 'SELECT count(*) AS n FROM records WHERE seller IN (SELECT value FROM json_each(?))', ours))!;
+    const genuine = await db.all<{ key: string }>('SELECT key FROM records WHERE level = ? AND test_key = 0 ORDER BY registered_at LIMIT 3', Level.GovSigned);
     const sum = (rows: { n: number }[]) => rows.reduce((n, g) => n + g.n, 0);
     const tally = (field: 'level' | 'status', names: object) => Object.fromEntries(
       Object.entries(names).filter(([, v]) => typeof v === 'number')
@@ -95,6 +98,7 @@ export function createApp(make: Make) {
     return c.json({
       invoices: sum(groups), sellers, financed: money.length,
       by_level: tally('level', Level), by_status: tally('status', Status),
+      from_load_tests: load.n, signed_by_a_government: genuine.map((r) => r.key),
       signed_by_test_key: sum(groups.filter((g) => g.test_key)),
       advanced: total('advance'), repaid: total('paid'),
       blocked: blocked.map((b) => ({ ...describeError(b.code), n: b.n })),
@@ -102,7 +106,7 @@ export function createApp(make: Make) {
   });
 
   app.get('/api/records', async (c) => {
-    const { db, late } = await fresh(c);
+    const { db, late, deployment } = await fresh(c);
     const q = c.req.query();
     const limit = Math.min(Number(q.limit) || 25, 100);
     const where: string[] = [];
@@ -112,6 +116,8 @@ export function createApp(make: Make) {
     if (q.owner) match('owner = ?', q.owner);
     if (q.status) match('status IN (SELECT value FROM json_each(?))', JSON.stringify(q.status.split(',').map(Number)));
     if (q.offered) match('offered = 1');
+    const tests = q.visitors ? deployment.load_test_sellers ?? [] : [];
+    if (tests.length) match('seller NOT IN (SELECT value FROM json_each(?))', JSON.stringify(tests));
     if (q.before) match('registered_at < ?', q.before);
     // A buyer is named by a tax identifier linked to the account, or by the account itself.
     const buyers = q.buyer ? [q.buyer_ref, ...(await db.all<{ id: string }>('SELECT id FROM bindings WHERE account = ?', q.buyer)).map((b) => b.id),
@@ -122,7 +128,7 @@ export function createApp(make: Make) {
       ...args, limit);
     const wanted = (r: DetailedRow) => (!q.seller || r.seller === q.seller) && (!q.owner || r.owner === q.owner)
       && (!q.status || q.status.split(',').map(Number).includes(r.status)) && (!q.offered || r.offered === 1)
-      && (!q.before || r.registered_at < q.before) && (!buyers || buyers.includes(r.buyer_ref ?? undefined));
+      && !tests.includes(r.seller) && (!q.before || r.registered_at < q.before) && (!buyers || buyers.includes(r.buyer_ref ?? undefined));
     const records = [...[...late.records.values()].filter(wanted), ...rows.filter((r) => !late.records.has(r.key))]
       .sort((a, b) => (a.registered_at < b.registered_at ? 1 : -1)).slice(0, limit);
     return c.json({ records });

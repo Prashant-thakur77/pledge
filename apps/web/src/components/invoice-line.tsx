@@ -17,7 +17,7 @@ export function InvoiceLine({ row: r, children }: { row: Row; children?: ReactNo
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <h3 className="figure min-w-36 text-xl">{money(r.face, r.currency)}</h3>
         <StatusChip status={r.status} animate={held} />
-        <LevelChip level={r.level} />
+        <LevelChip level={r.level} test={r.test_key === 1} />
         {r.test_key === 1 && <Mock>TEST key</Mock>}
         <Link className="link ml-auto" href={`/explorer?key=${r.key}`}><span className="mono">{short(r.key, 8)}</span><span className="sr-only">, open the record</span></Link>
       </div>

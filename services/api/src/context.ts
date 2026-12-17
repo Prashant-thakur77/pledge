@@ -15,6 +15,7 @@ export interface Deployment {
   usdc_issuer: string;
   id_salt: string;
   showcase?: { seller_gstin: string };
+  load_test_sellers?: string[];
   smart_account?: { wasm_hash: string; webauthn_verifier: string };
   [other: string]: unknown;
 }

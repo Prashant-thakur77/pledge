@@ -29,6 +29,8 @@ export interface Deployment {
     factor_a: string;
     factor_b: string;
   };
+  /** Sellers of eval/soak.ts and eval/testnet_sample.ts, so that readers can tell them from visitors. */
+  load_test_sellers?: string[];
   gov_keys: { kid: string; issuer: string; test: boolean }[];
 }
 

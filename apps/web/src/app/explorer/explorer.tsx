@@ -10,6 +10,7 @@ import { useSession } from '@/lib/session';
 
 interface Stats {
   invoices: number; sellers: number; financed: number; by_level: Record<string, number>; by_status: Record<string, number>; signed_by_test_key: number;
+  from_load_tests: number; signed_by_a_government: string[];
   advanced: Record<string, string>; repaid: Record<string, string>; blocked: { code: number; name: string; message: string; n: number }[];
 }
 
@@ -97,7 +98,7 @@ function Detail({ id }: { id: string }) {
 function Overview() {
   const { session } = useSession();
   const stats = useApi<Stats>('/api/stats', 15).data;
-  const recent = useApi<{ records: Row[] }>('/api/records?limit=12', 12);
+  const recent = useApi<{ records: Row[] }>('/api/records?visitors=1&limit=12', 12);
   const blocked = useApi<{ blocked: Blocked[] }>('/api/blocked', 12).data?.blocked;
   const usdc = session?.config.tokens.USDC;
   if (recent.error) return <div className="mt-16"><Notice tone="bad">{recent.error}</Notice></div>;
@@ -112,17 +113,22 @@ function Overview() {
             <div key={k} className="border-t-[3px] border-ink pt-3"><dt className="text-ink-2">{k}</dt><dd className="figure text-3xl font-bold [font-stretch:110%]">{v}</dd></div>
           ))}
         </dl>
-        <p className="mt-5 text-ink-2">{count(stats.signed_by_test_key)} of these invoices carry a TEST signature. By level: {Object.entries(stats.by_level).reverse().map(([name, n]) => `${count(n)} at L${Level[name as keyof typeof Level]}`).join(', ')}.</p>
+        <p className="mt-5 max-w-[72ch] text-lg">
+          Our own load tests made {count(stats.from_load_tests)} of these invoices. The other {count(stats.invoices - stats.from_load_tests)} come from visitors, demonstrations and checks.
+          {stats.signed_by_a_government[0] && <> One invoice carries a genuine government signature: <a className="link" href={`/explorer?key=${stats.signed_by_a_government[0]}`}>the sample that India&rsquo;s invoice portal publishes</a>.</>}
+        </p>
+        <p className="mt-3 max-w-[72ch] text-ink-2">{count(stats.signed_by_test_key)} carry a TEST signature. By level: {Object.entries(stats.by_level).reverse().map(([name, n]) => `${count(n)} at L${Level[name as keyof typeof Level]}`).join(', ')}.</p>
       </section>
 
       <section className="mt-16" aria-labelledby="recent">
         <h2 id="recent">Latest invoices</h2>
+        <p className="mt-3 text-ink-2">Without the load tests.</p>
         <div className="sheet rows mt-6">{recent.data.records.map((r) => <InvoiceLine key={r.key} row={r} />)}</div>
       </section>
 
       <section className="mt-16" aria-labelledby="blocked">
         <h2 id="blocked">Refused attempts</h2>
-        <p className="mt-3 max-w-[64ch] text-ink-2">A refused call never reaches the ledger. Visitors&rsquo; browsers report these, and the service asks the contract again before listing one.</p>
+        <p className="mt-3 max-w-[64ch] text-ink-2">A wallet asks the contract before it sends anything, so a refused call costs nothing and leaves no transaction. Visitors&rsquo; browsers report these, and the service asks the contract again before listing one. The refusals on the <a className="link" href="/evidence#replay">evidence page</a> were sent anyway, to put them on the ledger.</p>
         <div className="sheet rows mt-6">
           {blocked.length === 0 && <p className="px-5 py-6">None yet. Try to finance an invoice that someone else holds.</p>}
           {blocked.map((b) => (

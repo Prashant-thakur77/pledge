@@ -27,7 +27,7 @@ const Section = ({ id, title, command, children }: { id: string; title: string; 
   <section id={id} aria-labelledby={`${id}-title`} className="wrap pt-20">
     <h2 id={`${id}-title`}>{title}</h2>
     {children}
-    {command && <p className="mt-4 text-ink-2">Repeat it: <code className="mono text-ink">{command}</code></p>}
+    {command && <p className="mt-4 text-ink-2">Repeat it: <code className="mono text-ink">{command}</code>{command.includes(' local') && ', while pnpm demo runs'}</p>}
   </section>
 );
 
@@ -63,7 +63,7 @@ export default function Evidence() {
         <p className="mt-4 text-ink-2">Registry Wasm SHA-256: <span className="mono break-all text-ink">{deployment.wasm_hash}</span></p>
       </Section>
 
-      <Section id="replay" title="One invoice, offered three times" command="node eval/replay.ts testnet">
+      <Section id="replay" title="One invoice, offered three times" command="pnpm replay">
         <Table label="Recorded run" head={['Step', 'Result', 'Transaction']} rows={replay.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} />])} />
       </Section>
 
@@ -82,7 +82,7 @@ export default function Evidence() {
         </p>
       </Section>
 
-      <Section id="load" title="The same answers on testnet" command="node eval/testnet_sample.ts testnet">
+      <Section id="load" title="The same answers on testnet" command="node eval/soak.ts local 100 10">
         <p className="mt-4 max-w-[64ch] text-lg">
           {count(sample.requests)} of those requests were repeated on testnet. {count(sample.same_decision)} got the same decision as in the local run.
           Separately, {soak.accounts} accounts went through {count(soak.cycles)} full cycles in {count(soak.transactions)} transactions. Broken invariants: {soak.violations}. An earlier
@@ -91,7 +91,7 @@ export default function Evidence() {
         </p>
       </Section>
 
-      <Section id="time" title="From a signed document to money" command="node eval/latency.ts testnet">
+      <Section id="time" title="From a signed document to money" command="node eval/latency.ts local 20">
         <Table label="Seconds for each step" head={['Step', 'Half of the runs within', '95% within']} rows={([['register', 'Register the invoice'], ['offer', 'Offer it'], ['finance', 'Finance it'], ['total', 'All three']] as const)
           .map(([k, name]) => [name, `${latency[k].p50} s`, `${latency[k].p95} s`])} />
         <p className="mt-4 text-ink-2">{count(latency.runs)} runs on testnet with sponsored fees. Each step waits for its own ledger.</p>
@@ -112,7 +112,7 @@ export default function Evidence() {
         </p>
       </Section>
 
-      <Section id="costs" title="Cost of each operation" command="node eval/costs.ts testnet">
+      <Section id="costs" title="Cost of each operation" command="node eval/costs.ts local">
         <Table label="Cost of each operation" head={['Operation', 'Share of the limit', 'Fee', 'Transaction']} rows={Object.entries(costs.operations).map(([k, v]) => [
           OPERATIONS[k] ?? k, `${v.percent_of_limit}%`, `${v.fee_xlm.toFixed(4)} XLM`, <Tx key="t" hash={v.tx} />])} />
       </Section>
