@@ -8,6 +8,7 @@ members = [
     "contracts/mock-oracle",
     "contracts/note",
     "contracts/notes",
+    "contracts/pq-account",
     "contracts/registry",
     "contracts/rs256-bench",
     "contracts/vault",

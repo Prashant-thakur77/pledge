@@ -1597,6 +1597,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pq-account"
+version = "1.0.0"
+dependencies = [
+ "ml-dsa",
+ "pledge-registry",
+ "serde_json",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "prettyplease"
 version = "0.2.37"
 source = "registry+https://github.com/rust-lang/crates.io-index"
