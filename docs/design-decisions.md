@@ -134,3 +134,10 @@ character draws a visibly different seal. The seal is decoration with a meaning,
 **41. New markets go in new contracts.** Receivable notes and the vault call the registry like any other contract. The
 registry is close to the size limit and changes only after two days in public, so new products sit beside it rather than
 inside it.
+
+**42. Contract accounts are shown where builders look.** The agent account and the post-quantum account are on the Build
+page and the evidence page, not on a page of their own. Both are things another team would add to its own product, and
+both have their testnet transactions next to them so the evidence page's ledger check covers them.
+
+**43. A desk explains itself before sign-in.** Until an account is open, each desk lists what happens on it, in order,
+beside the account card. A visitor can see the whole flow before choosing a passkey or a test key.
