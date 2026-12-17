@@ -116,6 +116,9 @@ What it does not do:
 | Real Brazilian access keys through the contract’s parser | 124,759 keys, 0 wrong answers | `pnpm test:keys` |
 | Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.5 s | `node eval/x402_check.ts` |
 | Explorer index against the chain | 506 random operations, 0 differences | `node eval/indexer_check.ts local 500` |
+| Notes and the vault on testnet | 13 steps, 0 refusals that moved money; one vault share went from 1.0000 to 1.0444 USDC | `node eval/notes_vault_check.ts testnet` |
+| A buyer confirms an invoice with an ML-DSA-44 signature on testnet | 3,122,163 instructions, 0.8% of the limit | `node eval/accounts_check.ts testnet` |
+| An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | `node eval/accounts_check.ts testnet` |
 | Live pages, Lighthouse | accessibility 100, performance 92 or better | `node eval/lighthouse.ts <url>` |
 <!-- /numbers -->
 
@@ -132,6 +135,9 @@ What it does not do:
 | RPC events | The explorer rebuilds each invoice from its events | [`indexer.ts`](services/api/src/indexer.ts) |
 | SEP-45, SEP-10 and SEP-24 | Withdraw the advance through an anchor | [`/withdraw`](https://pledge.prashantthakur.dev/withdraw) |
 | Contract-to-contract calls | An example pool takes the lock before it pays | [`contracts/example-pool`](contracts/example-pool) |
+| SEP-41 tokens made by a contract | A held invoice becomes notes that holders redeem pro rata; a vault finances invoices that meet its rules | [`contracts/notes`](contracts/notes), [`contracts/vault`](contracts/vault), [`/market`](https://pledge.prashantthakur.dev/market) |
+| Contract accounts (`__check_auth`) | An agent key limited to listed payees and a daily amount, paying over x402 | [`contracts/agent-account`](contracts/agent-account) |
+| ML-DSA-44 verification (protocol 30) | A buyer confirms an invoice with a post-quantum signature | [`contracts/pq-account`](contracts/pq-account), [`docs/accounts.md`](docs/accounts.md) |
 
 ## Run it
 
@@ -170,6 +176,10 @@ repository.
 | EURC (Circle) | [`CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ`](https://stellar.expert/explorer/testnet/contract/CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ) |
 | Exchange rates (Reflector) | [`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
 | Rupee rate (MOCK) | [`CDIPJBDJZSN3YQUSQWKEL4ABEDG6NMLSGM2EG7EQE3SZL54SRV6WHX6B`](https://stellar.expert/explorer/testnet/contract/CDIPJBDJZSN3YQUSQWKEL4ABEDG6NMLSGM2EG7EQE3SZL54SRV6WHX6B) |
+| Receivable notes, factory | [`CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C`](https://stellar.expert/explorer/testnet/contract/CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C) |
+| Invoice vault | [`CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63`](https://stellar.expert/explorer/testnet/contract/CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63) |
+| Agent account (spending limit) | [`CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM`](https://stellar.expert/explorer/testnet/contract/CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM) |
+| Post-quantum account (ML-DSA-44) | [`CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG`](https://stellar.expert/explorer/testnet/contract/CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG) |
 
 Registry Wasm SHA-256: `873a566cd834d7b45e1e9bffd985d5fee08f98802098a4aaaddd4bf6c489faed`
 

@@ -6,10 +6,12 @@ import { root } from './lib/net.ts';
 
 const load = (name: string) => JSON.parse(readFileSync(`${root}eval/results/${name}.json`, 'utf8'));
 const d = JSON.parse(readFileSync(`${root}deployments/testnet.json`, 'utf8'));
-const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, indexer, dataset, keys, checks, site, clerk] = [
+const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, indexer, dataset, keys, checks, site, clerk, nv, acc, accLocal] = [
   'fraud', 'soak', 'latency', 'testnet_sample', 'costs', 'rs256_cost', 'replay', 'x402', 'passkey', 'example_pool', 'indexer', 'dataset',
-  'access_keys', 'checks', 'lighthouse', 'clerk',
+  'access_keys', 'checks', 'lighthouse', 'clerk', 'notes_vault', 'accounts_testnet', 'accounts',
 ].map(load);
+const pqAck = acc.steps.find((s: { outcome: string }) => s.outcome === 'ACKNOWLEDGED');
+const refusedSteps = (steps: { outcome: string }[]) => steps.filter((s) => s.outcome.startsWith('REFUSED')).length;
 
 const n = (x: number) => x.toLocaleString('en-US');
 const pct = (x: number) => `${Number(x.toFixed(1))}%`;
@@ -62,6 +64,8 @@ const blocks: Record<string, () => string> = {
   contracts: () => table(['Contract', 'Address'], [
     ['Invoice registry', contract(d.registry)], ['Example pool (EXAMPLE)', contract(d.example_pool)], ['USDC (Circle)', contract(d.tokens.USDC)],
     ['EURC (Circle)', contract(d.tokens.EURC)], ['Exchange rates (Reflector)', contract(d.reflector_fx)], ['Rupee rate (MOCK)', contract(d.mock_oracle)],
+    ['Receivable notes, factory', contract(d.notes)], ['Invoice vault', contract(d.vault)],
+    ['Agent account (spending limit)', contract(acc.contracts.agent_account)], ['Post-quantum account (ML-DSA-44)', contract(acc.contracts.pq_account)],
   ]) + `\n\nRegistry Wasm SHA-256: \`${d.wasm_hash}\`\n\n${upgrade(d.upgrade)}`
     + `On the Stellar Registry the contract is [\`${d.stellar_registry.name}\`](https://testnet.rgstry.xyz/contracts/${d.stellar_registry.name}) (${tx(d.stellar_registry.name_tx)}) and its code is `
     + `[\`${d.stellar_registry.code}\`](https://testnet.rgstry.xyz/wasms/${d.stellar_registry.code}) ${d.stellar_registry.version} (${tx(d.stellar_registry.publish_tx)}).`,
@@ -86,6 +90,9 @@ const blocks: Record<string, () => string> = {
     ['Real Brazilian access keys through the contract’s parser', `${n(keys.keys_checked)} keys, ${n(keys.mismatches)} wrong answers`, '`pnpm test:keys`'],
     ['Paid checks by a program (x402)', `${x402.confirmed_on_ledger} of ${x402.payments} payments on the ledger, p50 ${x402.seconds.p50} s`, '`node eval/x402_check.ts`'],
     ['Explorer index against the chain', `${n(indexer.operations)} random operations, ${indexer.differences} differences`, '`node eval/indexer_check.ts local 500`'],
+    ['Notes and the vault on testnet', `${nv.steps.length} steps, ${nv.refusals_moved_money} refusals that moved money; one vault share went from ${Number(nv.vault.before.usdc_per_share).toFixed(4)} to ${Number(nv.vault.after_payment.usdc_per_share).toFixed(4)} USDC`, '`node eval/notes_vault_check.ts testnet`'],
+    ['A buyer confirms an invoice with an ML-DSA-44 signature on testnet', `${n(pqAck.instructions)} instructions, ${pct((pqAck.instructions / accLocal.tx_instruction_limit_testnet) * 100)} of the limit`, '`node eval/accounts_check.ts testnet`'],
+    ['An agent account with a daily limit pays for a check over x402', `HTTP ${acc.x402.status}; ${refusedSteps(acc.steps.slice(acc.steps.findIndex((s: { step: string }) => s.step.startsWith('Deploy agent_account'))))} calls outside its rules refused`, '`node eval/accounts_check.ts testnet`'],
     ['Live pages, Lighthouse', `accessibility ${site.lowest.accessibility}, performance ${site.lowest.performance} or better`, '`node eval/lighthouse.ts <url>`'],
   ]),
   costs: () => table(['Operation', 'Instructions', 'Share of the limit', 'Fee', 'Transaction'], Object.entries<{ instructions: number; percent_of_limit: number; fee_xlm: number; tx: string }>(costs.operations)

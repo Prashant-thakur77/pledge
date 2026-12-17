@@ -8,7 +8,13 @@ A contract account is a Stellar address whose rules are code. When it must appro
 | [`agent-account`](../contracts/agent-account/src/lib.rs) | Two ed25519 keys: a hot agent key and a cold owner key | A program that pays for things on its own, with a hard daily limit |
 | [`pq-account`](../contracts/pq-account/src/lib.rs) | One ML-DSA-44 key (FIPS 204) | Approvals that stay safe if ed25519 can one day be forged |
 
-Neither is deployed to testnet yet. Everything below comes from tests. The numbers are in
+Both run on testnet: the agent account at
+[`CDD3XJJG…NRRM`](https://stellar.expert/explorer/testnet/contract/CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM)
+and the post-quantum account at
+[`CBOIWBM6…VCKG`](https://stellar.expert/explorer/testnet/contract/CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG).
+Every step of the testnet run, with its transaction, is in
+[`eval/results/accounts_testnet.json`](../eval/results/accounts_testnet.json); repeat it with
+`node eval/accounts_check.ts testnet`. Costs measured in the test host are in
 [`eval/results/accounts.json`](../eval/results/accounts.json).
 
 ## The agent account
@@ -52,8 +58,10 @@ ordinary account, so a standard signer can sign for it.
 
 ### Can it pay the paid check over x402?
 
-From reading the code, yes. The payer needs a new signer. The API and the facilitator need no change. This has not been
-run on testnet.
+Yes. On testnet the account bought one paid check from the live API: the answer came back with HTTP 200, the payer
+recorded by the facilitator is the account's `C…` address, and the agent key's spending for the day rose by the price.
+The facilitator paid the network fee in a fee bump. The payer needed a new signer; the API and the facilitator needed
+no change.
 
 - An x402 payment on Stellar is one `transfer(from, payTo, amount)` on USDC. `from` approves it with an authorisation
   entry. Such an entry can name a contract address.
@@ -68,8 +76,8 @@ run on testnet.
   `[{public_key, signature}]`. That is exactly the account's `Signature` type. We checked this offline by signing an
   entry for a `C…` address with the SDK.
 - The account needs USDC. A contract holds USDC without a trustline. The policy must list USDC and the API's `payTo`.
-- The facilitator refuses a payment whose network fee is above 50,000 stroops. The account's check adds some cost. That
-  fee has not been measured on testnet.
+- The facilitator refuses a payment whose network fee is above 50,000 stroops. The account's check adds some cost. The
+  testnet payment stayed under that cap; its fee is in `accounts_testnet.json`.
 - The facilitator the API calls is a hosted service. It may run another version of this code.
 
 ## The post-quantum account
@@ -88,7 +96,7 @@ built to resist one. Protocol 30 added ML-DSA verification as a host function (C
   signature over another payload is refused.
 - `rotate(new_key)` replaces the key. It needs a signature by the current key.
 
-In the tests this account is the buyer that confirms an invoice through the real register's `ack`. A signature for one
+In the tests, and on testnet, this account is the buyer that confirms an invoice through the real register's `ack`. A signature for one
 claim cannot be used for another claim, and a signature by another key is refused.
 
 ### What it does not protect against
