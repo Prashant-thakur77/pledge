@@ -15,6 +15,7 @@
     "test": "pnpm -r test",
     "deploy:local": "node scripts/deploy.ts local",
     "deploy:testnet": "node scripts/deploy.ts testnet",
+    "deploy:site": "PUBLIC_SITE_URL=https://pledge.prashantthakur.dev pnpm -r build && wrangler deploy --config services/api/wrangler.jsonc",
     "test:keys": "cargo test -p pledge-registry --release --test real_keys -- --ignored",
     "test:e2e": "pnpm -C apps/web e2e",
     "seed": "node scripts/seed.ts",

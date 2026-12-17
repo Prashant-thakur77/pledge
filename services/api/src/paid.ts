@@ -71,7 +71,7 @@ export async function answer({ chain, deployment }: Context, key: string): Promi
 /** Asks for a payment, and takes it only when there is an answer to give. */
 export class PaidCheck {
   readonly #http: x402HTTPResourceServer;
-  #ready: Promise<void> | undefined;
+  #ready = false;
 
   constructor(o: PaidOptions) {
     this.#http = new x402HTTPResourceServer(new x402ResourceServer(o.facilitator).register(o.network, new ExactStellarScheme()), {
@@ -85,10 +85,10 @@ export class PaidCheck {
 
   async handle(c: HttpContext, run: () => Promise<object>): Promise<Response> {
     try {
-      await (this.#ready ??= this.#http.initialize());
+      if (!this.#ready) await this.#http.initialize();
+      this.#ready = true;
     } catch (e) {
       // The facilitator may be back for the next request.
-      this.#ready = undefined;
       console.error(e);
       return c.json({ error: 'Payments are not available right now. The free check is at /api/check.' }, 503);
     }

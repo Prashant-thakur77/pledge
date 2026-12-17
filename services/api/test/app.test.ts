@@ -76,6 +76,15 @@ describe('relay', () => {
   });
 });
 
+describe('index', () => {
+  it('does not keep readers waiting for a slow update', async () => {
+    const { app } = setup({ rpc: { health: () => new Promise(() => {}) } as unknown as Context['rpc'] });
+    const start = Date.now();
+    expect(await (await app.request('/api/records')).json()).toEqual({ records: [] });
+    expect(Date.now() - start).toBeLessThan(4_000);
+  });
+});
+
 describe('blocked attempts', () => {
   const func = b64(invoke(REGISTRY, 'pledge', address(someone), xdr.ScVal.scvBytes(Buffer.alloc(32, 7))));
   it('logs a call once, after reproducing the refusal', async () => {

@@ -1,0 +1,29 @@
+{
+  "name": "pledge",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "pledge.prashantthakur.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "../../apps/web/out",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/v1/*"]
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "pledge", "database_id": "456bce76-c465-4431-9aa8-66dc37ce58ed", "migrations_dir": "migrations" }],
+  "ratelimits": [
+    { "name": "RELAY_LIMIT", "namespace_id": "7301", "simple": { "limit": 30, "period": 60 } },
+    { "name": "DEMO_LIMIT", "namespace_id": "7302", "simple": { "limit": 15, "period": 60 } },
+    { "name": "READ_LIMIT", "namespace_id": "7303", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "RPC_URL": "https://soroban-testnet.stellar.org",
+    "RELAYER_URL": "https://channels.openzeppelin.com/testnet",
+    "X402_FACILITATOR_URL": "https://x402.org/facilitator",
+    "CHECK_API_PRICE_USD": "0.001",
+    "CHECK_PAY_TO": "GDFYZGWSDJANB57CCLV2FFNMV4WBMQUZK37CUJUIUJP52PXGNTT6EXCY"
+  }
+}

@@ -14,10 +14,21 @@ import { parseSubmission, refusedBy } from './relay.ts';
 
 /** How old the index may be before a reader waits for an update. */
 const FRESH_MS = 4_000;
+/** How long a reader waits for that update. It goes on without them. */
+const PATIENCE_MS = 2_500;
 const KEY = /^[0-9a-f]{64}$/;
 const OPEN = [Status.Pledged, Status.PartiallyPaid, Status.Disputed];
 
 type Make = (c: HttpContext) => Context;
+
+/** Lets work finish after the answer is sent. Only Workers have to be asked. */
+function afterwards(c: HttpContext, work: Promise<unknown>) {
+  try {
+    c.executionCtx.waitUntil(work);
+  } catch {
+    // Node finishes it anyway.
+  }
+}
 
 export function createApp(make: Make) {
   const app = new Hono();
@@ -40,7 +51,9 @@ export function createApp(make: Make) {
     const last = await first<{ v: string }>(ctx.db, "SELECT v FROM meta WHERE k = 'synced_at'");
     if (Date.now() - Number(last?.v ?? 0) > FRESH_MS) {
       // Old data is better than none when the RPC is down.
-      await sync(ctx.db, ctx.rpc, ctx.deployment.registry, ctx.deployment.ledger).catch((e) => console.error(e));
+      const update = sync(ctx.db, ctx.rpc, ctx.deployment.registry, ctx.deployment.ledger).catch((e) => console.error(e));
+      afterwards(c, update);
+      await Promise.race([update, new Promise((done) => setTimeout(done, PATIENCE_MS))]);
     }
     return ctx;
   }

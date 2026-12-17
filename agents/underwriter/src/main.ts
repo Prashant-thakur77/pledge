@@ -14,7 +14,7 @@ const { values: o } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
   options: {
     invoices: { type: 'string', default: `${root}fixtures/batch.json` },
-    api: { type: 'string', default: process.env.PLEDGE_API ?? 'http://localhost:3000' },
+    api: { type: 'string', default: process.env.PLEDGE_API ?? 'https://pledge.prashantthakur.dev' },
     budget: { type: 'string', default: '0.01' },
     take: { type: 'string', default: '0' },
     'min-level': { type: 'string', default: '3' },

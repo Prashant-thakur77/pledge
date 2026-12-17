@@ -1,0 +1,84 @@
+// Runs the API on Cloudflare Workers, with D1 and a hosted fee relayer. The
+// site is served as static files beside it.
+import { Keypair } from '@stellar/stellar-sdk';
+import deployment from '../../../deployments/testnet.json' with { type: 'json' };
+import { createApp } from './app.ts';
+import { Chain } from './chain.ts';
+import type { Context } from './context.ts';
+import type { Db, Value } from './db.ts';
+import { sync } from './indexer.ts';
+import { PaidCheck, facilitatorAt } from './paid.ts';
+import { channelsRelay } from './relay.ts';
+import { Rpc } from './rpc.ts';
+
+interface Limiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+interface D1Statement {
+  bind(...args: Value[]): D1Statement;
+  all<T>(): Promise<{ results: T[] }>;
+}
+interface Env {
+  DB: { prepare(sql: string): D1Statement; batch(statements: D1Statement[]): Promise<unknown> };
+  RELAY_LIMIT: Limiter;
+  DEMO_LIMIT: Limiter;
+  READ_LIMIT: Limiter;
+  RPC_URL: string;
+  RELAYER_URL: string;
+  X402_FACILITATOR_URL: string;
+  CHECK_API_PRICE_USD: string;
+  CHECK_PAY_TO: string;
+  // Secrets.
+  RELAYER_API_KEY: string;
+  BINDER_SECRET: string;
+  TREASURY_SECRET: string;
+  SELLER_SECRET: string;
+  /** PEM of the RSA key that signs TEST invoices. */
+  TEST_INVOICE_KEY: string;
+}
+
+const d1 = ({ DB }: Env): Db => ({
+  all: async (sql, ...args) => (await DB.prepare(sql).bind(...args).all()).results as never,
+  batch: async (statements) => {
+    await DB.batch(statements.map(([sql, ...args]) => DB.prepare(sql).bind(...args)));
+  },
+});
+
+let ready: Context | undefined;
+/** Built once for every copy of the Worker. */
+function context(env: Env): Context {
+  return (ready ??= {
+    deployment,
+    rpcUrl: env.RPC_URL,
+    friendbot: 'https://friendbot.stellar.org',
+    db: d1(env),
+    rpc: new Rpc(env.RPC_URL),
+    chain: new Chain(env.RPC_URL, deployment.passphrase),
+    relay: channelsRelay(env.RELAYER_URL, env.RELAYER_API_KEY),
+    demo: {
+      binder: Keypair.fromSecret(env.BINDER_SECRET),
+      treasury: Keypair.fromSecret(env.TREASURY_SECRET),
+      seller: Keypair.fromSecret(env.SELLER_SECRET),
+      invoiceKey: env.TEST_INVOICE_KEY,
+    },
+    paid: new PaidCheck({
+      network: 'stellar:testnet',
+      payTo: env.CHECK_PAY_TO,
+      price: `$${env.CHECK_API_PRICE_USD}`,
+      facilitator: facilitatorAt(env.X402_FACILITATOR_URL),
+    }),
+    allow: async (kind, visitor) =>
+      (await { relay: env.RELAY_LIMIT, demo: env.DEMO_LIMIT, read: env.READ_LIMIT }[kind].limit({ key: visitor })).success,
+  });
+}
+
+const app = createApp((c) => context(c.env as Env));
+
+export default {
+  fetch: app.fetch,
+  /** The RPC forgets events after a week, so the index may not wait for visitors. */
+  async scheduled(_: unknown, env: Env) {
+    const { db, rpc } = context(env);
+    await sync(db, rpc, deployment.registry, deployment.ledger, 3);
+  },
+};
