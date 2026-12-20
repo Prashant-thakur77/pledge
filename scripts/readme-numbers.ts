@@ -101,7 +101,7 @@ const blocks: Record<string, () => string> = {
     ['A buyer confirms an invoice with an ML-DSA-44 signature on testnet', `${n(pqAck.instructions)} instructions, ${pct((pqAck.instructions / accLocal.tx_instruction_limit_testnet) * 100)} of the limit`, '`node eval/accounts_check.ts testnet`'],
     ['An agent account with a daily limit pays for a check over x402', `HTTP ${acc.x402.status}; ${refusedSteps(acc.steps.slice(acc.steps.findIndex((s: { step: string }) => s.step.startsWith('Deploy agent_account'))))} calls outside its rules refused`, '`node eval/accounts_check.ts testnet`'],
     ['Live pages, Lighthouse', `accessibility ${site.lowest.accessibility}, performance ${site.lowest.performance} or better`, '`node eval/lighthouse.ts <url>`'],
-  ] as string[][]).map(([what, result, repeat], i) => [what, result, [
+  ] as string[][]).map(([what, result, repeat], i) => [what!, result!, [
     'testnet, a benchmark contract', ranOn(costs), ranOn(costs), ranOn(latency), ranOn(soak), ranOn(sample), 'the contract’s parser, on this machine',
     ranOn(x402), 'a local network', ranOn(nv), ranOn(acc), ranOn(acc), 'the live site',
   ][i]!, repeat!])),
