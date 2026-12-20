@@ -7,7 +7,7 @@ import { Seal } from '@/components/seal';
 import { Tamper } from '@/components/tamper';
 import { count } from '@/lib/format';
 import { LADDER } from '@/lib/story';
-import { accessKeys, accountsLocal, accountsTestnet, costs, indexer, notesVault, replay, rs256 } from '@/lib/results';
+import { accessKeys, accountsLocal, accountsTestnet, costs, cover, indexer, notesVault, replay, rs256 } from '@/lib/results';
 
 const src = (href: string, text: string) => <a className="link" href={href}>{text}</a>;
 
@@ -19,11 +19,14 @@ export default function Home() {
   const pqAck = accountsTestnet.steps.find((s) => s.outcome === 'ACKNOWLEDGED')!;
   const agentRefused = accountsTestnet.steps.slice(accountsTestnet.steps.findIndex((s) => s.step.startsWith('Deploy agent_account'))).filter((s) => s.outcome.startsWith('REFUSED')).length;
   const share = (v: string) => Number(v).toFixed(4);
+  const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 1 : 0)}%`;
   const STANDS = [
     ['/market#notes', 'Receivable notes', 'A held invoice splits into notes. When the buyer pays, every holder redeems their share.',
       Object.values(notesVault.notes.payouts).map((h) => h.paid_usdc).join(' + ') + ' USDC', `paid out to ${Object.keys(notesVault.notes.payouts).length} holders`],
     ['/market#vault', 'A vault anyone can fund', 'Depositors share the returns. The contract finances only invoices that meet its rules.',
       `${share(notesVault.vault.before.usdc_per_share)} → ${share(notesVault.vault.after_payment.usdc_per_share)}`, 'USDC per share, once the buyer paid'],
+    ['/market#cover', 'Cover priced by a payment record', 'A passport counts whether each buyer paid by the due date. A pool insures invoices at a rate set by that count, and takes the invoice over when it pays a claim.',
+      `${pct(cover.cover.rate_bps)} vs ${pct(cover.cover.new_buyer_rate_bps)}`, 'for a buyer who paid on time, against a new buyer'],
     ['/build#agent', 'An agent with a spending limit', 'A program pays for checks over x402 from a contract account. Its own key may only pay listed payees, up to a daily limit.',
       `${agentRefused} refused`, `calls outside its rules; the paid check returned HTTP ${accountsTestnet.x402.status}`],
     ['/build#pq', 'A post-quantum buyer', 'A buyer confirms what it owes with an ML-DSA-44 signature, checked by the network.',
@@ -109,7 +112,7 @@ export default function Home() {
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="stands">
         <SectionHead tag="Running on testnet" id="stands" className="max-w-[20ch]">New markets that stand on the register</SectionHead>
-        <p className="lead mt-5 max-w-[56ch] text-ink-2">Once an invoice can only be taken once, it can be passed on, pooled and paid for by programs. Each of these is a separate contract that calls the register.</p>
+        <p className="lead mt-5 max-w-[56ch] text-ink-2">Once an invoice can only be taken once, it can be passed on, pooled, insured and paid for by programs. Each of these is a separate contract that calls the register.</p>
         <ul className="mt-10 border-t-2 border-ink">
           {STANDS.map(([href, title, line, figure, note]) => (
             <li key={href} className="rise border-b border-rule">
@@ -171,7 +174,7 @@ export default function Home() {
 const NEXT = [
   ['/how', 'How it works', 'The life of one record', 'text-teal-ink'],
   ['/fraud', 'Fraud', 'What it catches, and what it does not', 'text-khata'],
-  ['/market', 'Market', 'Notes and a vault on top of it', 'text-taken'],
+  ['/market', 'Market', 'Notes, a vault and cover on top of it', 'text-taken'],
   ['/build', 'Build', 'Call it from your own contract', 'text-hundi'],
 ] as const;
 
