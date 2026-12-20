@@ -71,13 +71,27 @@ export function createApp(make: Make) {
    * million rows read a day, and every open desk asks again every few seconds.
    */
   const answers = new Map<string, { changed: string; body: unknown }>();
-  const remember = (url: string, changed: string, body: unknown) => {
+  const remember = (c: HttpContext, url: string, changed: string, body: unknown) => {
     if (answers.size > 500) answers.clear();
     answers.set(url, { changed, body });
+    const { kept } = make(c);
+    if (kept) afterwards(c, kept.put(url, body).catch((e) => console.error(e)));
     return body;
   };
+  /** If the database fails, the last answer kept at the edge is better than an error. */
+  const orKept = (key: (c: HttpContext) => string, handler: (c: HttpContext) => Promise<Response>) => async (c: HttpContext) => {
+    try {
+      return await handler(c);
+    } catch (e) {
+      const old = await make(c).kept?.get(key(c)).catch(() => undefined);
+      if (old === undefined) throw e;
+      console.error(e);
+      c.header('X-Kept', 'stale');
+      return c.json(old as object);
+    }
+  };
   /** Brings the index up to date, unless someone just did. `late` holds what it could not store. */
-  async function fresh(c: HttpContext): Promise<Context & { late: Late; changed: string | undefined }> {
+  async function fresh(c: HttpContext, wait = true): Promise<Context & { late: Late; changed: string | undefined }> {
     const ctx = make(c);
     const last = await first<{ v: string }>(ctx.db, "SELECT v FROM meta WHERE k = 'synced_at'");
     if (Date.now() - Number(last?.v ?? 0) > FRESH_MS) {
@@ -89,7 +103,8 @@ export function createApp(make: Make) {
         late = { value: await readLate(db, rpc, registry), at: Date.now() };
       }).catch((e) => console.error(e));
       afterwards(c, update);
-      await Promise.race([update, new Promise((done) => setTimeout(done, PATIENCE_MS))]);
+      // Public totals may be a few seconds old; a visitor's own list waits for what they just did.
+      if (wait) await Promise.race([update, new Promise((done) => setTimeout(done, PATIENCE_MS))]);
     }
     const pending = late?.value;
     const changed = pending && (pending.events.length || pending.records.size) ? undefined
@@ -108,14 +123,14 @@ export function createApp(make: Make) {
     return c.json({ ok: true, ...Object.fromEntries(meta.map((m) => [m.k, m.v])) });
   });
 
-  app.get('/api/stats', async (c) => {
-    const { db, deployment, changed } = await fresh(c);
+  app.get('/api/stats', orKept(() => 'stats', async (c) => {
+    const { db, deployment, changed } = await fresh(c, false);
     if (changed !== undefined) {
       const kept = answers.get('stats');
       if (kept?.changed === changed) return c.json(kept.body as object);
       const stored = await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'stats'");
       const saved = stored && (JSON.parse(stored.v) as { changed: string; body: object });
-      if (saved?.changed === changed) return c.json(remember('stats', changed, saved.body) as object);
+      if (saved?.changed === changed) return c.json(remember(c, 'stats', changed, saved.body) as object);
     }
     const groups = await db.all<{ level: number; status: number; test_key: number; n: number }>(
       'SELECT level, status, test_key, count(*) AS n FROM records GROUP BY level, status, test_key');
@@ -144,14 +159,15 @@ export function createApp(make: Make) {
       blocked: blocked.map((b) => ({ ...describeError(b.code), n: b.n })),
     };
     if (changed !== undefined) {
-      remember('stats', changed, body);
+      remember(c, 'stats', changed, body);
       await db.batch([["INSERT INTO meta VALUES ('stats', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify({ changed, body })]]);
     }
     return c.json(body);
-  });
+  }));
 
-  app.get('/api/records', async (c) => {
-    const { db, late, deployment, changed } = await fresh(c);
+  app.get('/api/records', orKept((c) => new URL(c.req.url).search, async (c) => {
+    const personal = ['seller', 'owner', 'buyer', 'offered'].some((k) => c.req.query(k));
+    const { db, late, deployment, changed } = await fresh(c, personal);
     const url = new URL(c.req.url);
     const kept = answers.get(url.search);
     if (changed !== undefined && kept?.changed === changed) return c.json(kept.body as object);
@@ -179,9 +195,9 @@ export function createApp(make: Make) {
       && !tests.includes(r.seller) && (!q.before || r.registered_at < q.before) && (!buyers || buyers.includes(r.buyer_ref ?? undefined));
     const records = [...[...late.records.values()].filter(wanted), ...rows.filter((r) => !late.records.has(r.key))]
       .sort((a, b) => (a.registered_at < b.registered_at ? 1 : -1)).slice(0, limit);
-    if (changed !== undefined) remember(url.search, changed, { records });
+    if (changed !== undefined) remember(c, url.search, changed, { records });
     return c.json({ records });
-  });
+  }));
 
   app.get('/api/records/:key', async (c) => {
     const key = c.req.param('key').toLowerCase();

@@ -43,6 +43,8 @@ export interface Context {
   };
   /** Left out where payments do not work, such as a local network. */
   paid?: PaidCheck;
+  /** Answers kept at the edge, served when the database fails. */
+  kept?: { get(key: string): Promise<unknown>; put(key: string, body: unknown): Promise<void> };
   /** Whether a visitor may make one more request of this kind. */
   allow: (kind: 'relay' | 'demo' | 'read', visitor: string) => Promise<boolean>;
 }

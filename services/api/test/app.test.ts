@@ -228,6 +228,22 @@ describe('reading', () => {
     await ctx.db.batch([["INSERT INTO meta VALUES ('changed', '2') ON CONFLICT (k) DO UPDATE SET v = excluded.v"]]);
     expect([await stats(), await list()]).toEqual([2, 2]);
   });
+  it('serves the last answers it gave when the database fails', async () => {
+    const shelf = new Map<string, unknown>();
+    const kept = { get: async (k: string) => shelf.get(k), put: async (k: string, body: unknown) => { shelf.set(k, body); } };
+    const { app, ctx } = setup({ kept } as unknown as Partial<Context>);
+    const stats = await (await app.request('/api/stats')).json();
+    const list = await (await app.request('/api/records?offered=1')).json();
+    await new Promise((done) => setTimeout(done, 0));
+    ctx.db.all = async () => { throw new Error('D1_ERROR: daily read limit exceeded'); };
+    // A new copy of the service has nothing in memory, as after a restart.
+    const again = createApp(() => ctx);
+    const s = await again.request('/api/stats');
+    expect([s.status, s.headers.get('x-kept')]).toEqual([200, 'stale']);
+    expect(await s.json()).toEqual(stats);
+    expect(await (await again.request('/api/records?offered=1')).json()).toEqual(list);
+    expect((await again.request('/api/records?offered=1&limit=3')).status).toBe(500);
+  });
   it('points out invoices that may stand for the same sale', async () => {
     const { app, ctx } = setup();
     const add = (key: string, face: string, level: number, buyer: string, issued: number) => ctx.db.all(

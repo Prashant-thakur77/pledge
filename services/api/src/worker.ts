@@ -44,6 +44,16 @@ const d1 = ({ DB }: Env): Db => ({
   },
 });
 
+/** Cloudflare's cache in each data centre. Answers stay a week, for when the database fails. */
+const edge = () => (caches as unknown as { default: Cache }).default;
+const shelf = (key: string) => `https://kept.pledge.invalid/${encodeURIComponent(key)}`;
+const kept: Context['kept'] = {
+  get: async (key) => (await edge().match(shelf(key)))?.json(),
+  put: (key, body) => edge().put(shelf(key), new Response(JSON.stringify(body), {
+    headers: { 'content-type': 'application/json', 'cache-control': 'max-age=604800' },
+  })),
+};
+
 let ready: Context | undefined;
 /** Built once for every copy of the Worker. */
 function context(env: Env): Context {
@@ -67,6 +77,7 @@ function context(env: Env): Context {
       price: `$${env.CHECK_API_PRICE_USD}`,
       facilitator: facilitatorAt(env.X402_FACILITATOR_URL),
     }),
+    kept,
     allow: async (kind, visitor) =>
       (await { relay: env.RELAY_LIMIT, demo: env.DEMO_LIMIT, read: env.READ_LIMIT }[kind].limit({ key: visitor })).success,
   });
