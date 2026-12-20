@@ -2,12 +2,14 @@
 resolver = "2"
 members = [
     "contracts/agent-account",
+    "contracts/cover",
     "contracts/crypto",
     "contracts/example-pool",
     "contracts/kit",
     "contracts/local-pay",
     "contracts/mock-oracle",
     "contracts/note",
+    "contracts/passport",
     "contracts/notes",
     "contracts/pq-account",
     "contracts/registry",

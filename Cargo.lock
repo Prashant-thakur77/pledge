@@ -1489,6 +1489,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "pledge-cover"
+version = "1.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "mock-oracle",
+ "pledge-kit",
+ "pledge-passport",
+ "pledge-registry",
+ "rand 0.8.8",
+ "rsa",
+ "sha2",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "pledge-crypto"
 version = "1.0.0"
 dependencies = [
@@ -1543,6 +1558,20 @@ dependencies = [
  "mock-oracle",
  "pledge-kit",
  "pledge-note",
+ "pledge-registry",
+ "rand 0.8.8",
+ "rsa",
+ "sha2",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pledge-passport"
+version = "1.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "mock-oracle",
+ "pledge-kit",
  "pledge-registry",
  "rand 0.8.8",
  "rsa",
