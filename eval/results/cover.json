@@ -1,0 +1,198 @@
+{
+  "generated_at": "2026-12-20T21:11:08.019Z",
+  "network": "testnet",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "contracts": {
+    "passport": "CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W",
+    "cover": "CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG"
+  },
+  "rules": {
+    "cover_bps": 9000,
+    "base_rate_bps": 300,
+    "min_rate_bps": 100,
+    "max_rate_bps": 1500,
+    "on_time_credit_bps": 50,
+    "late_charge_bps": 400,
+    "wait": 60,
+    "max_term_days": 120,
+    "max_reserve_bps": 5000
+  },
+  "buyer_ref": "8b33fbfb12a288f96c59c9c5491cc4dbf8e53bae59004216d175f069c05c9b5c",
+  "history": {
+    "before": {
+      "closed_elsewhere": 0,
+      "disputed": 0,
+      "financed": 0,
+      "first": 0,
+      "last": 0,
+      "overdue": 0,
+      "paid_by_due": 0,
+      "paid_late": 0,
+      "paid_time_unknown": 0,
+      "test_keys": 0
+    },
+    "after_first_payment": {
+      "closed_elsewhere": 0,
+      "disputed": 0,
+      "financed": 1,
+      "first": 1797800816,
+      "last": 1797800816,
+      "overdue": 0,
+      "paid_by_due": 1,
+      "paid_late": 0,
+      "paid_time_unknown": 0,
+      "test_keys": 1
+    },
+    "after": {
+      "closed_elsewhere": 0,
+      "disputed": 0,
+      "financed": 2,
+      "first": 1797800816,
+      "last": 1797801061,
+      "overdue": 1,
+      "paid_by_due": 1,
+      "paid_late": 1,
+      "paid_time_unknown": 0,
+      "test_keys": 2
+    }
+  },
+  "cover": {
+    "covered_usdc": "8.99",
+    "premium_usdc": "0.22",
+    "rate_bps": 250,
+    "new_buyer_rate_bps": 300,
+    "paid_out_usdc": "8.99",
+    "recovered_usdc": "9.99"
+  },
+  "underwriter": {
+    "deposit_usdc": "20.00",
+    "redeemed_usdc": "21.22"
+  },
+  "steps": [
+    {
+      "step": "An underwriter puts 20.00 USDC into the cover pool",
+      "outcome": "DEPOSITED",
+      "hash": "927a62e5bdac70d9fbb9ca1f20925ad46a83af4003619ffb4b79a16375de5e88",
+      "link": "https://stellar.expert/explorer/testnet/tx/927a62e5bdac70d9fbb9ca1f20925ad46a83af4003619ffb4b79a16375de5e88"
+    },
+    {
+      "step": "A financier takes the buyer's first invoice for 3.55 USDC",
+      "outcome": "PLEDGED",
+      "hash": "744ae273b43bcbc7490618dcffc9f51c293f39d77189474a4ae66b9effb96f42",
+      "link": "https://stellar.expert/explorer/testnet/tx/744ae273b43bcbc7490618dcffc9f51c293f39d77189474a4ae66b9effb96f42"
+    },
+    {
+      "step": "The buyer pays 4.44 USDC, 30 days before the due date",
+      "outcome": "PAID",
+      "hash": "717a0907713d8a93beb2a7bb6303927809074ae1da887dbc2de953efdbb50be5",
+      "link": "https://stellar.expert/explorer/testnet/tx/717a0907713d8a93beb2a7bb6303927809074ae1da887dbc2de953efdbb50be5"
+    },
+    {
+      "step": "Anyone shows the passport the paid invoice; it records \"paid by the due date\"",
+      "outcome": "OBSERVED",
+      "hash": "4b9af3acf3833c7448edc0ec7ef912a9332dea6a1cbb3b70941a8f74faedf2f6",
+      "link": "https://stellar.expert/explorer/testnet/tx/4b9af3acf3833c7448edc0ec7ef912a9332dea6a1cbb3b70941a8f74faedf2f6"
+    },
+    {
+      "step": "The same financier takes the buyer's next invoice, due in 150 seconds, for 7.99 USDC",
+      "outcome": "PLEDGED",
+      "hash": "070933dbbcf763bcb59b4e9dfa9bbbb6809d9fbe41923096aa272803424f7312",
+      "link": "https://stellar.expert/explorer/testnet/tx/070933dbbcf763bcb59b4e9dfa9bbbb6809d9fbe41923096aa272803424f7312"
+    },
+    {
+      "step": "The financier buys cover on 8.99 USDC for 0.22 USDC: 2.5%, 0.5 points under a new buyer's rate",
+      "outcome": "COVERED",
+      "hash": "0320b33e08f06e683b991d1e479b16e5ef69b1d25df185da4bfe3c482117c68d",
+      "link": "https://stellar.expert/explorer/testnet/tx/0320b33e08f06e683b991d1e479b16e5ef69b1d25df185da4bfe3c482117c68d"
+    },
+    {
+      "step": "The financier tries to buy cover on the same invoice again",
+      "outcome": "AlreadyCovered",
+      "hash": "3dc21a81a0eeba8ee9a03b813ef191c0f32270c0774322ecfd5bd93ec1c3c732",
+      "link": "https://stellar.expert/explorer/testnet/tx/3dc21a81a0eeba8ee9a03b813ef191c0f32270c0774322ecfd5bd93ec1c3c732"
+    },
+    {
+      "step": "The financier tries to claim before the due date and the wait have passed",
+      "outcome": "TooEarly"
+    },
+    {
+      "step": "The underwriter tries to take out everything, including the money set aside for the cover",
+      "outcome": "NotEnoughFree",
+      "hash": "1630648cd43be2f3b83e2757f46a97cfdbc009b7f03397ba503cd06aad87ac3b",
+      "link": "https://stellar.expert/explorer/testnet/tx/1630648cd43be2f3b83e2757f46a97cfdbc009b7f03397ba503cd06aad87ac3b"
+    },
+    {
+      "step": "Anyone shows the passport the unpaid invoice after its due date; it records \"overdue\"",
+      "outcome": "OBSERVED",
+      "hash": "24d41411cf54f6880a8b55829f599ca99630102caccf409dc8df696e6ac43e3d",
+      "link": "https://stellar.expert/explorer/testnet/tx/24d41411cf54f6880a8b55829f599ca99630102caccf409dc8df696e6ac43e3d"
+    },
+    {
+      "step": "The financier claims: the pool pays 8.99 USDC and takes the invoice over in the register",
+      "outcome": "CLAIMED",
+      "hash": "64412903f6c7ccb310d417e0efadbe94cec981ce62fa7444a6333981f57a0c47",
+      "link": "https://stellar.expert/explorer/testnet/tx/64412903f6c7ccb310d417e0efadbe94cec981ce62fa7444a6333981f57a0c47"
+    },
+    {
+      "step": "The buyer pays the 9.99 USDC late; the register sends it to the pool",
+      "outcome": "PAID",
+      "hash": "90a29497739a592620941f2757de641b62e1b1072315521e8c8c161374ee86df",
+      "link": "https://stellar.expert/explorer/testnet/tx/90a29497739a592620941f2757de641b62e1b1072315521e8c8c161374ee86df"
+    },
+    {
+      "step": "Anyone shows the passport the late payment; it records \"paid late\"",
+      "outcome": "OBSERVED",
+      "hash": "a03315ac91948c02921b5235442f0991c42612482d59e7360e501c1e29820772",
+      "link": "https://stellar.expert/explorer/testnet/tx/a03315ac91948c02921b5235442f0991c42612482d59e7360e501c1e29820772"
+    },
+    {
+      "step": "The underwriter takes out 21.22 USDC for the 20.00 put in",
+      "outcome": "REDEEMED",
+      "hash": "f1ead3df51e4be74e62cbd4532b0fa1f149933aeaaa591ab6c67c4b0bba84b47",
+      "link": "https://stellar.expert/explorer/testnet/tx/f1ead3df51e4be74e62cbd4532b0fa1f149933aeaaa591ab6c67c4b0bba84b47"
+    }
+  ],
+  "costs": {
+    "cover.deposit": {
+      "instructions": 1089875,
+      "fee_xlm": 53.4698565,
+      "tx": "927a62e5bdac70d9fbb9ca1f20925ad46a83af4003619ffb4b79a16375de5e88"
+    },
+    "passport.observe (paid by the due date)": {
+      "instructions": 1581500,
+      "fee_xlm": 64.7614355,
+      "tx": "4b9af3acf3833c7448edc0ec7ef912a9332dea6a1cbb3b70941a8f74faedf2f6"
+    },
+    "cover.buy": {
+      "instructions": 2481000,
+      "fee_xlm": 0.5683364,
+      "tx": "0320b33e08f06e683b991d1e479b16e5ef69b1d25df185da4bfe3c482117c68d"
+    },
+    "passport.observe (overdue)": {
+      "instructions": 1692364,
+      "fee_xlm": 0.2977942,
+      "tx": "24d41411cf54f6880a8b55829f599ca99630102caccf409dc8df696e6ac43e3d"
+    },
+    "cover.claim": {
+      "instructions": 2637185,
+      "fee_xlm": 0.0014108,
+      "tx": "64412903f6c7ccb310d417e0efadbe94cec981ce62fa7444a6333981f57a0c47"
+    },
+    "passport.observe (paid late)": {
+      "instructions": 1723465,
+      "fee_xlm": 0.0008679,
+      "tx": "a03315ac91948c02921b5235442f0991c42612482d59e7360e501c1e29820772"
+    },
+    "cover.redeem": {
+      "instructions": 1147917,
+      "fee_xlm": 0.0011052,
+      "tx": "f1ead3df51e4be74e62cbd4532b0fa1f149933aeaaa591ab6c67c4b0bba84b47"
+    }
+  },
+  "caveats": [
+    "The testnet pool waits 60 seconds after the due date before a claim; the rules for a real pool would wait about 30 days.",
+    "The buyer's history here comes from invoices this run created. A buyer and seller who work together could build a history cheaply; the floor on the rate and the cap on what the pool sets aside limit what that buys them.",
+    "Every invoice is signed with a TEST key, and the passport counts them as such.",
+    "The first call that touches a new contract pays its first rent, which is why cover.deposit and passport.observe (paid by the due date) charged 53 to 65 XLM. The other calls charged 0.00087 to 0.57 XLM."
+  ]
+}

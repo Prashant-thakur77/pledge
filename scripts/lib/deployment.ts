@@ -27,6 +27,10 @@ export interface Deployment {
   vault?: string;
   /** Test USDC the project put into the vault so that visitors' invoices fit its rules. Written by scripts/seed-vault.ts. */
   vault_seed?: { depositor: string; usdc: string; tx: string; at: string };
+  /** Repayment history read from the register. Written by eval/cover_check.ts. */
+  passport?: string;
+  /** Trade-credit cover priced from the passport. Written by eval/cover_check.ts. */
+  cover?: string;
   /** The Soroswap testnet router and factory that eval/soroswap_check.ts trades through. */
   soroswap?: { router: string; factory: string };
   /** Contract that pays an invoice from local-currency tokens through a Soroswap swap. Written by eval/soroswap_check.ts. */

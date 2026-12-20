@@ -58,10 +58,10 @@ export class Session {
   }
 
   /** A synthetic invoice in rupees that `seller` may register, signed with the TEST key of the deployment. */
-  async testInvoice(seller: Keypair, total: number, number = `TEST-${Date.now()}`): Promise<string> {
+  async testInvoice(seller: Keypair, total: number, number = `TEST-${Date.now()}`, buyerGstin = testGstin()): Promise<string> {
     let sellerGstin = testGstin(), document: string;
     if (this.hasKeys) {
-      document = testQr({ sellerGstin, buyerGstin: testGstin(), number, total, issued: new Date(Date.now() - 3 * 86_400_000) }, this.keys.testInvoiceKey);
+      document = testQr({ sellerGstin, buyerGstin, number, total, issued: new Date(Date.now() - 3 * 86_400_000) }, this.keys.testInvoiceKey);
     } else {
       const r = await fetch(`${DEMO}/api/demo/invoice`, { method: 'POST', body: JSON.stringify({ country: 'IN', total }) });
       if (!r.ok) throw new Error(`the demo service at ${DEMO} gave no invoice: HTTP ${r.status}`);
