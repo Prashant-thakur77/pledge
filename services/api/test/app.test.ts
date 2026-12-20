@@ -81,7 +81,7 @@ describe('relay', () => {
     expect(sent).toHaveLength(0);
     expect((await post('/api/relay', { func: b64(invoke(REGISTRY, 'pay')), auth: [] })).body).toMatchObject({ success: true, hash: 'h' });
   });
-  it('pays for the vault, the notes factory, the passport and the cover pool, and for notes only by their code', async () => {
+  it('pays for the vault, the notes factory and the cover pool, and for notes only by their code, but not for passport readings', async () => {
     const PASSPORT = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
     const COVER = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';
     const VAULT = 'CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63';
@@ -104,10 +104,11 @@ describe('relay', () => {
     expect(await status(VAULT, 'upgrade')).toBe(403);
     expect(await status(NOTE, 'approve')).toBe(403);
     expect(await status(IMPOSTOR, 'redeem')).toBe(403);
-    expect(await status(PASSPORT, 'observe')).toBe(200);
+    // Needs no signature, so anyone could repeat it at the relay's cost.
+    expect(await status(PASSPORT, 'observe')).toBe(403);
     for (const fn of ['buy', 'claim', 'end', 'deposit', 'redeem']) expect(await status(COVER, fn)).toBe(200);
     expect(await status(COVER, 'approve')).toBe(403);
-    expect(sent).toHaveLength(11);
+    expect(sent).toHaveLength(10);
   });
   it('stops visitors who ask too often', async () => {
     const { post } = setup({ allow: async () => false });

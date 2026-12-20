@@ -10,7 +10,7 @@ import { demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
 import type { Event } from './fold.ts';
 import { type DetailedRow, type Late, readLate, sync } from './indexer.ts';
 import { answer } from './paid.ts';
-import { COVER_CALLS, NOTE_CALLS, NOTES_CALLS, PASSPORT_CALLS, VAULT_CALLS, parseSubmission, refusedBy } from './relay.ts';
+import { COVER_CALLS, NOTE_CALLS, NOTES_CALLS, VAULT_CALLS, parseSubmission, refusedBy } from './relay.ts';
 
 /** How old the index may be before a reader waits for an update. */
 const FRESH_MS = 4_000;
@@ -369,7 +369,6 @@ export function createApp(make: Make) {
     const contracts: Record<string, readonly string[]> = {};
     if (deployment.vault) contracts[deployment.vault] = VAULT_CALLS;
     if (deployment.notes) contracts[deployment.notes] = NOTES_CALLS;
-    if (typeof deployment.passport === 'string') contracts[deployment.passport] = PASSPORT_CALLS;
     if (typeof deployment.cover === 'string') contracts[deployment.cover] = COVER_CALLS;
     let refused = refusedBy({
       registry: deployment.registry,

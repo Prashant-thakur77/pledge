@@ -56,7 +56,8 @@ export function decide(a: Application, f: Facts, rules: Rules): Decision {
   else if (a.advance > f.maxAdvance) against.push(`The seller asks for ${a.advance} USDC. The contract allows ${f.maxAdvance.toFixed(2)}.`);
   if (f.dueInDays !== undefined && f.dueInDays < rules.minDays) against.push(`The invoice is due in ${Math.floor(f.dueInDays)} days.`);
   const record = f.buyerRecord;
-  const late = record ? record.overdue + record.disputed : 0;
+  // An invoice both overdue and disputed counts in both; the record does not say which overlap.
+  const late = record ? Math.min(record.overdue + record.disputed, record.financed) : 0;
   if (record && record.financed > 0 && rules.maxLateShare !== undefined && late / record.financed > rules.maxLateShare) {
     against.push(`The buyer was late or disputed on ${late} of ${record.financed} financed invoices. The rules allow ${Math.round(rules.maxLateShare * 100)}%.`);
   }

@@ -9,7 +9,7 @@ import type { Db, Value } from './db.ts';
 import { sync } from './indexer.ts';
 import { keep } from './keeper.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
-import { channelsRelay, sponsorRelay, withBackup } from './relay.ts';
+import { type Relay, channelsRelay, sponsorRelay, withBackup } from './relay.ts';
 import { Rpc } from './rpc.ts';
 
 interface Limiter {
@@ -58,7 +58,11 @@ const kept: Context['kept'] = {
 };
 
 let ready: Context | undefined;
-let keeper: ReturnType<typeof sponsorRelay> | undefined;
+let sponsor: Relay | undefined;
+/** One relay for the service's own key, so that every call it pays for waits its turn for the sequence number. */
+const sponsorOf = (env: Env) => env.SPONSOR_SECRET
+  ? (sponsor ??= sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), Keypair.fromSecret(env.SPONSOR_SECRET)))
+  : undefined;
 /** Built once for every copy of the Worker. */
 function context(env: Env): Context {
   return (ready ??= {
@@ -69,8 +73,8 @@ function context(env: Env): Context {
     rpc: new Rpc(env.RPC_URL),
     chain: new Chain(env.RPC_URL, deployment.passphrase),
     // When the outside relayer is down, the service pays the fee from its own testnet key.
-    relay: env.SPONSOR_SECRET
-      ? withBackup(channelsRelay(env.RELAYER_URL, env.RELAYER_API_KEY), sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), Keypair.fromSecret(env.SPONSOR_SECRET)))
+    relay: sponsorOf(env)
+      ? withBackup(channelsRelay(env.RELAYER_URL, env.RELAYER_API_KEY), sponsorOf(env)!)
       : channelsRelay(env.RELAYER_URL, env.RELAYER_API_KEY),
     demo: {
       binder: Keypair.fromSecret(env.BINDER_SECRET),
@@ -97,12 +101,13 @@ export default {
   /** The RPC forgets events after a week, so the index may not wait for visitors. */
   async scheduled(_: unknown, env: Env) {
     const { db, rpc } = context(env);
-    await sync(db, rpc, deployment.registry, deployment.ledger, 3);
-    // The passport only learns what it is shown: read the invoices that changed.
-    if (env.SPONSOR_SECRET && deployment.passport) {
-      keeper ??= sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), Keypair.fromSecret(env.SPONSOR_SECRET));
-      const kept = await keep(db, keeper, deployment.passport, { skip: deployment.load_test_sellers, limit: 3 }).catch((e: unknown) => String(e));
+    const failed = await sync(db, rpc, deployment.registry, deployment.ledger, 3).then(() => undefined, (e: unknown) => e);
+    // The passport only learns what it is shown: read the invoices that changed. Due dates pass even when the sync fails.
+    const relay = sponsorOf(env);
+    if (relay && deployment.passport) {
+      const kept = await keep(db, relay, deployment.passport, { skip: deployment.load_test_sellers, limit: 3 }).catch((e: unknown) => String(e));
       console.log('keeper', JSON.stringify(kept));
     }
+    if (failed) throw failed;
   },
 };

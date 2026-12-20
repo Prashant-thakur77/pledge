@@ -56,7 +56,8 @@ describe('keep', () => {
     await invoice(db, 2, { due: NOW + 100 });
     const { relay, asked } = fakeRelay();
     await keep(db, relay, PASSPORT, { now: NOW });
-    expect(asked).toEqual([key(1), key(2)]);
+    // The one that falls due first goes first.
+    expect(asked).toEqual([key(2), key(1)]);
 
     await invoice(db, 1, { status: 3 });
     await keep(db, relay, PASSPORT, { now: NOW });
@@ -90,6 +91,18 @@ describe('keep', () => {
     for (let i = 0; i < 7; i++) await keep(db, relay, PASSPORT, { now: NOW });
     expect(asked).toHaveLength(5);
     expect(await db.all('SELECT status, tries FROM watch')).toEqual([{ status: -1, tries: 5 }]);
+    // Once the invoice changes, it is tried again.
+    await invoice(db, 1, { status: 3 });
+    await keep(db, relay, PASSPORT, { now: NOW });
+    expect(asked).toHaveLength(6);
+  });
+
+  it('reads the invoice that falls due first', async () => {
+    await invoice(db, 1, { due: NOW + 9000 });
+    await invoice(db, 2, { due: NOW + 100 });
+    const { relay, asked } = fakeRelay();
+    await keep(db, relay, PASSPORT, { now: NOW, limit: 1 });
+    expect(asked).toEqual([key(2)]);
   });
 
   it('reads the events in pages and keeps its place', async () => {

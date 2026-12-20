@@ -43,7 +43,7 @@ export async function keep(db: Db, relay: Relay, passport: string, options: Keep
   const due = await db.all<{ key: string; status: number; late: number; record: number; due: number | null }>(
     `SELECT w.key, w.status, w.late, r.status AS record, r.due FROM watch w JOIN records r ON r.key = w.key
      WHERE w.tries < ? AND (w.status <> r.status OR (r.status IN (${PLEDGED}, ${PARTIALLY_PAID}) AND r.due < ? AND w.late = 0))
-     ORDER BY w.status = -1, w.key LIMIT ?`,
+     ORDER BY w.status = -1, r.due, w.key LIMIT ?`,
     MAX_TRIES, now - MARGIN, limit,
   );
   const kept: Kept = { watched, observed: [], failed: [] };
@@ -75,7 +75,8 @@ async function watchNew(db: Db, skip: Set<string>, page: number): Promise<number
   if (events.length === 0) return 0;
   const keys = new Set(events.filter((e) => e.key && e.owner && e.seller && !skip.has(e.seller)).map((e) => e.key!));
   await db.batch([
-    ...[...keys].map((key): [string, string] => ['INSERT INTO watch (key, status) VALUES (?, -1) ON CONFLICT (key) DO NOTHING', key]),
+    // A new event means the invoice changed, so failed readings start counting again.
+    ['INSERT INTO watch (key, status) SELECT value, -1 FROM json_each(?) WHERE true ON CONFLICT (key) DO UPDATE SET tries = 0', JSON.stringify([...keys])],
     ["INSERT INTO meta VALUES ('keeper', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", events.at(-1)!.id],
   ]);
   return keys.size;
