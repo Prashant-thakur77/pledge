@@ -4,6 +4,17 @@ A factor buys an unpaid invoice and collects from the buyer later. Two questions
 invoice real, and has someone else already bought it? The factor cannot answer the second one alone, because only the
 other factors know.
 
+## How big
+
+- **The world.** Factors bought €4,039 billion of invoices in 2025, 3.7% more than in 2024, according to the industry
+  body's figures as [reported in September 2026](https://www.abfjournal.com/factorings-quiet-resurgence/).
+- **India.** Financing through the regulated receivables platforms grew from Rs 0.8 lakh crore in FY23 to Rs 3.5 lakh
+  crore in FY26, and one advisory firm expects Rs 8-10 lakh crore a year by FY30
+  ([November 2026](https://investmentguruindia.com/newsdetail/annual-treds-financing-expected-to-reach-rs-8-10-lakh-crore-by-fy30-careedge-advisory799292)).
+  The FY30 figure is a projection.
+
+Each of these invoices could be sold twice by a seller who wanted to.
+
 ## What happens without a shared answer
 
 First Brands, a US maker of car parts, filed for bankruptcy on 28 September 2025 with about
@@ -47,6 +58,10 @@ A register is worth most when every lender uses it, which is a hard start. PLEDG
 
 Checks are the product. A single lookup is free, so that a seller or a small lender can always ask. A program that wants
 proof level, size and exposure pays for each answer. The contract itself takes no fee and holds no money.
+
+<!-- numbers:market_cost -->
+On testnet, registering a signed Indian invoice cost 0.059 XLM in network fees and claiming it for a financier 0.007 XLM. A paid check costs 0.001 USDC; the agent that bought 25 of them spent 0 XLM, because the payment service paid the network fee.
+<!-- /numbers -->
 
 ## What would have to change for real use
 
