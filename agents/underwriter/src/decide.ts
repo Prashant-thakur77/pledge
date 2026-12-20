@@ -24,11 +24,15 @@ export interface Facts {
   /** The most the contract allows, in USDC. */
   maxAdvance?: number;
   dueInDays?: number;
+  /** What the passport contract has counted for the buyer on financed invoices. Free to read. */
+  buyerRecord?: { financed: number; paid_by_due: number; overdue: number; paid_late: number; disputed: number };
 }
 
 export interface Rules {
   minLevel: Level;
   minDays: number;
+  /** The largest share of a buyer's financed invoices that may have been seen overdue or disputed. */
+  maxLateShare?: number;
 }
 
 export interface Decision {
@@ -51,6 +55,11 @@ export function decide(a: Application, f: Facts, rules: Rules): Decision {
   if (f.maxAdvance === undefined) against.push('The contract gave no limit for the advance.');
   else if (a.advance > f.maxAdvance) against.push(`The seller asks for ${a.advance} USDC. The contract allows ${f.maxAdvance.toFixed(2)}.`);
   if (f.dueInDays !== undefined && f.dueInDays < rules.minDays) against.push(`The invoice is due in ${Math.floor(f.dueInDays)} days.`);
+  const record = f.buyerRecord;
+  const late = record ? record.overdue + record.disputed : 0;
+  if (record && record.financed > 0 && rules.maxLateShare !== undefined && late / record.financed > rules.maxLateShare) {
+    against.push(`The buyer was late or disputed on ${late} of ${record.financed} financed invoices. The rules allow ${Math.round(rules.maxLateShare * 100)}%.`);
+  }
   if (against.length) return { accept: false, reasons: against };
   return {
     accept: true,
@@ -58,6 +67,9 @@ export function decide(a: Application, f: Facts, rules: Rules): Decision {
       `Proof level ${level}, and free to finance.`,
       `The advance is within the contract's limit of ${f.maxAdvance!.toFixed(2)} USDC.`,
       f.check.exposure_bucket === '0' ? 'The seller has no unproven debts in the register.' : `The seller has unproven debts of ${f.check.exposure_bucket}.`,
+      !record ? 'No payment record was read.'
+        : record.financed === 0 ? 'The buyer has no payment record yet.'
+        : `The buyer paid ${record.paid_by_due} of ${record.financed} financed invoices by the due date.`,
     ],
   };
 }

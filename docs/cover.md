@@ -98,6 +98,9 @@ The buyer's first invoice, paid by its due date, set the rate for the second at 
   a claim. A button marked MOCK asks the demo seller for an invoice due in three minutes, so the whole cycle fits in one
   visit. The browser test `apps/web/e2e/cover.spec.ts` runs it on testnet with a passkey account: take, insure, wait,
   claim, then check the explorer.
+- **The underwriting program reads it too.** `pnpm agent` reads the buyer's record from the passport for free before it
+  decides, and turns the invoice down when more than a quarter of the buyer's financed invoices were seen overdue or
+  disputed. Its memo says which it found.
 - **The project funded the pool.** Its deposit is on the [evidence page](https://pledge.prashantthakur.dev/evidence#contracts);
   that depositor's key was not kept.
 

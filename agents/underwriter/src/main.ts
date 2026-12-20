@@ -37,7 +37,7 @@ const signer = key();
 console.error(`Agent ${signer.publicKey()} may spend ${o.budget} USDC on checks and ${o.take} USDC on advances.`);
 const agent = await Underwriter.start({
   api: o.api.replace(/\/$/, ''), key: signer, checkBudget: Number(o.budget), advanceBudget: Number(o.take),
-  rules: { minLevel: Number(o['min-level']), minDays: 7 },
+  rules: { minLevel: Number(o['min-level']), minDays: 7, maxLateShare: 0.25 },
 });
 if (Number(o.take) > 0) {
   // MOCK: the demo seller makes an offer, so that there is something to take.

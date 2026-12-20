@@ -1,6 +1,6 @@
 // Works through applications for an advance. It pays for each register check
 // itself and never spends more than its owner allowed.
-import { Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk';
+import { Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { type Derived, type InvoiceRecord, type Receipt, type Registry, connect, toHex, utf8 } from '@pledge/sdk';
 import { type Network, hostCall, keyWallet, postTo, send, simulate } from '@pledge/wallet';
 import { x402Client } from '@x402/core/client';
@@ -40,6 +40,8 @@ interface Config {
   friendbot: string;
   usdc_issuer: string;
   tokens: { USDC: string };
+  /** The payment passport, where deployed. */
+  passport?: string;
 }
 
 /** Adds up what was spent and says no before the total passes the budget. */
@@ -122,6 +124,17 @@ export class Underwriter {
     return scValToNative((await simulate(this.#net, this.#call(fn, args))).result!.retval) as T;
   }
 
+  /** What the passport has counted for a buyer. Reading it costs nothing. */
+  async #buyerRecord(buyerRef: Uint8Array): Promise<Facts['buyerRecord']> {
+    const { passport } = this.#config;
+    if (!passport) return undefined;
+    const subject = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Buyer'), xdr.ScVal.scvBytes(Buffer.from(buyerRef))]);
+    const sim = await simulate(this.#net, hostCall(passport, 'history', [subject])).catch(() => undefined);
+    if (!sim?.result) return undefined;
+    const h = scValToNative(sim.result.retval) as Record<string, number>;
+    return { financed: h.financed!, paid_by_due: h.paid_by_due!, overdue: h.overdue!, paid_late: h.paid_late!, disputed: h.disputed! };
+  }
+
   async run(a: Application): Promise<Outcome> {
     const facts: Facts = {};
     const done = (more: Partial<Outcome> = {}): Outcome => ({ application: a, facts, decision: decide(a, facts, this.#o.rules), ...more });
@@ -163,6 +176,7 @@ export class Underwriter {
       if (quote !== undefined) facts.maxAdvance = Number(quote) / USDC;
       const { due } = await this.#read<InvoiceRecord>('record', { key: derived.key });
       if (due) facts.dueInDays = (Number(due) * 1000 - Date.now()) / 86_400_000;
+      facts.buyerRecord = await this.#buyerRecord(derived.buyer_ref);
     }
 
     const outcome = done({ key, ...(payment && { payment }) });
