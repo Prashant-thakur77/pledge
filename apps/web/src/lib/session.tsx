@@ -121,8 +121,11 @@ async function prepareClassic(s: Session, { address, signTx }: Wallet) {
   const { net, config } = s;
   const exists = await net.server.getAccount(address).then(() => true, () => false);
   if (!exists) {
-    const r = await fetch(`${config.friendbot}?addr=${address}`);
-    if (!r.ok) throw new Error('The test network did not create the account. Try again.');
+    // The service asks the faucet and tries again; the faucet itself is the fallback.
+    const made = await fetch('/api/demo/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: address }) })
+      .then((r) => r.ok, () => false)
+      || await fetch(`${config.friendbot}?addr=${address}`).then((r) => r.ok, () => false);
+    if (!made) throw new Error('The test network did not create the account. Try again in a minute.');
   }
   const asset = new Asset('USDC', config.usdc_issuer);
   if (await net.server.getTrustline(address, asset).then(() => true, () => false)) return;

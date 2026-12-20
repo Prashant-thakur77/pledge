@@ -340,6 +340,19 @@ export function createApp(make: Make) {
     return c.json({ mock: true, ...result }, result.success ? 200 : 422);
   });
 
+  /** Creates a test account through the network's faucet. The browser may not reach it, and it fails now and then. */
+  app.post('/api/demo/account', limited('demo'), async (c) => {
+    const { account } = (await c.req.json()) as { account?: string };
+    if (!account || !StrKey.isValidEd25519PublicKey(account)) return c.json({ error: 'That is not an account.' }, 400);
+    const { friendbot } = make(c);
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const r = await fetch(`${friendbot}?addr=${account}`).catch(() => undefined);
+      if (r?.ok || (r && /AlreadyExist/i.test(await r.text()))) return c.json({ ok: true });
+      if (attempt < 3) await new Promise((done) => setTimeout(done, 300 * attempt));
+    }
+    return c.json({ error: 'The test network did not create the account. Try again in a minute.' }, 502);
+  });
+
   app.post('/api/demo/fund', limited('demo'), async (c) => {
     const { account } = (await c.req.json()) as { account?: string };
     if (!account || !(StrKey.isValidContract(account) || StrKey.isValidEd25519PublicKey(account))) {

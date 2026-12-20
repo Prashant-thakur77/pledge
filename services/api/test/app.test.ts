@@ -132,6 +132,28 @@ describe('blocked attempts', () => {
 });
 
 describe('demo helpers', () => {
+  it('asks the test network to create an account, and tries again when it fails', async () => {
+    const { post, ctx } = setup();
+    (ctx as { friendbot: string }).friendbot = 'https://friendbot.test';
+    const asked: string[] = [];
+    const answers = [new Error('network changed'), new Response('busy', { status: 502 }), new Response('{}', { status: 200 })];
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      asked.push(String(url));
+      const next = answers.shift()!;
+      if (next instanceof Error) throw next;
+      return next;
+    }) as typeof fetch;
+    try {
+      expect((await post('/api/demo/account', { account: 'nobody' })).status).toBe(400);
+      expect(await post('/api/demo/account', { account: someone })).toEqual({ status: 200, body: { ok: true } });
+      expect(asked).toEqual(Array(3).fill(`https://friendbot.test?addr=${someone}`));
+      answers.push(new Response('{"detail":"createAccountAlreadyExist"}', { status: 400 }));
+      expect((await post('/api/demo/account', { account: someone })).status).toBe(200);
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
   it('make documents that the SDK reads, for companies that cannot exist', () => {
     const india = demoInvoice('IN', 897.62, invoiceKey);
     expect(parseIndiaQr(india.document)).toMatchObject({ face: 89762n, sellerGstin: india.identifier, issuer: 'TEST' });
