@@ -8,7 +8,7 @@ import type { Context } from './context.ts';
 import type { Db, Value } from './db.ts';
 import { sync } from './indexer.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
-import { channelsRelay } from './relay.ts';
+import { channelsRelay, sponsorRelay, withBackup } from './relay.ts';
 import { Rpc } from './rpc.ts';
 
 interface Limiter {
@@ -30,6 +30,8 @@ interface Env {
   CHECK_PAY_TO: string;
   // Secrets.
   RELAYER_API_KEY: string;
+  /** Pays fees when the relayer is down. Optional. */
+  SPONSOR_SECRET?: string;
   BINDER_SECRET: string;
   TREASURY_SECRET: string;
   SELLER_SECRET: string;
@@ -64,7 +66,10 @@ function context(env: Env): Context {
     db: d1(env),
     rpc: new Rpc(env.RPC_URL),
     chain: new Chain(env.RPC_URL, deployment.passphrase),
-    relay: channelsRelay(env.RELAYER_URL, env.RELAYER_API_KEY),
+    // When the outside relayer is down, the service pays the fee from its own testnet key.
+    relay: env.SPONSOR_SECRET
+      ? withBackup(channelsRelay(env.RELAYER_URL, env.RELAYER_API_KEY), sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), Keypair.fromSecret(env.SPONSOR_SECRET)))
+      : channelsRelay(env.RELAYER_URL, env.RELAYER_API_KEY),
     demo: {
       binder: Keypair.fromSecret(env.BINDER_SECRET),
       treasury: Keypair.fromSecret(env.TREASURY_SECRET),

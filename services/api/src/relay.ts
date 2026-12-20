@@ -75,6 +75,18 @@ export function channelsRelay(url: string, apiKey: string): Relay {
   };
 }
 
+/** Answers that mean the relayer itself failed, not the call. */
+const DOWN = /relayer answered (5\d\d|429)|fetch failed|network|timed? ?out|abort/i;
+
+/** Uses the backup when the first relayer is down. A call the network refused is never sent twice. */
+export function withBackup(first: Relay, backup: Relay): Relay {
+  return async (call) => {
+    const result = await first(call).catch((e: unknown): RelayResult => ({ success: false, error: e instanceof Error ? e.message : String(e) }));
+    if (result.success || result.code !== undefined || !DOWN.test(result.error)) return result;
+    return backup(call);
+  };
+}
+
 /** Pays from one local account. Calls wait for each other, so that their
  * sequence numbers stay in order. */
 export function sponsorRelay(chain: Chain, sponsor: Keypair): Relay {

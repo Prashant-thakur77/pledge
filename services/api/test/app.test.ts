@@ -6,7 +6,7 @@ import { createApp } from '../src/app.ts';
 import { address, invoke } from '../src/chain.ts';
 import type { Context } from '../src/context.ts';
 import { demoInvoice, isMadeUp, testCnpj } from '../src/demo.ts';
-import { refusedBy } from '../src/relay.ts';
+import { type Relay, type RelayResult, refusedBy, withBackup } from '../src/relay.ts';
 import { openSqlite } from '../src/sqlite.ts';
 
 const REGISTRY = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
@@ -50,6 +50,17 @@ describe('relay', () => {
     expect(check(OTHER, 'pledge')).toBeDefined();
     const upload = xdr.HostFunction.hostFunctionTypeUploadContractWasm(Buffer.from('00', 'hex'));
     expect(refusedBy(policy, { func: upload, auth: [] })).toBeDefined();
+  });
+  it('pays from its own key when the outside relayer is down, but never retries a refusal', async () => {
+    const tried: string[] = [];
+    const answer = (name: string, result: RelayResult): Relay => async () => { tried.push(name); return result; };
+    const call = { func: invoke(REGISTRY, 'pledge'), auth: [] };
+    const ok: RelayResult = { success: true, hash: 'b', status: 'confirmed' };
+    const down = withBackup(answer('channels', { success: false, error: 'relayer answered 502 ""' }), answer('own', ok));
+    expect(await down(call)).toEqual(ok);
+    const refused = withBackup(answer('channels', { success: false, error: 'Another financier', code: 3 }), answer('own', ok));
+    expect(await refused(call)).toMatchObject({ success: false, code: 3 });
+    expect(tried).toEqual(['channels', 'own', 'channels']);
   });
   it('never acts as its own account', () => {
     const func = invoke(USDC, 'transfer');

@@ -129,7 +129,7 @@ What it does not do:
 | Soroban contract | RSA-2048 signature check, one owner per invoice, atomic lock and advance | [`contracts/registry`](contracts/registry), [`contracts/crypto`](contracts/crypto) |
 | USDC and EURC token contracts | Advances and payments | `pledge`, `pay` |
 | Passkey smart accounts | Sellers, buyers and financiers sign with a fingerprint or a face | [`packages/wallet`](packages/wallet) |
-| Fee sponsorship (Channels relayer) | Visitors need no XLM | [`relay.ts`](services/api/src/relay.ts) |
+| Fee sponsorship (Channels relayer) | Visitors need no XLM. When the relayer is down, the service pays from its own testnet key | [`relay.ts`](services/api/src/relay.ts) |
 | Reflector exchange rates | Cap the advance, with checks for stale and jumping rates | [`fx.rs`](contracts/registry/src/fx.rs) |
 | x402 | Programs pay 0.001 USDC for a check | [`paid.ts`](services/api/src/paid.ts), [`agents/underwriter`](agents/underwriter) |
 | RPC events | The explorer rebuilds each invoice from its events | [`indexer.ts`](services/api/src/indexer.ts) |

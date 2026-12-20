@@ -149,3 +149,8 @@ a note, but only on a contract whose code hash equals the note code the factory 
 **45. A record not yet indexed answers "pending", not "not found".** The explorer reads the database first. When a key is
 missing there, the service asks the registry on chain. If the record exists, it answers 202 and the page waits for the
 index, so a visitor who just registered an invoice never sees it reported as missing.
+
+**46. The demo keeps working when an outside service fails.** Fees go through the outside relayer first. When it answers
+with a server error or does not answer, the service pays from its own testnet key. A call the network refused is never
+sent twice. Test accounts are made through the service, which asks the faucet up to three times. Totals and lists that
+were answered before are kept at the edge, and are served, marked as stale, if the database fails.
