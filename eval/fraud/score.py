@@ -155,6 +155,7 @@ def evaluate(name, limits):
         "pledge_signed": refused["signed"],
         # A warning for the financier. The contract does not act on it.
         "pledge_signed_with_warning": both(refused["signed"], warn),
+        "pledge_access_key_with_warning": both(refused["access_key"], warn),
     }
     why = defaultdict(Counter)
     for r in stream:

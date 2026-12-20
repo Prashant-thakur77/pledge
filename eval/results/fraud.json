@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T04:16:13+00:00",
+  "generated_at": "2026-12-20T18:36:18+00:00",
   "seed": 20261229,
   "frauds_per_kind": 2000,
   "lenders": 10,
@@ -667,6 +667,101 @@
               "interval": [
                 99.81,
                 100
+              ]
+            },
+            "collusion": {
+              "n": 2000,
+              "caught": 2,
+              "percent": 0.1,
+              "interval": [
+                0.03,
+                0.36
+              ]
+            }
+          }
+        },
+        "pledge_access_key_with_warning": {
+          "caught_percent": 65.59,
+          "caught": 11806,
+          "missed": 6194,
+          "false_blocks": 15254,
+          "honest_passed": 107394,
+          "false_block_percent": 12.437,
+          "false_block_interval": [
+            12.25,
+            12.62
+          ],
+          "by_kind": {
+            "sold_twice": {
+              "n": 2000,
+              "caught": 2000,
+              "percent": 100.0,
+              "interval": [
+                99.81,
+                100
+              ]
+            },
+            "sold_after_part_payment": {
+              "n": 2000,
+              "caught": 2000,
+              "percent": 100.0,
+              "interval": [
+                99.81,
+                100
+              ]
+            },
+            "raised_and_resold": {
+              "n": 2000,
+              "caught": 2000,
+              "percent": 100.0,
+              "interval": [
+                99.81,
+                100
+              ]
+            },
+            "renumbered": {
+              "n": 2000,
+              "caught": 2000,
+              "percent": 100.0,
+              "interval": [
+                99.81,
+                100
+              ]
+            },
+            "reissued": {
+              "n": 2000,
+              "caught": 2000,
+              "percent": 100.0,
+              "interval": [
+                99.81,
+                100
+              ]
+            },
+            "raised_before_sale": {
+              "n": 2000,
+              "caught": 0,
+              "percent": 0.0,
+              "interval": [
+                0.0,
+                0.19
+              ]
+            },
+            "invented": {
+              "n": 2000,
+              "caught": 1803,
+              "percent": 90.2,
+              "interval": [
+                88.77,
+                91.38
+              ]
+            },
+            "invented_valid_key": {
+              "n": 2000,
+              "caught": 1,
+              "percent": 0.1,
+              "interval": [
+                0.01,
+                0.28
               ]
             },
             "collusion": {
@@ -1374,6 +1469,101 @@
               "interval": [
                 99.81,
                 100
+              ]
+            },
+            "collusion": {
+              "n": 2000,
+              "caught": 0,
+              "percent": 0.0,
+              "interval": [
+                0.0,
+                0.19
+              ]
+            }
+          }
+        },
+        "pledge_access_key_with_warning": {
+          "caught_percent": 65.66,
+          "caught": 11819,
+          "missed": 6181,
+          "false_blocks": 5728,
+          "honest_passed": 54996,
+          "false_block_percent": 9.433,
+          "false_block_interval": [
+            9.2,
+            9.67
+          ],
+          "by_kind": {
+            "sold_twice": {
+              "n": 2000,
+              "caught": 2000,
+              "percent": 100.0,
+              "interval": [
+                99.81,
+                100
+              ]
+            },
+            "sold_after_part_payment": {
+              "n": 2000,
+              "caught": 2000,
+              "percent": 100.0,
+              "interval": [
+                99.81,
+                100
+              ]
+            },
+            "raised_and_resold": {
+              "n": 2000,
+              "caught": 2000,
+              "percent": 100.0,
+              "interval": [
+                99.81,
+                100
+              ]
+            },
+            "renumbered": {
+              "n": 2000,
+              "caught": 2000,
+              "percent": 100.0,
+              "interval": [
+                99.81,
+                100
+              ]
+            },
+            "reissued": {
+              "n": 2000,
+              "caught": 2000,
+              "percent": 100.0,
+              "interval": [
+                99.81,
+                100
+              ]
+            },
+            "raised_before_sale": {
+              "n": 2000,
+              "caught": 0,
+              "percent": 0.0,
+              "interval": [
+                0.0,
+                0.19
+              ]
+            },
+            "invented": {
+              "n": 2000,
+              "caught": 1818,
+              "percent": 90.9,
+              "interval": [
+                89.56,
+                92.08
+              ]
+            },
+            "invented_valid_key": {
+              "n": 2000,
+              "caught": 1,
+              "percent": 0.1,
+              "interval": [
+                0.01,
+                0.28
               ]
             },
             "collusion": {
