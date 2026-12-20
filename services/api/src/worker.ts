@@ -7,6 +7,7 @@ import { Chain } from './chain.ts';
 import type { Context } from './context.ts';
 import type { Db, Value } from './db.ts';
 import { sync } from './indexer.ts';
+import { keep } from './keeper.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
 import { channelsRelay, sponsorRelay, withBackup } from './relay.ts';
 import { Rpc } from './rpc.ts';
@@ -57,6 +58,7 @@ const kept: Context['kept'] = {
 };
 
 let ready: Context | undefined;
+let keeper: ReturnType<typeof sponsorRelay> | undefined;
 /** Built once for every copy of the Worker. */
 function context(env: Env): Context {
   return (ready ??= {
@@ -96,5 +98,11 @@ export default {
   async scheduled(_: unknown, env: Env) {
     const { db, rpc } = context(env);
     await sync(db, rpc, deployment.registry, deployment.ledger, 3);
+    // The passport only learns what it is shown: read the invoices that changed.
+    if (env.SPONSOR_SECRET && deployment.passport) {
+      keeper ??= sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), Keypair.fromSecret(env.SPONSOR_SECRET));
+      const kept = await keep(db, keeper, deployment.passport, { skip: deployment.load_test_sellers }).catch((e: unknown) => String(e));
+      console.log('keeper', JSON.stringify(kept));
+    }
   },
 };

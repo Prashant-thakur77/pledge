@@ -23,6 +23,9 @@ const REGISTRY_CALLS = new Set([
 /** Calls on the vault and the notes factory. */
 export const VAULT_CALLS = ['deposit', 'redeem', 'finance', 'settle'] as const;
 export const NOTES_CALLS = ['issue'] as const;
+/** Calls on the payment passport and the cover pool that reads it. */
+export const PASSPORT_CALLS = ['observe'] as const;
+export const COVER_CALLS = ['buy', 'claim', 'end', 'deposit', 'redeem'] as const;
 /** Calls on a note, which the factory deploys for each invoice, so only its code identifies it. */
 export const NOTE_CALLS = new Set(['transfer', 'redeem']);
 
@@ -42,7 +45,7 @@ export function refusedBy(policy: RelayPolicy, { func, auth }: Submission): stri
   if (call.contract === policy.registry && REGISTRY_CALLS.has(call.fn)) return undefined;
   if (policy.tokens.includes(call.contract) && call.fn === 'transfer') return undefined;
   if (policy.contracts?.[call.contract]?.includes(call.fn)) return undefined;
-  return 'This service only pays for calls to the registry, its tokens, the vault and the notes.';
+  return 'This service only pays for calls to the registry, its tokens, the vault, the notes, the passport and the cover pool.';
 }
 
 export function parseSubmission(body: unknown): Submission {

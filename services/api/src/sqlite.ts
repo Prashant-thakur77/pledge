@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Db } from './db.ts';
 
 const schema = new URL('../migrations/0001_init.sql', import.meta.url);
-const later = [new URL('../migrations/0002_list_indexes.sql', import.meta.url)];
+const later = ['0002_list_indexes.sql', '0003_watch.sql'].map((f) => new URL(`../migrations/${f}`, import.meta.url));
 
 export function openSqlite(path = ':memory:'): Db {
   const db = new DatabaseSync(path);

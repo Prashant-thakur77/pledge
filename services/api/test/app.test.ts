@@ -1,9 +1,9 @@
-import { Keypair, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { Keypair, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { Jurisdiction, fromHex, identifierHash, parseChave, parseIndiaQr } from '@pledge/sdk';
 import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
-import { address, invoke } from '../src/chain.ts';
+import { address, invoke, readCall } from '../src/chain.ts';
 import type { Context } from '../src/context.ts';
 import { demoInvoice, isMadeUp, testCnpj } from '../src/demo.ts';
 import { type Relay, type RelayResult, refusedBy, withBackup } from '../src/relay.ts';
@@ -81,7 +81,9 @@ describe('relay', () => {
     expect(sent).toHaveLength(0);
     expect((await post('/api/relay', { func: b64(invoke(REGISTRY, 'pay')), auth: [] })).body).toMatchObject({ success: true, hash: 'h' });
   });
-  it('pays for the vault and the notes factory, and for notes only by their code', async () => {
+  it('pays for the vault, the notes factory, the passport and the cover pool, and for notes only by their code', async () => {
+    const PASSPORT = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
+    const COVER = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';
     const VAULT = 'CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63';
     const NOTES = 'CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C';
     const NOTE = 'CCZBG7KJYMY6GHENVD22NZPF7FOFYBZTQURYTKJEH2U6ELCIFRDLOI55';
@@ -90,7 +92,7 @@ describe('relay', () => {
     const instance = (hex: string) => ({ val: { type: 'contractData', contractData: { val: { type: 'scvContractInstance', instance: {
       executable: { type: 'contractExecutableWasm', wasmHash: { value: Buffer.from(hex, 'hex') } } } } } } });
     const { post, sent } = setup({
-      deployment: { network: 'test', registry: REGISTRY, tokens: { USDC, EURC: OTHER }, id_salt: salt, ledger: 1, vault: VAULT, notes: NOTES, note_wasm_hash: noteWasm },
+      deployment: { network: 'test', registry: REGISTRY, tokens: { USDC, EURC: OTHER }, id_salt: salt, ledger: 1, vault: VAULT, notes: NOTES, note_wasm_hash: noteWasm, passport: PASSPORT, cover: COVER },
       chain: { server: { getContractData: async (id: string) => instance(id === NOTE ? noteWasm : 'cd'.repeat(32)) } },
     } as unknown as Partial<Context>);
     const status = async (contract: string, fn: string) => (await post('/api/relay', { func: b64(invoke(contract, fn)), auth: [] })).status;
@@ -102,7 +104,10 @@ describe('relay', () => {
     expect(await status(VAULT, 'upgrade')).toBe(403);
     expect(await status(NOTE, 'approve')).toBe(403);
     expect(await status(IMPOSTOR, 'redeem')).toBe(403);
-    expect(sent).toHaveLength(5);
+    expect(await status(PASSPORT, 'observe')).toBe(200);
+    for (const fn of ['buy', 'claim', 'end', 'deposit', 'redeem']) expect(await status(COVER, fn)).toBe(200);
+    expect(await status(COVER, 'approve')).toBe(403);
+    expect(sent).toHaveLength(11);
   });
   it('stops visitors who ask too often', async () => {
     const { post } = setup({ allow: async () => false });
@@ -225,6 +230,38 @@ describe('reading', () => {
     expect(await r.json()).toEqual({ pending: true });
     const nowhere = setup({ chain: { read: async () => null } } as unknown as Partial<Context>);
     expect((await nowhere.app.request(`/api/records/${'1'.repeat(64)}`)).status).toBe(404);
+  });
+  it('reads the payment record of an invoice\'s buyer and seller, and what cover would cost', async () => {
+    const PASSPORT = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
+    const COVER = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';
+    const asked: string[] = [];
+    const read = async (func: xdr.HostFunction) => {
+      const call = readCall(func)!;
+      const subject = call.fn === 'history' ? String(scValToNative(call.args[0]!)[0]) : '';
+      asked.push(`${call.contract === PASSPORT ? 'passport' : 'cover'}.${call.fn}${subject && `(${subject})`}`);
+      if (call.fn === 'history') return { financed: subject === 'Buyer' ? 2 : 5, paid_by_due: 1, first: 1_800_000_000n };
+      if (call.fn === 'seen') return { counted: true, overdue: false, disputed: false, done: false };
+      if (call.fn === 'quote') return { covered: 8_990_000n, premium: 224_750n, rate_bps: 250 };
+      throw new Error('HostError: Error(Contract, #3)');
+    };
+    const { app, ctx } = setup({ chain: { read } } as unknown as Partial<Context>);
+    const key = 'ab'.repeat(32);
+    expect((await app.request(`/api/records/${key}/standing`)).status).toBe(404);
+    ctx.deployment.passport = PASSPORT;
+    ctx.deployment.cover = COVER;
+    expect((await app.request(`/api/records/${key}/standing`)).status).toBe(404);
+    await ctx.db.all(
+      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, owner, advance, owed, paid, external, registered_at, last_event, buyer_ref)
+       VALUES (?, ?, 3, 0, '1', 'INR', 1, 1, 0, 'F', '0', '0', '0', 0, 'x', '', ?) RETURNING key`, key, someone, 'cd'.repeat(32));
+    const r = await app.request(`/api/records/${key}/standing`);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({
+      passport: PASSPORT, cover: COVER,
+      buyer: { financed: 2, paid_by_due: 1, first: '1800000000' }, seller: { financed: 5, paid_by_due: 1, first: '1800000000' },
+      seen: { counted: true, overdue: false, disputed: false, done: false },
+      held: null, quote: { covered: '8990000', premium: '224750', rate_bps: 250 }, kept: null,
+    });
+    expect(asked.sort()).toEqual(['cover.cover', 'cover.quote', 'passport.history(Buyer)', 'passport.history(Seller)', 'passport.seen']);
   });
   it('tells visitors from load tests', async () => {
     const { app, ctx } = setup();

@@ -10,6 +10,7 @@ import { createApp } from './app.ts';
 import { Chain } from './chain.ts';
 import type { Context } from './context.ts';
 import { sync } from './indexer.ts';
+import { keep } from './keeper.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
 import { channelsRelay, sponsorRelay } from './relay.ts';
 import { Rpc } from './rpc.ts';
@@ -57,6 +58,11 @@ if (existsSync(site)) {
 const port = Number(process.argv[3] ?? 8787);
 serve({ fetch: app.fetch, port }, () => console.log(`Running against ${name} on http://localhost:${port}`));
 
-const update = () => sync(context.db, context.rpc, deployment.registry, deployment.ledger, 50).catch((e) => console.error(e.message));
+// On testnet the hosted service keeps the passport; elsewhere this one does.
+const passport = name !== 'testnet' && typeof deployment.passport === 'string' ? deployment.passport : undefined;
+const keeper = passport ? sponsorRelay(chain, keys.account('deployer')) : undefined;
+const update = () => sync(context.db, context.rpc, deployment.registry, deployment.ledger, 50)
+  .then(() => (passport ? keep(context.db, keeper!, passport, { skip: deployment.load_test_sellers }) : undefined))
+  .catch((e) => console.error(e.message));
 await update();
 setInterval(update, 10_000);

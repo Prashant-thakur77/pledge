@@ -3,14 +3,14 @@ import { type ErrorCode, ERRORS, Level, Status } from '@pledge/sdk';
 import { createHash } from 'node:crypto';
 import { type Context as HttpContext, Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { codeOf, describeError, invoiceOf, invoke, readCall } from './chain.ts';
+import { address, codeOf, describeError, invoiceOf, invoke, readCall } from './chain.ts';
 import type { Context } from './context.ts';
 import { type Db, type Value, first } from './db.ts';
 import { demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
 import type { Event } from './fold.ts';
 import { type DetailedRow, type Late, readLate, sync } from './indexer.ts';
 import { answer } from './paid.ts';
-import { NOTE_CALLS, NOTES_CALLS, VAULT_CALLS, parseSubmission, refusedBy } from './relay.ts';
+import { COVER_CALLS, NOTE_CALLS, NOTES_CALLS, PASSPORT_CALLS, VAULT_CALLS, parseSubmission, refusedBy } from './relay.ts';
 
 /** How old the index may be before a reader waits for an update. */
 const FRESH_MS = 4_000;
@@ -215,6 +215,32 @@ export function createApp(make: Make) {
     return c.json({ record, events: [...events.map((e) => ({ ...e, data: JSON.parse(e.data) })), ...late.events.filter((e) => e.key === key)], blocked, similar: await similar(db, late, record) });
   });
 
+  /** What the passport has learned about the buyer and the seller, and what cover on the invoice costs. Read from the ledger. */
+  app.get('/api/records/:key/standing', limited('read'), async (c) => {
+    const key = (c.req.param('key') ?? '').toLowerCase();
+    if (!KEY.test(key)) return c.json({ error: 'An invoice key has 64 hexadecimal characters.' }, 400);
+    const { db, chain, deployment } = make(c);
+    const { passport, cover } = deployment as { passport?: string; cover?: string };
+    if (!passport) return c.json({ error: 'This network has no passport contract.' }, 404);
+    const record = await first<{ seller: string; buyer_ref: string | null }>(db, 'SELECT seller, buyer_ref FROM records WHERE key = ?', key);
+    if (!record?.buyer_ref) return c.json({ error: describeError(20).message }, 404);
+    const bytes = (hex: string) => xdr.ScVal.scvBytes(Buffer.from(hex, 'hex'));
+    const subject = (kind: string, value: xdr.ScVal) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), value]);
+    // A call the contract refuses, such as a quote on a closed invoice, reads as nothing.
+    const read = (contract: string | undefined, fn: string, ...args: xdr.ScVal[]) => contract
+      ? chain.read<unknown>(invoke(contract, fn, ...args)).catch(() => null)
+      : Promise.resolve(null);
+    const [buyer, seller, seen, held, quote] = await Promise.all([
+      read(passport, 'history', subject('Buyer', bytes(record.buyer_ref))),
+      read(passport, 'history', subject('Seller', address(record.seller))),
+      read(passport, 'seen', bytes(key)),
+      read(cover, 'cover', bytes(key)),
+      read(cover, 'quote', bytes(key)),
+    ]);
+    const kept = await first(db, 'SELECT status, late, at, tx FROM watch WHERE key = ?', key);
+    return c.json(plain({ passport, cover: cover ?? null, buyer, seller, seen, held, quote, kept: kept ?? null }) as object);
+  });
+
   app.get('/api/seller/:account/exposure', async (c) => {
     const { db, late } = await fresh(c);
     const seller = c.req.param('account');
@@ -309,6 +335,8 @@ export function createApp(make: Make) {
     const contracts: Record<string, readonly string[]> = {};
     if (deployment.vault) contracts[deployment.vault] = VAULT_CALLS;
     if (deployment.notes) contracts[deployment.notes] = NOTES_CALLS;
+    if (typeof deployment.passport === 'string') contracts[deployment.passport] = PASSPORT_CALLS;
+    if (typeof deployment.cover === 'string') contracts[deployment.cover] = COVER_CALLS;
     let refused = refusedBy({
       registry: deployment.registry,
       tokens: Object.values(deployment.tokens),
@@ -369,4 +397,13 @@ export function createApp(make: Make) {
 
   app.all('/api/*', (c) => c.json({ error: 'There is nothing at this address.' }, 404));
   return app;
+}
+
+/** Contract values as JSON: big numbers as decimal text and bytes as hex. */
+function plain(value: unknown): unknown {
+  if (typeof value === 'bigint') return value.toString();
+  if (value instanceof Uint8Array) return Buffer.from(value).toString('hex');
+  if (Array.isArray(value)) return value.map(plain);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plain(v)]));
+  return value;
 }
