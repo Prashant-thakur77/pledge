@@ -154,8 +154,9 @@ register, and most can be tried on the live site:
   the register in one transaction. [Both runs](docs/soroswap.md)
 - **A payment record, and cover priced from it.** A passport records, from the register alone, whether each buyer paid
   by the due date. A cover pool insures financed invoices at a rate set by that record; on a claim it pays and takes
-  the invoice over, so a late payment reaches the pool. Recorded on testnet and shown on the
-  [market page](https://pledge.prashantthakur.dev/market#cover). [How it works](docs/cover.md)
+  the invoice over, so a late payment reaches the pool. Insure an invoice and claim on the
+  [financier desk](https://pledge.prashantthakur.dev/factor); every financed invoice in the explorer shows its buyer's
+  record. [How it works](docs/cover.md)
 - **Contract accounts.** An agent account pays for checks over x402 within a daily limit, and a buyer account confirms
   invoices with a post-quantum ML-DSA-44 signature. [Both accounts](docs/accounts.md)
 

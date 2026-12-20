@@ -5,7 +5,7 @@ import { Audit, TxLink as Tx } from '@/components/audit';
 import { PageHead } from '@/components/ui';
 import { count, trimIds } from '@/lib/format';
 import { KINDS, SYSTEMS, percent } from '@/lib/story';
-import { accessKeys, accountsTestnet as acc, costs, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, replay, notesVault as nv, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
+import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, replay, notesVault as nv, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
 
 const upgrade: { propose_tx: string; ready_at: string; execute_tx?: string } = deployment.upgrade;
 
@@ -41,11 +41,12 @@ const OPERATIONS: Record<string, string> = {
 
 /** Every other outcome is the name of the error with which the contract refused. */
 const ACCEPTED = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
+const COVER_ACCEPTED = new Set(['DEPOSITED', 'PLEDGED', 'PAID', 'OBSERVED', 'COVERED', 'CLAIMED', 'REDEEMED']);
 const NOTES_ACCEPTED = new Set(['DEPOSITED', 'FINANCED', 'PAID', 'SETTLED', 'REDEEMED', 'PLEDGED', 'ISSUED', 'TRANSFERRED', 'POOL OPENED', 'BOUGHT', 'POOL CLOSED']);
 
 const INDEX = [
   ['contracts', 'Contracts'], ['mock', 'What is simulated'], ['replay', 'One invoice, three offers'], ['fraud', 'Fraud caught'], ['load', 'Testnet repeat'],
-  ['time', 'Time to money'], ['pool', 'Example pool'], ['market', 'Notes and vault'], ['exchange', 'Exchange and local money'], ['accounts', 'Contract accounts'], ['signature', 'Signature cost'],
+  ['time', 'Time to money'], ['pool', 'Example pool'], ['market', 'Notes and vault'], ['exchange', 'Exchange and local money'], ['cover', 'Payment record and cover'], ['accounts', 'Contract accounts'], ['signature', 'Signature cost'],
   ['costs', 'Operation costs'], ['passkey', 'Passkeys'], ['agent', 'Paying agent'], ['withdrawal', 'Anchor'], ['real-data', 'Real invoices'],
   ['index', 'Explorer index'], ['limits', 'Limits'],
 ] as const;
@@ -71,12 +72,14 @@ export default function Evidence() {
           {[['Invoice registry', deployment.registry], ['USDC (Circle)', deployment.tokens.USDC], ['EURC (Circle)', deployment.tokens.EURC],
             ['Exchange rates (Reflector)', deployment.reflector_fx], ['Rupee rate (MOCK)', deployment.mock_oracle],
             ['Receivable notes, factory', deployment.notes], ['Invoice vault', deployment.vault],
+            ['Payment passport', deployment.passport], ['Cover pool', deployment.cover],
             ['Local-currency payment', lp.contracts.local_pay], ['Rupee token (MOCK)', lp.contracts.local_token], ['Exchange router (Soroswap)', nm.soroswap.router],
             ['Agent account', acc.contracts.agent_account], ['Post-quantum account', acc.contracts.pq_account]].map(([name, id]) => (
             <div key={name} className="grid gap-x-8 px-5 py-3 md:grid-cols-[16rem_1fr]"><dt>{name}</dt><dd><Out href={explorer('contract', id!)}><span className="mono">{id}</span></Out></dd></div>
           ))}
         </dl>
         {deployment.vault_seed && <p className="mt-4 max-w-[64ch] text-ink-2">The project put {deployment.vault_seed.usdc} test USDC into the vault so that visitors&rsquo; invoices fit its rules: <Tx hash={deployment.vault_seed.tx} />. That depositor&rsquo;s key was not kept.</p>}
+        {deployment.cover_seed && <p className="mt-4 max-w-[64ch] text-ink-2">It put {deployment.cover_seed.usdc} test USDC into the cover pool so that visitors can insure invoices: <Tx hash={deployment.cover_seed.tx} />. That depositor&rsquo;s key was not kept either.</p>}
         <p className="mt-4 text-ink-2">Registry Wasm SHA-256: <span className="mono break-all text-ink">{deployment.wasm_hash}</span></p>
         <p className="mt-4 max-w-[64ch] text-ink-2">{upgrade.execute_tx
           ? <>This is version 2. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />, and <Tx hash={upgrade.execute_tx} /> carried it out after two days in public. The address and the invoices stayed the same.</>
@@ -156,6 +159,16 @@ export default function Evidence() {
         </p>
         <Table label="Note trade run" head={['Step', 'Result', 'Transaction']} rows={nm.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!NOTES_ACCEPTED.has(s.outcome)} />])} />
         <Table label="Local-currency payment run" head={['Step', 'Result', 'Transaction']} rows={lp.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!NOTES_ACCEPTED.has(s.outcome)} />])} />
+      </Section>
+
+      <Section id="cover" title="A payment record, and cover priced from it" command="node eval/cover_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          A passport contract counts, for each buyer and seller, the financed invoices paid by their date, seen overdue, paid late or disputed. A cover pool prices insurance
+          from that count: {(cv.cover.rate_bps / 100).toFixed(2)}% for a buyer who had paid on time, against {(cv.cover.new_buyer_rate_bps / 100).toFixed(2)}% for a new one.
+          When the buyer was late, the claim paid the financier and moved the invoice to the pool in one transaction, and the late payment then went to the pool.
+        </p>
+        <Table label="Cover run" head={['Step', 'Result', 'Transaction']} rows={cv.steps.map((s) => [s.step, s.outcome,
+          s.hash ? <Tx key="t" hash={s.hash} refused={!COVER_ACCEPTED.has(s.outcome)} /> : <span key="t" className="text-ink-2">refused in simulation, not sent</span>])} />
       </Section>
 
       <Section id="accounts" title="Two contract accounts" command="node eval/accounts_check.ts testnet">

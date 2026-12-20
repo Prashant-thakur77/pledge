@@ -85,6 +85,22 @@ The buyer's first invoice, paid by its due date, set the rate for the second at 
 | Cover pool | [`CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG`](https://stellar.expert/explorer/testnet/contract/CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG) |
 <!-- /numbers -->
 
+## On the live site
+
+- **The passport keeps itself up to date.** After each sync of the explorer, the service asks the passport to read the
+  financed invoices whose state changed or whose due date has passed, a few each run, and pays those fees from its
+  testnet key. Load-test invoices are left out. Anyone else may make the same calls.
+- **Every financed invoice shows its record.** In the [explorer](https://pledge.prashantthakur.dev/explorer), an invoice
+  that has been financed shows what the passport has counted for its buyer and its seller, the transaction of the last
+  reading, and what cover on it would cost now.
+- **Financiers insure and claim from their desk.** On the [financier desk](https://pledge.prashantthakur.dev/factor),
+  each open USDC invoice a visitor holds offers cover at the pool's quote, and once the due date and the wait have passed,
+  a claim. A button marked MOCK asks the demo seller for an invoice due in three minutes, so the whole cycle fits in one
+  visit. The browser test `apps/web/e2e/cover.spec.ts` runs it on testnet with a passkey account: take, insure, wait,
+  claim, then check the explorer.
+- **The project funded the pool.** Its deposit is on the [evidence page](https://pledge.prashantthakur.dev/evidence#contracts);
+  that depositor's key was not kept.
+
 ## Limits
 
 - **A record can be built on purpose.** A buyer and a seller who work together can finance and pay small invoices to
@@ -94,6 +110,8 @@ The buyer's first invoice, paid by its due date, set the rate for the second at 
 - **The record covers only invoices financed through the register.** A buyer's payments elsewhere do not count.
 - **The testnet pool waits one minute** after the due date before a claim, so that the cycle runs in one sitting. A real
   pool would wait about 30 days.
+- **The service's readings are ten minutes apart.** An invoice paid in the last minutes before its due date may be read
+  after it, and is then counted as "paid, time unknown", not as paid on time. Anyone can call the passport sooner.
 - **Every invoice in the run is signed with a TEST key.** The passport counts them, so a reader can leave them out.
 - **The cover pool is not insurance in law.** Selling cover to the public needs a licence in most countries. On testnet
   it shows the mechanism: a claim, a takeover and a recovery in one contract, priced from a record nobody can edit.

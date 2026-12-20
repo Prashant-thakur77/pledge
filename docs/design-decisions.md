@@ -165,3 +165,14 @@ counted as "time unknown" rather than guessed.
 `transfer_pledge` in one transaction, so a buyer who pays late pays the pool, and an underwriter is never paid twice for
 one loss. The pool reads the passport through a declared client, as it reads the register, so neither contract's code is
 linked into the other. A disputed invoice cannot be claimed: a dispute is about the goods, not the buyer's credit.
+
+**49. The service shows the passport what changed.** The passport learns only what it is asked to read, so after each
+sync the service reads the financed invoices whose state changed or whose due date passed. It follows the event table
+with its own cursor into a small watch table, rather than scanning every record each run, because almost all financed
+records are load tests and are left out. A due date counts as passed five minutes late, since ledger time trails the
+clock; a reading that fails is tried again up to five times.
+
+**50. A short-dated demo invoice for trying a claim.** A real claim waits for a due date weeks away. The demo seller can
+offer an invoice that falls due in three minutes, marked MOCK like the other demo helpers, so a visitor can take it,
+insure it and claim in one visit. The desk opens the claim button twenty seconds after the contract would, because the
+contract goes by ledger time and the browser's clock runs ahead of it.
