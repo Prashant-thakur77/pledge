@@ -1,52 +1,52 @@
 {
-  "generated_at": "2026-12-16T23:03:54.218Z",
+  "generated_at": "2026-12-20T20:42:38.168Z",
   "network": "testnet",
-  "account": "CAMCCMBORYCGMPLPFQ3UCBG5BVAMY7PYADA5EKXEU2TYYUGPI23VGBXW",
-  "financier": "CATQ5MPUHLJFDZ2RSJHCNI7QPXCJ33AFKCOMZMXIXQWEXGUDSCQIZO7L",
+  "account": "CDIORKTTPZ2KMFJMIAVUE4W6T3H3NIOBXIM47IEEKQNTEP4T3MJ6SROT",
+  "financier": "CCZWDCF6HJCIM7QVYEW2C3CJFST6DOTM57AQTLKYCOVR2I2S664X6IYQ",
   "relayer": "OpenZeppelin Channels (testnet)",
   "device": "simulated in software",
   "steps": [
     {
       "step": "Create the seller's passkey account",
-      "hash": "3ebce1b6d6908cb470bfcfcc011370c69d4d633889ab593dae04e98fcacf0da6",
-      "seconds": 10.4,
-      "link": "https://stellar.expert/explorer/testnet/tx/3ebce1b6d6908cb470bfcfcc011370c69d4d633889ab593dae04e98fcacf0da6"
+      "hash": "09a9d706a2ca296cb6b8e6c2707c6b3fce3f1771f149a75eb33ae944c134318a",
+      "seconds": 9.7,
+      "link": "https://stellar.expert/explorer/testnet/tx/09a9d706a2ca296cb6b8e6c2707c6b3fce3f1771f149a75eb33ae944c134318a"
     },
     {
       "step": "Link the made-up tax identifier (MOCK binder)",
-      "hash": "687e368fc8836fba01cfb0d311fdbf84352d401180211690101310a02abc26f1",
-      "seconds": 10,
-      "link": "https://stellar.expert/explorer/testnet/tx/687e368fc8836fba01cfb0d311fdbf84352d401180211690101310a02abc26f1"
+      "hash": "58827ff4c0a5233e8e35fc135af77ad57cd694dfe216201e7e5b3df831ec2f3a",
+      "seconds": 9.1,
+      "link": "https://stellar.expert/explorer/testnet/tx/58827ff4c0a5233e8e35fc135af77ad57cd694dfe216201e7e5b3df831ec2f3a"
     },
     {
       "step": "Register the signed invoice",
-      "hash": "4863ba969054df61a07a3e591fdc169a23a66c588860eb5bac7f67a8b9b994b0",
-      "seconds": 9.3,
-      "link": "https://stellar.expert/explorer/testnet/tx/4863ba969054df61a07a3e591fdc169a23a66c588860eb5bac7f67a8b9b994b0"
+      "hash": "22986b82e7c74f5836a6dafc6a699eea2b68725662bd220bc8a59465857c7efd",
+      "seconds": 7.5,
+      "link": "https://stellar.expert/explorer/testnet/tx/22986b82e7c74f5836a6dafc6a699eea2b68725662bd220bc8a59465857c7efd"
     },
     {
       "step": "Offer it for financing",
-      "hash": "7f7abbc5275ebdb64f7bef54f9c005eab469e68a7b3f2ae2063aab478771a3fb",
-      "seconds": 9.5,
-      "link": "https://stellar.expert/explorer/testnet/tx/7f7abbc5275ebdb64f7bef54f9c005eab469e68a7b3f2ae2063aab478771a3fb"
+      "hash": "68f4aa4d0dfc88acff7fe12bdadf9ef0ef8f9785da3085c3b909399b7edc12cc",
+      "seconds": 13.8,
+      "link": "https://stellar.expert/explorer/testnet/tx/68f4aa4d0dfc88acff7fe12bdadf9ef0ef8f9785da3085c3b909399b7edc12cc"
     },
     {
       "step": "Create the financier's passkey account",
-      "hash": "5b2818ee987af07df05ac31d6965f870755ea3fb78f163231fc2f9677770d811",
-      "seconds": 8.8,
-      "link": "https://stellar.expert/explorer/testnet/tx/5b2818ee987af07df05ac31d6965f870755ea3fb78f163231fc2f9677770d811"
+      "hash": "ddf5f940ad2638e7c3914b9a1be5c813d87802493032616a984a738f144efdb3",
+      "seconds": 8.7,
+      "link": "https://stellar.expert/explorer/testnet/tx/ddf5f940ad2638e7c3914b9a1be5c813d87802493032616a984a738f144efdb3"
     },
     {
       "step": "Give the financier test USDC (MOCK treasury)",
-      "hash": "54f8b5f3e26ec0ef4d0e39aadec8826b4c3643ec84da37c9158add210f208656",
-      "seconds": 8.5,
-      "link": "https://stellar.expert/explorer/testnet/tx/54f8b5f3e26ec0ef4d0e39aadec8826b4c3643ec84da37c9158add210f208656"
+      "hash": "995b3fcc1cc1e141b5f14b8d748be213aa87175bd45f458f518cbc9982f2c1a6",
+      "seconds": 8,
+      "link": "https://stellar.expert/explorer/testnet/tx/995b3fcc1cc1e141b5f14b8d748be213aa87175bd45f458f518cbc9982f2c1a6"
     },
     {
       "step": "Take the invoice and pay the advance in one transaction",
-      "hash": "9e357b16b950cb4641e6f0fa3e68a4b86d07a99a513adc43d2e7db6cc1eb3637",
-      "seconds": 9.3,
-      "link": "https://stellar.expert/explorer/testnet/tx/9e357b16b950cb4641e6f0fa3e68a4b86d07a99a513adc43d2e7db6cc1eb3637"
+      "hash": "11d446812436198ae3fd323f2bc4159d4da1dccd81a33d4e7d6fea3e162da1a7",
+      "seconds": 13.8,
+      "link": "https://stellar.expert/explorer/testnet/tx/11d446812436198ae3fd323f2bc4159d4da1dccd81a33d4e7d6fea3e162da1a7"
     }
   ]
 }

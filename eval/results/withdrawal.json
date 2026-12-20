@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-16T22:56:36.270Z",
+  "generated_at": "2026-12-20T20:44:16.366Z",
   "network": "testnet",
   "anchor": "testanchor.stellar.org",
   "label": "TEST ANCHOR, no real money",
-  "account": "CC3EMJP75NQVU5MAV4HSH6VYISZEAVHAJ434HUGQTO3FZE3IEVGCSSB3",
+  "account": "CBYSOV2GGPFWM4WHLHC3A3B2BTSNRGRIURKQ5RRZHSLGQHDXVIZZZAQ5",
   "sign_in": "SEP-45",
   "transfer": "SEP-24",
   "amount_usdc": 2,
   "status": "completed",
-  "payment": "2b8485eeac9c994ce4fd7785ba10c570f70ca3d0b30613e40d4642ae88fad13c",
-  "link": "https://stellar.expert/explorer/testnet/tx/2b8485eeac9c994ce4fd7785ba10c570f70ca3d0b30613e40d4642ae88fad13c"
+  "payment": "bc4fbf82afa17d603a80c1c6ba7f46fbc5b958b8dde2b719fa4201d3555d5fba",
+  "link": "https://stellar.expert/explorer/testnet/tx/bc4fbf82afa17d603a80c1c6ba7f46fbc5b958b8dde2b719fa4201d3555d5fba"
 }

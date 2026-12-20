@@ -33,11 +33,11 @@ The run below is on testnet. The passkey device is simulated in software.
 <!-- numbers:clerk -->
 | Who | Step | Result | Transaction |
 | --- | --- | --- | --- |
-| company | Open an account with a passkey | done | [08753d24](https://stellar.expert/explorer/testnet/tx/08753d248ba4e6ef6c76883fbb569e35f5637bb4a8ddcbb540be712fd5f2580e) |
-| company | Let the clerk call the registry, and only that | done | [b9b1a2c1](https://stellar.expert/explorer/testnet/tx/b9b1a2c12c1e0c18273007459fa3a7402c966cd4dd28ba841a697d1ab686af41) |
-| clerk | Confirm a debt of 1.50 USD for the company | done | [07c8e1a9](https://stellar.expert/explorer/testnet/tx/07c8e1a968ba1d362ac44ebd73adb57e0e95f0c9f969b73a03057132f107427e) |
+| company | Open an account with a passkey | done | [0862b744](https://stellar.expert/explorer/testnet/tx/0862b744001b8212e8955f393bfa4ee9d7a4b8653e251b1119e2fc397cac95e7) |
+| company | Let the clerk call the registry, and only that | done | [4e7fb9a3](https://stellar.expert/explorer/testnet/tx/4e7fb9a34a3e30cc9977c03b184eec69c327a059381a45c37e75f11aa6c4ef93) |
+| clerk | Confirm a debt of 1.50 USD for the company | done | [d46aeac7](https://stellar.expert/explorer/testnet/tx/d46aeac72804983301cc245f127fe8f482d3def51aac86a82b80cc5fd7ad0589) |
 | clerk | Pay the invoice with the company's money | refused by the company's account | None. The call was stopped before it was sent |
-| company | Pay the invoice | done | [16806fbf](https://stellar.expert/explorer/testnet/tx/16806fbf0f67a372ced65ab427ff8b73c34dde0f1a89c76f3ef50b5c4fdd5527) |
+| company | Pay the invoice | done | [01997f6a](https://stellar.expert/explorer/testnet/tx/01997f6ab2adcc72f0e1746fedd0e44eae933820d471c955193b26250a180b79) |
 
 The account's error code for the refusal was 3002: no rule covers this call.
 <!-- /numbers -->

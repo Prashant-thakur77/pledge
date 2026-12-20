@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-17T00:44:11.688Z",
+  "generated_at": "2026-12-20T20:43:32.563Z",
   "network": "testnet",
-  "company": "CCVY4HWIKG3HXHX43XUPGDBR7XDOW7KAZ6HFBS52CZQB3VYH5KIRJ35J",
-  "clerk": "GCM6TY34DV6TGTRLM6RTUK6T5CI7AZHDUMOX5H6WERLIUV2QDJYKHQQ5",
+  "company": "CCIV76SGVSRRRCMBOBCJYIJQTLKHEJ6P455AXCCEJGTYYRQ3CSQQHAWP",
+  "clerk": "GCPWG2YRZJHTH4KLL3MEU6YCMKLQNZYWT45V3NW6TNPA7PYCY6IQW6SC",
   "rule": "the clerk may call the registry contract only",
   "refusal_code": 3002,
   "device": "simulated in software",
@@ -11,22 +11,22 @@
       "who": "company",
       "step": "Open an account with a passkey",
       "outcome": "done",
-      "hash": "08753d248ba4e6ef6c76883fbb569e35f5637bb4a8ddcbb540be712fd5f2580e",
-      "link": "https://stellar.expert/explorer/testnet/tx/08753d248ba4e6ef6c76883fbb569e35f5637bb4a8ddcbb540be712fd5f2580e"
+      "hash": "0862b744001b8212e8955f393bfa4ee9d7a4b8653e251b1119e2fc397cac95e7",
+      "link": "https://stellar.expert/explorer/testnet/tx/0862b744001b8212e8955f393bfa4ee9d7a4b8653e251b1119e2fc397cac95e7"
     },
     {
       "who": "company",
       "step": "Let the clerk call the registry, and only that",
       "outcome": "done",
-      "hash": "b9b1a2c12c1e0c18273007459fa3a7402c966cd4dd28ba841a697d1ab686af41",
-      "link": "https://stellar.expert/explorer/testnet/tx/b9b1a2c12c1e0c18273007459fa3a7402c966cd4dd28ba841a697d1ab686af41"
+      "hash": "4e7fb9a34a3e30cc9977c03b184eec69c327a059381a45c37e75f11aa6c4ef93",
+      "link": "https://stellar.expert/explorer/testnet/tx/4e7fb9a34a3e30cc9977c03b184eec69c327a059381a45c37e75f11aa6c4ef93"
     },
     {
       "who": "clerk",
       "step": "Confirm a debt of 1.50 USD for the company",
       "outcome": "done",
-      "hash": "07c8e1a968ba1d362ac44ebd73adb57e0e95f0c9f969b73a03057132f107427e",
-      "link": "https://stellar.expert/explorer/testnet/tx/07c8e1a968ba1d362ac44ebd73adb57e0e95f0c9f969b73a03057132f107427e"
+      "hash": "d46aeac72804983301cc245f127fe8f482d3def51aac86a82b80cc5fd7ad0589",
+      "link": "https://stellar.expert/explorer/testnet/tx/d46aeac72804983301cc245f127fe8f482d3def51aac86a82b80cc5fd7ad0589"
     },
     {
       "who": "clerk",
@@ -37,8 +37,8 @@
       "who": "company",
       "step": "Pay the invoice",
       "outcome": "done",
-      "hash": "16806fbf0f67a372ced65ab427ff8b73c34dde0f1a89c76f3ef50b5c4fdd5527",
-      "link": "https://stellar.expert/explorer/testnet/tx/16806fbf0f67a372ced65ab427ff8b73c34dde0f1a89c76f3ef50b5c4fdd5527"
+      "hash": "01997f6ab2adcc72f0e1746fedd0e44eae933820d471c955193b26250a180b79",
+      "link": "https://stellar.expert/explorer/testnet/tx/01997f6ab2adcc72f0e1746fedd0e44eae933820d471c955193b26250a180b79"
     }
   ]
 }

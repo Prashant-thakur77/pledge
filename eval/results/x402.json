@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T23:35:46.070Z",
+  "generated_at": "2026-12-20T20:41:26.731Z",
   "network": "testnet",
   "scheme": "exact",
   "agent": "GAS7WEBQUBJFX762XELQN2G65JYPRK66GFUFZIJPONZZCUJNS6R3J2HO",
@@ -8,15 +8,15 @@
   "payments": 25,
   "confirmed_on_ledger": 25,
   "seconds": {
-    "p50": 8.5,
-    "p95": 9.3
+    "p50": 8.6,
+    "p95": 9.4
   },
   "network_fee_xlm": {
-    "median": 0.0011783,
+    "median": 0.0011851,
     "paid_by": "the payment facilitator"
   },
   "agent_xlm_spent": 0,
-  "pledge_fee_xlm": 0.0048682,
+  "pledge_fee_xlm": 0.0071053,
   "over_budget": "Failed to create payment payload: Payment creation aborted: the budget of 0.02 USDC for checks is used up",
   "applications": [
     {
@@ -24,14 +24,14 @@
       "asked_usdc": 7,
       "accepted": true,
       "reason": "Proof level 3, and free to finance.",
-      "payment": "011ed012d3fe83074c147ef3e41da61bdf1498bdcce7fce5ab53984e9ff9f675"
+      "payment": "bfb6c0a2612fd8418c672db574f59703e7119b3145818d345f3dfdd9d233b692"
     },
     {
       "name": "Same invoice, inflated advance",
       "asked_usdc": 15.83,
       "accepted": false,
       "reason": "The seller asks for 15.83 USDC. The contract allows 7.97.",
-      "payment": "1e7c0161290e19696799374f0f63509c239266041592576709db1ca3bfda0422"
+      "payment": "4e68a0d0fdd164dba5e137e3b5bd2b9cb2ee20204b2c5523618520691dced714"
     },
     {
       "name": "Amount changed after signing",
@@ -44,22 +44,22 @@
       "asked_usdc": 7,
       "accepted": false,
       "reason": "The invoice is not free. Its status is Pledged.",
-      "payment": "c0e0b867766aad844a3c1ebb34400b6c7fdfa3ecc5dbfb3c9cfc4c3bfd498529"
+      "payment": "deebc84ab1930525164a29b3ef91c4f546e89e18b6156814eb2c17780964a631"
     },
     {
       "name": "Invoice that nobody registered",
       "asked_usdc": 5,
       "accepted": false,
       "reason": "The invoice is not in the register, so nobody can tell whether it was sold before.",
-      "payment": "1743212fbfc50745e49efc34ff13ddfef84ed0524ef88a5c390560e31a421b0a"
+      "payment": "e5b82e03759a58d0a5f8d4cef4bdcfb0b1b2d72311e964037db655337eaa92dd"
     },
     {
       "name": "Invoice on offer to everyone",
       "asked_usdc": 2,
       "accepted": true,
       "reason": "Proof level 3, and free to finance.",
-      "payment": "3c2dedee00ee1bccdffc6e3ab9a5deec8e0483c71913000c81a297c41e3cdb46",
-      "financed": "7806797934b5e0284b91bbfa2ebe72d06f4ab9bf9ab8da2bf968c8d1ed1d94f5"
+      "payment": "d0c580e17482a697e437a649cfe75fb6b053c284d6b517048c551246730022d2",
+      "financed": "1fd814b1f545af999cc726efd5ad0238819d65d018e974d3675f2ae2378fdb77"
     }
   ]
 }
