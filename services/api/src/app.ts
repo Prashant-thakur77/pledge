@@ -391,7 +391,8 @@ export function createApp(make: Make) {
   });
 
   app.post('/api/demo/offer', limited('demo'), async (c) => {
-    const result = await demoOffer(make(c));
+    const { soon } = (await c.req.json().catch(() => ({}))) as { soon?: unknown };
+    const result = await demoOffer(make(c), soon === true);
     return c.json({ mock: true, ...result }, result.success ? 200 : 422);
   });
 

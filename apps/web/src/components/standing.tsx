@@ -16,7 +16,8 @@ export interface Standing {
   buyer: History | null;
   seller: History | null;
   seen: { counted: boolean; overdue: boolean; disputed: boolean; done: boolean } | null;
-  held: { holder: string; covered: string; premium: string; rate_bps: number } | null;
+  /** `state` is 0 while open, 1 once claimed, 2 once ended. */
+  held: { holder: string; covered: string; premium: string; rate_bps: number; state: number; paid_out: string } | null;
   quote: { covered: string; premium: string; rate_bps: number } | null;
   /** The service's last reading of this invoice; status -1 before the first. */
   kept: { status: number; at: string | null; tx: string | null } | null;
@@ -63,7 +64,11 @@ export function PaymentRecord({ id, token }: { id: string; token: string | null 
       </p>
       {(held || quote) && (
         <dl className="mt-6 border-t-2 border-ink">
-          {held && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">Covered</dt><dd>Up to {amount(held.covered)} {symbol}, bought for {amount(held.premium)} {symbol} ({pct(held.rate_bps)}) by <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} /></dd></div>}
+          {held && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">{['Covered', 'Claimed', 'Cover ended'][held.state]}</dt><dd>
+            {held.state === 1
+              ? <>The pool paid {amount(held.paid_out)} {symbol} to <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} /> and took the invoice over.</>
+              : <>Up to {amount(held.covered)} {symbol}, bought for {amount(held.premium)} {symbol} ({pct(held.rate_bps)}) by <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} />{held.state === 2 ? '. The invoice was paid or closed, or changed hands.' : '.'}</>}
+          </dd></div>}
           {!held && quote && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">Cover now</dt><dd>Up to {amount(quote.covered)} {symbol} for {amount(quote.premium)} {symbol}, a rate of {pct(quote.rate_bps)} set by this buyer&rsquo;s record. <Link className="link" href="/market#cover">How cover works</Link></dd></div>}
         </dl>
       )}

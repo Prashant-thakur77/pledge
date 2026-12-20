@@ -1,4 +1,4 @@
-// Calls to the contracts built on the registry: the vault, the notes factory and each note.
+// Calls to the contracts built on the registry: the vault, the notes factory, each note and the cover pool.
 import { Address, nativeToScVal, scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { fromHex } from '@pledge/sdk';
 import { type Explainer, type Sent, type Wallet, hostCall, send, simulate } from '@pledge/wallet';
@@ -38,6 +38,24 @@ const NOTE: Record<number, string> = {
   2: 'Enter an amount above zero.',
   3: 'You do not hold that many notes.',
 };
+const COVER: Record<number, string> = {
+  2: 'Enter an amount above zero.',
+  3: 'The register has no such invoice.',
+  4: 'Only an open, financed invoice can be insured or claimed.',
+  5: 'Only the financier who holds the invoice can insure it or claim.',
+  6: 'The pool insures USDC invoices only.',
+  7: 'The invoice is already due, so it can no longer be insured.',
+  8: 'The invoice falls due later than the pool insures.',
+  9: 'This invoice is already insured.',
+  10: 'The price went up since you looked. Look again and confirm.',
+  11: 'The pool has set aside all it can for claims. Try again when other cover ends.',
+  12: 'This invoice has no open cover.',
+  13: 'A claim opens once the due date and the waiting time have passed.',
+  14: 'The invoice is still open, so its cover cannot end yet.',
+  15: 'The pool does not have that much money free right now.',
+  16: 'That deposit is too small to buy a share.',
+  17: 'You do not hold that many shares.',
+};
 
 /** Reads a contract's refusal code with the meaning it has in that contract. Token errors keep their own wording. */
 const explainer = (labels: Record<number, string>): Explainer => (error) => {
@@ -48,6 +66,7 @@ const explainer = (labels: Record<number, string>): Explainer => (error) => {
 export const explainVault = explainer(VAULT);
 export const explainNotes = explainer(NOTES);
 export const explainNote = explainer(NOTE);
+export const explainCover = explainer(COVER);
 
 /** Has `wallet` approve a call on `contract`; the site pays the fee. */
 export const call = <T>(s: Session, wallet: Wallet, contract: string, fn: string, args: xdr.ScVal[], known: Explainer): Promise<Sent<T>> =>

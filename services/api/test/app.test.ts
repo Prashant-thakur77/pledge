@@ -215,6 +215,24 @@ describe('demo helpers', () => {
   });
 });
 
+describe('demo seller', () => {
+  it('offers an invoice due in 60 days, or in minutes for trying cover', async () => {
+    const { ctx, post, sent } = setup({
+      chain: { signed: async (func: unknown) => ({ func, auth: [] }), server: { pollTransaction: async () => ({}) } },
+    } as unknown as Partial<Context>);
+    expect((await post('/api/demo/offer', {})).status).toBe(422);
+    ctx.deployment.showcase = { seller_gstin: '27AAPFU0939F1ZV' };
+    const now = Date.now() / 1000;
+    expect((await post('/api/demo/offer', {})).body).toMatchObject({ mock: true, success: true });
+    expect((await post('/api/demo/offer', { soon: true })).body).toMatchObject({ mock: true, success: true });
+    // Each offer is two calls: register, then ask.
+    const due = (i: number) => Number(scValToNative(readCall((sent[i] as { func: xdr.HostFunction }).func)!.args[2]!)) - now;
+    expect(due(0)).toBeGreaterThan(59 * 86_400);
+    expect(due(2)).toBeGreaterThan(170);
+    expect(due(2)).toBeLessThan(200);
+  });
+});
+
 describe('reading', () => {
   it('answers while the network is down', async () => {
     const { app } = setup();

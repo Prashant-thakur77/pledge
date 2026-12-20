@@ -23,6 +23,9 @@ export interface SiteConfig {
   notes?: string;
   note_wasm_hash?: string;
   example_pool?: string;
+  /** The payment passport and the cover pool that prices from it. */
+  passport?: string;
+  cover?: string;
   demo: boolean;
 }
 

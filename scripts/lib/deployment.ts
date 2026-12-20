@@ -27,6 +27,7 @@ export interface Deployment {
   vault?: string;
   /** Test USDC the project put into the vault so that visitors' invoices fit its rules. Written by scripts/seed-vault.ts. */
   vault_seed?: { depositor: string; usdc: string; tx: string; at: string };
+  cover_seed?: { depositor: string; usdc: string; tx: string; at: string };
   /** Repayment history read from the register. Written by eval/cover_check.ts. */
   passport?: string;
   /** Trade-credit cover priced from the passport. Written by eval/cover_check.ts. */

@@ -1,15 +1,16 @@
 'use client';
 import { Level, Status, fromHex } from '@pledge/sdk';
 import type { Wallet } from '@pledge/wallet';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
 import { Mock, Notice, TaskButton, useTask } from '@/components/ui';
-import { LEVELS, amount, money, parseAmount } from '@/lib/format';
+import { LEVELS, amount, money, parseAmount, short } from '@/lib/format';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
 import { type Session, act, useSession } from '@/lib/session';
-import { address, bytes32, call, explainNote, explainNotes, i128, read } from '@/lib/market';
+import { address, bytes32, call, explainCover, explainNote, explainNotes, i128, read } from '@/lib/market';
 import type { Receipt } from '@/lib/contract';
 
 /** How many invoices a list shows at first. */
@@ -59,6 +60,7 @@ function Preview({ s }: { s: Session }) {
 function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: bigint; refresh: () => void }) {
   const [level, setLevel] = useState<number>(Level.GovSigned);
   const [message, setMessage] = useState<string>();
+  const [covered, setCovered] = useState<string>();
   const task = useTask();
   const [all, setAll] = useState(false);
   const queue = useOffers(s);
@@ -108,11 +110,16 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
 
       <section className="wrap mt-16" aria-labelledby="held">
         <h2 id="held">Yours</h2>
+        {s.config.cover && <TryCover s={s} reload={() => void queue.reload()} />}
+        {covered && <div className="mt-5"><Notice tone="good">{covered}</Notice></div>}
         <div className="sheet rows mt-6">
           {mine.data?.records.length === 0 && <p className="px-5 py-6">You have not financed anything yet.</p>}
           {mine.data?.records.map((r) => (
             <InvoiceLine key={r.key} row={r}>
-              {(r.status === Status.Pledged || r.status === Status.PartiallyPaid) && <Holding s={s} wallet={wallet} row={r} done={reload} />}
+              {(r.status === Status.Pledged || r.status === Status.PartiallyPaid) && <>
+                {s.config.cover && r.token === s.config.tokens.USDC && <CoverActions s={s} wallet={wallet} row={r} done={(m) => { setCovered(m); reload(); }} />}
+                <Holding s={s} wallet={wallet} row={r} done={reload} />
+              </>}
             </InvoiceLine>
           ))}
         </div>
@@ -206,6 +213,93 @@ function Holding({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Ro
       </div>
       {task.error && <p role="alert" className="mt-2 text-red">{task.error}</p>}
     </details>
+  );
+}
+
+/** `state` is 0 while open, 1 once claimed, 2 once ended. */
+interface Cover { holder: string; covered: bigint; premium: bigint; rate_bps: number; due: bigint; state: number }
+interface Quote { covered: bigint; premium: bigint; rate_bps: number }
+const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
+const LEDGER_LAG = 20;
+
+/** Explains cover, and has the demo seller offer an invoice that falls due in minutes, so a claim can be tried. */
+function TryCover({ s, reload }: { s: Session; reload: () => void }) {
+  const task = useTask();
+  const [made, setMade] = useState<string>();
+  return (
+    <div className="mt-4 max-w-[62ch]">
+      <p className="text-ink-2">
+        You can insure an invoice you hold against the buyer not paying. The <Link className="link" href="/market#cover">cover pool</Link> prices
+        it from the buyer&rsquo;s payment record on the ledger. If the buyer has not paid a minute after the due date, claim: the pool pays you and takes the invoice over.
+      </p>
+      {s.config.demo && <div className="mt-3 flex flex-wrap items-center gap-3">
+        <TaskButton task={task} name="soon" busyText="The demo seller is registering one…" className="btn btn-line" onRun={async () => {
+          const r = await fetch('/api/demo/offer', { method: 'POST', body: JSON.stringify({ soon: true }) });
+          const a = (await r.json()) as { success: boolean; error?: string; key?: string };
+          if (!a.success) throw new Error(a.error);
+          await new Promise((wait) => setTimeout(wait, 6000));
+          reload();
+          setMade(a.key);
+        }}>Get an invoice due in 3 minutes, to try a claim</TaskButton><Mock />
+      </div>}
+      {made && <p className="mt-2" role="status">Invoice <Link className="link mono" href={`/explorer?key=${made}`}>{short(made, 8)}</Link> is on offer above. Take it, insure it here, and claim once it is overdue.</p>}
+      {task.error && <p role="alert" className="mt-2 text-red">{task.error}</p>}
+    </div>
+  );
+}
+
+/** Insure an invoice this account holds, or claim on its cover once the buyer is late. */
+function CoverActions({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row; done: (message: string) => void }) {
+  const pool = s.config.cover!;
+  const task = useTask();
+  const [state, setState] = useState<{ cover?: Cover; quote?: Quote; wait: number }>();
+  const [now, setNow] = useState(() => Date.now() / 1000);
+  const load = useCallback(async () => {
+    const key = [bytes32(row.key)];
+    const [cover, quote, rules] = await Promise.all([
+      read<Cover | undefined>(s, pool, 'cover', key),
+      read<Quote>(s, pool, 'quote', key).catch(() => undefined),
+      read<{ wait: bigint }>(s, pool, 'rules'),
+    ]);
+    setState({ cover: cover ?? undefined, quote, wait: Number(rules.wait) });
+  }, [s, pool, row.key]);
+  useEffect(() => { void load().catch(() => setState(undefined)); }, [load]);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now() / 1000), 1000); return () => clearInterval(t); }, []);
+  if (!state) return null;
+  const { cover, quote, wait } = state;
+  const me = address(wallet.address);
+
+  if (cover && cover.holder === wallet.address && cover.state === 0) {
+    // Ledger time trails this clock by a few seconds, and the contract goes by ledger time.
+    const opens = Number(cover.due) + wait + LEDGER_LAG;
+    const left = Math.ceil(opens - now);
+    return (
+      <div className="grid gap-2">
+        <p className="text-[0.95rem]">Insured: the pool pays up to <strong className="figure">{amount(cover.covered)} USDC</strong> if the buyer does not pay. You paid {amount(cover.premium)} USDC ({pct(cover.rate_bps)}).</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <TaskButton task={task} name="claim" busyText="Claiming…" className="btn btn-small" disabled={left > 0} onRun={async () => {
+            const { value } = await call<bigint>(s, wallet, pool, 'claim', [me, bytes32(row.key)], explainCover);
+            done(`Claimed. ${amount(value)} USDC came to your account, and the pool now holds the invoice. If the buyer pays late, the money goes to the pool.`);
+          }}>Claim the cover</TaskButton>
+          <span className="text-ink-2" role="status">{left > 0 ? `A claim opens in ${left > 120 ? `${Math.ceil(left / 60)} minutes` : `${left} seconds`}, if the buyer has not paid.` : 'The buyer is late. You can claim now.'}</span>
+        </div>
+        {task.error && <p role="alert" className="text-red">{task.error}</p>}
+      </div>
+    );
+  }
+  if (cover || !quote) return null;
+  return (
+    <div className="grid gap-2">
+      <p className="text-[0.95rem]">Insure it: the pool pays up to <strong className="figure">{amount(quote.covered)} USDC</strong> if the buyer does not pay, for <strong className="figure">{amount(quote.premium)} USDC</strong> now, a rate of {pct(quote.rate_bps)} set by this buyer&rsquo;s record.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <TaskButton task={task} name="insure" busyText="Insuring…" className="btn btn-line" onRun={async () => {
+          await call(s, wallet, pool, 'buy', [me, bytes32(row.key), i128(quote.premium)], explainCover);
+          await load();
+          done(`Insured for ${amount(quote.premium)} USDC.`);
+        }}>Insure it</TaskButton>
+      </div>
+      {task.error && <p role="alert" className="text-red">{task.error}</p>}
+    </div>
   );
 }
 

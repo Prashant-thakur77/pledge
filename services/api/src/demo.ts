@@ -83,16 +83,21 @@ export async function demoBind(ctx: Context, call: Submission, identifier: strin
   return ctx.relay({ func: call.func, auth });
 }
 
-/** Has the demo seller register an invoice and offer it to anyone. */
-export async function demoOffer(ctx: Context): Promise<RelayResult & { key?: string; seller?: string; document?: string }> {
+/** Seconds until an invoice offered with `soon` falls due: long enough to finance and insure it, short enough to see a cover claim. */
+export const SOON = 180;
+
+/** Has the demo seller register an invoice and offer it to anyone. With `soon`, it falls due in minutes instead of 60 days. */
+export async function demoOffer(ctx: Context, soon = false): Promise<RelayResult & { key?: string; seller?: string; document?: string; due?: number }> {
   const { demo, chain, deployment, relay } = ctx;
   const gstin = deployment.showcase?.seller_gstin;
   if (!demo || !gstin) return { success: false, error: 'The demo seller is not available.' };
   const seller = address(demo.seller.publicKey());
   const { document } = demoInvoice('IN', randomInt(40_000, 150_000) / 100, demo.invoiceKey, gstin);
-  const days = (n: number) => nativeToScVal(BigInt(Math.floor(Date.now() / 1000) + n * 86_400), { type: 'u64' });
+  const now = Math.floor(Date.now() / 1000);
+  const days = (n: number) => nativeToScVal(BigInt(now + n * 86_400), { type: 'u64' });
+  const due = soon ? now + SOON : now + 60 * 86_400;
   const evidence = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('IndiaQr'), xdr.ScVal.scvBytes(Buffer.from(document))]);
-  const registered = await relay(await chain.signed(invoke(deployment.registry, 'register', seller, evidence, days(60)), demo.seller));
+  const registered = await relay(await chain.signed(invoke(deployment.registry, 'register', seller, evidence, nativeToScVal(BigInt(due), { type: 'u64' })), demo.seller));
   if (!registered.success) return registered;
   // The relay may answer before the ledger closes.
   await chain.server.pollTransaction(registered.hash, { attempts: 20 });
@@ -102,7 +107,7 @@ export async function demoOffer(ctx: Context): Promise<RelayResult & { key?: str
   ].map(([name, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name as string), val: val as xdr.ScVal })));
   const offered = await relay(await chain.signed(
     invoke(deployment.registry, 'ask', seller, xdr.ScVal.scvBytes(Buffer.from(key)), ask), demo.seller));
-  return { ...offered, key: toHex(key), seller: demo.seller.publicKey(), document };
+  return { ...offered, key: toHex(key), seller: demo.seller.publicKey(), document, due };
 }
 
 /** Gives an account test money, once. */
