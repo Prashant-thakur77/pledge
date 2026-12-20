@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-20T19:51:14.650Z",
-  "contract_tests": 157,
-  "package_tests": 80,
-  "browser_tests": 33,
+  "generated_at": "2026-12-20T23:09:44.983Z",
+  "contract_tests": 175,
+  "package_tests": 92,
+  "browser_tests": 38,
   "contract_line_coverage_percent": 96.79,
   "random_sequences": 10000,
   "random_sequence_violations": 0,
   "fuzz_minutes_per_target": 10,
   "fuzz_runs": {
-    "parsers": 2368567,
-    "evidence": 16684,
-    "operations": 15613
+    "parsers": 2343769,
+    "evidence": 17335,
+    "operations": 15637
   },
   "fuzz_crashes": 0,
   "registry_wasm_bytes": 94183
