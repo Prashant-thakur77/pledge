@@ -93,6 +93,9 @@ The buyer's first invoice, paid by its due date, set the rate for the second at 
 - **Every financed invoice shows its record.** In the [explorer](https://pledge.prashantthakur.dev/explorer), an invoice
   that has been financed shows what the passport has counted for its buyer and its seller, the transaction of the last
   reading, and what cover on it would cost now.
+- **Anyone can check a party.** The explorer looks up a buyer by GSTIN, account or reference, and a seller by account.
+  A GSTIN is hashed in the browser with the register's salt, as the register stores it, so only the hash reaches the
+  service.
 - **Financiers insure and claim from their desk.** On the [financier desk](https://pledge.prashantthakur.dev/factor),
   each open USDC invoice a visitor holds offers cover at the pool's quote, and once the due date and the wait have passed,
   a claim. A button marked MOCK asks the demo seller for an invoice due in three minutes, so the whole cycle fits in one
