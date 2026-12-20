@@ -67,3 +67,12 @@ test('the evidence page notices a transaction that did not end as written', asyn
   ];
   expect(all! - right!).toBe(refused.length);
 });
+
+test('the market page shows the cover run from its results', async ({ page }) => {
+  const cv = result('cover');
+  await page.goto('/market');
+  const section = page.locator('section[aria-labelledby=cover]');
+  await expect(section.getByText(`${cv.cover.covered_usdc} USDC for ${cv.cover.premium_usdc} USDC`)).toBeVisible();
+  await expect(section.getByText(`${cv.cover.paid_out_usdc} USDC to the financier`)).toBeVisible();
+  await expect(page.getByText('refused in simulation, not sent')).toHaveCount(cv.steps.filter((s: { hash?: string }) => !s.hash).length);
+});

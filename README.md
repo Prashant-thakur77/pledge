@@ -142,7 +142,7 @@ What it does not do:
 ## Beyond the register
 
 Once an invoice can be taken only once, it can be passed on and pooled. These are separate contracts that call the
-register, and each can be tried on the live site:
+register, and most can be tried on the live site:
 
 - **The vault.** Anyone deposits test USDC for shares on the [market page](https://pledge.prashantthakur.dev/market).
   A seller offers an invoice to the vault from the [seller desk](https://pledge.prashantthakur.dev/seller), and the
@@ -152,6 +152,10 @@ register, and each can be tried on the live site:
 - **Notes on an exchange, and paying in local money.** Notes are ordinary Stellar tokens, so a Soroswap pool can price
   them before the invoice is due. A second contract swaps a buyer's MOCK rupee tokens for exactly what is owed and pays
   the register in one transaction. [Both runs](docs/soroswap.md)
+- **A payment record, and cover priced from it.** A passport records, from the register alone, whether each buyer paid
+  by the due date. A cover pool insures financed invoices at a rate set by that record; on a claim it pays and takes
+  the invoice over, so a late payment reaches the pool. Recorded on testnet and shown on the
+  [market page](https://pledge.prashantthakur.dev/market#cover). [How it works](docs/cover.md)
 - **Contract accounts.** An agent account pays for checks over x402 within a daily limit, and a buyer account confirms
   invoices with a post-quantum ML-DSA-44 signature. [Both accounts](docs/accounts.md)
 

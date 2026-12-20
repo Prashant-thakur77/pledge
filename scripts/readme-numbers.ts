@@ -6,9 +6,9 @@ import { root } from './lib/net.ts';
 
 const load = (name: string) => JSON.parse(readFileSync(`${root}eval/results/${name}.json`, 'utf8'));
 const d = JSON.parse(readFileSync(`${root}deployments/testnet.json`, 'utf8'));
-const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, indexer, dataset, keys, checks, site, clerk, nv, acc, accLocal, nm, lp] = [
+const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, indexer, dataset, keys, checks, site, clerk, nv, acc, accLocal, nm, lp, cv] = [
   'fraud', 'soak', 'latency', 'testnet_sample', 'costs', 'rs256_cost', 'replay', 'x402', 'passkey', 'example_pool', 'indexer', 'dataset',
-  'access_keys', 'checks', 'lighthouse', 'clerk', 'notes_vault', 'accounts_testnet', 'accounts', 'note_market', 'local_pay',
+  'access_keys', 'checks', 'lighthouse', 'clerk', 'notes_vault', 'accounts_testnet', 'accounts', 'note_market', 'local_pay', 'cover',
 ].map(load);
 const pqAck = acc.steps.find((s: { outcome: string }) => s.outcome === 'ACKNOWLEDGED');
 const refusedSteps = (steps: { outcome: string }[]) => steps.filter((s) => s.outcome.startsWith('REFUSED')).length;
@@ -135,6 +135,13 @@ const blocks: Record<string, () => string> = {
     + `that price stands for a simple annual yield of ${nm.trade.implied_simple_annual_yield_pct}%. The pool's own price before the trade was `
     + `${nm.trade.pool_price_before} (${nm.trade.implied_simple_annual_yield_at_pool_price_pct}% a year); the buyer paid ${nm.trade.paid_above_pool_price_pct}% above it, `
     + `and the trade moved it to ${nm.trade.pool_price_after}. Buying half the pool would have cost ${nm.quote_for_half_the_pool.price_usdc_per_note} USDC a note.`,
+  cover: () => table(['Step', 'Result', 'Transaction'], cv.steps.map((s: { step: string; outcome: string; hash?: string }) =>
+    [s.step, `\`${s.outcome}\``, s.hash ? tx(s.hash) : 'None. Refused in simulation, not sent']))
+    + `\n\nThe buyer's first invoice, paid by its due date, set the rate for the second at ${cv.cover.rate_bps / 100}% of the cover, `
+    + `against ${cv.cover.new_buyer_rate_bps / 100}% for a buyer with no record. The claim paid ${cv.cover.paid_out_usdc} USDC; `
+    + `the buyer's late payment of ${cv.cover.recovered_usdc} USDC then reached the pool, and the underwriter took out `
+    + `${cv.underwriter.redeemed_usdc} USDC for the ${cv.underwriter.deposit_usdc} put in. Ran on ${ranOn(cv)}.`,
+  cover_contracts: () => table(['Contract', 'Address'], [['Passport', contract(cv.contracts.passport)], ['Cover pool', contract(cv.contracts.cover)]]),
   market_cost: () => `On testnet, registering a signed Indian invoice cost ${costs.operations.register_india.fee_xlm.toFixed(3)} XLM in network fees `
     + `and claiming it for a financier ${costs.operations.pledge.fee_xlm.toFixed(3)} XLM. A paid check costs ${x402.price_usdc} USDC; `
     + `the agent that bought ${x402.payments} of them spent ${x402.agent_xlm_spent} XLM, because the payment service paid the network fee.`,
@@ -145,7 +152,7 @@ const blocks: Record<string, () => string> = {
     + (lp.refusals_moved_money === 0 ? `Neither refusal moved any money.` : `The refusals moved money in ${lp.refusals_moved_money} cases.`),
 };
 
-const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'docs/mainnet.md', 'docs/soroswap.md', 'docs/market.md', 'submission/buidl.md'];
+const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'docs/mainnet.md', 'docs/soroswap.md', 'docs/market.md', 'docs/cover.md', 'submission/buidl.md'];
 const check = process.argv.includes('--check');
 let outdated = 0;
 for (const path of DOCUMENTS) {

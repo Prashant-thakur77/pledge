@@ -154,3 +154,14 @@ index, so a visitor who just registered an invoice never sees it reported as mis
 with a server error or does not answer, the service pays from its own testnet key. A call the network refused is never
 sent twice. Test accounts are made through the service, which asks the faucet up to three times. Totals and lists that
 were answered before are kept at the edge, and are served, marked as stale, if the database fails.
+
+**47. A payment record built only from readings of the register.** The register stores no payment time, and changing it
+needs a governed upgrade. So the passport is a separate contract that anyone can ask to read an invoice: it records "paid
+by the due date" only when it sees the invoice paid while the ledger clock is still before that date, and "overdue" only
+when it sees it unpaid after. Nothing in the record rests on anyone's report. A payment first seen after the due date is
+counted as "time unknown" rather than guessed.
+
+**48. Cover takes the invoice over when it pays.** A claim pays the holder and moves the invoice to the pool with
+`transfer_pledge` in one transaction, so a buyer who pays late pays the pool, and an underwriter is never paid twice for
+one loss. The pool reads the passport through a declared client, as it reads the register, so neither contract's code is
+linked into the other. A disputed invoice cannot be claimed: a dispute is about the goods, not the buyer's credit.
