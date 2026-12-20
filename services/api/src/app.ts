@@ -1,5 +1,5 @@
 import { StrKey, xdr } from '@stellar/stellar-sdk';
-import { type ErrorCode, ERRORS, Level, Status } from '@pledge/sdk';
+import { type ErrorCode, ERRORS, Level, Status, accountRef, toHex } from '@pledge/sdk';
 import { createHash } from 'node:crypto';
 import { type Context as HttpContext, Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -222,6 +222,31 @@ export function createApp(make: Make) {
     const totals = await first<{ watched: number; read: number }>(db, 'SELECT count(*) AS watched, coalesce(sum(status <> -1), 0) AS read FROM watch');
     const latest = await db.all('SELECT key, at, tx FROM watch WHERE tx IS NOT NULL ORDER BY at DESC LIMIT 3');
     return c.json({ passport: deployment.passport, ...totals, latest });
+  });
+
+  /**
+   * The payment record of one party. An account gets its record as a seller, and as a buyer both for invoices it
+   * confirmed itself and for the tax numbers bound to it. A 64-character reference is a buyer's hashed tax number.
+   */
+  app.get('/api/passport/of/:id', limited('read'), async (c) => {
+    const { db, chain, deployment } = make(c);
+    if (typeof deployment.passport !== 'string') return c.json({ error: 'This network has no passport contract.' }, 404);
+    const passport = deployment.passport;
+    const id = c.req.param('id') ?? '';
+    const subject = (kind: 'Buyer' | 'Seller', value: xdr.ScVal) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), value]);
+    const history = (s: xdr.ScVal) => chain.read<unknown>(invoke(passport, 'history', s)).then(plain, () => null);
+    const asBuyer = (ref: string) => history(subject('Buyer', xdr.ScVal.scvBytes(Buffer.from(ref, 'hex'))));
+    if (KEY.test(id.toLowerCase())) {
+      const ref = id.toLowerCase();
+      return c.json({ seller: null, buyer: [{ ref, via: 'reference', history: await asBuyer(ref) }] });
+    }
+    if (!StrKey.isValidEd25519PublicKey(id) && !StrKey.isValidContract(id)) {
+      return c.json({ error: 'Give an account, a contract or a 64-character reference.' }, 400);
+    }
+    const bound = await db.all<{ id: string }>('SELECT id FROM bindings WHERE account = ? LIMIT 5', id);
+    const refs = [{ ref: toHex(accountRef(id)), via: 'account' }, ...bound.map((b) => ({ ref: b.id, via: 'tax number' }))];
+    const [seller, ...buyers] = await Promise.all([history(subject('Seller', address(id))), ...refs.map((r) => asBuyer(r.ref))]);
+    return c.json({ seller, buyer: refs.map((r, i) => ({ ...r, history: buyers[i] })) });
   });
 
   /** What the passport has learned about the buyer and the seller, and what cover on the invoice costs. Read from the ledger. */

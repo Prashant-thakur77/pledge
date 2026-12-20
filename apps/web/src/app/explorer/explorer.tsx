@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
-import { PaymentRecord } from '@/components/standing';
+import { PartyLookup, PaymentRecord } from '@/components/standing';
 import { Id, Notice, Spinner, Verdict } from '@/components/ui';
 import { amount, count, moment, short } from '@/lib/format';
 import { type Blocked, type Row, type Similar, type TimelineEvent, get, useApi } from '@/lib/records';
@@ -128,6 +128,8 @@ function Overview() {
         </p>
         <p className="mt-3 max-w-[72ch] text-ink-2">{count(stats.signed_by_test_key)} carry a TEST signature. By level: {Object.entries(stats.by_level).reverse().map(([name, n]) => `${count(n)} at L${Level[name as keyof typeof Level]}`).join(', ')}.</p>
       </section>
+
+      <PartyLookup />
 
       <section className="mt-16" aria-labelledby="recent">
         <h2 id="recent">Latest invoices</h2>

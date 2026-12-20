@@ -112,3 +112,21 @@ test('the market page says how far the passport has read the site\'s invoices', 
   await page.goto('/market');
   await expect(page.locator('section[aria-labelledby=cover]').getByText('The passport has read 41 of the 44 invoices financed on this site, outside the load tests.')).toBeVisible();
 });
+
+test('the explorer checks a buyer by GSTIN, and sends only its hash', async ({ page }) => {
+  await page.route('**/api/config', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W' } }));
+  const asked: string[] = [];
+  const history = { financed: 6, paid_by_due: 5, paid_late: 1, paid_time_unknown: 0, overdue: 1, disputed: 0, closed_elsewhere: 0, test_keys: 6, first: '1', last: '2' };
+  await page.route('**/api/passport/of/*', (r) => {
+    const id = r.request().url().split('/').pop()!;
+    asked.push(id);
+    return r.fulfill({ json: { seller: null, buyer: [{ ref: id, via: 'reference', history }] } });
+  });
+  await page.goto('/explorer');
+  const box = page.locator('section[aria-labelledby=party]');
+  await box.getByLabel('GSTIN, account or reference').fill('29AAGCB7383J1Z4');
+  await box.getByRole('button', { name: 'Check the record' }).click();
+  await expect(box.getByRole('row', { name: 'Paid by the date 5' })).toBeVisible();
+  expect(asked).toHaveLength(1);
+  expect(asked[0]).toMatch(/^[0-9a-f]{64}$/);
+});

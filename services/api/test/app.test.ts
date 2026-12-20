@@ -295,6 +295,27 @@ describe('reading', () => {
       latest: [{ key: 'c', at: '2026-12-20T21:40:00Z', tx: 'h2' }, { key: 'b', at: '2026-12-20T21:30:00Z', tx: 'h1' }],
     });
   });
+  it('reads the payment record of an account, as a seller and as a buyer, or of a hashed tax number', async () => {
+    const asked: string[] = [];
+    const read = async (func: xdr.HostFunction) => {
+      const [kind, value] = scValToNative(readCall(func)!.args[0]!) as [string, unknown];
+      const who = typeof value === 'string' ? value : Buffer.from(value as Uint8Array).toString('hex');
+      asked.push(`${kind}:${who}`);
+      return { financed: kind === 'Seller' ? 3 : 1, paid_by_due: 1, first: 5n };
+    };
+    const { app, ctx } = setup({ chain: { read } } as unknown as Partial<Context>);
+    ctx.deployment.passport = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
+    await ctx.db.batch([['INSERT INTO bindings VALUES (?, ?, ?)', 'ee'.repeat(32), someone, 'x']]);
+    const body = await (await app.request(`/api/passport/of/${someone}`)).json() as { seller: object; buyer: { ref: string; via: string; history: object }[] };
+    expect(body.seller).toEqual({ financed: 3, paid_by_due: 1, first: '5' });
+    expect(body.buyer.map((b) => b.via)).toEqual(['account', 'tax number']);
+    expect(body.buyer[1]).toEqual({ ref: 'ee'.repeat(32), via: 'tax number', history: { financed: 1, paid_by_due: 1, first: '5' } });
+    expect(asked).toContain(`Seller:${someone}`);
+    expect(asked).toContain(`Buyer:${'ee'.repeat(32)}`);
+    const ref = await (await app.request(`/api/passport/of/${'AB'.repeat(32)}`)).json() as { buyer: { ref: string }[] };
+    expect(ref.buyer[0]!.ref).toBe('ab'.repeat(32));
+    expect((await app.request('/api/passport/of/nobody')).status).toBe(400);
+  });
   it('tells visitors from load tests', async () => {
     const { app, ctx } = setup();
     ctx.deployment.load_test_sellers = ['LOAD'];

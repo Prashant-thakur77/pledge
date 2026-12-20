@@ -1,8 +1,10 @@
 'use client';
+import { fromHex, identifierHash, toHex } from '@pledge/sdk';
 import Link from 'next/link';
-import { Id } from '@/components/ui';
+import { useState } from 'react';
+import { Id, Notice } from '@/components/ui';
 import { amount, moment } from '@/lib/format';
-import { useApi } from '@/lib/records';
+import { get, useApi } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 /** As the passport contract keeps it. Counts are invoices. */
@@ -73,6 +75,56 @@ export function PaymentRecord({ id, token }: { id: string; token: string | null 
           {!held && quote && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">Cover now</dt><dd>Up to {amount(quote.covered)} {symbol} for {amount(quote.premium)} {symbol}, a rate of {pct(quote.rate_bps)} set by this buyer&rsquo;s record. <Link className="link" href="/market#cover">How cover works</Link></dd></div>}
         </dl>
       )}
+    </section>
+  );
+}
+
+interface Party { seller: History | null; buyer: { ref: string; via: 'account' | 'tax number' | 'reference'; history: History | null }[] }
+const GSTIN = /^[0-9]{2}[A-Z0-9]{10}[1-9A-Z]Z[0-9A-Z]$/;
+
+/** Looks up one party's record. A tax number is hashed here, in the browser, as the register stores it; only the hash is sent. */
+export function PartyLookup() {
+  const { session } = useSession();
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string>();
+  const [found, setFound] = useState<{ asked: string; party: Party }>();
+  if (!session?.config.passport) return null;
+  const look = async () => {
+    setError(undefined);
+    const t = text.trim();
+    const id = GSTIN.test(t.toUpperCase()) ? toHex(identifierHash(fromHex(session.config.id_salt), t.toUpperCase())) : t;
+    try { setFound({ asked: t, party: await get<Party>(`/api/passport/of/${encodeURIComponent(id)}`) }); } catch (e) { setError((e as Error).message); setFound(undefined); }
+  };
+  const columns: [string, History][] = found ? [
+    ...(found.party.seller ? [['As a seller', found.party.seller] as [string, History]] : []),
+    ...found.party.buyer.filter((b) => b.history).map((b): [string, History] => [
+      b.via === 'account' ? 'As a buyer, confirming itself' : b.via === 'tax number' ? `As a buyer, by tax number ${b.ref.slice(0, 6)}…` : 'As a buyer', b.history!]),
+  ] : [];
+  return (
+    <section className="mt-16" aria-labelledby="party">
+      <h2 id="party">Check a buyer or a seller</h2>
+      <p className="mt-3 max-w-[64ch] text-ink-2">
+        Their payment record on financed invoices, as the passport contract counted it. Enter an Indian GSTIN, an account, or a buyer reference.
+        A GSTIN is hashed in your browser, as the register stores it; only the hash is sent.
+      </p>
+      <form className="mt-5 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void look(); }}>
+        <label className="field grow"><span>GSTIN, account or reference</span><input className="input mono text-[0.85rem]!" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} /></label>
+        <button className="btn btn-line" type="submit">Check the record</button>
+      </form>
+      {error && <div className="mt-4"><Notice tone="bad">{error}</Notice></div>}
+      {found && columns.length > 0 && (
+        <div className="sheet scrolls mt-5 max-w-3xl overflow-x-auto" tabIndex={0} role="region" aria-label={`Payment record of ${found.asked}`}>
+          <table className="w-full text-left">
+            <thead><tr><th scope="col" className="head border-b border-rule px-4 py-3"><span className="sr-only">Count</span></th>{columns.map(([name]) => <th key={name} scope="col" className="head border-b border-rule px-4 py-3">{name}</th>)}</tr></thead>
+            <tbody className="rows">
+              {ROWS.map(([k, label]) => (
+                <tr key={k}><th scope="row" className="px-4 py-2.5 font-normal">{label}</th>{columns.map(([name, h]) => <td key={name} className="figure px-4 py-2.5">{h[k]}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {found && columns.every(([, h]) => h.financed === 0) && <p className="mt-3" role="status">No financed invoice of theirs has been read yet.</p>}
     </section>
   );
 }
