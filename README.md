@@ -230,7 +230,8 @@ sample invoice on the home page was signed with one of them.
 - A signed QR code stays valid after its invoice is cancelled at the tax office. The contract cannot see that. It waits
   24 hours, the time in which India allows a cancellation.
 - Two companies that collude can still get a signed invoice for a sale that never happened.
-- Checking a signature on-chain publishes the invoice's contents. Use test invoices.
+- Checking a signature on-chain publishes the invoice's contents. Use test invoices. [How a real register would keep them
+  private](docs/mainnet.md#4-privacy)
 - On testnet, this project holds every key that governs the contract. A real register would share them out.
 - Passkeys were tested with simulated devices, not yet with a range of real phones.
 - The contracts are not audited.

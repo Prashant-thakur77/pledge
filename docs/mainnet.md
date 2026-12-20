@@ -40,10 +40,45 @@ The [invariants](invariants.md) and the [threat model](threat-model.md) are the 
 
 ## 4. Privacy
 
-Today the signature check puts the whole QR code on a public ledger: both tax numbers, the invoice number and the amount.
-Many companies will not accept that. The way out is a proof that the signature is valid without showing the document, checked
-by the contract in place of the document. The invoice's key would stay the same, so old and new records would still exclude
-each other. We have not built this.
+Today the signature check puts the whole QR code on a public ledger: both tax numbers, the invoice number, the date and the
+amount. Many companies will not accept that, so a real register needs a way to present an invoice without publishing it.
+Whatever replaces the document has to keep two things:
+
+- **The same key.** An Indian invoice's key is the SHA-256 of `IN:` and its IRN ([how keys are made](integrate.md#finding-the-key)).
+  If a private presentation produces the same key, old and new records still exclude each other, and `lock` does not change.
+- **What `lock` needs.** The advance cap needs the amount and the date. They can stay public at first, or be proven against
+  the advance later.
+
+### Step 1: an attestation, with no new cryptography
+
+A small set of verifiers, named by the register's governance like the stewards, checks the QR code off the ledger and signs
+a statement: this key, this amount, this date, level 3. The contract checks the verifier's signature, which Soroban does
+natively, in place of the government's. The QR code never reaches the ledger.
+
+The cost is trust: a financier now relies on the verifier as well as the government key. Two verifiers out of three, as
+with upgrades, limit that. This could ship first.
+
+### Step 2: a zero-knowledge proof
+
+The seller proves, without showing the QR code:
+
+1. The JWS carries a valid RS256 signature under the government's published key.
+2. Its IRN gives this key.
+3. Its amount and date are the public ones, or the advance is within the amount.
+
+Since protocol 25 the network has host functions for BN254 pairings (CAP-74) and Poseidon hashes (CAP-75). A
+contract can therefore check a Groth16 or UltraHonk proof itself, and verifiers for both already run on testnet. The
+register would check the proof in `register` in place of the RSA signature. Everything after that stays as it is.
+
+The hard part is the prover. One RSA-2048 check and the SHA-256 of a roughly 1 KB JWS make a large circuit, and reading
+fields from the JSON payload inside it adds more. We have not built or measured this. Until it is measured, it is a
+design, not a claim.
+
+### Brazil
+
+An NF-e access key contains the issuer's CNPJ, so the key itself names the seller. The same proof, with a Poseidon
+commitment to the access key as the record's key, would hide it. Records made before and after would then no longer
+exclude each other, so a register would have to choose one form from the start.
 
 ## 5. What it costs to run
 

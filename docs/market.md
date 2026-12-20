@@ -52,5 +52,6 @@ proof level, size and exposure pays for each answer. The contract itself takes n
 
 - A verification provider that links accounts to tax numbers. On testnet a MOCK binder does this.
 - Audited contracts, and stewards from more than one organisation.
-- A private way to present an invoice. Today, checking a signature on-chain publishes the invoice's contents.
+- A private way to present an invoice. Today, checking a signature on-chain publishes the invoice's contents. [Two steps
+  towards it](mainnet.md#4-privacy)
 - Legal advice in each country on whether a record here counts as notice of an assignment.
