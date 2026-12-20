@@ -101,7 +101,7 @@ export default {
     // The passport only learns what it is shown: read the invoices that changed.
     if (env.SPONSOR_SECRET && deployment.passport) {
       keeper ??= sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), Keypair.fromSecret(env.SPONSOR_SECRET));
-      const kept = await keep(db, keeper, deployment.passport, { skip: deployment.load_test_sellers }).catch((e: unknown) => String(e));
+      const kept = await keep(db, keeper, deployment.passport, { skip: deployment.load_test_sellers, limit: 3 }).catch((e: unknown) => String(e));
       console.log('keeper', JSON.stringify(kept));
     }
   },

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
+import { PaymentRecord } from '@/components/standing';
 import { Id, Notice, Spinner, Verdict } from '@/components/ui';
 import { amount, count, moment, short } from '@/lib/format';
 import { type Blocked, type Row, type Similar, type TimelineEvent, get, useApi } from '@/lib/records';
@@ -98,6 +99,7 @@ function Detail({ id }: { id: string }) {
         </ol>
       </div>
       {blocked.length > 0 && <p className="mt-4">The contract refused {count(blocked.length)} attempt{blocked.length > 1 ? 's' : ''} on this invoice.</p>}
+      {r.owner && <PaymentRecord id={id} token={r.token} />}
     </section>
   );
 }

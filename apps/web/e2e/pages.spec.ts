@@ -76,3 +76,28 @@ test('the market page shows the cover run from its results', async ({ page }) =>
   await expect(section.getByText(`${cv.cover.paid_out_usdc} USDC to the financier`)).toBeVisible();
   await expect(page.getByText('refused in simulation, not sent')).toHaveCount(cv.steps.filter((s: { hash?: string }) => !s.hash).length);
 });
+
+test('the explorer shows the payment record of a financed invoice, and what cover costs', async ({ page, request }) => {
+  const { tokens } = await (await request.get('/api/config')).json();
+  const key = 'ab'.repeat(32);
+  const seller = 'GDNBORXYYQ5TEWWDUQQBBWLZ3MNMQ5JHYIPZXUW4FGPIWSZ5Y6IMQXYZ';
+  const record = {
+    key, seller, level: 3, jurisdiction: 0, face: '89762', currency: 'INR', test_key: 1, status: 1, offered: 0, owner: seller, token: tokens.USDC,
+    advance: '80000000', owed: '100000000', paid: '0', external: 0, registered_at: '2026-12-20T10:00:00Z', buyer_ref: 'cd'.repeat(32), issued: 1, due: 1_900_000_000,
+  };
+  const history = (financed: number, paid: number) => ({
+    financed, paid_by_due: paid, paid_late: 0, paid_time_unknown: 0, overdue: 1, disputed: 0, closed_elsewhere: 0, test_keys: financed, first: '1', last: '2',
+  });
+  await page.route(`**/api/records/${key}`, (r) => r.fulfill({ json: { record, events: [], blocked: [], similar: [] } }));
+  await page.route(`**/api/records/${key}/standing`, (r) => r.fulfill({ json: {
+    passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W', cover: 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG',
+    buyer: history(4, 3), seller: history(9, 7), seen: { counted: true, overdue: false, disputed: false, done: false }, held: null,
+    quote: { covered: '89900000', premium: '2247500', rate_bps: 250 }, kept: { status: 1, at: '2026-12-21T00:00:00Z', tx: 'ef'.repeat(32) },
+  } }));
+  await page.goto(`/explorer?key=${key}`);
+  const panel = page.locator('section[aria-labelledby=payment-record]');
+  await expect(panel.getByRole('row', { name: 'Paid by the date 3 7' })).toBeVisible();
+  await expect(panel.getByText('Up to 8.99 USDC for 0.22 USDC, a rate of 2.50% set by this buyer’s record.')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).include('section[aria-labelledby=payment-record]').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+});
