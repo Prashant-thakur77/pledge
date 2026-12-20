@@ -69,22 +69,6 @@ weakly proven, or worth less than the advance:
 register.lock(&me, &key, &owner, &advance, &usdc, &3);
 ```
 
-### Markets on top of it
-
-Once an invoice can be taken only once, it can be passed on and pooled. These are separate contracts that call the
-register, and each can be tried on the live site:
-
-- **The vault.** Anyone deposits test USDC for shares on the [market page](https://pledge.prashantthakur.dev/market).
-  A seller offers an invoice to the vault from the [seller desk](https://pledge.prashantthakur.dev/seller), and the
-  vault finances it only if it meets rules fixed in the contract. [How it works](docs/notes-and-vault.md)
-- **Receivable notes.** On the [financier desk](https://pledge.prashantthakur.dev/factor), a financier splits a held
-  invoice into notes and sends some on. When the buyer pays, each holder redeems a share. Redeeming earlier is refused.
-- **Notes on an exchange, and paying in local money.** Notes are ordinary Stellar tokens, so a Soroswap pool can price
-  them before the invoice is due. A second contract swaps a buyer's MOCK rupee tokens for exactly what is owed and pays
-  the register in one transaction. [Both runs](docs/soroswap.md)
-- **Contract accounts.** An agent account pays for checks over x402 within a daily limit, and a buyer account confirms
-  invoices with a post-quantum ML-DSA-44 signature. [Both accounts](docs/accounts.md)
-
 ## Results
 
 The test took real invoices from Brazil's open government data, added nine kinds of fraud and sent the same requests
@@ -121,21 +105,21 @@ What it does not do:
 [Method, caveats and the other month](docs/evaluation.md)
 
 <!-- numbers:measured -->
-| What | Result | Repeat it |
-| --- | --- | --- |
-| Check one RSA-2048 signature on testnet | 8.26% of the instruction limit | `node eval/bench_rs256.ts testnet` |
-| Register a signed invoice | 8.65% of the limit, 0.037 XLM | `node eval/costs.ts local` |
-| Finance an invoice | 0.55% of the limit, 0.005 XLM | `node eval/costs.ts local` |
-| From a pasted QR code to a financed invoice, for a linked seller with sponsored fees | p50 30.1 s, p95 31.1 s over 200 runs | `node eval/latency.ts local 20` |
-| Full cycles on testnet | 1,000 cycles, 5,594 transactions, 0 broken invariants | `node eval/soak.ts local 100 10` |
-| Fraud decisions repeated on testnet | 2,000 of 2,000 the same as in the local run | `node eval/testnet_sample.ts local 200`, after the fraud test |
-| Real Brazilian access keys through the contract’s parser | 124,759 keys, 0 wrong answers | `pnpm test:keys` |
-| Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.5 s | `node eval/x402_check.ts` |
-| Explorer index against the chain | 506 random operations, 0 differences | `node eval/indexer_check.ts local 500` |
-| Notes and the vault on testnet | 13 steps, 0 refusals that moved money; one vault share went from 1.0000 to 1.0444 USDC | `node eval/notes_vault_check.ts testnet` |
-| A buyer confirms an invoice with an ML-DSA-44 signature on testnet | 3,122,163 instructions, 0.8% of the limit | `node eval/accounts_check.ts testnet` |
-| An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | `node eval/accounts_check.ts testnet` |
-| Live pages, Lighthouse | accessibility 100, performance 98 or better | `node eval/lighthouse.ts <url>` |
+| What | Result | Ran on | Repeat it |
+| --- | --- | --- | --- |
+| Check one RSA-2048 signature on testnet | 8.26% of the instruction limit | testnet, a benchmark contract | `node eval/bench_rs256.ts testnet` |
+| Register a signed invoice | 8.65% of the limit, 0.059 XLM | testnet, version 2 | `node eval/costs.ts local` |
+| Finance an invoice | 0.55% of the limit, 0.007 XLM | testnet, version 2 | `node eval/costs.ts local` |
+| From a pasted QR code to a financed invoice, for a linked seller with sponsored fees | p50 30.1 s, p95 31.1 s over 200 runs | testnet, version 1 | `node eval/latency.ts local 20` |
+| Full cycles on testnet | 1,000 cycles, 5,594 transactions, 0 broken invariants | testnet, version 1 | `node eval/soak.ts local 100 10` |
+| Fraud decisions repeated on testnet | 2,000 of 2,000 the same as in the local run | testnet, version 1 | `node eval/testnet_sample.ts local 200`, after the fraud test |
+| Real Brazilian access keys through the contract’s parser | 124,759 keys, 0 wrong answers | the contract’s parser, on this machine | `pnpm test:keys` |
+| Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.5 s | testnet, version 1 | `node eval/x402_check.ts` |
+| Explorer index against the chain | 506 random operations, 0 differences | a local network | `node eval/indexer_check.ts local 500` |
+| Notes and the vault on testnet | 13 steps, 0 refusals that moved money; one vault share went from 1.0000 to 1.0444 USDC | testnet, version 1 | `node eval/notes_vault_check.ts testnet` |
+| A buyer confirms an invoice with an ML-DSA-44 signature on testnet | 3,122,163 instructions, 0.8% of the limit | testnet, version 1 | `node eval/accounts_check.ts testnet` |
+| An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | testnet, version 1 | `node eval/accounts_check.ts testnet` |
+| Live pages, Lighthouse | accessibility 100, performance 98 or better | the live site | `node eval/lighthouse.ts <url>` |
 <!-- /numbers -->
 
 ## What it uses on Stellar
@@ -155,10 +139,28 @@ What it does not do:
 | Contract accounts (`__check_auth`) | An agent key limited to listed payees and a daily amount, paying over x402 | [`contracts/agent-account`](contracts/agent-account) |
 | ML-DSA-44 verification (protocol 30) | A buyer confirms an invoice with a post-quantum signature | [`contracts/pq-account`](contracts/pq-account), [`docs/accounts.md`](docs/accounts.md) |
 
+## Beyond the register
+
+Once an invoice can be taken only once, it can be passed on and pooled. These are separate contracts that call the
+register, and each can be tried on the live site:
+
+- **The vault.** Anyone deposits test USDC for shares on the [market page](https://pledge.prashantthakur.dev/market).
+  A seller offers an invoice to the vault from the [seller desk](https://pledge.prashantthakur.dev/seller), and the
+  vault finances it only if it meets rules fixed in the contract. [How it works](docs/notes-and-vault.md)
+- **Receivable notes.** On the [financier desk](https://pledge.prashantthakur.dev/factor), a financier splits a held
+  invoice into notes and sends some on. When the buyer pays, each holder redeems a share. Redeeming earlier is refused.
+- **Notes on an exchange, and paying in local money.** Notes are ordinary Stellar tokens, so a Soroswap pool can price
+  them before the invoice is due. A second contract swaps a buyer's MOCK rupee tokens for exactly what is owed and pays
+  the register in one transaction. [Both runs](docs/soroswap.md)
+- **Contract accounts.** An agent account pays for checks over x402 within a daily limit, and a buyer account confirms
+  invoices with a post-quantum ML-DSA-44 signature. [Both accounts](docs/accounts.md)
+
 ## Run it
 
-You need Node 24, pnpm 12 and Docker. This starts a local Stellar network, the contracts, test invoices and the site on
-http://localhost:3000. The first start downloads about 1.6 GB.
+Nothing needs installing to judge it: the [live site](https://pledge.prashantthakur.dev) runs every flow on testnet.
+
+To run it yourself you need Node 22.18 or later (CI uses 24), pnpm 12 and Docker. This starts a local Stellar network,
+the contracts, test invoices and the site on http://localhost:3000. The first start downloads about 1.6 GB.
 
 ```bash
 git clone https://github.com/Prashant-thakur77/pledge && cd pledge
@@ -175,8 +177,8 @@ pnpm demo
 | `pnpm agent` | The underwriting program. It makes its own test key and stops at its budget |
 | `eval/fraud/run.sh --smoke` | The fraud test on 1,000 invoices. Needs Rust, stellar-cli and Python 3 |
 
-Scripts in the table of measurements that end in `local` run while `pnpm demo` is up. They sign with keys that the testnet
-deployment keeps private.
+The testnet rows in the table of measurements were made with this project's keys, which stay private. Each script also
+runs on your own network: start `pnpm demo`, then use the `local` command shown.
 
 No setting is required. [`.env.example`](.env.example) lists the optional ones, and [AGENTS.md](AGENTS.md) describes the
 repository.
@@ -199,7 +201,7 @@ repository.
 
 Registry Wasm SHA-256: `2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71`
 
-This is version 2. It replaced `873a566cd834d7b45e1e9bffd985d5fee08f98802098a4aaaddd4bf6c489faed` through the contract's own governance: two of three keys proposed it ([ff8e70b0](https://stellar.expert/explorer/testnet/tx/ff8e70b01da0816ff71aa54f6ef219927b9d7906d28a61d970ff071136306d23)), and it was carried out after two days in public ([962f9137](https://stellar.expert/explorer/testnet/tx/962f913784a2e0d64ffc9c5118a2e7bd664ab95189f9619cbb6d131a1d6496e7)).
+This is version 2. It replaced `873a566cd834d7b45e1e9bffd985d5fee08f98802098a4aaaddd4bf6c489faed` through the contract's own governance: two of three keys proposed it ([ff8e70b0](https://stellar.expert/explorer/testnet/tx/ff8e70b01da0816ff71aa54f6ef219927b9d7906d28a61d970ff071136306d23); on testnet this project holds all three), and it was carried out after two days in public ([962f9137](https://stellar.expert/explorer/testnet/tx/962f913784a2e0d64ffc9c5118a2e7bd664ab95189f9619cbb6d131a1d6496e7)).
 
 On the Stellar Registry the contract is [`unverified/pledge`](https://testnet.rgstry.xyz/contracts/unverified/pledge) ([52adafa5](https://stellar.expert/explorer/testnet/tx/52adafa509d10f66c0ac34533ddd9e560d186216facfc517f79936cc9b0084f5)) and its code is [`unverified/pledge-registry`](https://testnet.rgstry.xyz/wasms/unverified/pledge-registry) 1.0.0 ([5e02f91e](https://stellar.expert/explorer/testnet/tx/5e02f91e07d38f236c76bb51b3b3c5494066437a7467fbaf9b03f17580613110)).
 <!-- /numbers -->

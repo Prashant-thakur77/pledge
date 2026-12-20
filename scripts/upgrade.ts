@@ -30,7 +30,7 @@ if (process.argv[3] === 'propose') {
   const anyone = await net.fund(s.keys.account('seller'));
   const done = await net.submit(anyone, net.callOp(registry, 'execute', { id: d.upgrade.proposal }));
   const { result: version } = await registry.version();
-  saveDeployment({ ...loadDeployment(net.name), wasm_hash: d.upgrade.wasm_hash, upgrade: { ...d.upgrade, execute_tx: done.hash } });
+  saveDeployment({ ...loadDeployment(net.name), wasm_hash: d.upgrade.wasm_hash, upgrade: { ...d.upgrade, execute_tx: done.hash, executed_at: new Date().toISOString() } });
   console.log(`The registry runs version ${version}. ${done.hash}`);
 } else {
   throw new Error('say propose or execute');

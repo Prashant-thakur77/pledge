@@ -24,9 +24,12 @@ const table = (head: string[], rows: (string | number)[][]) =>
 const swapSteps = (steps: { step: string; outcome: string; hash: string; fee_stroops: number }[]) =>
   table(['Step', 'Result', 'Fee (XLM)', 'Transaction'], steps.map((s) => [s.step, `\`${s.outcome}\``, (s.fee_stroops / 1e7).toFixed(4), tx(s.hash)]));
 const minute = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+/** The network a result came from, and on testnet the registry version that was running then. */
+const ranOn = (r: { generated_at: string; network?: string }) => r.network !== 'testnet' ? 'a local network'
+  : `testnet, version ${d.upgrade?.executed_at && r.generated_at >= d.upgrade.executed_at ? 2 : 1}`;
 const upgrade = (u: { wasm_hash: string; replaces: string; ready_at: string; propose_tx: string; execute_tx?: string } | undefined) => !u ? ''
-  : u.execute_tx ? `This is version 2. It replaced \`${u.replaces}\` through the contract's own governance: two of three keys proposed it (${tx(u.propose_tx)}), and it was carried out after two days in public (${tx(u.execute_tx)}).\n\n`
-    : `The source code here is version 2, \`${u.wasm_hash}\`. Two of three keys proposed it on testnet (${tx(u.propose_tx)}). The contract makes every change wait two days, so the first version runs until ${minute(u.ready_at)}.\n\n`;
+  : u.execute_tx ? `This is version 2. It replaced \`${u.replaces}\` through the contract's own governance: two of three keys proposed it (${tx(u.propose_tx)}; on testnet this project holds all three), and it was carried out after two days in public (${tx(u.execute_tx)}).\n\n`
+    : `The source code here is version 2, \`${u.wasm_hash}\`. Two of three keys proposed it on testnet (${tx(u.propose_tx)}; on testnet this project holds all three). The contract makes every change wait two days, so the first version runs until ${minute(u.ready_at)}.\n\n`;
 
 const KINDS: [string, string][] = [
   ['sold_twice', 'Same invoice sold twice'],
@@ -82,7 +85,8 @@ const blocks: Record<string, () => string> = {
   interval: () => `No honest request was stopped in ${n(feb.honest)}. With 95% confidence the true rate is below ${signed.false_block_interval[1]}%.`,
   dataset: () => table(['Month', 'Invoices', 'Companies', 'Used in the test', 'Total value'], Object.entries<{ invoices: number; issuers: number; usable_invoices: number; total_brl: number }>(dataset.months)
     .map(([m, v]) => [`${m.slice(0, 4)}-${m.slice(4)}`, n(v.invoices), n(v.issuers), n(v.usable_invoices), `R$ ${(v.total_brl / 1e9).toFixed(2)} billion`])),
-  measured: () => table(['What', 'Result', 'Repeat it'], [
+  measured: () => table(['What', 'Result', 'Ran on', 'Repeat it'], ([
+
     ['Check one RSA-2048 signature on testnet', `${rs256.networks.testnet.cost.verify.percent_of_limit}% of the instruction limit`, '`node eval/bench_rs256.ts testnet`'],
     ['Register a signed invoice', `${costs.operations.register_india.percent_of_limit}% of the limit, ${costs.operations.register_india.fee_xlm.toFixed(3)} XLM`, '`node eval/costs.ts local`'],
     ['Finance an invoice', `${costs.operations.pledge.percent_of_limit}% of the limit, ${costs.operations.pledge.fee_xlm.toFixed(3)} XLM`, '`node eval/costs.ts local`'],
@@ -96,7 +100,10 @@ const blocks: Record<string, () => string> = {
     ['A buyer confirms an invoice with an ML-DSA-44 signature on testnet', `${n(pqAck.instructions)} instructions, ${pct((pqAck.instructions / accLocal.tx_instruction_limit_testnet) * 100)} of the limit`, '`node eval/accounts_check.ts testnet`'],
     ['An agent account with a daily limit pays for a check over x402', `HTTP ${acc.x402.status}; ${refusedSteps(acc.steps.slice(acc.steps.findIndex((s: { step: string }) => s.step.startsWith('Deploy agent_account'))))} calls outside its rules refused`, '`node eval/accounts_check.ts testnet`'],
     ['Live pages, Lighthouse', `accessibility ${site.lowest.accessibility}, performance ${site.lowest.performance} or better`, '`node eval/lighthouse.ts <url>`'],
-  ]),
+  ] as string[][]).map(([what, result, repeat], i) => [what, result, [
+    'testnet, a benchmark contract', ranOn(costs), ranOn(costs), ranOn(latency), ranOn(soak), ranOn(sample), 'the contract’s parser, on this machine',
+    ranOn(x402), 'a local network', ranOn(nv), ranOn(acc), ranOn(acc), 'the live site',
+  ][i]!, repeat!])),
   costs: () => table(['Operation', 'Instructions', 'Share of the limit', 'Fee', 'Transaction'], Object.entries<{ instructions: number; percent_of_limit: number; fee_xlm: number; tx: string }>(costs.operations)
     .map(([k, v]) => [OPERATIONS[k] ?? k, n(v.instructions), `${v.percent_of_limit}%`, `${v.fee_xlm.toFixed(4)} XLM`, tx(v.tx)])),
   latency: () => table(['Step', 'p50', 'p95'], ([['register', 'Register the invoice'], ['offer', 'Offer it'], ['finance', 'Finance it'], ['total', 'All three']] as const)

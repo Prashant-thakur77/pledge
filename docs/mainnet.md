@@ -52,14 +52,14 @@ Measured on testnet, at testnet prices:
 <!-- numbers:costs -->
 | Operation | Instructions | Share of the limit | Fee | Transaction |
 | --- | --- | --- | --- | --- |
-| Register a government-signed invoice | 34,581,086 | 8.65% | 0.0370 XLM | [984c735f](https://stellar.expert/explorer/testnet/tx/984c735feaa1cef29dad87762f911808c2aeaf14cc65ccdff24e4f6420d61d48) |
-| Register a Brazilian NF-e | 1,029,634 | 0.26% | 0.0357 XLM | [9d76304c](https://stellar.expert/explorer/testnet/tx/9d76304cbee0be24b69ffde598ccab27eb30406596b0077fe4e0e39fa3dc7d92) |
-| Buyer confirms a debt | 942,147 | 0.24% | 0.0356 XLM | [0ea8c689](https://stellar.expert/explorer/testnet/tx/0ea8c6896620c904e5865b063d5f0e9ae586cfa194ac1b57b350a958558828f2) |
-| Offer an invoice | 947,907 | 0.24% | 0.0137 XLM | [c98cdf70](https://stellar.expert/explorer/testnet/tx/c98cdf70ee8d272ded85c68ac39dfefaa7ac3cb6b7a5c2a962059165dbbbfde7) |
-| Finance an invoice and pay the advance | 2,185,672 | 0.55% | 0.0049 XLM | [2a958b84](https://stellar.expert/explorer/testnet/tx/2a958b846210021109d26063bc274eaf4ae938cc08839e8a64c46fe992dfabf8) |
-| Pay part of an invoice | 1,094,450 | 0.27% | 0.0011 XLM | [8237d8f7](https://stellar.expert/explorer/testnet/tx/8237d8f78576849d0e941facce7b54d8fc48693b56a550ad5045f97b88284a79) |
-| Pay the rest | 1,146,399 | 0.29% | 0.0013 XLM | [61a19ef8](https://stellar.expert/explorer/testnet/tx/61a19ef80e80e08975be5dc258f36cfc8de40f8ed8955257933ba9d7bd1e2b5a) |
-| Pay 120 days of storage | 815,759 | 0.2% | 0.6219 XLM | [80acd396](https://stellar.expert/explorer/testnet/tx/80acd3968eeb3ece7a0f699405bfffcd8e0ccbf30004199dc3c5cb148e825126) |
+| Register a government-signed invoice | 34,592,096 | 8.65% | 0.0591 XLM | [5b1f3eca](https://stellar.expert/explorer/testnet/tx/5b1f3eca2d09ee8325edb965db05fa71444d912715cf4edd2e148701a01fe7e2) |
+| Register a Brazilian NF-e | 1,045,276 | 0.26% | 0.0578 XLM | [b757907b](https://stellar.expert/explorer/testnet/tx/b757907baf8c32d2b85da98ff63ab1c5f594c53bdf309aab77c7f6a8cca7d9cf) |
+| Buyer confirms a debt | 948,552 | 0.24% | 0.0578 XLM | [c47de064](https://stellar.expert/explorer/testnet/tx/c47de06482fd06b335b99df102253ef0d2b71b6fa7d2db6bdf6eabcb1c66b828) |
+| Offer an invoice | 958,417 | 0.24% | 0.0219 XLM | [b1ef7d9d](https://stellar.expert/explorer/testnet/tx/b1ef7d9d4cd1847ef19e4f6a59396da471eb36aa7d11e45f80090a8f98c67a5e) |
+| Finance an invoice and pay the advance | 2,200,508 | 0.55% | 0.0071 XLM | [db324fbe](https://stellar.expert/explorer/testnet/tx/db324fbef2230f4bd57bf91a3aa6975fcb075c2a0cdf4404041f56b68f8938cc) |
+| Pay part of an invoice | 1,100,855 | 0.28% | 0.0011 XLM | [f985c598](https://stellar.expert/explorer/testnet/tx/f985c598ca1a0e1f49769ab5b317fb136bef59ac77238f239523135f16c91df7) |
+| Pay the rest | 1,154,016 | 0.29% | 0.0013 XLM | [a44ee843](https://stellar.expert/explorer/testnet/tx/a44ee8431dbd0ea2f818e941a3ffe718fff2c2348d2e21c6271af5490faf7c8e) |
+| Pay 120 days of storage | 822,164 | 0.21% | 1.0149 XLM | [4c89ccbd](https://stellar.expert/explorer/testnet/tx/4c89ccbd7e5bb43acd2146bedec329c78f2f59eedf59210e118ecbf55f0db0a3) |
 <!-- /numbers -->
 
 The largest item is storage. A record that outlives its rent is archived, not lost. The next call that needs it pays to

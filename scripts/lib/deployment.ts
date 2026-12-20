@@ -51,6 +51,8 @@ export interface Deployment {
     ready_at: string;
     propose_tx: string;
     execute_tx?: string;
+    /** When the ledger closed with the upgrade. */
+    executed_at?: string;
   };
   gov_keys: { kid: string; issuer: string; test: boolean }[];
 }
