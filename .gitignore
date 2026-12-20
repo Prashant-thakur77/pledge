@@ -40,3 +40,4 @@ coverage/
 test_snapshots/
 eval/results/*_local.json
 .design-refs/
+apps/web/next-env.d.ts

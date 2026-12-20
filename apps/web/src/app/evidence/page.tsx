@@ -109,6 +109,7 @@ export default function Evidence() {
         <Table label="Share of requests stopped" head={['Stopped', 'PLEDGE, signed', 'PLEDGE, document number', 'Fingerprint register', 'Company lien search']} rows={[
           ...KINDS.map(([kind, name]) => [name, ...SYSTEMS.map((s) => percent(systems[s].by_kind[kind].percent))]),
           [<strong key="h">Honest requests stopped by mistake</strong>, ...SYSTEMS.map((s) => <strong key={s}>{percent(systems[s].false_block_percent)}</strong>)],
+          [<strong key="c">All fraud caught</strong>, ...SYSTEMS.map((s) => <strong key={s}>{percent(systems[s].caught_percent)}</strong>)],
         ]} />
         <p className="mt-4 max-w-[64ch] text-ink-2">
           Nothing here catches a second genuine invoice for one sale without also stopping honest sellers.

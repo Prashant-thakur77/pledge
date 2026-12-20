@@ -175,15 +175,11 @@ const NEXT = [
   ['/build', 'Build', 'Call it from your own contract', 'text-hundi'],
 ] as const;
 
-const CODE = `let registry = pledge::Client::new(&env, &registry_id);
+const CODE = `let register = pledge::Client::new(&env, &register_id);
+let me = env.current_contract_address();
 
-// Fails if the invoice is already financed,
-// inflated, disputed or below your level.
-registry.lock(
-    &env.current_contract_address(),
-    &invoice, &financier,
-    &advance, &usdc,
-    &Level::GovSigned,
-);
+// Fails if the invoice is taken, unknown, disputed,
+// too weakly proven or worth less than the advance.
+register.lock(&me, &key, &owner, &advance, &usdc, &3); // 3: government signed
 
-token.transfer(&financier, &seller_on_record, &advance);`;
+token.transfer(&owner, &seller_on_record, &advance);`;

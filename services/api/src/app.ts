@@ -104,7 +104,7 @@ export function createApp(make: Make) {
 
   app.get('/api/health', async (c) => {
     const { db } = make(c);
-    const meta = await db.all<{ k: string; v: string }>('SELECT k, v FROM meta');
+    const meta = await db.all<{ k: string; v: string }>("SELECT k, v FROM meta WHERE k IN ('cursor', 'synced_at')");
     return c.json({ ok: true, ...Object.fromEntries(meta.map((m) => [m.k, m.v])) });
   });
 

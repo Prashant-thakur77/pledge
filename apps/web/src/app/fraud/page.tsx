@@ -50,6 +50,12 @@ export default function Fraud() {
           <table className="w-full min-w-2xl text-left">
             <thead><tr><th scope="col" className="head border-b border-rule px-4 py-3">Stopped</th>{SYSTEMS.map((s) => <th key={s} scope="col" className="head border-b border-rule px-4 py-3">{NAMES[s]}</th>)}</tr></thead>
             <tbody className="rows">
+              {([['All fraud caught', (k: (typeof SYSTEMS)[number]) => systems[k].caught_percent], ['Honest requests stopped', (k: (typeof SYSTEMS)[number]) => systems[k].false_block_percent]] as const).map(([name, of]) => (
+                <tr key={name}>
+                  <th scope="row" className="px-4 py-3 font-semibold">{name}</th>
+                  {SYSTEMS.map((s) => <td key={s} className="figure px-4 py-3 font-semibold">{percent(of(s))}</td>)}
+                </tr>
+              ))}
               {KINDS.map(([kind, name]) => (
                 <tr key={kind}>
                   <th scope="row" className="px-4 py-3 font-normal">{name}</th>
@@ -71,12 +77,13 @@ export default function Fraud() {
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="honest">
         <SectionHead tag="The cost" id="honest" className="max-w-[18ch]">Honest sellers stopped by mistake</SectionHead>
-        <p className="lead mt-5 max-w-[54ch] text-ink-2">A register that stops every fraud by stopping everyone is no use. This is the share of honest requests each one refused.</p>
+        <p className="lead mt-5 max-w-[54ch] text-ink-2">A register that stops every fraud by stopping everyone is no use. This is the share of honest requests each one refused, beside the share of all fraud it caught.</p>
         <dl className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {SYSTEMS.map((s) => (
             <div key={s} className="rise border-t-2 border-ink pt-4">
               <dt className="text-ink-2">{NAMES[s]}</dt>
               <dd className={`figure mt-2 text-[2.6rem] leading-none font-semibold [font-stretch:112%] ${systems[s].false_block_percent > 5 ? 'text-red' : ''}`}>{percent(systems[s].false_block_percent)}</dd>
+              <dd className="mt-3 text-ink-2">of honest requests stopped; caught <span className="figure text-ink">{percent(systems[s].caught_percent)}</span> of all fraud</dd>
             </div>
           ))}
         </dl>
