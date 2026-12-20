@@ -39,7 +39,7 @@ test('a seller offers an invoice to the vault, and the vault finances it', async
   await expect(line.getByText('Financed', { exact: true })).toBeVisible();
 });
 
-test('a financier splits a held invoice into notes, and early redemption is refused', async ({ page }) => {
+test('a financier splits a held invoice into notes, is refused early and redeems all of them once the buyer pays', async ({ page, browser }) => {
   await page.goto('/factor');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
   await page.getByRole('button', { name: 'Get 25 test USDC' }).click();
@@ -58,4 +58,18 @@ test('a financier splits a held invoice into notes, and early redemption is refu
   await expect(note.getByText(/^You hold [\d.,]+ of [\d.,]+ notes\./)).toBeVisible();
   await note.getByRole('button', { name: 'Redeem' }).click();
   await expect(note.getByRole('alert')).toHaveText(/Notes pay out once the invoice is paid or closed/);
+
+  const key = new URL((await note.getByRole('link').first().getAttribute('href'))!, 'http://x').searchParams.get('key')!;
+  const buyer = await (await browser.newContext()).newPage();
+  await buyer.goto('/buyer');
+  await buyer.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  await buyer.getByRole('button', { name: 'Get 25 test USDC' }).click();
+  await expect(buyer.getByText('25.00 USDC')).toBeVisible();
+  await buyer.getByRole('article').filter({ has: buyer.locator(`a[href$="${key}"]`) }).getByRole('button', { name: 'Pay the owner' }).click();
+  await expect(buyer.getByText(/^Paid .* USDC to the owner/)).toBeVisible();
+
+  await note.getByRole('button', { name: 'Redeem' }).click();
+  // The note's row goes once every note is redeemed; the confirmation stays.
+  await expect(notes.getByText(/^Redeemed\. [\d.,]+ USDC came to your account\./)).toBeVisible();
+  await expect(notes.getByText(/^You hold no notes/)).toBeVisible();
 });

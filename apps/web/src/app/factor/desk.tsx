@@ -215,6 +215,8 @@ interface Held { row: Row; note: string; mine: bigint; supply: bigint; cash: big
 function Notes({ s, wallet, done }: { s: Session; wallet: Wallet; done: () => void }) {
   const owned = useApi<{ records: Row[] }>('/api/records?status=1,2,3&visitors=1&limit=100', 15);
   const [held, setHeld] = useState<Held[]>();
+  // Kept here, not in the note's row: redeeming every note removes the row.
+  const [notice, setNotice] = useState<string>();
   const load = useCallback(async () => {
     const skip = new Set([s.config.vault, s.config.example_pool, wallet.address]);
     const candidates = (owned.data?.records ?? []).filter((r) => r.owner?.startsWith('C') && !skip.has(r.owner));
@@ -229,11 +231,12 @@ function Notes({ s, wallet, done }: { s: Session; wallet: Wallet; done: () => vo
     setHeld(found.filter((h): h is Held => !!h));
   }, [s, wallet.address, owned.data]);
   useEffect(() => { if (owned.data) void load().catch(() => setHeld([])); }, [owned.data, load]);
-  const changed = () => { void owned.reload(); void load(); done(); };
+  const changed = (message: string) => { setNotice(message); void owned.reload(); void load(); done(); };
   return (
     <section className="wrap mt-16" aria-labelledby="notes">
       <h2 id="notes">Your notes</h2>
       <p className="mt-3 max-w-[62ch] text-ink-2">Split an invoice you hold into notes, one for each unit still owed, and hand some on. When the buyer pays, each holder redeems a share of what came in.</p>
+      {notice && <div className="mt-5"><Notice tone="good">{notice}</Notice></div>}
       <div className="sheet rows mt-6">
         {held === undefined && <p className="px-5 py-6 text-ink-2">Looking for notes you hold…</p>}
         {held?.length === 0 && <p className="px-5 py-6">You hold no notes. Open &ldquo;Sell, split or close this position&rdquo; on an invoice above to make some.</p>}
@@ -245,11 +248,10 @@ function Notes({ s, wallet, done }: { s: Session; wallet: Wallet; done: () => vo
   );
 }
 
-function NoteActions({ s, wallet, held, done }: { s: Session; wallet: Wallet; held: Held; done: () => void }) {
+function NoteActions({ s, wallet, held, done }: { s: Session; wallet: Wallet; held: Held; done: (message: string) => void }) {
   const task = useTask();
   const [to, setTo] = useState('');
   const [text, setText] = useState('');
-  const [message, setMessage] = useState<string>();
   const units = parseAmount(text, 7);
   const me = address(wallet.address);
   return (
@@ -260,14 +262,13 @@ function NoteActions({ s, wallet, held, done }: { s: Session; wallet: Wallet; he
         <label className="field grow"><span>Send to account</span><input className="input mono text-[0.85rem]!" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <TaskButton task={task} name="send" busyText="Sending…" className="btn btn-line" disabled={!units || !/^[GC][A-Z2-7]{55}$/.test(to.trim())} onRun={async () => {
           await call(s, wallet, held.note, 'transfer', [me, address(to.trim()), i128(units!)], explainNote);
-          setMessage(`Sent ${amount(units!)} notes.`); done();
+          done(`Sent ${amount(units!)} notes.`);
         }}>Send notes</TaskButton>
         <TaskButton task={task} name="redeem" busyText="Redeeming…" className="btn btn-small" onRun={async () => {
           const { value } = await call<bigint>(s, wallet, held.note, 'redeem', [me, i128(units ?? held.mine)], explainNote);
-          setMessage(`Redeemed. ${amount(value)} USDC came to your account.`); done();
+          done(`Redeemed. ${amount(value)} USDC came to your account.`);
         }}>Redeem</TaskButton>
       </div>
-      {message && <Notice tone="good">{message}</Notice>}
       {task.error && <p role="alert" className="text-red">{task.error}</p>}
     </div>
   );
