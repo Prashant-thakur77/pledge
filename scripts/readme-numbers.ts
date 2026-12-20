@@ -71,6 +71,7 @@ const blocks: Record<string, () => string> = {
     ['EURC (Circle)', contract(d.tokens.EURC)], ['Exchange rates (Reflector)', contract(d.reflector_fx)], ['Rupee rate (MOCK)', contract(d.mock_oracle)],
     ['Receivable notes, factory', contract(d.notes)], ['Invoice vault', contract(d.vault)],
     ['Agent account (spending limit)', contract(acc.contracts.agent_account)], ['Post-quantum account (ML-DSA-44)', contract(acc.contracts.pq_account)],
+    ['Payment passport', contract(cv.contracts.passport)], ['Cover pool', contract(cv.contracts.cover)],
   ]) + `\n\nRegistry Wasm SHA-256: \`${d.wasm_hash}\`\n\n${upgrade(d.upgrade)}`
     + `On the Stellar Registry the contract is [\`${d.stellar_registry.name}\`](https://testnet.rgstry.xyz/contracts/${d.stellar_registry.name}) (${tx(d.stellar_registry.name_tx)}) and its code is `
     + `[\`${d.stellar_registry.code}\`](https://testnet.rgstry.xyz/wasms/${d.stellar_registry.code}) ${d.stellar_registry.version} (${tx(d.stellar_registry.publish_tx)}).`,
