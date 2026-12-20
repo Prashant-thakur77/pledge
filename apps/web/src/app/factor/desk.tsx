@@ -127,6 +127,8 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
 
       {s.config.notes && <Notes s={s} wallet={wallet} done={reload} />}
 
+      {s.config.cover && <Underwrite s={s} wallet={wallet} usdc={usdc} done={reload} />}
+
       {others && others.length > 0 && (
         <section className="wrap mt-16" aria-labelledby="others">
           <h2 id="others">Held by others</h2>
@@ -300,6 +302,59 @@ function CoverActions({ s, wallet, row, done }: { s: Session; wallet: Wallet; ro
       </div>
       {task.error && <p role="alert" className="text-red">{task.error}</p>}
     </div>
+  );
+}
+
+/** Put money into the cover pool, which earns its premiums and pays its claims, and take out what is not set aside. */
+function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: bigint; done: () => void }) {
+  const pool = s.config.cover!;
+  const task = useTask();
+  const [text, setText] = useState('');
+  const [notice, setNotice] = useState<string>();
+  const [state, setState] = useState<{ cash: bigint; reserved: bigint; worth: bigint; free: bigint; freeUsdc: bigint }>();
+  const units = parseAmount(text, 7);
+  const me = address(wallet.address);
+  const load = useCallback(async () => {
+    const me = address(wallet.address);
+    const [cash, reserved, shares, free] = await Promise.all([
+      read<bigint>(s, pool, 'total_assets'), read<bigint>(s, pool, 'reserved'),
+      read<bigint>(s, pool, 'balance', [me]), read<bigint>(s, pool, 'max_redeem', [me]),
+    ]);
+    const value = (n: bigint) => (n > 0n ? read<bigint>(s, pool, 'convert_to_assets', [i128(n)]) : Promise.resolve(0n));
+    const [worth, freeUsdc] = await Promise.all([value(shares), value(free)]);
+    setState({ cash, reserved, worth, free, freeUsdc });
+  }, [s, pool, wallet.address]);
+  useEffect(() => { void load().catch(() => setState(undefined)); }, [load]);
+  const changed = (message: string) => { setNotice(message); setText(''); void load(); done(); };
+  return (
+    <section className="wrap mt-16" aria-labelledby="underwrite">
+      <h2 id="underwrite">Underwrite cover</h2>
+      <p className="mt-3 max-w-[62ch] text-ink-2">
+        The cover pool&rsquo;s money comes from underwriters. Premiums add to it and claims take from it, and each underwriter holds a share.
+        Money set aside for open cover stays in until that cover ends.
+      </p>
+      {notice && <div className="mt-5"><Notice tone="good">{notice}</Notice></div>}
+      {state && (
+        <dl className="mt-6 grid max-w-2xl gap-x-8 gap-y-3 border-t-2 border-ink pt-4 sm:grid-cols-2">
+          <div><dt className="head">In the pool</dt><dd className="figure text-[1.1rem]">{amount(state.cash)} USDC</dd></div>
+          <div><dt className="head">Set aside for open cover</dt><dd className="figure text-[1.1rem]">{amount(state.reserved)} USDC</dd></div>
+          <div><dt className="head">Your share is worth</dt><dd className="figure text-[1.1rem]">{amount(state.worth)} USDC</dd></div>
+          <div><dt className="head">You can take out now</dt><dd className="figure text-[1.1rem]">{amount(state.freeUsdc)} USDC</dd></div>
+        </dl>
+      )}
+      <div className="mt-5 flex flex-wrap items-end gap-3">
+        <label className="field"><span>Amount in USDC</span><input className="input figure w-32!" inputMode="decimal" value={text} placeholder={amount(usdc < 50_000_000n ? usdc : 50_000_000n)} onChange={(e) => setText(e.target.value)} /></label>
+        <TaskButton task={task} name="deposit" busyText="Putting it in…" className="btn btn-line" disabled={!units || units > usdc} onRun={async () => {
+          await call(s, wallet, pool, 'deposit', [me, i128(units!), me], explainCover);
+          changed(`Put ${amount(units!)} USDC into the cover pool.`);
+        }}>Put it in</TaskButton>
+        {state && state.free > 0n && <TaskButton task={task} name="redeem" busyText="Taking it out…" className="btn btn-small" onRun={async () => {
+          const { value } = await call<bigint>(s, wallet, pool, 'redeem', [i128(state.free), me, me], explainCover);
+          changed(`Took out ${amount(value)} USDC.`);
+        }}>Take out what is free</TaskButton>}
+      </div>
+      {task.error && <p role="alert" className="mt-3 text-red">{task.error}</p>}
+    </section>
   );
 }
 

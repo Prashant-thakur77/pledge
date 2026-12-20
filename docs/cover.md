@@ -98,6 +98,8 @@ The buyer's first invoice, paid by its due date, set the rate for the second at 
   a claim. A button marked MOCK asks the demo seller for an invoice due in three minutes, so the whole cycle fits in one
   visit. The browser test `apps/web/e2e/cover.spec.ts` runs it on testnet with a passkey account: take, insure, wait,
   claim, then check the explorer.
+- **Visitors underwrite too.** The same desk lets a visitor put test USDC into the pool, see what their share is worth
+  and what is set aside for open cover, and take out the free part.
 - **The underwriting program reads it too.** `pnpm agent` reads the buyer's record from the passport for free before it
   decides, and turns the invoice down when more than a quarter of the buyer's financed invoices were seen overdue or
   disputed. Its memo says which it found.
