@@ -196,6 +196,21 @@ for (const [name, who, amount] of [['The second holder', holder, sold], ['Factor
 }
 const [, , status] = await view(note, 'backing') as [bigint, bigint, unknown];
 
+
+// Calls that pay a new contract's first rent cost far more than the rest; say which ones did in this run.
+function rentNote(): string {
+  const all = Object.entries(costs);
+  const range = (list: typeof all) => {
+    const fees = list.map(([, c]) => c.fee_xlm);
+    const f = (x: number) => String(Number(x.toPrecision(2)));
+    return `${f(Math.min(...fees))} to ${f(Math.max(...fees))} XLM`;
+  };
+  const rent = all.filter(([, c]) => c.fee_xlm >= 1), rest = all.filter(([, c]) => c.fee_xlm < 1);
+  if (!rent.length) return `The contracts already existed, so no call paid a new contract's first rent. The calls charged ${range(rest)}.`;
+  return `The first call that touches a new contract extends its code and instance for 30 days and pays that rent, which is why ${rent.map(([n]) => n).join(', ').replace(/, ([^,]*)$/, ' and $1')} `
+    + `charged ${range(rent)}. The other calls charged ${range(rest)}.`;
+}
+
 writeResult(net.name === 'testnet' ? 'notes_vault' : 'notes_vault_local', {
   network: net.name,
   registry: d.registry,
@@ -215,7 +230,7 @@ writeResult(net.name === 'testnet' ? 'notes_vault' : 'notes_vault_local', {
   caveats: [
     'Every invoice here is signed with a TEST key, not a government key, so the vault policy sets allow_test_keys to true.',
     'Amounts are kept to 20 USDC or less of testnet USDC.',
-    'The first call that touches a new contract extends its code and instance for 30 days and pays that rent, which is why vault.deposit, notes.issue and note.transfer charged 19 to 34 XLM on a fresh deployment. The other calls charged 0.0004 to 0.06 XLM.',
+    rentNote(),
     'Once the depositor redeems everything the vault is empty, and its share price then reflects only rounding dust and the virtual offset that guards the first deposit.',
     `Testnet only. Rupees convert to USDC at the register's feed${rupeeFeed?.mock ? ', a MOCK rate set by hand' : ''}.`,
   ],

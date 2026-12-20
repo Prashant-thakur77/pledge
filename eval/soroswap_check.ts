@@ -290,7 +290,7 @@ async function market() {
     usdc_returned_from_throwaway_accounts: usdc(returned),
     steps: j.steps,
     caveats: [
-      'The pool was opened and seeded by us. Its starting price of 0.96 USDC per note is our choice, not a market price.',
+      `The pool was opened and seeded by us. Its starting price of ${Number(SEED_PRICE_BPS) / 10_000} USDC per note is our choice, not a market price.`,
       'Only one outside wallet traded, and it is ours too. The trade price is set by our own liquidity, not by independent buyers and sellers.',
       'The pool is thin. Buying half of it would cost the price shown under quote_for_half_the_pool, far above face value.',
       'The price paid includes the Soroswap fee of 0.3% and the price impact of the trade.',
