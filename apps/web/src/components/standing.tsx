@@ -32,7 +32,8 @@ const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
 /** The buyer's and the seller's payment record, read from the passport contract, and what cover on this invoice costs. */
 export function PaymentRecord({ id, token }: { id: string; token: string | null }) {
   const { session } = useSession();
-  const { data } = useApi<Standing>(`/api/records/${id}/standing`, 30);
+  // Networks without a passport, such as a local one, have nothing to show.
+  const { data } = useApi<Standing>(session?.config.passport ? `/api/records/${id}/standing` : undefined, 30);
   if (!data?.buyer || !data.seller) return null;
   const { buyer, seller, kept, held } = data;
   // The pool insures USDC invoices only.

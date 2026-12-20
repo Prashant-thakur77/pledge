@@ -90,6 +90,8 @@ test('the explorer shows the payment record of a financed invoice, and what cove
   const history = (financed: number, paid: number) => ({
     financed, paid_by_due: paid, paid_late: 0, paid_time_unknown: 0, overdue: 1, disputed: 0, closed_elsewhere: 0, test_keys: financed, first: '1', last: '2',
   });
+  // The local network has no passport; this test brings its own.
+  await page.route('**/api/config', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W' } }));
   await page.route(`**/api/records/${key}`, (r) => r.fulfill({ json: { record, events: [], blocked: [], similar: [] } }));
   await page.route(`**/api/records/${key}/standing`, (r) => r.fulfill({ json: {
     passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W', cover: 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG',
