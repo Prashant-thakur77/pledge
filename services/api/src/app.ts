@@ -215,6 +215,15 @@ export function createApp(make: Make) {
     return c.json({ record, events: [...events.map((e) => ({ ...e, data: JSON.parse(e.data) })), ...late.events.filter((e) => e.key === key)], blocked, similar: await similar(db, late, record) });
   });
 
+  /** How far the service has kept the passport up to date: invoices it follows, and its latest readings. */
+  app.get('/api/passport', async (c) => {
+    const { db, deployment } = make(c);
+    if (typeof deployment.passport !== 'string') return c.json({ error: 'This network has no passport contract.' }, 404);
+    const totals = await first<{ watched: number; read: number }>(db, 'SELECT count(*) AS watched, coalesce(sum(status <> -1), 0) AS read FROM watch');
+    const latest = await db.all('SELECT key, at, tx FROM watch WHERE tx IS NOT NULL ORDER BY at DESC LIMIT 3');
+    return c.json({ passport: deployment.passport, ...totals, latest });
+  });
+
   /** What the passport has learned about the buyer and the seller, and what cover on the invoice costs. Read from the ledger. */
   app.get('/api/records/:key/standing', limited('read'), async (c) => {
     const key = (c.req.param('key') ?? '').toLowerCase();

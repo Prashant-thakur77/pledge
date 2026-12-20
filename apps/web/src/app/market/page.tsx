@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { TxLink as Tx } from '@/components/audit';
 import { Reveal, SectionHead } from '@/components/reveal';
 import { StoryHead } from '@/components/story';
+import { KeeperLive } from '@/components/keeper-live';
 import { VaultDesk } from '@/components/vault-desk';
 import { count } from '@/lib/format';
 import { cover as cv, localPay as lp, noteMarket as nm, notesVault as nv } from '@/lib/results';
@@ -176,6 +177,7 @@ export default function Market() {
             ))}
           </dl>
           <p className="mt-6 text-[0.95rem] text-ink-2">Passport <a className="link mono" href={explorer(cv.contracts.passport)}>{cv.contracts.passport.slice(0, 10)}</a> &middot; pool <a className="link mono" href={explorer(cv.contracts.cover)}>{cv.contracts.cover.slice(0, 10)}</a></p>
+          <KeeperLive />
         </div>
         <div className="min-w-0">
           <p className="tag">One buyer&rsquo;s record, as the passport wrote it</p>

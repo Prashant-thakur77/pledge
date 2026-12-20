@@ -281,6 +281,20 @@ describe('reading', () => {
     });
     expect(asked.sort()).toEqual(['cover.cover', 'cover.quote', 'passport.history(Buyer)', 'passport.history(Seller)', 'passport.seen']);
   });
+  it('says how many financed invoices the passport has read', async () => {
+    const { app, ctx } = setup();
+    expect((await app.request('/api/passport')).status).toBe(404);
+    ctx.deployment.passport = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
+    await ctx.db.batch([
+      ["INSERT INTO watch (key, status) VALUES ('a', -1)"],
+      ["INSERT INTO watch (key, status, at, tx) VALUES ('b', 3, '2026-12-20T21:30:00Z', 'h1')"],
+      ["INSERT INTO watch (key, status, at, tx) VALUES ('c', 1, '2026-12-20T21:40:00Z', 'h2')"],
+    ]);
+    expect(await (await app.request('/api/passport')).json()).toEqual({
+      passport: ctx.deployment.passport, watched: 3, read: 2,
+      latest: [{ key: 'c', at: '2026-12-20T21:40:00Z', tx: 'h2' }, { key: 'b', at: '2026-12-20T21:30:00Z', tx: 'h1' }],
+    });
+  });
   it('tells visitors from load tests', async () => {
     const { app, ctx } = setup();
     ctx.deployment.load_test_sellers = ['LOAD'];
