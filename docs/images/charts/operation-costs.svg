@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="394" viewBox="0 0 960 394" role="img" aria-label="Share of one transaction's instruction limit, and the fee, on testnet">
+<rect x="0.5" y="0.5" width="959" height="393" rx="10" fill="#fdfbf6" stroke="#ddd3c3"/>
+<text x="24" y="38" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="600" fill="#211a16">Share of one transaction's instruction limit, and the fee, on testnet</text>
+<text x="278" y="85" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" fill="#211a16">Register a government-signed invoice</text>
+<rect x="290" y="70" width="440.0" height="20" fill="#8e3a5c"/>
+<text x="738" y="85" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">8.65% · 0.0591 XLM</text>
+<text x="278" y="121" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" fill="#211a16">Register a Brazilian NF-e</text>
+<rect x="290" y="106" width="13.2" height="20" fill="#2f6372"/>
+<text x="311.22543352601156" y="121" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">0.26% · 0.0578 XLM</text>
+<text x="278" y="157" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" fill="#211a16">Buyer confirms a debt</text>
+<rect x="290" y="142" width="12.2" height="20" fill="#2f6372"/>
+<text x="310.2080924855491" y="157" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">0.24% · 0.0578 XLM</text>
+<text x="278" y="193" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" fill="#211a16">Offer an invoice</text>
+<rect x="290" y="178" width="12.2" height="20" fill="#2f6372"/>
+<text x="310.2080924855491" y="193" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">0.24% · 0.0219 XLM</text>
+<text x="278" y="229" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" fill="#211a16">Finance an invoice and pay the advance</text>
+<rect x="290" y="214" width="28.0" height="20" fill="#2f6372"/>
+<text x="325.97687861271675" y="229" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">0.55% · 0.0071 XLM</text>
+<text x="278" y="265" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" fill="#211a16">Pay part of an invoice</text>
+<rect x="290" y="250" width="14.2" height="20" fill="#2f6372"/>
+<text x="312.242774566474" y="265" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">0.28% · 0.0011 XLM</text>
+<text x="278" y="301" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" fill="#211a16">Pay the rest</text>
+<rect x="290" y="286" width="14.8" height="20" fill="#2f6372"/>
+<text x="312.7514450867052" y="301" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">0.29% · 0.0013 XLM</text>
+<text x="278" y="337" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" fill="#211a16">Pay 120 days of storage</text>
+<rect x="290" y="322" width="10.7" height="20" fill="#2f6372"/>
+<text x="308.6820809248555" y="337" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">0.21% · 1.0149 XLM</text>
+<text x="24" y="376" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#62584d">Source: eval/results/costs.json, testnet, version 2</text>
+</svg>

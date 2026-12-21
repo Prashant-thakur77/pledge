@@ -1,6 +1,7 @@
 # Progress
 
-Gate results, newest last.
+Gate results, newest last. Each gate records the numbers as they were when it passed; later work added tests and
+contracts, and the current counts are in the [README](../README.md#tests-and-security).
 
 ## Gate 0: setup and discovery
 

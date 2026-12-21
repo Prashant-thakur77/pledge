@@ -1,7 +1,8 @@
 // Writes every measured number in the documents from eval/results. A document
 // marks the place with <!-- numbers:NAME --> and <!-- /numbers -->.
 // Usage: node scripts/readme-numbers.ts [--check]
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { bars, heatmap, tradeoff } from './lib/charts.ts';
 import { root } from './lib/net.ts';
 
 const load = (name: string) => JSON.parse(readFileSync(`${root}eval/results/${name}.json`, 'utf8'));
@@ -115,6 +116,13 @@ const blocks: Record<string, () => string> = {
     + `The record was compared with the expected one ${n(soak.record_checks)} times. Broken invariants: ${soak.violations}. Cycles cut short by network errors: ${soak.incomplete}.`,
   sample: () => `${n(sample.requests)} requests from ${n(sample.sellers)} companies were sent to testnet: ${n(sample.financed)} were financed and ${n(sample.refused)} refused. `
     + `${n(sample.same_decision)} decisions matched the local run and ${n(sample.different)} differed. Requests lost to network errors: ${sample.incomplete} groups.`,
+  glance: () => [
+    `| Caught of the fraud, signed invoices | Honest requests stopped | Signature check on testnet | Full cycles on testnet | Tests |`,
+    `| --- | --- | --- | --- | --- |`,
+    `| **${pct(feb.systems.pledge_signed.caught_percent)}** of ${n(fraud.frauds_per_kind * KINDS.length)} | **${pct(feb.systems.pledge_signed.false_block_percent)}** of ${n(feb.honest)} `
+      + `| **${rs256.networks.testnet.cost.verify.percent_of_limit}%** of one transaction's limit | **${n(soak.cycles)}**, ${n(soak.violations)} broken invariants `
+      + `| **${n(checks.contract_tests + checks.package_tests + checks.browser_tests)}**, ${checks.contract_line_coverage_percent}% contract line coverage |`,
+  ].join('\n'),
   checks: () => `${checks.contract_tests} contract tests, ${checks.package_tests} tests of the packages and services, and ${checks.browser_tests} browser tests. `
     + `${checks.contract_line_coverage_percent}% of the contract’s lines are covered. ${n(checks.random_sequences)} random operation sequences broke no invariant. `
     + `The fuzzer found no crash in ${n(checks.fuzz_runs.operations)} runs of contract operations, ${n(checks.fuzz_runs.evidence)} of whole documents and ${n(checks.fuzz_runs.parsers)} of the parsers alone.`,
@@ -168,6 +176,25 @@ for (const path of DOCUMENTS) {
   outdated++;
   if (check) console.error(`${path} does not match eval/results. Run pnpm readme:numbers.`);
   else writeFileSync(root + path, text);
+}
+// The README's charts, drawn from the same results.
+const charts: Record<string, string> = {
+  'fraud-tradeoff': tradeoff(SYSTEMS.map(([id, name]) => ({ id, name, caught: feb.systems[id].caught_percent, stopped: feb.systems[id].false_block_percent, ours: id.startsWith('pledge') })),
+    `Fraud caught and honest requests stopped, February 2024 (${n(feb.requests)} requests)`, 'Source: eval/results/fraud.json, written by eval/fraud/run.sh'),
+  'fraud-by-kind': heatmap(KINDS.map(([id, name]) => ({ name, values: SYSTEMS.map(([s]) => feb.systems[s].by_kind[id].percent) })),
+    SYSTEMS.map(([id, name]) => ({ name, ours: id.startsWith('pledge') })), `Share of each kind of fraud caught (${n(fraud.frauds_per_kind)} of each)`,
+    'Source: eval/results/fraud.json. Darker is more caught.'),
+  'operation-costs': bars(Object.entries(OPERATIONS).map(([id, name]) => ({ name, value: costs.operations[id].percent_of_limit,
+    label: `${costs.operations[id].percent_of_limit}% · ${costs.operations[id].fee_xlm.toFixed(4)} XLM`, ours: id === 'register_india' })),
+    Math.max(...Object.keys(OPERATIONS).map((id) => costs.operations[id].percent_of_limit)), 'Share of one transaction\'s instruction limit, and the fee, on testnet',
+    `Source: eval/results/costs.json, ${ranOn(costs)}`),
+};
+for (const [name, svg] of Object.entries(charts)) {
+  const path = `docs/images/charts/${name}.svg`;
+  if (existsSync(root + path) && readFileSync(root + path, 'utf8') === svg) continue;
+  outdated++;
+  if (check) console.error(`${path} does not match eval/results. Run pnpm readme:numbers.`);
+  else { mkdirSync(`${root}docs/images/charts`, { recursive: true }); writeFileSync(root + path, svg); }
 }
 console.log(check ? `${outdated} documents out of date` : `${outdated} documents updated`);
 process.exit(check && outdated ? 1 : 0);

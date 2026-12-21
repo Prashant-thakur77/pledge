@@ -1,15 +1,37 @@
 # PLEDGE
 
 [![CI](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml/badge.svg)](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml)
+[![Live on testnet](https://img.shields.io/badge/live-pledge.prashantthakur.dev-8e3a5c)](https://pledge.prashantthakur.dev)
+[![Network](https://img.shields.io/badge/network-Stellar%20testnet-2f6372)](https://stellar.expert/explorer/testnet/contract/CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ)
+[![Contracts](https://img.shields.io/badge/contracts-Soroban%20%C2%B7%20Rust-211a16)](contracts)
+[![Site](https://img.shields.io/badge/site-Next.js%20%C2%B7%20passkeys-211a16)](apps/web)
+[![Numbers](https://img.shields.io/badge/every%20number-from%20eval%2Fresults-2f6b3a)](eval/results)
+[![License: MIT](https://img.shields.io/badge/license-MIT-62584d)](LICENSE)
 
 **One invoice, one financier.** PLEDGE is a shared invoice register on Stellar. Its contract checks the government's
 signature on an invoice, then lets one financier take it and pay the seller in the same transaction.
 After that, it refuses everyone else who offers money for the same document.
 
 **[Open the live site](https://pledge.prashantthakur.dev)** (testnet, no wallet needed) ·
+[Check it in three minutes](#check-it-in-three-minutes) · [The site, page by page](#the-site-page-by-page) ·
 [Evidence](https://pledge.prashantthakur.dev/evidence) · [Use it in your contract](docs/integrate.md)
 
 ![The testnet contract answers five steps: it registers an invoice, refuses twice the amount, pays the first factor and refuses the second](docs/images/replay.gif)
+
+<!-- numbers:glance -->
+| Caught of the fraud, signed invoices | Honest requests stopped | Signature check on testnet | Full cycles on testnet | Tests |
+| --- | --- | --- | --- | --- |
+| **77.8%** of 18,000 | **0%** of 60,724 | **8.26%** of one transaction's limit | **1,000**, 0 broken invariants | **305**, 96.79% contract line coverage |
+<!-- /numbers -->
+
+## Contents
+
+| Start here | How it works | Proof | Use it |
+| --- | --- | --- | --- |
+| [One invoice, offered three times](#one-invoice-offered-three-times) | [How it works](#how-it-works) | [Compared with other checks](#compared-with-other-checks) | [Run it](#run-it) |
+| [Why it matters](#why-it-matters) | [The life of one record](#the-life-of-one-record) | [Results](#results) | [Contracts on testnet](#contracts-on-testnet) |
+| [Check it in three minutes](#check-it-in-three-minutes) | [Architecture](#architecture) | [What is simulated](#what-is-simulated) | [Integration guide](docs/integrate.md) |
+| [The site, page by page](#the-site-page-by-page) | [What it uses on Stellar](#what-it-uses-on-stellar) | [Limits](#limits) | [Tests and security](#tests-and-security) |
 
 ## One invoice, offered three times
 
@@ -38,7 +60,94 @@ These are allegations.
 India and Brazil now require registers for their own licensed platforms. Nothing covers a lender who pays in stablecoins
 across a border. [Who needs this](docs/market.md)
 
+Why a shared ledger and not one company's database:
+
+- **No operator to trust.** Lenders who compete with each other all read and write the same record, and nobody can
+  quietly edit or delete an entry.
+- **The check moves the money.** Locking the invoice and paying the seller happen in one transaction, so no second lender
+  can finance it between the check and the payment.
+- **Other contracts build on it.** A pool, a vault or an insurer calls `lock` from its own contract and gets the same
+  refusal ([integration guide](docs/integrate.md)).
+
+## Check it in three minutes
+
+1. Open any transaction in the table above. The explorer shows the contract's own answer, such as `AlreadyPledged`.
+2. On the [seller page](https://pledge.prashantthakur.dev/seller), press **Use a throwaway test key**, then
+   **Make a test invoice**, **Register invoice** and **Offer it**. No wallet is needed, and the fees are sponsored.
+3. On the [factor page](https://pledge.prashantthakur.dev/factor), finance that invoice. Under **Held by others**, try to
+   finance an invoice another factor already holds: the contract refuses before any money moves.
+4. The [explorer](https://pledge.prashantthakur.dev/explorer) shows the invoice's history read from the ledger.
+
+## The site, page by page
+
+Every page runs against the contracts on testnet. The four desks (seller, financier, buyer, withdraw) open an account
+for you: a passkey, or a throwaway test key that needs nothing. Fees are paid for you, and test USDC comes from a demo
+treasury.
+
+| Page | What it is for | What you can do there |
+| --- | --- | --- |
+| [Home](https://pledge.prashantthakur.dev) | The problem and the answer, in one scroll | Watch the testnet contract answer the replay live, change one character of a signed invoice and see the signature check fail, tear the financed slip off its stub |
+| [How it works](https://pledge.prashantthakur.dev/how) | The life of one record | Follow the five steps from a signed document to money, every path a record can take, and the four levels of proof |
+| [Fraud](https://pledge.prashantthakur.dev/fraud) | What the register catches, and what it cannot | Read the fraud test on a month of real Brazilian invoices, per kind of fraud, with the honest requests that were stopped and the misses |
+| [Market](https://pledge.prashantthakur.dev/market) | What a financed invoice can become | Fund the vault for shares, see notes traded on an exchange, a payment in local money, the cover pool, and [work out a cover premium](https://pledge.prashantthakur.dev/market#price) with the pool's own sums |
+| [Build](https://pledge.prashantthakur.dev/build) | For developers | Copy the one call another contract makes before it pays, the JavaScript client, the paid HTTP check, and how to read a buyer's payment record |
+| [Seller](https://pledge.prashantthakur.dev/seller) | Get paid for an invoice | Paste a signed QR code or make a test invoice, register it, and offer it to financiers or to the vault |
+| [Financier](https://pledge.prashantthakur.dev/factor) | Check, take and pay once | Take an invoice and pay the advance in one transaction, try to take one that is held and be refused, split it into notes, insure it and claim |
+| [Buyer](https://pledge.prashantthakur.dev/buyer) | Pay the right person | Confirm a debt, pay whoever owns the invoice now, and see your own payment record and the cover rate it earns |
+| [Explorer](https://pledge.prashantthakur.dev/explorer) | Is this invoice taken? | Look up any invoice by key, Indian IRN, signed QR text or Brazilian access key; see the register's totals and every refused attempt |
+| [Evidence](https://pledge.prashantthakur.dev/evidence) | Check it yourself | Every contract, transaction and measurement, what is simulated, the demo money left right now, and a button that re-checks every transaction against Stellar's own servers |
+| [Withdraw](https://pledge.prashantthakur.dev/withdraw) | From USDC to a bank account | Sign in to a public test anchor (SEP-10, or SEP-45 for a passkey account) and cash out through SEP-24. No real bank is contacted |
+
+<table>
+<tr>
+<td width="33%"><a href="https://pledge.prashantthakur.dev"><img src="docs/images/pages/home.jpg" alt="Home page: One invoice. One financier."></a><br><b>Home</b></td>
+<td width="33%"><a href="https://pledge.prashantthakur.dev/how"><img src="docs/images/pages/how.jpg" alt="How it works: the life of one record"></a><br><b>How it works</b></td>
+<td width="33%"><a href="https://pledge.prashantthakur.dev/fraud"><img src="docs/images/pages/fraud.jpg" alt="Fraud: the second sale is refused"></a><br><b>Fraud</b></td>
+</tr>
+<tr>
+<td><a href="https://pledge.prashantthakur.dev/market"><img src="docs/images/pages/market.jpg" alt="Market: an invoice you can pass on"></a><br><b>Market</b></td>
+<td><a href="https://pledge.prashantthakur.dev/build"><img src="docs/images/pages/build.jpg" alt="Build: ask the register before you pay"></a><br><b>Build</b></td>
+<td><a href="https://pledge.prashantthakur.dev/seller"><img src="docs/images/pages/seller.jpg" alt="Seller desk: get paid for an invoice today"></a><br><b>Seller</b></td>
+</tr>
+<tr>
+<td><a href="https://pledge.prashantthakur.dev/factor"><img src="docs/images/pages/factor.jpg" alt="Financier desk: check it, take it, pay once"></a><br><b>Financier</b></td>
+<td><a href="https://pledge.prashantthakur.dev/buyer"><img src="docs/images/pages/buyer.jpg" alt="Buyer desk: pay the right person"></a><br><b>Buyer</b></td>
+<td><a href="https://pledge.prashantthakur.dev/explorer"><img src="docs/images/pages/explorer.jpg" alt="Explorer: is this invoice taken?"></a><br><b>Explorer</b></td>
+</tr>
+<tr>
+<td><a href="https://pledge.prashantthakur.dev/evidence"><img src="docs/images/pages/evidence.jpg" alt="Evidence: check it yourself"></a><br><b>Evidence</b></td>
+<td><a href="https://pledge.prashantthakur.dev/withdraw"><img src="docs/images/pages/withdraw.jpg" alt="Withdraw: from USDC to a bank account"></a><br><b>Withdraw</b></td>
+<td></td>
+</tr>
+</table>
+
+The photographs are retaken with `node scripts/page-shots.ts`.
+
 ## How it works
+
+One invoice through the register, as the contract sees it:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Seller
+    participant R as PLEDGE register
+    actor A as Financier A
+    actor B as Financier B
+    participant T as USDC
+    actor P as Buyer
+    S->>R: register(signed invoice)
+    Note over R: checks the tax authority's RSA-2048 signature,<br/>stores the hash, amount and proof level
+    S->>R: offer
+    A->>R: pledge(invoice, advance)
+    R->>T: advance to the seller, in the same transaction
+    R-->>A: PLEDGED: A owns the invoice
+    B->>R: pledge(same invoice)
+    R-->>B: AlreadyPledged: refused, no money moves
+    P->>R: pay(invoice)
+    R->>T: payment to the owner, A
+    R-->>P: PAID: closed for good
+```
 
 ![A seller registers an invoice, one financier locks it and pays, the buyer pays the owner](docs/images/how-it-works.svg)
 
@@ -68,6 +177,53 @@ weakly proven, or worth less than the advance:
 ```rust
 register.lock(&me, &key, &owner, &advance, &usdc, &3);
 ```
+
+## The life of one record
+
+Every status, and the call that moves a record into it. `Paid`, `Released` and `Cancelled` are final, and a used key
+can never be registered again ([invariant I7](docs/invariants.md)).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Registered: register, evidence checked
+    Registered --> Pledged: pledge or lock, advance paid at once
+    Registered --> Cancelled: cancel, by the seller
+    Pledged --> PartiallyPaid: pay, part
+    Pledged --> Paid: pay, in full
+    PartiallyPaid --> Paid: pay, the rest
+    Pledged --> Released: release, settled elsewhere
+    PartiallyPaid --> Released: release
+    Registered --> Disputed: dispute, by the buyer
+    Pledged --> Disputed: dispute
+    PartiallyPaid --> Disputed: dispute
+    Disputed --> Cancelled: resolve, upheld
+    Paid --> [*]
+    Released --> [*]
+    Cancelled --> [*]
+```
+
+A dispute that is not upheld, or that the arbiter leaves for 30 days (`lapse`), puts the record back where it was.
+
+## Compared with other checks
+
+The fraud test sent the same stream of requests, a month of real invoices with planted fraud, through PLEDGE's compiled
+contract and through models of the two kinds of register lenders use today ([method](docs/evaluation.md)). A check is only useful if it catches fraud without turning
+away honest sellers:
+
+![Fraud caught and honest requests stopped by each method](docs/images/charts/fraud-tradeoff.svg)
+
+| | Company lien search | Fingerprint register | PLEDGE |
+| --- | --- | --- | --- |
+| What it looks at | Whether some financier has a claim on the seller | A hash of each invoice that lenders share | The invoice itself: the tax authority's signature, or the document number's structure and issuer |
+| An amount raised before the first sale | Often declined, but only because the seller already has a financier: it never reads amounts | Mostly missed: there is no earlier copy to match | Refused when the invoice is signed, because the signature covers the amount |
+| When a second financier is refused | Before the deal, for any invoice of that seller | When the hash matches | In the same transaction as the payment, so nothing can slip between the check and the money |
+| Honest sellers turned away | Many: the claim is on the seller, not the invoice | Some, when similar invoices are matched | None in the test |
+| Who can rely on it | Lenders in the registry's country | Lenders who join the scheme | Anyone, including other contracts, which call `lock` before they pay |
+| Where it falls short | Stops most honest requests | Misses invented and inflated invoices | Misses a second genuine invoice for one sale, and fake sales that both companies confirm |
+
+Per kind of fraud, darker cells caught more:
+
+![Share of each kind of fraud caught by each method](docs/images/charts/fraud-by-kind.svg)
 
 ## Results
 
@@ -104,6 +260,11 @@ What it does not do:
 
 [Method, caveats and the other month](docs/evaluation.md)
 
+What each operation costs on testnet:
+
+![Share of one transaction's instruction limit used by each operation, with its fee](docs/images/charts/operation-costs.svg)
+
+
 <!-- numbers:measured -->
 | What | Result | Ran on | Repeat it |
 | --- | --- | --- | --- |
@@ -121,6 +282,53 @@ What it does not do:
 | An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | testnet, version 1 | `node eval/accounts_check.ts testnet` |
 | Live pages, Lighthouse | accessibility 100, performance 98 or better | the live site | `node eval/lighthouse.ts <url>` |
 <!-- /numbers -->
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph People
+        W[Browser<br/>passkey or test key]
+        G[Underwriter agent]
+    end
+    subgraph Service["Cloudflare Worker"]
+        API[HTTP API]
+        RL[Fee relay]
+        IX[Event indexer]
+        X4[x402 paid check]
+        DB[(D1 index)]
+    end
+    subgraph Chain["Stellar testnet"]
+        REG[PLEDGE register]
+        TOK[USDC and EURC]
+        FX[Reflector rates]
+        NT[Notes and vault]
+        CV[Passport and cover pool]
+        EX[Example pool]
+    end
+    W -->|reads| API
+    W -->|signed calls| RL --> REG
+    G -->|pays per check| X4 --> REG
+    REG --> TOK
+    REG --> FX
+    NT -->|calls| REG
+    EX -->|lock| REG
+    CV -->|reads and takes over| REG
+    IX -->|RPC events| REG
+    IX --> DB --> API
+    W -->|SEP-10, SEP-24| AN[Test anchor]
+```
+
+- **Contracts** ([`contracts/`](contracts)): the register, its RSA and document parsers, and the separate contracts that
+  build on it. The register never holds money: advances and payments pass straight between the parties. The vault and
+  the cover pool hold their depositors' capital.
+- **Service** ([`services/api`](services/api)): pays network fees for visitors, indexes the register's events for the
+  explorer, sells a paid check over x402, and runs the passport's keeper every ten minutes. What it shows comes from the
+  chain, and the evidence page checks it against Stellar's own servers.
+- **Site** ([`apps/web`](apps/web)): a static Next.js export. Accounts are passkey smart accounts
+  ([`packages/wallet`](packages/wallet)); the typed client is in [`packages/sdk`](packages/sdk).
+- **Evaluation** ([`eval/`](eval)): every number in this README comes from a script there writing `eval/results/*.json`.
+  CI fails when a document or chart no longer matches them.
 
 ## What it uses on Stellar
 
@@ -243,7 +451,7 @@ sample invoice on the home page was signed with one of them.
 - Passkeys were tested with simulated devices, not yet with a range of real phones.
 - The contracts are not audited.
 
-## Security
+## Tests and security
 
 <!-- numbers:checks -->
 175 contract tests, 92 tests of the packages and services, and 38 browser tests. 96.79% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 15,637 runs of contract operations, 17,335 of whole documents and 2,343,769 of the parsers alone.
