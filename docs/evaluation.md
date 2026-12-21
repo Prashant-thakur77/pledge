@@ -169,7 +169,7 @@ sponsor that the site uses. Linking the tax number to the account happens once p
 ## Tests
 
 <!-- numbers:checks -->
-175 contract tests, 92 tests of the packages and services, and 38 browser tests. 96.79% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 15,637 runs of contract operations, 17,335 of whole documents and 2,343,769 of the parsers alone.
+175 contract tests, 98 tests of the packages and services, and 41 browser tests. 96.79% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 14,199 runs of contract operations, 17,497 of whole documents and 2,561,482 of the parsers alone.
 <!-- /numbers -->
 
 Repeat it: `node eval/checks.ts`.

@@ -21,7 +21,7 @@ After that, it refuses everyone else who offers money for the same document.
 <!-- numbers:glance -->
 | Caught of the fraud, signed invoices | Honest requests stopped | Signature check on testnet | Full cycles on testnet | Tests |
 | --- | --- | --- | --- | --- |
-| **77.8%** of 18,000 | **0%** of 60,724 | **8.26%** of one transaction's limit | **1,000**, 0 broken invariants | **305**, 96.79% contract line coverage |
+| **77.8%** of 18,000 | **0%** of 60,724 | **8.26%** of one transaction's limit | **1,000**, 0 broken invariants | **314**, 96.79% contract line coverage |
 <!-- /numbers -->
 
 ## Contents
@@ -457,7 +457,7 @@ sample invoice on the home page was signed with one of them.
 ## Tests and security
 
 <!-- numbers:checks -->
-175 contract tests, 92 tests of the packages and services, and 38 browser tests. 96.79% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 15,637 runs of contract operations, 17,335 of whole documents and 2,343,769 of the parsers alone.
+175 contract tests, 98 tests of the packages and services, and 41 browser tests. 96.79% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 14,199 runs of contract operations, 17,497 of whole documents and 2,561,482 of the parsers alone.
 <!-- /numbers -->
 
 [Invariants](docs/invariants.md) · [Threat model](docs/threat-model.md) · [Design decisions](docs/design-decisions.md)

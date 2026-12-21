@@ -1,16 +1,18 @@
 {
-  "generated_at": "2026-12-20T23:09:44.983Z",
+  "generated_at": "2026-12-21T15:07:34.957Z",
+  "commit": "e52e80e0579aa148178ba587713d226e2a07ee54",
+  "uncommitted_changes": false,
   "contract_tests": 175,
-  "package_tests": 92,
-  "browser_tests": 38,
+  "package_tests": 98,
+  "browser_tests": 41,
   "contract_line_coverage_percent": 96.79,
   "random_sequences": 10000,
   "random_sequence_violations": 0,
   "fuzz_minutes_per_target": 10,
   "fuzz_runs": {
-    "parsers": 2343769,
-    "evidence": 17335,
-    "operations": 15637
+    "parsers": 2561482,
+    "evidence": 17497,
+    "operations": 14199
   },
   "fuzz_crashes": 0,
   "registry_wasm_bytes": 94183
