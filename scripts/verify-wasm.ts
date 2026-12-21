@@ -1,0 +1,60 @@
+// Checks that the code running on testnet is the code this repository builds.
+// For each contract the project deployed, fetches its Wasm from the ledger and compares
+// its SHA-256 with the file `stellar contract build` makes here.
+//   node scripts/verify-wasm.ts            read the chain, write eval/results/wasm_match.json
+//   node scripts/verify-wasm.ts --offline  compare the build with the hashes recorded in deployments/
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { loadDeployment } from './lib/deployment.ts';
+import { Net, root, writeResult } from './lib/net.ts';
+
+const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+const built = (name: string) => {
+  const path = `${root}target/wasm32v1-none/release/${name}.wasm`;
+  return existsSync(path) ? sha(readFileSync(path)) : null;
+};
+
+const d = loadDeployment('testnet');
+const offline = process.argv.includes('--offline');
+
+if (offline) {
+  const pairs: [string, string, string | undefined][] = [
+    ['register', 'pledge_registry', d.wasm_hash],
+    ['receivable note', 'pledge_note', d.note_wasm_hash],
+  ];
+  let bad = 0;
+  for (const [label, file, recorded] of pairs) {
+    const local = built(file);
+    const ok = !!local && local === recorded;
+    if (!ok) bad++;
+    console.log(`${ok ? 'same' : 'DIFFERENT'}  ${label}: built ${local ?? 'missing'}, recorded ${recorded ?? 'none'}`);
+  }
+  process.exit(bad ? 1 : 0);
+}
+
+const accounts = JSON.parse(readFileSync(`${root}eval/results/accounts_testnet.json`, 'utf8')).contracts ?? {};
+const contracts: [string, string, string | undefined][] = [
+  ['Register', 'pledge_registry', d.registry],
+  ['Payment passport', 'pledge_passport', d.passport],
+  ['Cover pool', 'pledge_cover', d.cover],
+  ['Invoice vault', 'pledge_vault', d.vault],
+  ['Receivable notes, factory', 'pledge_notes', d.notes],
+  ['Local-currency payment', 'pledge_local_pay', d.local_pay],
+  ['Example pool (EXAMPLE)', 'example_pool', d.example_pool],
+  ['Rupee rate (MOCK)', 'mock_oracle', d.mock_oracle],
+  ['Agent account', 'agent_account', accounts.agent_account],
+  ['Post-quantum account', 'pq_account', accounts.pq_account],
+];
+
+const net = new Net('testnet');
+const rows = [];
+for (const [name, file, id] of contracts) {
+  if (!id) continue;
+  const chain = sha(await net.server.getContractWasmByContractId(id));
+  const local = built(file);
+  rows.push({ name, contract: id, wasm: `${file}.wasm`, on_chain: chain, built_here: local, same: chain === local });
+  console.log(`${chain === local ? 'same     ' : 'DIFFERENT'}  ${name}: chain ${chain.slice(0, 16)}, built ${local?.slice(0, 16) ?? 'missing'}`);
+}
+const same = rows.filter((r) => r.same).length;
+writeResult('wasm_match', { network: 'testnet', contracts: rows, same, total: rows.length });
+console.log(`${same} of ${rows.length} contracts run the code built from this commit`);

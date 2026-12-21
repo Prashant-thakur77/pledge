@@ -11,6 +11,12 @@ const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, 
   'fraud', 'soak', 'latency', 'testnet_sample', 'costs', 'rs256_cost', 'replay', 'x402', 'passkey', 'example_pool', 'indexer', 'dataset',
   'access_keys', 'checks', 'lighthouse', 'clerk', 'notes_vault', 'accounts_testnet', 'accounts', 'note_market', 'local_pay', 'cover',
 ].map(load);
+const wasm = load('wasm_match');
+/** Whether the code on the ledger is this repository's build; tokens and oracles are other people's contracts. */
+const codeOf = (id: string) => {
+  const r = wasm.contracts.find((c: { contract: string }) => c.contract === id);
+  return !r ? "another party's contract" : r.same ? `same as \`${r.wasm}\` built here` : `**differs** from \`${r.wasm}\``;
+};
 const pqAck = acc.steps.find((s: { outcome: string }) => s.outcome === 'ACKNOWLEDGED');
 const refusedSteps = (steps: { outcome: string }[]) => steps.filter((s) => s.outcome.startsWith('REFUSED')).length;
 
@@ -67,13 +73,16 @@ const OPERATIONS: Record<string, string> = {
 const blocks: Record<string, () => string> = {
   replay: () => table(['Step', 'The contract answers', 'Transaction'], replay.steps.map((s: { step: string; outcome: string; hash: string }) =>
     [s.step, `\`${s.outcome}\``, tx(s.hash)])),
-  contracts: () => table(['Contract', 'Address'], [
-    ['Invoice registry', contract(d.registry)], ['Example pool (EXAMPLE)', contract(d.example_pool)], ['USDC (Circle)', contract(d.tokens.USDC)],
-    ['EURC (Circle)', contract(d.tokens.EURC)], ['Exchange rates (Reflector)', contract(d.reflector_fx)], ['Rupee rate (MOCK)', contract(d.mock_oracle)],
-    ['Receivable notes, factory', contract(d.notes)], ['Invoice vault', contract(d.vault)],
-    ['Agent account (spending limit)', contract(acc.contracts.agent_account)], ['Post-quantum account (ML-DSA-44)', contract(acc.contracts.pq_account)],
-    ['Payment passport', contract(cv.contracts.passport)], ['Cover pool', contract(cv.contracts.cover)],
-  ]) + `\n\nRegistry Wasm SHA-256: \`${d.wasm_hash}\`\n\n${upgrade(d.upgrade)}`
+  contracts: () => table(['Contract', 'Address', 'Code on the ledger'], [
+    ['Invoice registry', d.registry], ['Example pool (EXAMPLE)', d.example_pool], ['USDC (Circle)', d.tokens.USDC],
+    ['EURC (Circle)', d.tokens.EURC], ['Exchange rates (Reflector)', d.reflector_fx], ['Rupee rate (MOCK)', d.mock_oracle],
+    ['Receivable notes, factory', d.notes], ['Invoice vault', d.vault], ['Local-currency payment', lp.contracts.local_pay],
+    ['Agent account (spending limit)', acc.contracts.agent_account], ['Post-quantum account (ML-DSA-44)', acc.contracts.pq_account],
+    ['Payment passport', cv.contracts.passport], ['Cover pool', cv.contracts.cover],
+  ].map(([name, id]) => [name, contract(id), codeOf(id)])) + `\n\n${wasm.same} of ${wasm.total} contracts this project deployed run exactly the Wasm that \`stellar contract build\` `
+    + `makes from commit \`${wasm.commit.slice(0, 7)}\`: the hashes of the code fetched from the ledger and of the local build are the same `
+    + `(\`node scripts/verify-wasm.ts\`, ${minute(wasm.generated_at)}). CI rebuilds the register and the note and fails if their hashes differ from the deployed ones.`
+    + `\n\nRegistry Wasm SHA-256: \`${d.wasm_hash}\`\n\n${upgrade(d.upgrade)}`
     + `On the Stellar Registry the contract is [\`${d.stellar_registry.name}\`](https://testnet.rgstry.xyz/contracts/${d.stellar_registry.name}) (${tx(d.stellar_registry.name_tx)}) and its code is `
     + `[\`${d.stellar_registry.code}\`](https://testnet.rgstry.xyz/wasms/${d.stellar_registry.code}) ${d.stellar_registry.version} (${tx(d.stellar_registry.publish_tx)}).`,
   fraud: () => `${n(feb.requests)} requests: ${n(feb.honest)} honest ones from February 2024 and ${n(fraud.frauds_per_kind)} of each fraud.\n\n${fraudTable('202402')}`,

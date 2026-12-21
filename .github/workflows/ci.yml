@@ -26,6 +26,15 @@ jobs:
           echo "3b63e324c205273d06bced9a629b8b797b39bd160c75badfc261cebf0fcba67b  cli.tgz" | sha256sum -c
           sudo tar xzf cli.tgz -C /usr/local/bin stellar && rm cli.tgz
       - run: stellar contract build
+      - name: The register and the note built here are the code deployed on testnet
+        run: |
+          for pair in "pledge_registry wasm_hash" "pledge_note note_wasm_hash"; do
+            set -- $pair
+            built=$(sha256sum "target/wasm32v1-none/release/$1.wasm" | cut -d' ' -f1)
+            deployed=$(jq -r ".$2" deployments/testnet.json)
+            echo "$1.wasm: built $built, deployed $deployed"
+            test "$built" = "$deployed"
+          done
       - name: The first version upgrades to this one with invoices open
         run: cargo test -p pledge-registry --release --locked --test upgrade -- --ignored
       - name: Notes and vault run as compiled on the compiled register

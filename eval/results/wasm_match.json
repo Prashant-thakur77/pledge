@@ -1,0 +1,90 @@
+{
+  "generated_at": "2026-12-21T14:32:17.420Z",
+  "commit": "516680d74d93deae9a1e18449eb8cf9a77d8d925",
+  "uncommitted_changes": true,
+  "network": "testnet",
+  "contracts": [
+    {
+      "name": "Register",
+      "contract": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+      "wasm": "pledge_registry.wasm",
+      "on_chain": "2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71",
+      "built_here": "2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71",
+      "same": true
+    },
+    {
+      "name": "Payment passport",
+      "contract": "CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W",
+      "wasm": "pledge_passport.wasm",
+      "on_chain": "462ac2062fa744dc33014b736dff98bc1b8c805fe08bbfa3c8c89053baf8120e",
+      "built_here": "462ac2062fa744dc33014b736dff98bc1b8c805fe08bbfa3c8c89053baf8120e",
+      "same": true
+    },
+    {
+      "name": "Cover pool",
+      "contract": "CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG",
+      "wasm": "pledge_cover.wasm",
+      "on_chain": "96ddfd752519619c5c1665cc470dcd720d75a003062c0bcd75bce690c6c7f8e5",
+      "built_here": "96ddfd752519619c5c1665cc470dcd720d75a003062c0bcd75bce690c6c7f8e5",
+      "same": true
+    },
+    {
+      "name": "Invoice vault",
+      "contract": "CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63",
+      "wasm": "pledge_vault.wasm",
+      "on_chain": "6c5fc05d33c7725801f3966b90e2633ae9f84214645b8589632e033139a2c9d2",
+      "built_here": "6c5fc05d33c7725801f3966b90e2633ae9f84214645b8589632e033139a2c9d2",
+      "same": true
+    },
+    {
+      "name": "Receivable notes, factory",
+      "contract": "CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C",
+      "wasm": "pledge_notes.wasm",
+      "on_chain": "a42dbfa0c34ba94c7a4c8131124bfc083be5769d461198fb5a889fbf0626d006",
+      "built_here": "a42dbfa0c34ba94c7a4c8131124bfc083be5769d461198fb5a889fbf0626d006",
+      "same": true
+    },
+    {
+      "name": "Local-currency payment",
+      "contract": "CD6VGA76C4JBQ5FDAP6AQSW72MGGC6PEHNJFIMBAPPVOCBOSSMVFF7YY",
+      "wasm": "pledge_local_pay.wasm",
+      "on_chain": "2475d2b5b21345953e3a505c3fe934aa12b5f5ac43c5a4e0577ee0bb09ea290f",
+      "built_here": "2475d2b5b21345953e3a505c3fe934aa12b5f5ac43c5a4e0577ee0bb09ea290f",
+      "same": true
+    },
+    {
+      "name": "Example pool (EXAMPLE)",
+      "contract": "CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM",
+      "wasm": "example_pool.wasm",
+      "on_chain": "a3c244c5ddcf30da4aaff7730051bb7ec7a7a9bb85bf450e4c7f7cb250b1d76a",
+      "built_here": "a3c244c5ddcf30da4aaff7730051bb7ec7a7a9bb85bf450e4c7f7cb250b1d76a",
+      "same": true
+    },
+    {
+      "name": "Rupee rate (MOCK)",
+      "contract": "CDIPJBDJZSN3YQUSQWKEL4ABEDG6NMLSGM2EG7EQE3SZL54SRV6WHX6B",
+      "wasm": "mock_oracle.wasm",
+      "on_chain": "a7ca39b56581e5b24a337fb065543ba3620ac227d7ebab8dc6ac81183b195f7c",
+      "built_here": "a7ca39b56581e5b24a337fb065543ba3620ac227d7ebab8dc6ac81183b195f7c",
+      "same": true
+    },
+    {
+      "name": "Agent account",
+      "contract": "CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM",
+      "wasm": "agent_account.wasm",
+      "on_chain": "2f1a432f1fadf06acb94c9c120e2366058b9055c8297d8b4c46d253d9916353a",
+      "built_here": "2f1a432f1fadf06acb94c9c120e2366058b9055c8297d8b4c46d253d9916353a",
+      "same": true
+    },
+    {
+      "name": "Post-quantum account",
+      "contract": "CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG",
+      "wasm": "pq_account.wasm",
+      "on_chain": "80c0c3d27e55c9ce33ab416736cc2b33fe66c3181a015fe338c4f33f912d5e78",
+      "built_here": "80c0c3d27e55c9ce33ab416736cc2b33fe66c3181a015fe338c4f33f912d5e78",
+      "same": true
+    }
+  ],
+  "same": 10,
+  "total": 10
+}
