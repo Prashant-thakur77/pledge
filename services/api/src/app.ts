@@ -6,7 +6,7 @@ import { cors } from 'hono/cors';
 import { address, codeOf, describeError, invoiceOf, invoke, readCall } from './chain.ts';
 import type { Context } from './context.ts';
 import { type Db, type Value, first } from './db.ts';
-import { demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
+import { GIFT, GIFTS_PER_DAY, demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
 import type { Event } from './fold.ts';
 import { type DetailedRow, type Late, readLate, sync } from './indexer.ts';
 import { answer } from './paid.ts';
@@ -121,6 +121,30 @@ export function createApp(make: Make) {
     const { db } = make(c);
     const meta = await db.all<{ k: string; v: string }>("SELECT k, v FROM meta WHERE k IN ('cursor', 'synced_at')");
     return c.json({ ok: true, ...Object.fromEntries(meta.map((m) => [m.k, m.v])) });
+  });
+
+  // What the live demo has left to give: the test-USDC treasury, the capital of the cover pool and the vault.
+  app.get('/api/status', limited('read'), async (c) => {
+    const { db, chain, deployment, demo } = make(c);
+    const { cover, vault } = deployment as { cover?: string; vault?: string };
+    const read = (contract: string | undefined, fn: string, ...args: xdr.ScVal[]) => contract
+      ? chain.read<bigint>(invoke(contract, fn, ...args)).catch(() => null)
+      : Promise.resolve(null);
+    const today = new Date().toISOString().slice(0, 10);
+    const [treasury, coverAssets, coverReserved, vaultAssets, gifts, meta] = await Promise.all([
+      demo ? read(deployment.tokens.USDC, 'balance', address(demo.treasury.publicKey())) : Promise.resolve(null),
+      read(cover, 'total_assets'),
+      read(cover, 'reserved'),
+      read(vault, 'total_assets'),
+      first<{ n: number }>(db, 'SELECT count(*) AS n FROM faucet WHERE at > ?', today).catch(() => undefined),
+      first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'synced_at'").catch(() => undefined),
+    ]);
+    return c.json(plain({
+      treasury_usdc: treasury, gift_usdc: demo ? GIFT : null,
+      gifts_today: gifts?.n ?? null, gifts_per_day: GIFTS_PER_DAY,
+      cover_assets: coverAssets, cover_reserved: coverReserved, vault_assets: vaultAssets,
+      synced_at: meta ? Number(meta.v) : null,
+    }) as object);
   });
 
   app.get('/api/stats', orKept(() => 'stats', async (c) => {

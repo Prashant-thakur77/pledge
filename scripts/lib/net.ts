@@ -1,4 +1,5 @@
 // Network access shared by the deployment and evaluation scripts.
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
@@ -236,9 +237,19 @@ export async function send<T>(
 const sorobanInstructions = (ext: xdr.TransactionExt): number =>
   'sorobanData' in ext ? ext.sorobanData.resources.instructions : 0;
 
+// The commit a result came from, and whether the working tree had changes not yet committed.
+function source() {
+  try {
+    const git = (...a: string[]) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' }).trim();
+    return { commit: git('rev-parse', 'HEAD'), uncommitted_changes: git('status', '--porcelain', '--untracked-files=no') !== '' };
+  } catch {
+    return {};
+  }
+}
+
 export function writeResult(name: string, data: object) {
   mkdirSync(`${root}eval/results`, { recursive: true });
-  const body = { generated_at: new Date().toISOString(), ...data };
+  const body = { generated_at: new Date().toISOString(), ...source(), ...data };
   writeFileSync(`${root}eval/results/${name}.json`, JSON.stringify(body, null, 2) + '\n');
   return body;
 }

@@ -132,6 +132,19 @@ test('a buyer sees their own payment record and the cover rate it earns', async 
   await expect(own.getByRole('status')).toContainText('Financed5Paid by the date3Late or disputed1Cover rate now5.50%');
 });
 
+test('the evidence page shows what the demo has left to give', async ({ page }) => {
+  await page.route('**/api/status', (r) => r.fulfill({ json: {
+    treasury_usdc: '40000000000', gift_usdc: '250000000', gifts_today: 3, gifts_per_day: 100,
+    cover_assets: '4684013178', cover_reserved: '53241705', vault_assets: null, synced_at: Date.now(),
+  } }));
+  await page.goto('/evidence');
+  const demo = page.locator('section[aria-labelledby=demo-title]');
+  await expect(demo.getByRole('status')).toContainText('Test USDC left to give4,000.00 USDC');
+  await expect(demo.getByRole('status')).toContainText('Gifts given today3 of 100, 25.00 USDC each');
+  await expect(demo.getByRole('status')).toContainText('Cover pool, not yet promised to a cover463.07 USDC');
+  await expect(demo.getByRole('status')).toContainText('Vault capitalnot readable now');
+});
+
 test('the market page says how far the passport has read the site\'s invoices', async ({ page }) => {
   await page.route('**/api/config', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W' } }));
   await page.route('**/api/passport', (r) => r.fulfill({ json: { watched: 44, read: 41, latest: [{ key: 'ab'.repeat(32), at: '2026-12-20T21:40:00Z', tx: 'ef'.repeat(32) }] } }));

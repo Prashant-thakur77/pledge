@@ -392,3 +392,23 @@ describe('reading', () => {
     expect(requests).toMatchObject([{ seller: REGISTRY, claim: { face: '1000', currency: 'USD' } }]);
   });
 });
+
+describe('status', () => {
+  const COVER = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';
+  it('reports the treasury and the pools from the contracts, and leaves out what it cannot read', async () => {
+    const answers: { [fn: string]: bigint } = { balance: 4_000_0000000n, total_assets: 468_0000000n, reserved: 5_0000000n };
+    const read = async (func: xdr.HostFunction) => {
+      const call = readCall(func)!;
+      if (call.contract !== USDC && call.contract !== COVER) throw new Error('not deployed');
+      return answers[call.fn];
+    };
+    const { app, ctx } = setup({ chain: { read } as unknown as Context['chain'] });
+    (ctx.deployment as { cover?: string }).cover = COVER;
+    await ctx.db.batch([["INSERT INTO faucet VALUES ('G1', ?, 'h')", new Date().toISOString()]]);
+    const body = await (await app.request('/api/status')).json();
+    expect(body).toMatchObject({
+      treasury_usdc: '40000000000', gift_usdc: '250000000', gifts_today: 1, gifts_per_day: 100,
+      cover_assets: '4680000000', cover_reserved: '50000000', vault_assets: null,
+    });
+  });
+});

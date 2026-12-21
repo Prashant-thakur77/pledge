@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import deployment from '../../../../../deployments/testnet.json';
 import { Audit, TxLink as Tx } from '@/components/audit';
+import { DemoStatus } from '@/components/demo-status';
 import { PageHead } from '@/components/ui';
 import { count, trimIds } from '@/lib/format';
 import { KINDS, SYSTEMS, percent } from '@/lib/story';
@@ -45,7 +46,7 @@ const COVER_ACCEPTED = new Set(['DEPOSITED', 'PLEDGED', 'PAID', 'OBSERVED', 'COV
 const NOTES_ACCEPTED = new Set(['DEPOSITED', 'FINANCED', 'PAID', 'SETTLED', 'REDEEMED', 'PLEDGED', 'ISSUED', 'TRANSFERRED', 'POOL OPENED', 'BOUGHT', 'POOL CLOSED']);
 
 const INDEX = [
-  ['contracts', 'Contracts'], ['mock', 'What is simulated'], ['replay', 'One invoice, three offers'], ['fraud', 'Fraud caught'], ['load', 'Testnet repeat'],
+  ['contracts', 'Contracts'], ['demo', 'Demo money now'], ['mock', 'What is simulated'], ['replay', 'One invoice, three offers'], ['fraud', 'Fraud caught'], ['load', 'Testnet repeat'],
   ['time', 'Time to money'], ['pool', 'Example pool'], ['market', 'Notes and vault'], ['exchange', 'Exchange and local money'], ['cover', 'Payment record and cover'], ['accounts', 'Contract accounts'], ['signature', 'Signature cost'],
   ['costs', 'Operation costs'], ['passkey', 'Passkeys'], ['agent', 'Paying agent'], ['withdrawal', 'Anchor'], ['real-data', 'Real invoices'],
   ['index', 'Explorer index'], ['limits', 'Limits'],
@@ -84,6 +85,13 @@ export default function Evidence() {
         <p className="mt-4 max-w-[64ch] text-ink-2">{upgrade.execute_tx
           ? <>This is version 2. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />, and <Tx hash={upgrade.execute_tx} /> carried it out after two days in public. The address and the invoices stayed the same.</>
           : <>Version 2 is on its way. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />. The contract makes every change wait two days in public, so it can take effect from {upgrade.ready_at.slice(0, 10)}.</>}</p>
+      </Section>
+
+      <Section id="demo" title="Demo money right now">
+        <p className="mt-3 max-w-[62ch] text-ink-2">Visitors try the site with test USDC from a demo treasury, and the cover pool and the vault
+          lend from their own capital. These figures are read from the contracts when you open the page, not from a result file.
+          If one runs low, a visitor&rsquo;s step can fail for that reason alone.</p>
+        <DemoStatus />
       </Section>
 
       <Section id="mock" title="What is simulated">
