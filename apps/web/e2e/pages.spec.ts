@@ -106,6 +106,21 @@ test('the explorer shows the payment record of a financed invoice, and what cove
   expect(violations.map((v) => v.id)).toEqual([]);
 });
 
+test('the market page works out a premium the way the pool does', async ({ page }) => {
+  await page.goto('/market#price');
+  const math = page.locator('#price + p + div');
+  await expect(math.getByText('0.224775 USDC')).toBeVisible();
+  await page.getByRole('button', { name: 'Late or disputed: one more' }).click();
+  await expect(math.getByText('3.00% − 1 × 0.50% + 1 × 4.00% =')).toBeVisible();
+  await expect(math.getByText('0.584415 USDC')).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Late or disputed: one more' }).click();
+  await expect(math.getByText('lowered to the ceiling of')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the recorded run' }).click();
+  await expect(math.getByText('These are the recorded run’s numbers.')).toBeVisible();
+  await page.getByLabel('Still owed, in USDC').fill('abc');
+  await expect(math.getByRole('alert')).toHaveText('Type an amount, such as 9.99.');
+});
+
 test('the market page says how far the passport has read the site\'s invoices', async ({ page }) => {
   await page.route('**/api/config', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W' } }));
   await page.route('**/api/passport', (r) => r.fulfill({ json: { watched: 44, read: 41, latest: [{ key: 'ab'.repeat(32), at: '2026-12-20T21:40:00Z', tx: 'ef'.repeat(32) }] } }));

@@ -4,6 +4,7 @@ import { TxLink as Tx } from '@/components/audit';
 import { Reveal, SectionHead } from '@/components/reveal';
 import { StoryHead } from '@/components/story';
 import { KeeperLive } from '@/components/keeper-live';
+import { PremiumMath } from '@/components/premium-math';
 import { VaultDesk } from '@/components/vault-desk';
 import { count } from '@/lib/format';
 import { cover as cv, localPay as lp, noteMarket as nm, notesVault as nv } from '@/lib/results';
@@ -208,6 +209,12 @@ export default function Market() {
         <ul className="mt-8 grid max-w-[70ch] gap-3 text-ink-2">
           {cv.caveats.map((c) => <li key={c} className="border-l-2 border-rule pl-4">{c}</li>)}
         </ul>
+        <h3 id="price" className="mt-16 text-[1.6rem] font-semibold">Work out a premium</h3>
+        <p className="mt-3 max-w-[60ch] text-ink-2">
+          The same sums the pool runs when it quotes, in whole units of 0.0000001 USDC. Change the record and watch the rate move. The recorded run above
+          is where it starts: one invoice paid by its date, then {cv.cover.recovered_usdc} USDC still owed on the next.
+        </p>
+        <PremiumMath rules={cv.rules} recorded={{ owed: cv.cover.recovered_usdc, paid_by_due: cv.history.after_first_payment.paid_by_due }} />
       </div>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="cost">

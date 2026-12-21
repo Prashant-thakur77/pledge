@@ -96,6 +96,10 @@ The buyer's first invoice, paid by its due date, set the rate for the second at 
 - **Anyone can check a party.** The explorer looks up a buyer by GSTIN, account or reference, and a seller by account.
   A GSTIN is hashed in the browser with the register's salt, as the register stores it, so only the hash reaches the
   service.
+- **Anyone can work out a premium.** The [market page](https://pledge.prashantthakur.dev/market#price) runs the pool's
+  sums in front of the reader, in the same whole units as the contract: the rate from the record, kept between the
+  floor and the ceiling, the share of what is owed that is covered, and the premium rounded up. It starts at the
+  recorded run's numbers, and `apps/web/test/cover-math.test.ts` checks that it gives that run's rate, cover and premium.
 - **Financiers insure and claim from their desk.** On the [financier desk](https://pledge.prashantthakur.dev/factor),
   each open USDC invoice a visitor holds offers cover at the pool's quote, and once the due date and the wait have passed,
   a claim. A button marked MOCK asks the demo seller for an invoice due in three minutes, so the whole cycle fits in one
