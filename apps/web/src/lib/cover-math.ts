@@ -31,3 +31,5 @@ export function exact(units: bigint): string {
 }
 
 export const bps = (n: number) => `${(n / 100).toFixed(2)}%`;
+/** A change in the rate, in percentage points: 50 is "0.5 points". */
+export const points = (n: number) => `${n / 100} ${n === 100 ? 'point' : 'points'}`;

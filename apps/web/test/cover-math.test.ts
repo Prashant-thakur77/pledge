@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exact, price, rateBps } from '../src/lib/cover-math';
+import { exact, points, price, rateBps } from '../src/lib/cover-math';
 import { amount } from '../src/lib/format';
 import { cover } from '../src/lib/results';
 
@@ -31,5 +31,8 @@ describe('the premium, worked out as the cover pool does', () => {
     expect(exact(89_910_000n)).toBe('8.991');
     expect(exact(120_000_000_000n)).toBe('12,000');
     expect(exact(1n)).toBe('0.0000001');
+  });
+  it('says a change in the rate in points', () => {
+    expect([points(50), points(100), points(400)]).toEqual(['0.5 points', '1 point', '4 points']);
   });
 });

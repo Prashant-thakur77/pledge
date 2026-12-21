@@ -121,6 +121,17 @@ test('the market page works out a premium the way the pool does', async ({ page 
   await expect(math.getByRole('alert')).toHaveText('Type an amount, such as 9.99.');
 });
 
+test('a buyer sees their own payment record and the cover rate it earns', async ({ page }) => {
+  await page.route('**/api/config', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W' } }));
+  const history = { financed: 5, paid_by_due: 3, paid_late: 1, paid_time_unknown: 0, overdue: 1, disputed: 0, closed_elsewhere: 0, test_keys: 5, first: '1', last: '2' };
+  await page.route('**/api/passport/of/*', (r) => r.fulfill({ json: { seller: null, buyer: [{ ref: 'ab'.repeat(32), via: 'account', history }] } }));
+  await page.goto('/buyer');
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  const own = page.locator('section[aria-labelledby=own-record]');
+  await expect(own.getByText('takes 0.5 points off')).toBeVisible();
+  await expect(own.getByRole('status')).toContainText('Financed5Paid by the date3Late or disputed1Cover rate now5.50%');
+});
+
 test('the market page says how far the passport has read the site\'s invoices', async ({ page }) => {
   await page.route('**/api/config', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W' } }));
   await page.route('**/api/passport', (r) => r.fulfill({ json: { watched: 44, read: 41, latest: [{ key: 'ab'.repeat(32), at: '2026-12-20T21:40:00Z', tx: 'ef'.repeat(32) }] } }));

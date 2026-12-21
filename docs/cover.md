@@ -100,6 +100,11 @@ The buyer's first invoice, paid by its due date, set the rate for the second at 
   sums in front of the reader, in the same whole units as the contract: the rate from the record, kept between the
   floor and the ceiling, the share of what is owed that is covered, and the premium rounded up. It starts at the
   recorded run's numbers, and `apps/web/test/cover-math.test.ts` checks that it gives that run's rate, cover and premium.
+- **Buyers see their own record.** On the [buyer desk](https://pledge.prashantthakur.dev/buyer), a buyer sees what the
+  passport has counted on the financed invoices that name them, and the rate the pool would charge their suppliers'
+  financiers because of it.
+- **Developers read it from their own contracts.** The [build page](https://pledge.prashantthakur.dev/build#record)
+  shows the one function to declare, `history`, and the check the underwriting program makes with it.
 - **Financiers insure and claim from their desk.** On the [financier desk](https://pledge.prashantthakur.dev/factor),
   each open USDC invoice a visitor holds offers cover at the pool's quote, and once the due date and the wait have passed,
   a claim. A button marked MOCK asks the demo seller for an invoice due in three minutes, so the whole cycle fits in one

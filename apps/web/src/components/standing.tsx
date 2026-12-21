@@ -6,6 +6,7 @@ import { Id, Notice } from '@/components/ui';
 import { amount, moment } from '@/lib/format';
 import { get, useApi } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { bps, points, rateBps, type RateRules } from '@/lib/cover-math';
 
 /** As the passport contract keeps it. Counts are invoices. */
 export interface History {
@@ -125,6 +126,34 @@ export function PartyLookup() {
         </div>
       )}
       {found && columns.every(([, h]) => h.financed === 0) && <p className="mt-3" role="status">No financed invoice of theirs has been read yet.</p>}
+    </section>
+  );
+}
+
+/** A buyer's own record, and what it does to the rate a cover pool charges on their next invoice. */
+export function OwnRecord({ address, rules }: { address: string; rules: RateRules }) {
+  const { session } = useSession();
+  const { data } = useApi<Party>(session?.config.passport ? `/api/passport/of/${address}` : undefined, 30);
+  if (!data) return null;
+  const mine = data.buyer.filter((b) => b.history && b.history.financed > 0);
+  const sum = (k: keyof History) => mine.reduce((a, b) => a + Number(b.history![k]), 0);
+  const h = { paid_by_due: sum('paid_by_due'), overdue: sum('overdue'), disputed: sum('disputed') };
+  const rate = rateBps(rules, h);
+  return (
+    <section className="wrap mt-16" aria-labelledby="own-record">
+      <h2 id="own-record">Your payment record</h2>
+      <p className="mt-3 max-w-[64ch] text-ink-2">
+        What the passport contract has counted on invoices that name you and were financed. Each one paid by its due date takes {points(rules.on_time_credit_bps)} off
+        the rate the cover pool charges your suppliers&rsquo; financiers; each one late or disputed adds {points(rules.late_charge_bps)}.
+      </p>
+      {mine.length === 0 ? <p className="mt-4" role="status">No financed invoice of yours has been read yet, so a financier insuring one pays the rate for a new buyer, {bps(rules.base_rate_bps)}.</p> : (
+        <dl className="mt-5 grid max-w-3xl grid-cols-2 border-t-2 border-ink sm:grid-cols-4" role="status">
+          {([['Financed', sum('financed')], ['Paid by the date', h.paid_by_due], ['Late or disputed', h.overdue + h.disputed], ['Cover rate now', bps(rate)]] as const).map(([k, v]) => (
+            <div key={k} className="border-b border-rule py-3 pr-4"><dt className="text-[0.9rem] text-ink-2">{k}</dt><dd className="figure text-[1.6rem]">{v}</dd></div>
+          ))}
+        </dl>
+      )}
+      <p className="mt-4"><Link className="link" href="/market#price">How the rate is worked out</Link></p>
     </section>
   );
 }

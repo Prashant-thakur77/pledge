@@ -67,11 +67,11 @@ export function PremiumMath({ rules, recorded }: { rules: RateRules; recorded: {
           <svg viewBox="0 0 330 120" className="w-full" role="img" aria-label={`The rate for 0 to ${STEPS} invoices paid by the due date, with ${late} late: from ${bps(bars[0]!)} down to ${bps(bars[STEPS]!)}.`}>
             <line x1="0" y1="100" x2="330" y2="100" stroke="currentColor" strokeWidth="1" />
             <line x1="0" y1={100 - (rules.base_rate_bps / top) * 90} x2="330" y2={100 - (rules.base_rate_bps / top) * 90} stroke="currentColor" strokeWidth="0.6" strokeDasharray="3 3" />
-            <text x="328" y={96 - (rules.base_rate_bps / top) * 90} textAnchor="end" className="fill-ink-2 text-[8px]">a new buyer, {bps(rules.base_rate_bps)}</text>
             {bars.map((rate, k) => {
               const height = (rate / top) * 90;
               return <rect key={k} x={k * 25 + 4} y={100 - height} width="18" height={height} className={k === Math.min(onTime, STEPS) ? 'fill-rose-ink' : 'fill-rule'} />;
             })}
+            <text x="328" y={96 - (rules.base_rate_bps / top) * 90} textAnchor="end" className="fill-ink text-[8px]" stroke="var(--color-sheet)" strokeWidth="3" paintOrder="stroke">a new buyer, {bps(rules.base_rate_bps)}</text>
             {bars.map((_, k) => <text key={k} x={k * 25 + 13} y="115" textAnchor="middle" className="fill-ink-2 text-[9px]">{k}</text>)}
           </svg>
           <figcaption className="mt-1 text-[0.85rem] text-ink-2">The rate for each number of invoices paid by the due date, with the late ones set above. It stops at {bps(rules.min_rate_bps)} and {bps(rules.max_rate_bps)}.</figcaption>

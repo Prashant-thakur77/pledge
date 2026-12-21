@@ -4,7 +4,7 @@ import { TxLink as Tx } from '@/components/audit';
 import { Reveal, SectionHead } from '@/components/reveal';
 import { StoryHead } from '@/components/story';
 import { LEVELS, amount, count, short, trimIds as trim } from '@/lib/format';
-import { accountsLocal as al, accountsTestnet as at, indexer, pool, x402 } from '@/lib/results';
+import { accountsLocal as al, accountsTestnet as at, cover, indexer, pool, x402 } from '@/lib/results';
 
 export const metadata: Metadata = { title: 'Build', description: 'Call the register from your own contract, from JavaScript, or over HTTP with a paid check.' };
 
@@ -40,6 +40,17 @@ pub trait Register {
 // Take the invoice before you pay. 3: signed by a government.
 register.lock(&me, &key, &owner, &advance, &token, &3);
 // ... then transfer the advance to the seller on record`;
+
+const PASSPORT = `#[contractclient(name = "PassportClient")]
+pub trait PassportReader {
+    fn history(env: Env, subject: Subject) -> History;
+}
+
+// The register's buyer_ref: a hash, never the tax number.
+let h = passport.history(&Subject::Buyer(buyer_ref));
+// financed, paid_by_due, paid_late, overdue, disputed, ...
+let late = h.overdue + h.disputed;
+if late * 4 > h.financed { /* ask for more, or say no */ }`;
 
 const JS = `import { connect, parseIndiaQr, checkFree } from '@pledge/sdk';
 
@@ -86,6 +97,23 @@ export default function Build() {
             </li>
           ))}
         </ol>
+      </Reveal>
+
+      <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="record">
+        <div>
+          <SectionHead tag="From a Soroban contract" id="record" className="max-w-[14ch]">Read a buyer&rsquo;s payment record</SectionHead>
+          <p className="lead mt-5 max-w-[40ch] text-ink-2">
+            The passport counts, for each buyer and each seller, the financed invoices paid by their due date, paid late, seen overdue or disputed.
+            Every count comes from a reading of the register that anyone can make, and reading the record is free.
+          </p>
+          <ul className="mt-8 grid gap-3 text-[0.98rem]">
+            <li className="rise border-t border-rule pt-3">The <Link className="link" href="/market#cover">cover pool</Link> sets its rate from it, inside the same transaction as the sale.</li>
+            <li className="rise border-t border-rule pt-3">The underwriting program declines a buyer late on more than a quarter of its invoices.</li>
+            <li className="rise border-t border-rule pt-3">The <Link className="link" href="/explorer#party">explorer</Link> shows it for any buyer, by GSTIN, account or reference.</li>
+          </ul>
+          <p className="mt-6 text-[0.95rem] text-ink-2">Passport <a className="link mono" href={contract(cover.contracts.passport)}>{short(cover.contracts.passport)}</a></p>
+        </div>
+        <Code label="Rust, reading the passport">{PASSPORT}</Code>
       </Reveal>
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="js">

@@ -4,9 +4,11 @@ import type { Wallet } from '@pledge/wallet';
 import { useMemo, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
+import { OwnRecord } from '@/components/standing';
 import { Id, Notice, TaskButton, useTask } from '@/components/ui';
 import { amount, day, money, parseAmount } from '@/lib/format';
 import { type Row, useApi } from '@/lib/records';
+import { cover } from '@/lib/results';
 import { type Session, act } from '@/lib/session';
 
 interface Request { id: string; at: string; seller: string; claim: { seller: string; invoice_ref: string; face: string; currency: string; due: number } }
@@ -47,6 +49,7 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
           {mine.data?.records.map((r) => <InvoiceLine key={r.key} row={r}><Settle s={s} wallet={wallet} row={r} named done={reload} /></InvoiceLine>)}
         </div>
       </section>
+      <OwnRecord address={wallet.address} rules={cover.rules} />
       {payable && payable.length > 0 && (
         <section className="wrap mt-16" aria-labelledby="test">
           <h2 id="test">Test invoices anyone may pay</h2>
