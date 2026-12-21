@@ -156,7 +156,7 @@ register, and most can be tried on the live site:
   by the due date. A cover pool insures financed invoices at a rate set by that record; on a claim it pays and takes
   the invoice over, so a late payment reaches the pool. Insure an invoice and claim on the
   [financier desk](https://pledge.prashantthakur.dev/factor); every financed invoice in the explorer shows its buyer's
-  record. [How it works](docs/cover.md)
+  record. Anyone can [work out a premium](https://pledge.prashantthakur.dev/market#price) on the site with the pool's own sums. [How it works](docs/cover.md)
 - **Contract accounts.** An agent account pays for checks over x402 within a daily limit, and a buyer account confirms
   invoices with a post-quantum ML-DSA-44 signature. [Both accounts](docs/accounts.md)
 

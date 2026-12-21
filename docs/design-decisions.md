@@ -178,3 +178,9 @@ repeat them at its cost.
 offer an invoice that falls due in three minutes, marked MOCK like the other demo helpers, so a visitor can take it,
 insure it and claim in one visit. The desk opens the claim button twenty seconds after the contract would, because the
 contract goes by ledger time and the browser's clock runs ahead of it.
+
+**51. The premium is worked out in the browser with the contract's own steps.** The market page and the buyer desk show
+a rate and a premium without asking the chain, so they repeat `rate_bps` and `price` from the cover pool: whole units of
+0.0000001 USDC, cover rounded down, premium rounded up, the rate kept between the floor and the ceiling. A unit test
+checks the copy against the recorded testnet run's rate, cover and premium, so a change to either side shows up as a
+failing test. The explorer and the desk still ask the contract for the quote they act on.
