@@ -6,6 +6,7 @@
 [![Contracts](https://img.shields.io/badge/contracts-Soroban%20%C2%B7%20Rust-211a16)](contracts)
 [![Site](https://img.shields.io/badge/site-Next.js%20%C2%B7%20passkeys-211a16)](apps/web)
 [![Numbers](https://img.shields.io/badge/every%20number-from%20eval%2Fresults-2f6b3a)](eval/results)
+[![Film](https://img.shields.io/badge/film-4%3A56%20on%20YouTube-8e3a5c)](https://youtu.be/7NRyAEa7Tw8)
 [![License: MIT](https://img.shields.io/badge/license-MIT-62584d)](LICENSE)
 
 **One invoice, one financier.** PLEDGE is a shared invoice register on Stellar. Its contract checks the government's
@@ -13,6 +14,7 @@ signature on an invoice, then lets one financier take it and pay the seller in t
 After that, it refuses everyone else who offers money for the same document.
 
 **[Open the live site](https://pledge.prashantthakur.dev)** (testnet, no wallet needed) ·
+**[Watch the film](https://youtu.be/7NRyAEa7Tw8)** (4:56) ·
 [Check it in three minutes](#check-it-in-three-minutes) · [The site, page by page](#the-site-page-by-page) ·
 [Evidence](https://pledge.prashantthakur.dev/evidence) · [Use it in your contract](docs/integrate.md)
 
