@@ -1,7 +1,7 @@
 'use client';
 // The whole life of one invoice on one page. The visitor plays every part with
 // throwaway keys, so there are no accounts to open or switch between.
-import { type ErrorCode, Jurisdiction, Level, Status, fromHex, identifierHash, parseIndiaQr, toHex, utf8 } from '@pledge/sdk';
+import { type ErrorCode, type IndiaInvoice, Jurisdiction, Level, Status, fromHex, identifierHash, parseIndiaQr, toHex, utf8 } from '@pledge/sdk';
 import { CallError, type Sent, type Submit, type Wallet, postTo, send } from '@pledge/wallet';
 import { Keypair } from '@stellar/stellar-sdk';
 import Link from 'next/link';
@@ -14,7 +14,7 @@ import { patiently, pause, player } from '@/lib/play';
 import { type Session, act, balanceOf, registryCall, relay, useSession } from '@/lib/session';
 
 type Part = 'register' | 'finance' | 'again' | 'pay';
-interface Line { text: string; hash?: string }
+interface Line { text: string; hash?: string; over?: true }
 interface Money { seller?: bigint; factor?: bigint; buyer?: bigint }
 
 /** Sends a call on the register. */
@@ -32,6 +32,7 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
   const task = useTask();
   const [done, setDone] = useState<Part[]>([]);
   const [lines, setLines] = useState<Partial<Record<Part, Line[]>>>({});
+  const [paper, setPaper] = useState<IndiaInvoice>();
   const [record, setRecord] = useState<InvoiceRecord>();
   const [money$, setMoney] = useState<Money>({});
   const [refusal, setRefusal] = useState<string>();
@@ -43,6 +44,10 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
   const say = (part: Part, text: string) => setLines((all) => ({ ...all, [part]: [...(all[part] ?? []), { text }] }));
   const sent = (part: Part, text: string, hash: string) =>
     setLines((all) => ({ ...all, [part]: [...(all[part] ?? []).slice(0, -1), { text, hash }] }));
+
+  /** The same for a step that sends nothing to the network: it stays only while the visitor waits. */
+  const did = (part: Part, text: string) =>
+    setLines((all) => ({ ...all, [part]: [...(all[part] ?? []).slice(0, -1), { text, over: true }] }));
 
   const balances = useCallback(async () => {
     const { seller, factor, buyer } = cast.current;
@@ -82,15 +87,20 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
 
   const register = step('register', async () => {
     openOthers();
-    say('register', 'Opening throwaway accounts');
-    const seller = cast.current.seller ??= await player(s, 'seller', false);
-    void balances();
+    say('register', 'Making an invoice and signing it with the TEST key');
     const r = await fetch('/api/demo/invoice', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ country: 'IN', total: 500 + Math.round(Math.random() * 40_000) / 100 }),
     });
     const made = (await r.json()) as { document: string; identifier: string; error?: string };
     if (!r.ok) throw new Error(made.error ?? 'The service did not make an invoice.');
     const invoice = parseIndiaQr(made.document);
+    setPaper(invoice);
+    did('register', `The invoice is signed: number ${invoice.documentNumber}, ${money(invoice.face, 'INR')}`);
+
+    say('register', 'Opening a throwaway account for the seller');
+    const seller = cast.current.seller ??= await player(s, 'seller', false);
+    did('register', 'A throwaway account is open for the seller');
+    void balances();
 
     say('register', 'Linking the seller’s made-up tax number to the account');
     const id = identifierHash(fromHex(s.config.id_salt), made.identifier);
@@ -156,12 +166,12 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
   });
 
   const restart = () => {
-    setDone([]); setLines({}); setRecord(undefined); setRefusal(undefined); setSeconds(0);
+    setDone([]); setLines({}); setPaper(undefined); setRecord(undefined); setRefusal(undefined); setSeconds(0);
     receipt.current = undefined;
   };
 
   const PARTS: { part: Part; who: string; title: string; about: ReactNode; button: string; busy: string; run: () => Promise<void> }[] = [
-    { part: 'register', who: 'Seller', title: 'Register an invoice', about: <>You get a made-up invoice signed with a <Mock>TEST key</Mock>. The contract checks the signature and reads the amount itself.</>, button: 'Make and register an invoice', busy: 'Registering…', run: register },
+    { part: 'register', who: 'Seller', title: 'Register an invoice', about: <>You get a made-up invoice signed with a <Mock>TEST key</Mock>. The contract checks the signature and reads the amount itself. This takes about half a minute; after that each step is quick.</>, button: 'Make and register an invoice', busy: 'Registering…', run: register },
     { part: 'finance', who: 'Financier A', title: 'Pay the seller early', about: 'Locking the invoice and paying the advance are one transaction. Either both happen or neither does.', button: 'Finance it as Financier A', busy: 'Financing…', run: finance },
     { part: 'again', who: 'Financier B', title: 'Buy the same invoice', about: 'The seller shows the same document to someone else. Without a shared register, this is where the money is lost.', button: 'Finance it again as Financier B', busy: 'Asking the contract…', run: again },
     { part: 'pay', who: 'Buyer', title: 'Pay the invoice', about: 'The buyer does not need to know who bought it. The contract sends the payment to the owner on record.', button: 'Pay it as the buyer', busy: 'Paying…', run: pay },
@@ -186,7 +196,7 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
                     <ul className="mt-4 grid gap-1.5 text-[0.95rem]" aria-live="polite">
                       {lines[part].map((l, n) => (
                         <li key={l.text} className="flex flex-wrap items-baseline gap-x-3">
-                          <span>{!l.hash && open && task.busy && n === lines[part]!.length - 1 && <span className="mr-2 inline-block align-[-2px]"><Spinner /></span>}{l.text}{l.hash ? '.' : ''}</span>
+                          <span>{!l.hash && open && task.busy && n === lines[part]!.length - 1 && <span className="mr-2 inline-block align-[-2px]"><Spinner /></span>}{l.text}{l.hash || l.over ? '.' : ''}</span>
                           {l.hash && <Id value={l.hash} kind="tx" />}
                         </li>
                       ))}
@@ -231,6 +241,9 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
           </section>
         )}
         <p className="mt-6 max-w-[64ch] text-[0.95rem] text-ink-2">
+          What if the financiers have no shared register? <Link className="link" href="/twice">Sell one invoice to two lending apps</Link>, first without it and then with it.
+        </p>
+        <p className="mt-3 max-w-[64ch] text-[0.95rem] text-ink-2">
           Do you finance invoices? <Link className="link" href="/#your-own">Check a real Indian e-invoice of your own</Link> or <Link className="link" href="/check">a whole pile</Link>, and <a className="link" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">tell us how you check one today</a>. It is five questions, on a public page.
         </p>
         <p className="mt-3 max-w-[64ch] text-[0.95rem] text-ink-2">
@@ -242,9 +255,10 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
         <div className="flex items-start justify-between gap-4 px-5 pt-5">
           <div>
             <h2 id="slip" className="tag text-[0.72rem]! leading-normal!">The record in the register</h2>
-            <p className="figure mt-3 text-[2rem] leading-none font-semibold [font-stretch:110%]">{record ? money(record.face, record.currency) : <span className="text-ink-2">Nothing yet</span>}</p>
+            <p className="figure mt-3 text-[2rem] leading-none font-semibold [font-stretch:110%]">{record ? money(record.face, record.currency) : paper ? money(paper.face, 'INR') : <span className="text-ink-2">Nothing yet</span>}</p>
+            {paper && !record && <p className="mt-2 text-[0.9rem] text-ink-2">Signed, and not in the register yet.</p>}
           </div>
-          {key ? <Seal id={key} size={92} /> : <div className="size-[92px] rounded-full border border-dashed border-ink/40" aria-hidden="true" />}
+          {key || paper ? <Seal id={key ?? toHex(paper!.key)} size={92} /> : <div className="size-[92px] rounded-full border border-dashed border-ink/40" aria-hidden="true" />}
         </div>
         <dl className="mt-4 grid grid-cols-[6.5rem_1fr] gap-y-2 px-5 text-[0.95rem]" aria-live="polite">
           <dt className="text-ink-2">Status</dt><dd>{record ? <StatusChip key={record.status} status={record.status} animate={record.status === Status.Pledged} /> : 'Not registered'}</dd>
