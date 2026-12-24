@@ -6,18 +6,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
-import { Done, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
+import { Done, Id, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
 import { LEVELS, amount, atMost, cost, day, moment, money, parseAmount, short } from '@/lib/format';
 import { useOpenOffers } from '@/lib/offers';
 import { ByBank } from './bank';
+import { BuyerSeen } from './seen';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
-import { type Session, act, explain, useSession } from '@/lib/session';
+import { type Session, act, byBank, explain, useSession } from '@/lib/session';
 import { address, bytes32, call, explainCover, explainNote, explainNotes, i128, putIn, read, takeOut } from '@/lib/market';
 import type { Receipt } from '@/lib/contract';
 
 /** How many invoices a list shows at first. */
 const FIRST = 8;
+const PAGE = 50;
+/** How many older pages of offers are read at most. */
+const OLDER = 5;
+const OFFERS = `/api/records?offered=1&visitors=1&limit=${PAGE}`;
 
 export function FactorDesk() {
   const { session } = useSession();
@@ -33,14 +38,39 @@ export function FactorDesk() {
 
 /** The load tests left hundreds of offers. They are in the explorer, not here. One invoice is kept free for the home page. */
 function useOffers(s: Session) {
-  const queue = useApi<{ records: Row[] }>('/api/records?offered=1&visitors=1&limit=50', 8);
-  return { list: queue, offers: queue.data?.records.filter((r) => r.key !== s.config.showcase?.free.key), reload: queue.reload };
+  const queue = useApi<{ records: Row[] }>(OFFERS, 8);
+  const [older, setOlder] = useState<Row[][]>([]);
+  const newest = queue.data?.records;
+  const last = older.at(-1) ?? newest;
+  const from = last?.length === PAGE && older.length < OLDER ? last.at(-1)!.registered_at : undefined;
+  const newer = new Set(newest?.map((r) => r.key));
+  const all = newest && [...newest, ...older.flat().filter((r) => !newer.has(r.key))];
+  return {
+    list: queue, offers: all?.filter((r) => r.key !== s.config.showcase?.free.key),
+    reload: async () => { await queue.reload(); setOlder([]); },
+    /** Where the next older page starts, if there is one, and how to add it. */
+    from, add: (rows: Row[]) => setOlder((pages) => [...pages, rows]),
+  };
+}
+
+/** Reads older offers while fewer than `wanted` of the listed ones can be taken. Offers made to somebody else cannot push the others out of sight. */
+function useOlder({ from, add }: ReturnType<typeof useOffers>, open: { rows?: Row[]; asking: boolean }, wanted: number) {
+  const short = !!from && !open.asking && !!open.rows && open.rows.length < wanted;
+  useEffect(() => {
+    if (!short) return;
+    let here = true;
+    get<{ records: Row[] }>(`${OFFERS}&before=${encodeURIComponent(from)}`).then(({ records }) => { if (here) add(records); }, () => undefined);
+    return () => { here = false; };
+    // `add` is new on every render and does the same each time.
+  }, [short, from]);
 }
 
 /** What is on offer, for visitors without an account. */
 function Preview({ s }: { s: Session }) {
   const queue = useOffers(s);
-  const { rows: offers } = useOpenOffers(s, queue.offers, 4);
+  const open = useOpenOffers(s, queue.offers, 4);
+  useOlder(queue, open, 4);
+  const offers = open.rows;
   const taken = useApi<{ records: Row[] }>('/api/records?status=1,2&visitors=1&limit=4', 15);
   return (
     <>
@@ -74,7 +104,9 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   const recent = useRecent(s);
   const named = useNamed(recent.refresh);
   const listed = recent.merge(queue.offers)?.filter((r) => r.status === Status.Registered && r.offered > 0 && r.level >= level && r.key !== won?.row.key);
-  const { rows: offers, named: forMe, more, closed } = useOpenOffers(s, listed, all ? 50 : FIRST, wallet.address);
+  const open = useOpenOffers(s, listed, all ? 50 : FIRST, wallet.address);
+  useOlder(queue, open, FIRST);
+  const { rows: offers, named: forMe, more, closed } = open;
   const others = taken.data?.records.filter((r) => r.owner !== wallet.address);
   const reload = () => { void queue.reload(); void taken.reload(); void mine.reload(); refresh(); };
 
@@ -133,7 +165,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
             <InvoiceLine key={r.key} row={r}>
               {(r.status === Status.Pledged || r.status === Status.PartiallyPaid) && <>
                 <p><Link className="link inline-flex min-h-11 items-center" href={`/notice?key=${r.key}`}>Write to the buyer: who to pay now</Link></p>
-                {s.config.cover && r.token === s.config.tokens.USDC && <CoverActions s={s} wallet={wallet} row={r} done={(m) => { setCovered(m); reload(); }} />}
+                {s.config.cover && r.token === s.config.tokens.USDC && <CoverActions s={s} wallet={wallet} row={r} unseen={byBank(s.config, r)} done={(m) => { setCovered(m); reload(); }} />}
                 <Holding s={s} wallet={wallet} row={r} done={reload} />
               </>}
             </InvoiceLine>
@@ -158,6 +190,8 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   );
 }
 
+/** The exchange rate behind a debt: units of the invoice's currency for one USDC. */
+const perUsdc = (face: string, owed: bigint) => (Number(face) / 100 / (Number(owed) / 1e7)).toFixed(2);
 const percentOver = (more: bigint, less: bigint) => `${(Number(more - less) / Number(less) * 100).toFixed(1)}%`;
 
 function Take({ s, wallet, row, usdc, minLevel, named, reload, done }: {
@@ -167,6 +201,7 @@ function Take({ s, wallet, row, usdc, minLevel, named, reload, done }: {
   const [quote, setQuote] = useState<bigint>();
   /** What the buyer will owe whoever takes the invoice now. */
   const [owed, setOwed] = useState<bigint>();
+  const [share, setShare] = useState<number>();
   const [text, setText] = useState('');
   const [exposure, setExposure] = useState<string>();
   // Undefined until the service answered, false if it did not.
@@ -178,6 +213,7 @@ function Take({ s, wallet, row, usdc, minLevel, named, reload, done }: {
       const most = result.unwrap();
       setQuote(most);
       setOwed((most * 10_000n) / BigInt(rules.advance_bps));
+      setShare(rules.advance_bps / 100);
       setText(amount(most, 7, 7).replace(/,/g, ''));
     }, () => undefined);
     get<{ exposure: Record<string, string> }>(`/api/seller/${row.seller}/exposure`).then(({ exposure: e }) =>
@@ -195,14 +231,15 @@ function Take({ s, wallet, row, usdc, minLevel, named, reload, done }: {
       {similar === false
         ? <p role="alert" className="text-[0.95rem] text-red">Nobody could check now whether another invoice stands for the same sale. Reload the page before you pay.</p>
         : similar && <SimilarInvoices list={similar} />}
-      <p className="text-[0.95rem]">Seller&rsquo;s other unproven debts: <strong>{exposure ?? '…'}</strong>. Largest advance today: <strong className="figure">{quote ? `${atMost(quote)} USDC` : '…'}</strong>.</p>
+      <p className="text-[0.95rem]">Seller <Id value={row.seller} kind={row.seller.startsWith('C') ? 'contract' : 'account'} />, with other unproven debts here: <strong>{exposure ?? '…'}</strong>. <BuyerSeen s={s} buyer={row.buyer_ref} /></p>
+      <p className="text-[0.95rem]">Largest advance today: <strong className="figure">{quote ? `${atMost(quote)} USDC` : '…'}</strong>{quote && owed && share && <>, {share}% of the invoice{row.currency !== 'USD' && <> at {perUsdc(row.face, owed)} {row.currency} for 1 USDC{row.currency === 'INR' && <> <Mock>MOCK rate</Mock></>}</>}</>}.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="field"><span>Advance in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
         <TaskButton task={task} name="take" busyText="Taking it…" disabled={!advance || usdc === 0n} onRun={take(advance)}>Take it and pay</TaskButton>
         <TaskButton task={task} name="twice" busyText="Asking the contract…" className="link flex min-h-11 items-center gap-2" disabled={!quote} onRun={take(quote && quote * 2n)}>Try twice the amount</TaskButton>
       </div>
       {advance && owed && advance <= owed && (
-        <p className="text-[0.95rem]">You pay <strong className="figure">{amount(advance)} USDC</strong>, and the buyer owes you <strong className="figure">{amount(owed)} USDC</strong>
+        <p className="text-[0.95rem]">You pay <strong className="figure">{atMost(advance)} USDC</strong>, and the buyer owes you <strong className="figure">{atMost(owed)} USDC</strong>
           {days > 0 && row.due ? <> on {day(row.due)}: {percentOver(owed, advance)} more, in {days} {days === 1 ? 'day' : 'days'}</> : `: ${percentOver(owed, advance)} more`}. A real lender would give most of that difference back to the seller, <Link className="link" href="/twice">as this example app does</Link>.</p>
       )}
       <details>
@@ -292,7 +329,7 @@ function TryCover({ s, reload }: { s: Session; reload: () => void }) {
 }
 
 /** Insure an invoice this account holds, or claim on its cover once the buyer is late. */
-function CoverActions({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row; done: (message: string) => void }) {
+function CoverActions({ s, wallet, row, unseen, done }: { s: Session; wallet: Wallet; row: Row; /** The register did not see the advance paid. */ unseen: boolean; done: (message: string) => void }) {
   const pool = s.config.cover!;
   const task = useTask();
   const [state, setState] = useState<{ cover?: Cover; quote?: Quote; refused?: string; wait: number; open: number }>();
@@ -324,7 +361,7 @@ function CoverActions({ s, wallet, row, done }: { s: Session; wallet: Wallet; ro
             const { value } = await call<bigint>(s, wallet, pool, 'claim', [me, bytes32(row.key)], explainCover);
             done(`Claimed. ${amount(value)} USDC came to your account, and the pool now holds the invoice. If the buyer pays late, the money goes to the pool.`);
           }}>Claim the cover</TaskButton>
-          <span className="text-ink-2" role="status">{left > 0 ? `A claim opens in ${left > 120 ? `${Math.ceil(left / 60)} minutes` : `${left} seconds`}, if the buyer has not paid.` : `The buyer is late. You can claim until ${moment(new Date((opens + open) * 1000).toISOString())}.`}</span>
+          <span className="text-ink-2" role="status">{left > 0 ? `A claim opens ${left > 86_400 ? `on ${day(opens)}` : left > 7200 ? `in ${Math.ceil(left / 3600)} hours` : left > 120 ? `in ${Math.ceil(left / 60)} minutes` : `in ${left} seconds`}, if the buyer has not paid.` : `The buyer is late. You can claim until ${moment(new Date((opens + open) * 1000).toISOString())}.`}</span>
         </div>
         {task.error && <p role="alert" className="text-red">{task.error}</p>}
       </div>
@@ -332,6 +369,7 @@ function CoverActions({ s, wallet, row, done }: { s: Session; wallet: Wallet; ro
   }
   // Cover that ended without a claim may be bought again.
   if (cover && cover.state !== 2) return null;
+  if (unseen) return <p className="text-[0.95rem] text-ink-2">No cover on this one. The pool insures an advance, and the register did not see this one paid.</p>;
   if (!quote) return refused ? <p className="text-[0.95rem] text-ink-2">No cover on this one. {refused}</p> : null;
   return (
     <div className="grid gap-2">

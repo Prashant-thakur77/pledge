@@ -16,7 +16,7 @@ import { PROOF_VERSION, keepBuyer, provePrivately } from '@/lib/private';
 import { useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
 import { privateRegister } from '@/lib/results';
-import { type Session, act, useSession } from '@/lib/session';
+import { type Session, act, byBank, useSession } from '@/lib/session';
 
 type Kind = 'IN' | 'BR' | 'ACK' | 'NONE';
 const KINDS: { kind: Kind; name: string; level: number }[] = [
@@ -86,7 +86,7 @@ function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
         {paid && <div className="mt-4"><Notice tone="good">The vault paid you {paid.usdc} USDC for invoice <span className="mono">{paid.key.slice(0, 8)}</span>. It now holds the invoice, and the buyer&rsquo;s payment will go to its depositors.</Notice></div>}
         <div className="sheet rows mt-6">
           {invoices?.length === 0 && <p className="px-5 py-6">Nothing here yet. Register an invoice above, and offer it from this list.</p>}
-          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}><ShareBuyer id={r.key} />{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} financed={(usdc) => setPaid({ key: r.key, usdc })} />}</InvoiceLine>)}
+          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}><ShareBuyer id={r.key} />{byBank(s.config, r) && r.status !== Status.Paid && <p className="max-w-[68ch] text-[0.95rem]">Taken by <Id value={r.owner!} kind={r.owner!.startsWith('C') ? 'contract' : 'account'} />, who pays you outside the register. We cannot see whether they did, so look at your bank account.</p>}{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} financed={(usdc) => setPaid({ key: r.key, usdc })} />}</InvoiceLine>)}
         </div>
       </section>
     </>
@@ -279,7 +279,7 @@ function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet;
       </>}
       {row.offered > 0 && !toVault && <><span>{only ? <>On offer to <Id value={only} kind={only.startsWith('C') ? 'contract' : 'account'} /> only.</> : 'On offer to every financier.'}</span><TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton></>}
       {!row.offered && <>
-        <span>{quote ? `Worth up to ${atMost(quote)} USDC today.` : 'Reading the exchange rate…'}</span>
+        <span>{quote ? `You can get up to ${atMost(quote)} USDC for it today.` : 'Reading the exchange rate…'}</span>
         <TaskButton task={task} name="ask" busyText="Offering…" className="btn btn-small" disabled={!quote} onRun={ask(true)}>Offer it</TaskButton>
         {vault && <TaskButton task={task} name="vault" busyText="Offering…" className="btn btn-line btn-small" disabled={!quote} onRun={ask(true, vault)}>Offer it to the vault</TaskButton>}
         <Fold title="Offer it to one account or contract" className="basis-full">
@@ -287,6 +287,7 @@ function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet;
             <label className="field grow"><span>Address of the financier, or of your own contract</span>
               <input className="input mono text-[0.85rem]!" value={one} onChange={(e) => setOne(e.target.value.trim())} spellCheck={false} autoComplete="off" placeholder="G… or C…" /></label>
             <TaskButton task={task} name="one" busyText="Offering…" className="btn btn-line btn-small" disabled={!quote || !isAddress(one)} onRun={ask(true, one)}>Offer it to this one</TaskButton>
+            {one && !isAddress(one) && <p role="status" className="basis-full text-[0.95rem] text-red">{one.length < 56 ? 'This address is too short. It' : 'This is not a Stellar address. One'} has 56 characters and starts with G or C.</p>}
           </form>
           <p className="mt-2 max-w-[68ch] text-[0.92rem] text-ink-2">Only that address can then take it. It can also take it <strong className="text-ink">without paying you here</strong>, for example to pay you by
             bank, and the register does not see whether it did. So name only a financier you have an agreement with, or a contract whose code pays you. <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md#from-a-soroban-contract">How a contract takes an invoice</a></p>

@@ -65,7 +65,7 @@ test('a seller offers an invoice to one contract only, as a developer trying a c
   await expect(queue.locator(`a[href="${record}"]`)).toHaveCount(0);
 });
 
-test('a financier takes an invoice that was offered to them alone, and pays the seller by bank', async ({ page }) => {
+test('a financier takes an invoice that was offered to them alone, and pays the seller by bank', async ({ page, request }) => {
   const problems = watch(page);
   await page.goto('/factor');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
@@ -84,6 +84,9 @@ test('a financier takes an invoice that was offered to them alone, and pays the 
   await expect(page.getByText('25.00 USDC')).toBeVisible();
   await queue.getByRole('button', { name: 'Try to finance it again' }).click();
   await expect(queue.getByText(/^Refused\. /)).toBeVisible();
+  const { cover } = await (await request.get('/api/config')).json();
+  // The pool insures an advance, and the register saw none.
+  if (cover) await expect(page.locator('section[aria-labelledby=held]').getByText(/^No cover on this one\. The pool insures an advance/)).toBeVisible();
   await page.goto(record);
   await expect(page.getByText('The financier, not through this register')).toBeVisible();
   expect(problems.filter((p) => !p.includes('422'))).toEqual([]);

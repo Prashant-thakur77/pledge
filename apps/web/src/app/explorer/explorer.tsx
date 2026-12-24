@@ -12,7 +12,7 @@ import { Id, Notice, Spinner, Verdict } from '@/components/ui';
 import { amount, count, moment, short } from '@/lib/format';
 import { type Blocked, type Row, type Similar, type TimelineEvent, inOrder, isRegistered, useApi } from '@/lib/records';
 import { isHidden } from '@/lib/private';
-import { explain, useSession } from '@/lib/session';
+import { byBank, explain, useSession } from '@/lib/session';
 
 interface Stats {
   invoices: number; sellers: number; financed: number; by_level: Record<string, number>; by_status: Record<string, number>; signed_by_test_key: number;
@@ -85,6 +85,7 @@ function describe(e: TimelineEvent): string {
 }
 
 function Detail({ id }: { id: string }) {
+  const { session } = useSession();
   const { data, error } = useApi<{ record: Row; events: TimelineEvent[]; blocked: { at: string; fn: string; code: number }[]; similar: Similar[] } | { pending: true }>(`/api/records/${id}`, 8);
   if (error) return <div className="mt-8"><Notice tone="bad">{error}</Notice></div>;
   if (!data) return null;
@@ -114,7 +115,7 @@ function Detail({ id }: { id: string }) {
       </div>
       {blocked.length > 0 && <p className="mt-4">The contract refused {count(blocked.length)} attempt{blocked.length > 1 ? 's' : ''} on this invoice.</p>}
       {isHidden(r.buyer_ref) && <HiddenBuyer buyerRef={r.buyer_ref} />}
-      {(r.owner || r.status === Status.Registered) && <PaymentRecord id={id} token={r.token} level={r.level} financed={!!r.owner} />}
+      {(r.owner || r.status === Status.Registered) && <PaymentRecord id={id} token={r.token} level={r.level} financed={!!r.owner} unseen={!!session && byBank(session.config, r)} />}
     </section>
   );
 }

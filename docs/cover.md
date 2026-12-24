@@ -51,7 +51,7 @@ calls `observe` after each payment and on each due date keeps "time unknown" nea
 [vault](notes-and-vault.md#the-invoice-vault).
 
 1. **Buy.** The holder of a financed invoice pays a premium. The pool sets aside a fixed share of the advance that has not
-   come back. It never looks at the amount written on the invoice, only at the money that was paid for it.
+   come back. It never looks at the amount written on the invoice, only at the advance that the register has on record.
 2. **Price.** The rate starts at a base for a buyer with no record. Each invoice the buyer paid by its due date takes
    some off, and each one seen overdue adds more. The rate stays between a floor and a ceiling. Disputes do not count,
    because the pool pays nothing on them. All of this is fixed when the pool is made.
@@ -186,6 +186,10 @@ after each one.
 - **A record can be built on purpose.** Anyone may pay an invoice, so a company can give its buyer a good record with
   signed invoices of its own. With real government keys each of those is a tax declaration. With TEST keys it costs
   nothing, and the passport says how many there were.
+- **An advance paid by bank is only a number.** A financier whom the seller named may take an invoice and pay by bank. The register then
+  writes down the advance that the financier states, and cannot see whether it was paid. It keeps no field that says so, and the pool
+  cannot ask. So the pool's contract would insure an advance that never happened, up to the limit for one party. Our desk offers no cover on
+  such an invoice, but anyone can call the contract without our desk. A pool for real money needs a register that keeps that field.
 - **One company can still cheat once.** It can finance its own invoice from a second account and claim when its buyer does
   not pay. That costs the pool at most the limit for one party, and that account can never do it again. In India a company
   has a tax number for each state it works in, so whoever links tax numbers to accounts should link all numbers of one company

@@ -32,6 +32,8 @@ export function useOpenOffers(s: Session, rows: Row[] | undefined, most: number,
   return {
     rows: rows && (known.length || !unknown) ? known : undefined,
     named,
+    /** The contract has not answered for all of the next ones yet. */
+    asking: unknown !== '',
     more: maybe && !unknown ? maybe.length - next.length : 0,
     closed: rows?.filter((r) => open[r.key] === false).length ?? 0,
   };

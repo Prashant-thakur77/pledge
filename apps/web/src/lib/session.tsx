@@ -34,6 +34,10 @@ export interface SiteConfig {
 
 export type Desk = 'seller' | 'buyer' | 'factor';
 
+/** Taken by a financier who said that it pays the seller by bank. The vault and the example apps also pay by themselves, but their code does it in the same transaction. */
+export const byBank = (config: SiteConfig, row: { external: number; owner: string | null }) =>
+  row.external === 1 && !!row.owner && ![config.vault, ...(config.lenders?.shared ?? [])].includes(row.owner);
+
 interface Session {
   config: SiteConfig;
   net: Network;

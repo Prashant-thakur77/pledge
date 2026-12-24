@@ -31,10 +31,15 @@ export function useRecent(s: Session) {
     // One RPC server may be a ledger behind another, so it looks once more.
     setTimeout(() => void read(), 6000);
   }, [s]);
-  /** The index's list with the recent invoices on top. */
+  /** The index's list with the recent invoices on top. The index wins where it knows of a later step, such as a sale made elsewhere. */
   const merge = (rows: Row[] | undefined) => {
-    const own = new Set(recent.map((r) => r.key));
-    return rows || recent.length ? [...recent, ...(rows ?? []).filter((r) => !own.has(r.key))] : undefined;
+    if (!rows && !recent.length) return undefined;
+    const listed = new Map(rows?.map((r) => [r.key, r]));
+    const own = recent.map((r) => {
+      const row = listed.get(r.key);
+      return row && (row.status > r.status || (row.status === r.status && row.owner === r.owner && row.owner)) ? row : r;
+    });
+    return [...own, ...(rows ?? []).filter((r) => !own.some((o) => o.key === r.key))];
   };
   return { refresh, merge };
 }

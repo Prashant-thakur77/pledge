@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { parseIndiaQr } from '@pledge/sdk';
 import { readBarcodes } from 'zxing-wasm/reader';
 
 test('the holder of an invoice prints a letter that the buyer can check', async ({ page, request, baseURL }) => {
@@ -24,6 +25,62 @@ test('the holder of an invoice prints a letter that the buyer can check', async 
   await expect(code).toBeVisible();
   const [read] = await readBarcodes(await code.screenshot({ scale: 'device' }));
   expect(read?.text).toBe(`${new URL(baseURL!).origin}/buyer?key=${key}`);
+});
+
+test('a holder who is paid by bank gives the buyer its bank details, and they stay in the browser', async ({ page, request }) => {
+  const { showcase } = await (await request.get('/api/config')).json();
+  const { key, document } = showcase.taken as { key: string; document: string };
+  const invoice = parseIndiaQr(document);
+  // The register keeps what was paid outside it apart.
+  await page.route(`**/api/records/${key}`, async (r) => {
+    const body = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...body, record: { ...body.record, external: 1 } } });
+  });
+  const sent: string[] = [];
+  page.on('request', (r) => sent.push(r.url() + (r.postData() ?? '')));
+  await page.goto(`/notice?key=${key}`);
+  const letter = page.getByRole('article', { name: 'Notice of assignment' });
+  await expect(page.getByRole('radio', { name: 'By bank, in INR' })).toBeChecked();
+  await expect(letter).toContainText('Please pay it to our account below, and not to the seller.');
+  await expect(letter).not.toContainText('Still to pay');
+  await page.getByLabel('Your bank details').fill('Rohini Finance\nAccount 0012 3456');
+  await expect(letter).toContainText(`Please pay ${(Number(invoice.face) / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })} INR by bank to:`);
+  await expect(letter).toContainText('Account 0012 3456');
+  await expect(letter).toContainText('Bank details in a letter can be forged.');
+
+  await page.getByLabel('IRN, from the invoice').fill('ab'.repeat(32));
+  await expect(page.getByText('The record was not made from this number')).toBeVisible();
+  await expect(letter).not.toContainText('ab'.repeat(32));
+  await page.getByLabel('IRN, from the invoice').fill(invoice.irn);
+  await expect(page.getByText('This is the number that the record was made from.')).toBeVisible();
+  await expect(letter).toContainText(invoice.irn);
+
+  await page.getByRole('radio', { name: 'Through the register, in test USDC' }).check();
+  await expect(letter).toContainText('at the MOCK rate of the day we bought it');
+  await expect(letter).not.toContainText('Account 0012 3456');
+  expect(sent.filter((s) => s.includes('Rohini') || s.includes('0012') || s.includes(invoice.irn))).toEqual([]);
+});
+
+test('a buyer who scans the letter sees the invoice before anything is asked of them', async ({ page, request }) => {
+  const { showcase } = await (await request.get('/api/config')).json();
+  const { key } = showcase.taken as { key: string };
+  let external = 0;
+  await page.route(`**/api/records/${key}`, async (r) => {
+    const body = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...body, record: { ...body.record, external } } });
+  });
+  await page.goto(`/buyer?key=${key}`);
+  const asked = page.locator('section[aria-labelledby=asked]');
+  await expect(asked.getByRole('article')).toContainText('INR');
+  await expect(asked).toContainText('Held by');
+  await expect(asked).toContainText('Compare the holder with the one in your letter.');
+  expect((await asked.boundingBox())!.y).toBeLessThan((await page.getByRole('heading', { name: 'Open a test account' }).boundingBox())!.y);
+  external = 1;
+  await page.reload();
+  await expect(asked).toContainText('call the seller on a number you already have before you pay');
+  await expect(asked.getByRole('article')).toContainText('which the register did not see paid');
+  await page.goto(`/buyer?key=${'0'.repeat(64)}`);
+  await expect(page.getByRole('main').getByText('This invoice is not in the registry.')).toBeVisible();
 });
 
 test('no letter for an invoice that nobody holds', async ({ page }) => {

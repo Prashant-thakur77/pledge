@@ -5,12 +5,12 @@ import { useMemo, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { OwnRecord } from '@/components/standing';
-import { Done, Id, TaskButton, Unread, useTask } from '@/components/ui';
+import { Done, Id, Notice, Spinner, TaskButton, Unread, useTask } from '@/components/ui';
 import { amount, day, money, parseAmount } from '@/lib/format';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
 import { cover } from '@/lib/results';
-import { type Session, act } from '@/lib/session';
+import { type Session, act, byBank, useSession } from '@/lib/session';
 
 interface Request { id: string; at: string; seller: string; claim: { seller: string; invoice_ref: string; face: string; currency: string; due: number } }
 
@@ -18,10 +18,46 @@ interface Request { id: string; at: string; seller: string; claim: { seller: str
 interface Outcome { text: string; hash: string; key?: string; closed?: boolean }
 
 export function BuyerDesk() {
+  const { session } = useSession();
   return (
+    <>
+    {session && !session.wallets.buyer && <Asked s={session} />}
     <WithAccount desk="buyer" wantsMoney why="The account signs for your debts and pays them." seal="/buyer" steps={["Open an account. Fees are paid for you.", "Confirm a debt a seller asked you about. Your signature registers the invoice.", "Pay an invoice that names you. The contract sends the money to whoever holds it now.", "Or pay one of the test invoices to see where the money goes."]}>
       {(s, wallet, account) => <Desk s={s} wallet={wallet} refresh={account.refresh} />}
     </WithAccount>
+    </>
+  );
+}
+
+/** The invoice that a letter or another desk sent its reader to. It is shown before anything is asked of them. */
+function Asked({ s }: { s: Session }) {
+  const recent = useRecent(s);
+  const key = useNamed(recent.refresh);
+  const index = useApi<{ record: Row } | { pending: true }>(key ? `/api/records/${key}` : undefined, 15);
+  if (!key) return null;
+  const listed = index.data && 'record' in index.data ? index.data.record : undefined;
+  const row = recent.merge(listed && [listed])?.[0];
+  if (!row) return index.error
+    ? <div className="wrap mb-12"><Notice tone="bad">{index.error}</Notice></div>
+    : <div className="wrap mb-12 flex items-center gap-2 text-ink-2" role="status"><Spinner />Reading the invoice you were sent to…</div>;
+  const held = row.status === Status.Pledged || row.status === Status.PartiallyPaid;
+  const bank = byBank(s.config, row);
+  return (
+    <section className="wrap mb-14" aria-labelledby="asked">
+      <h2 id="asked">The invoice you were asked about</h2>
+      <div className="sheet mt-6">
+        <InvoiceLine row={row} />
+        <dl className="grid gap-x-8 gap-y-3 border-t border-rule px-5 py-4 sm:grid-cols-2">
+          <div><dt className="head">Sold by</dt><dd><Id value={row.seller} kind={row.seller.startsWith('C') ? 'contract' : 'account'} /></dd></div>
+          <div><dt className="head">Held by</dt><dd>{row.owner ? <Id value={row.owner} kind={row.owner.startsWith('C') ? 'contract' : 'account'} /> : 'Nobody. Pay the seller as usual'}</dd></div>
+        </dl>
+      </div>
+      <p className="mt-4 max-w-[68ch]">
+        {!held ? 'There is nothing to pay here.'
+          : bank ? 'Its holder pays the seller outside the register, and may ask you to pay by bank too. This page cannot confirm bank details, so call the seller on a number you already have before you pay.'
+            : 'Compare the holder with the one in your letter. To pay here, open an account below: the contract sends the money to whoever holds the invoice.'}
+      </p>
+    </section>
   );
 }
 

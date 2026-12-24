@@ -304,3 +304,13 @@ policy into the page itself and not into a header, so it holds wherever the file
 **77. The example is replaced, not patched in place.** The lending apps have no way to change their code, because a lender's terms should
 not change under a seller. So when we found that the example could pay out money that others had received, we fixed the source, deployed
 four new copies and kept the old addresses in `deployments/testnet.json`.
+
+**78. A register that is written after the sale is not the same thing.** Our texts said that a fund abroad has nowhere to ask. That was
+wrong: in India every factor files what it buys in a central registry, and anyone may search it for a fee. We corrected it everywhere. What
+is different here is the moment of the answer, because the check and the payment are one transaction.
+
+**79. A deal paid by bank looks like one on every page.** The seller reads that the register saw no money. The letter asks the buyer for the
+invoice's own currency and gives the holder's bank details, which never leave the browser. It checks a typed IRN against the record before it
+prints it. A buyer who scans its code sees the invoice and its holder before we ask for anything, and is told to call the seller first, because
+a forged letter with new bank details is a common fraud. Our desk sells no cover on such a deal. The pool's contract cannot tell, and
+[its limits](cover.md#limits) say so.

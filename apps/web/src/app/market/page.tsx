@@ -94,7 +94,8 @@ export default function Market() {
           <p className="mt-5 max-w-[48ch] text-ink-2">
             A cover pool sells insurance on financed invoices at a rate set by that record. If the buyer has not paid a set time after the due
             date ({cv.rules.wait} seconds on testnet), the holder claims: the pool pays and takes the invoice over in the register, so a late payment comes to the pool.
-            It covers money that was advanced, not the amount written on the invoice, and risks a set amount on any one buyer or seller.
+            It covers the advance on record, not the amount written on the invoice, and risks a set amount on any one buyer or seller.
+            If the financier paid the seller by bank, the register did not see that money, and the pool cannot tell. <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/cover.md#limits">Its limits</a>.
             While a buyer has an overdue invoice that nobody has seen paid, the pool sells no cover on that buyer.
           </p>
           <dl className="mt-8 grid gap-0 border-t border-ink text-[0.98rem]">

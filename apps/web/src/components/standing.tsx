@@ -40,7 +40,7 @@ const BUYER_LATE = 24;
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
 
 /** The buyer's and the seller's payment record, read from the passport contract, and what cover on this invoice costs. */
-export function PaymentRecord({ id, token, level, financed }: { id: string; token: string | null; level: number; financed: boolean }) {
+export function PaymentRecord({ id, token, level, financed, unseen }: { id: string; token: string | null; level: number; financed: boolean; /** The register did not see the advance paid. */ unseen: boolean }) {
   const { session } = useSession();
   // Networks without a passport, such as a local one, have nothing to show.
   const { data, error } = useApi<Standing>(session?.config.passport ? `/api/records/${id}/standing` : undefined, 30);
@@ -49,7 +49,7 @@ export function PaymentRecord({ id, token, level, financed }: { id: string; toke
   const { buyer, seller, kept, held } = data;
   // The pool insures USDC invoices only.
   const insurable = !!token && token === session?.config.tokens.USDC;
-  const quote = insurable ? data.quote : null;
+  const quote = insurable && !unseen ? data.quote : null;
   const refused = insurable && !held && data.refused === BUYER_LATE ? explainCover(BUYER_LATE)?.message : undefined;
   const symbol = 'USDC';
   const nothing = ROWS.every(([k]) => !buyer[k] && !seller[k]);
