@@ -1,9 +1,11 @@
 // Keeps the passport contract's payment record up to date. The passport only
 // learns what it is shown, so after each sync the service asks it to read the
-// invoices whose state changed or whose due date passed. Anyone may make these
-// calls; the service pays their fees from its testnet key.
+// invoices whose state changed or whose due date passed. It refuses invoices
+// without any proof, so those are left out. Anyone may make these calls; the
+// service pays their fees from its testnet key.
 import { xdr } from '@stellar/stellar-sdk';
 import { invoke } from './chain.ts';
+import { Level } from '@pledge/sdk';
 import { type Db, first } from './db.ts';
 import type { Relay } from './relay.ts';
 
@@ -38,11 +40,12 @@ export const observeCall = (passport: string, key: string) => ({
 
 export async function keep(db: Db, relay: Relay, passport: string, options: KeepOptions = {}): Promise<Kept> {
   const { skip = [], now = Math.floor(Date.now() / 1000), limit = 2, page = 1000 } = options;
+  await startOver(db, passport);
   const watched = await watchNew(db, new Set(skip), page);
 
   const due = await db.all<{ key: string; status: number; late: number; record: number; due: number | null }>(
     `SELECT w.key, w.status, w.late, r.status AS record, r.due FROM watch w JOIN records r ON r.key = w.key
-     WHERE w.tries < ? AND (w.status <> r.status OR (r.status IN (${PLEDGED}, ${PARTIALLY_PAID}) AND r.due < ? AND w.late = 0))
+     WHERE w.tries < ? AND r.level > ${Level.Unverified} AND (w.status <> r.status OR (r.status IN (${PLEDGED}, ${PARTIALLY_PAID}) AND r.due < ? AND w.late = 0))
      ORDER BY w.status = -1, r.due, w.key LIMIT ?`,
     MAX_TRIES, now - MARGIN, limit,
   );
@@ -62,6 +65,16 @@ export async function keep(db: Db, relay: Relay, passport: string, options: Keep
     }
   }
   return kept;
+}
+
+/** A new passport contract has read nothing yet, so what the last one was shown is forgotten. */
+async function startOver(db: Db, passport: string) {
+  if ((await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'keeper_for'"))?.v === passport) return;
+  await db.batch([
+    ['DELETE FROM watch'],
+    ["DELETE FROM meta WHERE k = 'keeper'"],
+    ["INSERT INTO meta VALUES ('keeper_for', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", passport],
+  ]);
 }
 
 /** Adds the financed invoices that appeared in events since the last run. */

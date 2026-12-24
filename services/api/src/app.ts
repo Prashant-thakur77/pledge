@@ -147,7 +147,7 @@ export function createApp(make: Make) {
     }) as object);
   });
 
-  app.get('/api/stats', orKept(() => 'stats', async (c) => {
+  app.get('/api/stats', limited('read'), orKept(() => 'stats', async (c) => {
     const { db, deployment, changed } = await fresh(c, false);
     if (changed !== undefined) {
       const kept = answers.get('stats');
@@ -189,14 +189,14 @@ export function createApp(make: Make) {
     return c.json(body);
   }));
 
-  app.get('/api/records', orKept((c) => new URL(c.req.url).search, async (c) => {
+  app.get('/api/records', limited('read'), orKept((c) => new URL(c.req.url).search, async (c) => {
     const personal = ['seller', 'owner', 'buyer', 'offered'].some((k) => c.req.query(k));
     const { db, late, deployment, changed } = await fresh(c, personal);
     const url = new URL(c.req.url);
     const kept = answers.get(url.search);
     if (changed !== undefined && kept?.changed === changed) return c.json(kept.body as object);
     const q = c.req.query();
-    const limit = Math.min(Number(q.limit) || 25, 100);
+    const limit = Math.min(Math.max(Math.trunc(Number(q.limit)) || 25, 1), 100);
     const where: string[] = [];
     const args: Value[] = [];
     const match = (sql: string, ...values: Value[]) => { where.push(sql); args.push(...values); };
@@ -223,8 +223,8 @@ export function createApp(make: Make) {
     return c.json({ records });
   }));
 
-  app.get('/api/records/:key', async (c) => {
-    const key = c.req.param('key').toLowerCase();
+  app.get('/api/records/:key', limited('read'), async (c) => {
+    const key = (c.req.param('key') ?? '').toLowerCase();
     if (!KEY.test(key)) return c.json({ error: 'An invoice key has 64 hexadecimal characters.' }, 400);
     const { db, late, chain, deployment } = await fresh(c);
     const record = late.records.get(key) ?? await first<DetailedRow>(db, 'SELECT * FROM records WHERE key = ?', key);
@@ -240,7 +240,7 @@ export function createApp(make: Make) {
   });
 
   /** How far the service has kept the passport up to date: invoices it follows, and its latest readings. */
-  app.get('/api/passport', async (c) => {
+  app.get('/api/passport', limited('read'), async (c) => {
     const { db, deployment } = make(c);
     if (typeof deployment.passport !== 'string') return c.json({ error: 'This network has no passport contract.' }, 404);
     const totals = await first<{ watched: number; read: number }>(db, 'SELECT count(*) AS watched, coalesce(sum(status <> -1), 0) AS read FROM watch');
@@ -299,9 +299,9 @@ export function createApp(make: Make) {
     return c.json(plain({ passport, cover: cover ?? null, buyer, seller, seen, held, quote, kept: kept ?? null }) as object);
   });
 
-  app.get('/api/seller/:account/exposure', async (c) => {
+  app.get('/api/seller/:account/exposure', limited('read'), async (c) => {
     const { db, late } = await fresh(c);
-    const seller = c.req.param('account');
+    const seller = c.req.param('account') ?? '';
     const rows = [
       ...(await db.all<{ key: string; currency: string; face: string }>(
         `SELECT key, currency, face FROM records WHERE seller = ? AND level <= ? AND status IN (${OPEN.join()}) AND owner IS NOT NULL`,
@@ -315,7 +315,7 @@ export function createApp(make: Make) {
 
   // --- Refused calls ---
 
-  app.get('/api/blocked', async (c) => {
+  app.get('/api/blocked', limited('read'), async (c) => {
     const rows = await make(c).db.all<{ at: string; fn: string; code: ErrorCode; key: string | null }>(
       'SELECT at, fn, code, key FROM blocked ORDER BY at DESC LIMIT 25');
     return c.json({ blocked: rows.map((r) => ({ ...r, ...describeError(r.code) })) });
@@ -364,7 +364,7 @@ export function createApp(make: Make) {
 
   // --- Requests from sellers to buyers ---
 
-  app.get('/api/ack-requests', async (c) => {
+  app.get('/api/ack-requests', limited('read'), async (c) => {
     const rows = await make(c).db.all<{ id: string; at: string; seller: string; claim: string }>(
       'SELECT id, at, seller, claim FROM ack_requests WHERE buyer = ? ORDER BY at DESC LIMIT 50', c.req.query('buyer') ?? '');
     return c.json({ requests: rows.map((r) => ({ ...r, claim: JSON.parse(r.claim) })) });

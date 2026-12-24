@@ -1,5 +1,5 @@
 import { Account, Address, BASE_FEE, Keypair, Operation, TransactionBuilder, authorizeEntry, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
-import { type ErrorCode, registryError } from '@pledge/sdk';
+import { type ErrorCode, meaningOf, refusalOf, tokenMeaning } from '@pledge/sdk';
 
 /** Anyone who can approve a contract call. Nobody here pays network fees. */
 export interface Wallet {
@@ -54,26 +54,31 @@ export const hostCall = (contract: string, fn: string, args: xdr.ScVal[]): xdr.H
     contractAddress: Address.fromString(contract).toScAddress(), functionName: fn, args,
   }));
 
-/** Turns a simulation error into a sentence, and a code when it knows one. The registry's by default. */
-export type Explainer = (error: string) => { message: string; code?: number } | undefined;
+/** What a contract's error codes mean: a sentence, and the code if the contract is the registry. */
+export type Meaning = (code: number) => { message: string; code?: ErrorCode } | undefined;
+/** The meanings for each contract that a call may reach, by address. */
+export type Meanings = { [contract: string]: Meaning };
 
-export async function simulate(net: Network, func: xdr.HostFunction, known: Explainer = registryError) {
+/** Runs a call without sending it. Without `meanings`, the called contract is read as the registry. */
+export async function simulate(net: Network, func: xdr.HostFunction, meanings?: Meanings) {
   const tx = new TransactionBuilder(new Account(NOBODY, '0'), { fee: BASE_FEE, networkPassphrase: net.passphrase })
     .addOperation(Operation.invokeHostFunction({ func, auth: [] }))
     .setTimeout(60)
     .build();
   const sim = await net.server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) {
-    const why = known(sim.error);
-    throw new CallError(why?.message ?? explain(sim.error), why?.code as ErrorCode | undefined);
+    const refusal = refusalOf(sim);
+    if (!refusal) throw new CallError(explain(sim.error));
+    const called = func.type === 'hostFunctionTypeInvokeContract' ? Address.fromScAddress(func.invokeContract.contractAddress).toString() : '';
+    const by = refusal.contract ?? called;
+    const why = (meanings ?? { [called]: meaningOf })[by]?.(refusal.code);
+    if (why) throw new CallError(why.message, why.code);
+    throw new CallError((by !== called && tokenMeaning(refusal.code)) || `The contract refused this call with its error ${refusal.code}.`);
   }
   return sim;
 }
 
 function explain(error: string): string {
-  if (/Error\(Contract, #1[03]\)/.test(error) && /balance|trustline/i.test(error)) {
-    return /trustline/i.test(error) ? 'This account cannot hold the token yet.' : 'There is not enough money in this account.';
-  }
   if (/Error\(Auth,/.test(error)) return 'The account did not approve this call.';
   return error.split('\n')[0]!.slice(0, 200);
 }
@@ -97,8 +102,8 @@ export const postTo = (url: string, extra: object = {}): Submit => async (body) 
  * Simulates a call, lets `wallet` approve its part, has `submit` pay for it and
  * waits until the ledger has it. A refused call throws before anyone signs.
  */
-export async function send<T>(net: Network, wallet: Wallet, func: xdr.HostFunction, submit: Submit, known?: Explainer): Promise<Sent<T>> {
-  const sim = await simulate(net, func, known);
+export async function send<T>(net: Network, wallet: Wallet, func: xdr.HostFunction, submit: Submit, meanings?: Meanings): Promise<Sent<T>> {
+  const sim = await simulate(net, func, meanings);
   const auth = await Promise.all((sim.result?.auth ?? []).map((entry) =>
     (signerOf(entry) === wallet.address ? wallet.approve(entry) : entry)));
   const answer = await submit({ func: func.toXdr('base64'), auth: auth.map((a) => a.toXdr('base64')) });

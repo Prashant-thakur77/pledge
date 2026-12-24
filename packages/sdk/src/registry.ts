@@ -48,14 +48,58 @@ export const ERRORS = {
 export type ErrorCode = keyof typeof ERRORS;
 export type ErrorName = (typeof ERRORS)[ErrorCode][0];
 
-/** Finds the registry's error code in whatever a failed call threw. */
-export function registryError(e: unknown): { code: ErrorCode; name: ErrorName; message: string } | undefined {
-  const text = e instanceof Error ? e.message : typeof e === 'string' ? e : JSON.stringify(e);
-  const code = Number(/Error\(Contract, #(\d+)\)/.exec(text ?? '')?.[1]);
+export interface RegistryError { code: ErrorCode; name: ErrorName; message: string }
+
+/** What one of the registry's error codes means. */
+export function meaningOf(code: number): RegistryError | undefined {
   if (!(code in ERRORS)) return undefined;
   const [name, message] = ERRORS[code as ErrorCode];
   return { code: code as ErrorCode, name, message };
 }
+
+const codeIn = (text: string | undefined) => {
+  const found = /Error\(Contract, #(\d+)\)/.exec(text ?? '')?.[1];
+  return found === undefined ? undefined : Number(found);
+};
+
+/**
+ * Finds the registry's error code in whatever a failed call threw. Only for calls that no other contract can
+ * refuse: a token's error 10 looks the same as the registry's. Use `refusalOf` for calls that move money.
+ */
+export function registryError(e: unknown): RegistryError | undefined {
+  const text = e instanceof Error ? e.message : typeof e === 'string' ? e : JSON.stringify(e);
+  return meaningOf(codeIn(text) ?? 0);
+}
+
+/** A contract's refusal. Every contract numbers its errors itself, so the code means nothing without the contract. */
+export interface Refusal {
+  /** Missing when the network sent no diagnostic events. */
+  contract: string | undefined;
+  code: number;
+}
+
+/**
+ * Reads who refused a simulated call. The error text has only the code. The diagnostic events end with the error's
+ * way up through the contracts, and the first of these names the contract that raised it.
+ */
+export function refusalOf(sim: rpc.Api.SimulateTransactionErrorResponse): Refusal | undefined {
+  const code = codeIn(sim.error);
+  if (code === undefined) return undefined;
+  let contract: string | undefined;
+  for (const { topics, contractId } of rpc.inspectDiagnosticEvents(sim).reverse()) {
+    if (topics[0] === 'error') contract = contractId ?? contract;
+    else if (topics[0] !== 'log') break;
+  }
+  return { contract, code };
+}
+
+const TOKEN_ERRORS: { [code: number]: string } = {
+  10: 'There is not enough money in this account.',
+  11: 'The issuer does not let this account use the token.',
+  13: 'This account cannot hold the token yet.',
+};
+/** What a refusal by a Stellar asset contract means. */
+export const tokenMeaning = (code: number): string | undefined => TOKEN_ERRORS[code];
 
 /** True if a financier could take the invoice now. Costs nothing: simulated. */
 export async function checkFree(registry: Registry, key: Uint8Array): Promise<boolean> {

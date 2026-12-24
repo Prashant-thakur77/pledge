@@ -1,9 +1,11 @@
+import { rpc, xdr } from '@stellar/stellar-sdk';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ERRORS, accountRef, ackKey, checkDigit, fromBase64Url, fromHex, identifierHash, parseChave, parseIndiaQr,
-  registryError, toHex, unverifiedKey,
+  refusalOf, registryError, toHex, tokenMeaning, unverifiedKey,
 } from '../src/index.ts';
+import refusals from './refusals.json' with { type: 'json' };
 
 const fixture = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const keys = JSON.parse(fixture('fixtures/keys.json'));
@@ -92,6 +94,16 @@ it('explains every contract error', () => {
   expect(registryError(new Error('HostError: Error(Contract, #2)\n...'))?.name).toBe('AlreadyPledged');
   expect(registryError('timeout')).toBeUndefined();
   expect(registryError(undefined)).toBeUndefined();
+});
+
+it('names the contract that refused a call, from answers recorded on testnet', () => {
+  for (const { what, contract, code, error, events } of refusals) {
+    const sim = { error, events: events.map((e) => xdr.DiagnosticEvent.fromXdr(e, 'base64')) } as unknown as rpc.Api.SimulateTransactionErrorResponse;
+    expect(refusalOf(sim), what).toEqual({ contract, code });
+    expect(refusalOf({ ...sim, events: [] }), what).toEqual({ contract: undefined, code });
+  }
+  expect(refusalOf({ error: 'timeout', events: [] } as unknown as rpc.Api.SimulateTransactionErrorResponse)).toBeUndefined();
+  expect(tokenMeaning(10)).toMatch(/not enough money/);
 });
 
 it('refuses malformed encodings', () => {

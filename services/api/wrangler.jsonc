@@ -15,9 +15,9 @@
   "ratelimits": [
     { "name": "RELAY_LIMIT", "namespace_id": "7301", "simple": { "limit": 30, "period": 60 } },
     { "name": "DEMO_LIMIT", "namespace_id": "7302", "simple": { "limit": 15, "period": 60 } },
-    { "name": "READ_LIMIT", "namespace_id": "7303", "simple": { "limit": 120, "period": 60 } }
+    { "name": "READ_LIMIT", "namespace_id": "7303", "simple": { "limit": 300, "period": 60 } }
   ],
-  "triggers": { "crons": ["*/10 * * * *"] },
+  "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true },
   "vars": {
     "RPC_URL": "https://soroban-testnet.stellar.org",

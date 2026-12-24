@@ -1,7 +1,7 @@
 import {
   Account, Address, BASE_FEE, Keypair, Operation, TransactionBuilder, authorizeEntry, nativeToScVal, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
-import { type ErrorCode, ERRORS, registryError, toHex } from '@pledge/sdk';
+import { type ErrorCode, ERRORS, meaningOf, refusalOf, toHex } from '@pledge/sdk';
 
 /** Simulations need a source account, but not an existing one. */
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
@@ -70,10 +70,12 @@ export class Chain {
     return { value: scValToNative(sim.result!.retval), ledger: sim.latestLedger };
   }
 
-  /** The registry error that a call runs into, if any. */
+  /** The registry error that a call on the registry runs into, if any. A token's refusal is not one. */
   async refusal(func: xdr.HostFunction): Promise<ErrorCode | undefined> {
     const sim = await this.simulate(func);
-    return rpc.Api.isSimulationError(sim) ? registryError(sim.error)?.code : undefined;
+    const refusal = rpc.Api.isSimulationError(sim) ? refusalOf(sim) : undefined;
+    const registry = readCall(func)?.contract;
+    return refusal && (refusal.contract ?? registry) === registry ? meaningOf(refusal.code)?.code : undefined;
   }
 
   /** Valid for about ten minutes. */
