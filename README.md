@@ -198,7 +198,7 @@ transaction exists with the outcome we wrote down, and that every number in thes
 | Testnet decides like the test | 2,000 of 2,000 decisions the same | `node eval/testnet_sample.ts local 200` |
 | The signature check fits in one transaction | 8.26% of its instruction limit | `node eval/bench_rs256.ts testnet` |
 | So does a zero-knowledge proof | 28.6% of the limit | `node eval/private_check.ts testnet` |
-| The contracts on testnet are the code here | 10 of 10 | `node scripts/verify-wasm.ts` |
+| The contracts on testnet are the code here | 10 of 11, and the register once its waiting upgrade has run | `node scripts/verify-wasm.ts` |
 <!-- /numbers -->
 
 [Every measurement, with the command that repeats it](docs/evaluation.md#measured) ·
@@ -325,22 +325,22 @@ repository.
 <!-- numbers:contracts -->
 | Contract | Address | Code on the ledger |
 | --- | --- | --- |
-| Invoice registry | [`CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ`](https://stellar.expert/explorer/testnet/contract/CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ) | same as `pledge_registry.wasm` built here |
+| Invoice registry | [`CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ`](https://stellar.expert/explorer/testnet/contract/CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ) | the version before `pledge_registry.wasm` built here, which waits its two days |
 | Example pool (EXAMPLE) | [`CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM`](https://stellar.expert/explorer/testnet/contract/CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM) | same as `example_pool.wasm` built here |
 | USDC (Circle) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | another party's contract |
 | EURC (Circle) | [`CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ`](https://stellar.expert/explorer/testnet/contract/CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ) | another party's contract |
 | Exchange rates (Reflector) | [`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) | another party's contract |
 | Rupee rate (MOCK) | [`CDIPJBDJZSN3YQUSQWKEL4ABEDG6NMLSGM2EG7EQE3SZL54SRV6WHX6B`](https://stellar.expert/explorer/testnet/contract/CDIPJBDJZSN3YQUSQWKEL4ABEDG6NMLSGM2EG7EQE3SZL54SRV6WHX6B) | same as `mock_oracle.wasm` built here |
-| Receivable notes, factory | [`CDHHNE5V4Q4XYAI7EIFRL5OYFQ7UMFTC6DOXKZBZAUAU44MBAH3COBN2`](https://stellar.expert/explorer/testnet/contract/CDHHNE5V4Q4XYAI7EIFRL5OYFQ7UMFTC6DOXKZBZAUAU44MBAH3COBN2) | another party's contract |
-| Invoice vault | [`CCIEYCZYQXCNVVL25KQETCU2IQXNVQVC25W7GHCHEYPKQU6PGQVIZEDM`](https://stellar.expert/explorer/testnet/contract/CCIEYCZYQXCNVVL25KQETCU2IQXNVQVC25W7GHCHEYPKQU6PGQVIZEDM) | another party's contract |
-| Local-currency payment | [`CD6VGA76C4JBQ5FDAP6AQSW72MGGC6PEHNJFIMBAPPVOCBOSSMVFF7YY`](https://stellar.expert/explorer/testnet/contract/CD6VGA76C4JBQ5FDAP6AQSW72MGGC6PEHNJFIMBAPPVOCBOSSMVFF7YY) | same as `pledge_local_pay.wasm` built here |
+| Receivable notes, factory | [`CDHHNE5V4Q4XYAI7EIFRL5OYFQ7UMFTC6DOXKZBZAUAU44MBAH3COBN2`](https://stellar.expert/explorer/testnet/contract/CDHHNE5V4Q4XYAI7EIFRL5OYFQ7UMFTC6DOXKZBZAUAU44MBAH3COBN2) | same as `pledge_notes.wasm` built here |
+| Invoice vault | [`CCIEYCZYQXCNVVL25KQETCU2IQXNVQVC25W7GHCHEYPKQU6PGQVIZEDM`](https://stellar.expert/explorer/testnet/contract/CCIEYCZYQXCNVVL25KQETCU2IQXNVQVC25W7GHCHEYPKQU6PGQVIZEDM) | same as `pledge_vault.wasm` built here |
+| Local-currency payment | [`CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT`](https://stellar.expert/explorer/testnet/contract/CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT) | same as `pledge_local_pay.wasm` built here |
 | Agent account (spending limit) | [`CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM`](https://stellar.expert/explorer/testnet/contract/CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM) | same as `agent_account.wasm` built here |
 | Post-quantum account (ML-DSA-44) | [`CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG`](https://stellar.expert/explorer/testnet/contract/CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG) | same as `pq_account.wasm` built here |
-| Payment passport | [`CCZZACC6ACMAKU5YJDFQKEMNC3T4YHMAXVOJVOYWGT5GXEQYBMOQSEPM`](https://stellar.expert/explorer/testnet/contract/CCZZACC6ACMAKU5YJDFQKEMNC3T4YHMAXVOJVOYWGT5GXEQYBMOQSEPM) | another party's contract |
-| Cover pool | [`CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX`](https://stellar.expert/explorer/testnet/contract/CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX) | another party's contract |
-| Price guard | [`CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV`](https://stellar.expert/explorer/testnet/contract/CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV) | another party's contract |
+| Payment passport | [`CCZZACC6ACMAKU5YJDFQKEMNC3T4YHMAXVOJVOYWGT5GXEQYBMOQSEPM`](https://stellar.expert/explorer/testnet/contract/CCZZACC6ACMAKU5YJDFQKEMNC3T4YHMAXVOJVOYWGT5GXEQYBMOQSEPM) | same as `pledge_passport.wasm` built here |
+| Cover pool | [`CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX`](https://stellar.expert/explorer/testnet/contract/CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX) | same as `pledge_cover.wasm` built here |
+| Price guard | [`CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV`](https://stellar.expert/explorer/testnet/contract/CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV) | same as `price_guard.wasm` built here |
 
-10 of 10 contracts this project deployed run exactly the Wasm that `stellar contract build` makes from commit `516680d`: the hashes of the code fetched from the ledger and of the local build are the same (`node scripts/verify-wasm.ts`, 2026-12-21 14:32 UTC). CI rebuilds the register and the note and fails if their hashes differ from the deployed ones.
+10 of 11 contracts this project deployed run exactly the Wasm that `stellar contract build` makes from commit `38c5b6e`: the hashes of the code fetched from the ledger and of the local build are the same (`node scripts/verify-wasm.ts`, 2026-12-24 10:58 UTC). CI rebuilds the register and the note and fails if their hashes differ from the deployed ones.
 
 Registry Wasm SHA-256: `2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71`
 

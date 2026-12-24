@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-21T14:32:17.420Z",
-  "commit": "516680d74d93deae9a1e18449eb8cf9a77d8d925",
-  "uncommitted_changes": true,
+  "generated_at": "2026-12-24T10:58:18.705Z",
+  "commit": "38c5b6e28a197e3735ea1dbc81996274b7cf9281",
+  "uncommitted_changes": false,
   "network": "testnet",
   "contracts": [
     {
@@ -9,47 +9,56 @@
       "contract": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
       "wasm": "pledge_registry.wasm",
       "on_chain": "2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71",
-      "built_here": "2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71",
-      "same": true
+      "built_here": "197681abda3d802db51cd55aa61a39597c2cdb778615ce273b2fc1d45f61041e",
+      "same": false,
+      "proposed": true
     },
     {
       "name": "Payment passport",
-      "contract": "CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W",
+      "contract": "CCZZACC6ACMAKU5YJDFQKEMNC3T4YHMAXVOJVOYWGT5GXEQYBMOQSEPM",
       "wasm": "pledge_passport.wasm",
-      "on_chain": "462ac2062fa744dc33014b736dff98bc1b8c805fe08bbfa3c8c89053baf8120e",
-      "built_here": "462ac2062fa744dc33014b736dff98bc1b8c805fe08bbfa3c8c89053baf8120e",
+      "on_chain": "59f61d47efb46c63a46b71ce9c4bac702a6e503d48db5d0e8aa60df129b0a37a",
+      "built_here": "59f61d47efb46c63a46b71ce9c4bac702a6e503d48db5d0e8aa60df129b0a37a",
       "same": true
     },
     {
       "name": "Cover pool",
-      "contract": "CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG",
+      "contract": "CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX",
       "wasm": "pledge_cover.wasm",
-      "on_chain": "96ddfd752519619c5c1665cc470dcd720d75a003062c0bcd75bce690c6c7f8e5",
-      "built_here": "96ddfd752519619c5c1665cc470dcd720d75a003062c0bcd75bce690c6c7f8e5",
+      "on_chain": "32f3b276b4238c3963b983a9ba071d0382a919042ec11f13d9d87bdddeda507b",
+      "built_here": "32f3b276b4238c3963b983a9ba071d0382a919042ec11f13d9d87bdddeda507b",
       "same": true
     },
     {
       "name": "Invoice vault",
-      "contract": "CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63",
+      "contract": "CCIEYCZYQXCNVVL25KQETCU2IQXNVQVC25W7GHCHEYPKQU6PGQVIZEDM",
       "wasm": "pledge_vault.wasm",
-      "on_chain": "6c5fc05d33c7725801f3966b90e2633ae9f84214645b8589632e033139a2c9d2",
-      "built_here": "6c5fc05d33c7725801f3966b90e2633ae9f84214645b8589632e033139a2c9d2",
+      "on_chain": "bb9aaf4afbdac1963a2c06d1095179870ecbbcd13142ded073cce1c6ce38ddad",
+      "built_here": "bb9aaf4afbdac1963a2c06d1095179870ecbbcd13142ded073cce1c6ce38ddad",
       "same": true
     },
     {
       "name": "Receivable notes, factory",
-      "contract": "CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C",
+      "contract": "CDHHNE5V4Q4XYAI7EIFRL5OYFQ7UMFTC6DOXKZBZAUAU44MBAH3COBN2",
       "wasm": "pledge_notes.wasm",
-      "on_chain": "a42dbfa0c34ba94c7a4c8131124bfc083be5769d461198fb5a889fbf0626d006",
-      "built_here": "a42dbfa0c34ba94c7a4c8131124bfc083be5769d461198fb5a889fbf0626d006",
+      "on_chain": "ae585dcc92985b64adcbe88fddbfb21805b161128ec2ea891d8a6d5469d3f091",
+      "built_here": "ae585dcc92985b64adcbe88fddbfb21805b161128ec2ea891d8a6d5469d3f091",
       "same": true
     },
     {
       "name": "Local-currency payment",
-      "contract": "CD6VGA76C4JBQ5FDAP6AQSW72MGGC6PEHNJFIMBAPPVOCBOSSMVFF7YY",
+      "contract": "CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT",
       "wasm": "pledge_local_pay.wasm",
-      "on_chain": "2475d2b5b21345953e3a505c3fe934aa12b5f5ac43c5a4e0577ee0bb09ea290f",
-      "built_here": "2475d2b5b21345953e3a505c3fe934aa12b5f5ac43c5a4e0577ee0bb09ea290f",
+      "on_chain": "b3d952fe63f0dd1b3e4649e19e7da9219b0e262d1c1aa4b9289ef9059297d84d",
+      "built_here": "b3d952fe63f0dd1b3e4649e19e7da9219b0e262d1c1aa4b9289ef9059297d84d",
+      "same": true
+    },
+    {
+      "name": "Price guard",
+      "contract": "CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV",
+      "wasm": "price_guard.wasm",
+      "on_chain": "714d7d47020566418b34cf7b34dce0d741303193e79b81668d06d37d09358c5f",
+      "built_here": "714d7d47020566418b34cf7b34dce0d741303193e79b81668d06d37d09358c5f",
       "same": true
     },
     {
@@ -86,5 +95,5 @@
     }
   ],
   "same": 10,
-  "total": 10
+  "total": 11
 }

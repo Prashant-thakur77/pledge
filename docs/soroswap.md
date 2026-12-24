@@ -101,12 +101,12 @@ The rate comes from a pool that we seeded ourselves, at the register's own testn
 <!-- numbers:local_pay -->
 | Step | Result | Fee (XLM) | Transaction |
 | --- | --- | --- | --- |
-| Factor B finances an invoice of 90 rupees and pays the seller 0.80 USDC | `PLEDGED` | 0.0021 | [7d204ed0](https://stellar.expert/explorer/testnet/tx/7d204ed04d35960233959e1e5f1117a7fa65b5f2a9fe5d1191adc27df2a6fe92) |
-| Factor B opens a Soroswap pair of INRTMOCK and USDC with 1351.35 INRTMOCK and 15.00 USDC | `POOL OPENED` | 0.1242 | [c75a605f](https://stellar.expert/explorer/testnet/tx/c75a605f5ccbc866d1ea9d22d63a31d1ce47c161413cff9b1e30815fe8c8150a) |
-| The payer allows 96.7118197 INRTMOCK, one smallest unit less than the swap needs | `MaxInExceeded` | 0.0022 | [4057025a](https://stellar.expert/explorer/testnet/tx/4057025a36184928c4217a81bd018a0401b2743762f095ceff901e3356588f6f) |
-| The payer tries to pay an invoice that nobody financed; the register refuses | `NothingOwed` | 0.0022 | [0dfae948](https://stellar.expert/explorer/testnet/tx/0dfae94888b1dcd0e48c2c67a7ff2564a280b10f466fcaa8fe4fd96b006cf69c) |
-| The payer spends 96.7118198 INRTMOCK; in the same transaction Factor B receives 1.00 USDC | `PAID` | 0.4857 | [899a69da](https://stellar.expert/explorer/testnet/tx/899a69da1bd10f82046e2c806a9bcabe148768786004795152844a8ab6f6bbf9) |
-| Factor B withdraws the pool: 1448.06 INRTMOCK and 14.00 USDC | `POOL CLOSED` | 0.0022 | [1f83f0d3](https://stellar.expert/explorer/testnet/tx/1f83f0d3d478445578d93d2b9dc372c79c60746bc65ae8f58fb435d8f64ded29) |
+| Factor B finances an invoice of 90 rupees and pays the seller 0.80 USDC | `PLEDGED` | 0.0021 | [39d008bc](https://stellar.expert/explorer/testnet/tx/39d008bc2654e207e0ba7e61de989fcd94048ddd870712c7321bd0596b835d06) |
+| Factor B opens a Soroswap pair of INRTMOCK and USDC with 1351.35 INRTMOCK and 15.00 USDC | `POOL OPENED` | 0.1242 | [c5340a92](https://stellar.expert/explorer/testnet/tx/c5340a926cbb0621cffd0b07c5eba0a75c3882f7b4230f6cc40e3c18be1e79ef) |
+| The payer allows 96.7118197 INRTMOCK, one smallest unit less than the swap needs | `MaxInExceeded` | 0.0022 | [7723d646](https://stellar.expert/explorer/testnet/tx/7723d646c668c4a741f0105c46f5b5a984a8e7e73faa1e44863f1994b5d18bdb) |
+| The payer tries to pay an invoice that nobody financed; the register refuses | `NothingOwed` | 0.0022 | [c497ca8e](https://stellar.expert/explorer/testnet/tx/c497ca8e7b4b88c72d9a5217d49b8e05fd8455059f935ef87cb58caffe58d973) |
+| The payer spends 96.7118198 INRTMOCK; in the same transaction Factor B receives 1.00 USDC | `PAID` | 0.0124 | [7d7dbe77](https://stellar.expert/explorer/testnet/tx/7d7dbe77db74796bc39afc2ce4111d7ef9eacf54981cba8c41f8f5a0166d8459) |
+| Factor B withdraws the pool: 1448.06 INRTMOCK and 14.00 USDC | `POOL CLOSED` | 0.0022 | [36f89ef6](https://stellar.expert/explorer/testnet/tx/36f89ef67aa26ffca308e8ab033d60590cc6b403d6231e3f4aba23176d8c7542) |
 
 The invoice was for 90 rupees, 1.00 USDC at the register's rate of 90.0901 rupees to the dollar. The payer spent 96.7118198 INRTMOCK, 96.8086 to the dollar: 7.458% above the pool's starting rate. 0.9671181 of the 97.6789379 the payer allowed came back in the same transaction. Neither refusal moved any money.
 <!-- /numbers -->
@@ -124,9 +124,9 @@ touch before and after each one and stops if anything changed. The details are i
 | Soroswap factory | [`CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY`](https://stellar.expert/explorer/testnet/contract/CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY) |
 | Note of the traded invoice | [`CBFFTVCEM3KTRDFTMVYR6XNY3QJGW5Z34LQ4DM4246MPPVXUZHWFI6XW`](https://stellar.expert/explorer/testnet/contract/CBFFTVCEM3KTRDFTMVYR6XNY3QJGW5Z34LQ4DM4246MPPVXUZHWFI6XW) |
 | Note/USDC pair | [`CC56ZW5D4QR6J2ASY4XQDHBRZ3BUBY43M53LNXDYQRQND6OCWLBWVV5X`](https://stellar.expert/explorer/testnet/contract/CC56ZW5D4QR6J2ASY4XQDHBRZ3BUBY43M53LNXDYQRQND6OCWLBWVV5X) |
-| Local-currency payment (local-pay) | [`CD6VGA76C4JBQ5FDAP6AQSW72MGGC6PEHNJFIMBAPPVOCBOSSMVFF7YY`](https://stellar.expert/explorer/testnet/contract/CD6VGA76C4JBQ5FDAP6AQSW72MGGC6PEHNJFIMBAPPVOCBOSSMVFF7YY) |
-| INRTMOCK (MOCK rupee token) | [`CBVZC7NEEHWTYC2QCU24G76CB7R6LY3ADIP56NSJO2NE2ZISIYWLSEQW`](https://stellar.expert/explorer/testnet/contract/CBVZC7NEEHWTYC2QCU24G76CB7R6LY3ADIP56NSJO2NE2ZISIYWLSEQW) |
-| INRTMOCK/USDC pair | [`CBH76XFZVCQJ2XIRUGQPD4BZ6UVSKE5WUY45SLXIQVOHMI2KCV73T7X4`](https://stellar.expert/explorer/testnet/contract/CBH76XFZVCQJ2XIRUGQPD4BZ6UVSKE5WUY45SLXIQVOHMI2KCV73T7X4) |
+| Local-currency payment (local-pay) | [`CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT`](https://stellar.expert/explorer/testnet/contract/CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT) |
+| INRTMOCK (MOCK rupee token) | [`CBRIFWVPS2HW2AENBBEHVA5SIXROMKF2W2NSSGDS3YCIS24CDBCSRV6K`](https://stellar.expert/explorer/testnet/contract/CBRIFWVPS2HW2AENBBEHVA5SIXROMKF2W2NSSGDS3YCIS24CDBCSRV6K) |
+| INRTMOCK/USDC pair | [`CDFAXFSSLJN7NXHEMIFQU2ZYNVD4HN6ULWEDN27G722CWZOVEZMQPO47`](https://stellar.expert/explorer/testnet/contract/CDFAXFSSLJN7NXHEMIFQU2ZYNVD4HN6ULWEDN27G722CWZOVEZMQPO47) |
 <!-- /numbers -->
 
 The Soroswap router and factory are the ones Soroswap lists for testnet in
