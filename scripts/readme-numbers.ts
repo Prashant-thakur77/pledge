@@ -31,12 +31,15 @@ const table = (head: string[], rows: (string | number)[][]) =>
 const swapSteps = (steps: { step: string; outcome: string; hash: string; fee_stroops: number }[]) =>
   table(['Step', 'Result', 'Fee (XLM)', 'Transaction'], steps.map((s) => [s.step, `\`${s.outcome}\``, (s.fee_stroops / 1e7).toFixed(4), tx(s.hash)]));
 const minute = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+interface Upgrade { wasm_hash: string; replaces: string; ready_at: string; propose_tx: string; execute_tx?: string; executed_at?: string }
+const upgrades: Upgrade[] = d.upgrades;
 /** The network a result came from, and on testnet the registry version that was running then. */
 const ranOn = (r: { generated_at: string; network?: string }) => r.network !== 'testnet' ? 'a local network'
-  : `testnet, version ${d.upgrade?.executed_at && r.generated_at >= d.upgrade.executed_at ? 2 : 1}`;
-const upgrade = (u: { wasm_hash: string; replaces: string; ready_at: string; propose_tx: string; execute_tx?: string } | undefined) => !u ? ''
-  : u.execute_tx ? `This is version 2. It replaced \`${u.replaces}\` through the contract's own governance: two of three keys proposed it (${tx(u.propose_tx)}; on testnet this project holds all three), and it was carried out after two days in public (${tx(u.execute_tx)}).\n\n`
-    : `The source code here is version 2, \`${u.wasm_hash}\`. Two of three keys proposed it on testnet (${tx(u.propose_tx)}; on testnet this project holds all three). The contract makes every change wait two days, so the first version runs until ${minute(u.ready_at)}.\n\n`;
+  : `testnet, version ${1 + upgrades.filter((u) => u.executed_at && r.generated_at >= u.executed_at).length}`;
+/** How the running code came about, and what is waiting to replace it. */
+const history = () => upgrades.map((u, i) => u.execute_tx
+  ? `Version ${i + 2} replaced \`${u.replaces.slice(0, 8)}…\` through the contract's own governance: two of three keys proposed it (${tx(u.propose_tx)}; on testnet this project holds all three), and it was carried out after two days in public (${tx(u.execute_tx)}).\n\n`
+  : `The source code here is version ${i + 2}, \`${u.wasm_hash}\`. Two of three keys proposed it (${tx(u.propose_tx)}). The contract makes every change wait two days in public, so version ${i + 1} runs until ${minute(u.ready_at)}.\n\n`).join('');
 
 const KINDS: [string, string][] = [
   ['sold_twice', 'Same invoice sold twice'],
@@ -82,7 +85,7 @@ const blocks: Record<string, () => string> = {
   ].map(([name, id]) => [name, contract(id), codeOf(id)])) + `\n\n${wasm.same} of ${wasm.total} contracts this project deployed run exactly the Wasm that \`stellar contract build\` `
     + `makes from commit \`${wasm.commit.slice(0, 7)}\`: the hashes of the code fetched from the ledger and of the local build are the same `
     + `(\`node scripts/verify-wasm.ts\`, ${minute(wasm.generated_at)}). CI rebuilds the register and the note and fails if their hashes differ from the deployed ones.`
-    + `\n\nRegistry Wasm SHA-256: \`${d.wasm_hash}\`\n\n${upgrade(d.upgrade)}`
+    + `\n\nRegistry Wasm SHA-256: \`${d.wasm_hash}\`\n\n${history()}`
     + `On the Stellar Registry the contract is [\`${d.stellar_registry.name}\`](https://testnet.rgstry.xyz/contracts/${d.stellar_registry.name}) (${tx(d.stellar_registry.name_tx)}) and its code is `
     + `[\`${d.stellar_registry.code}\`](https://testnet.rgstry.xyz/wasms/${d.stellar_registry.code}) ${d.stellar_registry.version} (${tx(d.stellar_registry.publish_tx)}).`,
   fraud: () => `${n(feb.requests)} requests: ${n(feb.honest)} honest ones from February 2024 and ${n(fraud.frauds_per_kind)} of each fraud.\n\n${fraudTable('202402')}`,

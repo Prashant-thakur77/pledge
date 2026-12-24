@@ -98,15 +98,24 @@
     "GC46HUFC4E7GNVH3XVERMXA4KNY3EVYK55YTJIJZYED6N3KVTSL6Q7TL",
     "GB35G6ETUDPO6ZO7XKNGYXBTAPKFB5R4QRVBI6VWHJBCDKVDJHPZYDF5"
   ],
-  "upgrade": {
-    "wasm_hash": "2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71",
-    "replaces": "873a566cd834d7b45e1e9bffd985d5fee08f98802098a4aaaddd4bf6c489faed",
-    "proposal": 0,
-    "ready_at": "2026-12-19T04:18:29.000Z",
-    "propose_tx": "ff8e70b01da0816ff71aa54f6ef219927b9d7906d28a61d970ff071136306d23",
-    "execute_tx": "962f913784a2e0d64ffc9c5118a2e7bd664ab95189f9619cbb6d131a1d6496e7",
-    "executed_at": "2026-12-20T18:23:26.000Z"
-  },
+  "upgrades": [
+    {
+      "wasm_hash": "2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71",
+      "replaces": "873a566cd834d7b45e1e9bffd985d5fee08f98802098a4aaaddd4bf6c489faed",
+      "proposal": 0,
+      "ready_at": "2026-12-19T04:18:29.000Z",
+      "propose_tx": "ff8e70b01da0816ff71aa54f6ef219927b9d7906d28a61d970ff071136306d23",
+      "execute_tx": "962f913784a2e0d64ffc9c5118a2e7bd664ab95189f9619cbb6d131a1d6496e7",
+      "executed_at": "2026-12-20T18:23:26.000Z"
+    },
+    {
+      "wasm_hash": "197681abda3d802db51cd55aa61a39597c2cdb778615ce273b2fc1d45f61041e",
+      "replaces": "2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71",
+      "proposal": 2,
+      "ready_at": "2026-12-26T09:52:39.000Z",
+      "propose_tx": "ad62d52750adc7f5745fb92889401bbb91fbbe27afa7de5f4e43304fbedf3ef8"
+    }
+  ],
   "notes": "CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C",
   "note_wasm_hash": "ff7efbb9456c7b0b90ef3322c9bcfffb908ff14d84d256d366b3cfe632abc04d",
   "vault": "CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63",

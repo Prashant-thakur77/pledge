@@ -5,8 +5,8 @@
 // Usage: node eval/notes_vault_check.ts [local|testnet]
 import { Address, Keypair, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { Level, explorerLink, toHex, utf8 } from '@pledge/sdk';
-import { loadDeployment, saveDeployment } from '../scripts/lib/deployment.ts';
-import { call, networkArg, wasm, writeResult } from '../scripts/lib/net.ts';
+import { market, plain, vaultPolicy } from '../scripts/lib/market.ts';
+import { call, networkArg, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
 
 const s = new Session(networkArg());
@@ -21,8 +21,6 @@ function log(step: string, outcome: string, hash: string) {
 const address = (a: string) => Address.fromString(a).toScVal();
 const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
 const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b));
-const u32 = (n: number) => xdr.ScVal.scvU32(n);
-const field = (key: string, val: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val });
 
 type Done = Awaited<ReturnType<typeof net.submit>>;
 function record(name: string, done: Done) {
@@ -52,33 +50,7 @@ async function refusedWith(signer: Keypair, op: xdr.Operation, code: number) {
 
 // --- Contracts: deployed once per network, then reused ---
 
-const deployer = await net.fund(s.keys.account('deployer'));
-const known = s.hasKeys ? d : undefined;
-let noteWasmHash = known?.note_wasm_hash;
-let notes = known?.notes;
-if (!notes) {
-  noteWasmHash = (await net.upload(deployer, wasm('pledge_note'))).toString('hex');
-  notes = await net.deploy(deployer, wasm('pledge_notes'), [
-    address(d.registry), xdr.ScVal.scvBytes(Buffer.from(noteWasmHash, 'hex')),
-  ]);
-}
-const policy = {
-  min_level: Level.GovSigned, max_advance_bps: 8_000, max_seller_bps: 2_500, max_term_days: 120,
-  // Every invoice on this deployment is signed with a TEST key.
-  allow_test_keys: true,
-};
-const vault = known?.vault ?? await net.deploy(deployer, wasm('pledge_vault'), [xdr.ScVal.scvMap([
-  field('allow_test_keys', xdr.ScVal.scvBool(policy.allow_test_keys)),
-  field('asset', address(token)),
-  field('max_advance_bps', u32(policy.max_advance_bps)),
-  field('max_seller_bps', u32(policy.max_seller_bps)),
-  field('max_term_days', u32(policy.max_term_days)),
-  field('min_level', u32(policy.min_level)),
-  field('registry', address(d.registry)),
-])]);
-if (s.hasKeys && !(known?.notes && known.vault)) {
-  saveDeployment({ ...loadDeployment(net.name), notes, note_wasm_hash: noteWasmHash, vault });
-}
+const { notes, note_wasm_hash: noteWasmHash, vault } = await market(s, ['notes', 'note_wasm_hash', 'vault']);
 console.log(`notes ${notes}\nvault ${vault}`);
 
 // --- People ---
@@ -115,8 +87,9 @@ const snapshot = async () => {
 };
 const vaultBefore = await snapshot();
 const deposit = 20n * USDC;
+const least = async (fn: 'preview_deposit' | 'preview_redeem', n: bigint) => i128(BigInt(await view(vault, fn, i128(n))) * 99n / 100n);
 const deposited = await run('vault.deposit', depositor, call(vault, 'deposit',
-  address(depositor.publicKey()), i128(deposit), address(depositor.publicKey())));
+  address(depositor.publicKey()), i128(deposit), address(depositor.publicKey()), await least('preview_deposit', deposit)));
 const shares = BigInt(deposited.value);
 log(`A depositor puts ${usdc(deposit)} USDC into the vault`, 'DEPOSITED', deposited.hash);
 const afterDeposit = await snapshot();
@@ -149,7 +122,7 @@ log('Anyone settles the paid position', 'SETTLED', settled.hash);
 const depositorBefore = await balance(depositor.publicKey());
 const redeemable: bigint = await view(vault, 'max_redeem', address(depositor.publicKey()));
 const redeemed = await run('vault.redeem', depositor, call(vault, 'redeem',
-  i128(redeemable), address(depositor.publicKey()), address(depositor.publicKey())));
+  i128(redeemable), address(depositor.publicKey()), address(depositor.publicKey()), await least('preview_redeem', redeemable)));
 const back = BigInt(redeemed.value);
 if (await balance(depositor.publicKey()) !== depositorBefore + back) throw new Error('the redemption did not arrive');
 log(`The depositor redeems ${redeemable} share units for ${usdc(back)} USDC`, 'REDEEMED', redeemed.hash);
@@ -215,7 +188,7 @@ writeResult(net.name === 'testnet' ? 'notes_vault' : 'notes_vault_local', {
   network: net.name,
   registry: d.registry,
   contracts: { notes, note_wasm_hash: noteWasmHash, vault, note },
-  vault_policy: { ...policy, asset: token },
+  vault_policy: { ...plain(vaultPolicy), asset: token },
   invoices: { vault: toHex(forVault), notes: toHex(forNotes) },
   vault: {
     deposit_usdc: usdc(deposit), shares_minted: shares.toString(), advance_usdc: usdc(advance),

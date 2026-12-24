@@ -10,7 +10,7 @@ import { KINDS, SYSTEMS, percent } from '@/lib/story';
 import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, priceGuard as guard, replay, notesVault as nv, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
 
 interface Change { propose_tx: string; ready_at: string; execute_tx?: string }
-const upgrade: Change = deployment.upgrade;
+const upgrades: Change[] = deployment.upgrades;
 const feed: Change = deployment.feed_change;
 
 export const metadata: Metadata = { title: 'Evidence', description: 'Contracts, transactions, measurements and everything that is simulated.' };
@@ -138,12 +138,14 @@ export default function Evidence() {
         <p className="mt-4 max-w-[64ch] text-lg">Each address runs the code this repository builds. <code className="mono text-[0.9em]">node scripts/verify-wasm.ts</code> compares the two for every contract.</p>
         <Addresses rows={[['Invoice registry', deployment.registry], ['USDC (Circle)', deployment.tokens.USDC]]} />
         <Fold title={`${OTHERS.length} more contracts`} className="mt-4"><Addresses rows={OTHERS} /></Fold>
-        {deployment.vault_seed && <p className="mt-4 max-w-[64ch] text-ink-2">The project put {deployment.vault_seed.usdc} test USDC into the vault so that visitors&rsquo; invoices fit its rules: <Tx hash={deployment.vault_seed.tx} />. That depositor&rsquo;s key was not kept.</p>}
-        {deployment.cover_seed && <p className="mt-4 max-w-[64ch] text-ink-2">It put {deployment.cover_seed.usdc} test USDC into the cover pool so that visitors can insure invoices: <Tx hash={deployment.cover_seed.tx} />. That depositor&rsquo;s key was not kept either.</p>}
+        {deployment.vault_seed && <p className="mt-4 max-w-[64ch] text-ink-2">The project put {deployment.vault_seed.usdc} test USDC into the vault so that visitors&rsquo; invoices fit its rules, last in <Tx hash={deployment.vault_seed.txs.at(-1)!} />. The depositors&rsquo; keys were not kept.</p>}
+        {deployment.cover_seed && <p className="mt-4 max-w-[64ch] text-ink-2">It put {deployment.cover_seed.usdc} test USDC into the cover pool so that visitors can insure invoices, last in <Tx hash={deployment.cover_seed.txs.at(-1)!} />. Those keys were not kept either.</p>}
         <p className="mt-4 text-ink-2">Registry Wasm SHA-256: <span className="mono break-all text-ink">{deployment.wasm_hash}</span></p>
-        <p className="mt-4 max-w-[64ch] text-ink-2">{upgrade.execute_tx
-          ? <>This is version 2. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />, and <Tx hash={upgrade.execute_tx} /> carried it out after two days in public. The address and the invoices stayed the same.</>
-          : <>Version 2 is on its way. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />. The contract makes every change wait two days in public, so it can take effect from {upgrade.ready_at.slice(0, 10)}.</>}</p>
+        {upgrades.map((u, i) => (
+          <p key={u.propose_tx} className="mt-4 max-w-[64ch] text-ink-2">{u.execute_tx
+            ? <>Version {i + 2} was proposed by two of three keys in <Tx hash={u.propose_tx} />, and <Tx hash={u.execute_tx} /> carried it out after two days in public. The address and the invoices stayed the same.</>
+            : <>Version {i + 2} is on its way. Two of three keys proposed it in <Tx hash={u.propose_tx} />. The contract makes every change wait two days in public, so it can take effect from {day(Date.parse(u.ready_at) / 1000)}.</>}</p>
+        ))}
       </Section>
 
       <Section id="price" title="An exchange rate that one feed cannot move" command="node eval/price_guard_check.ts testnet">

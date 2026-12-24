@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-24T09:38:14.873Z",
-  "commit": "959fb331e23095c1da89e6ed61c6b0d2838f5fb8",
+  "generated_at": "2026-12-24T09:51:24.907Z",
+  "commit": "b1b110a556ca3efc78cfa1191a79dbc235fe7918",
   "uncommitted_changes": false,
   "network": "testnet",
   "register": {
-    "contract": "CBRZ4T3ICMYONGLMT2DBUM6GVFAXGNN3W3P5FA7MJD326HPXBEUN46Y3",
+    "contract": "CCK6M5MOPI5VS2AUX2XSLM4EDZGZGL2GGSUG5ZFBD7RLJDL23YGKGOFB",
     "throwaway": true,
     "version": 3,
-    "wasm_hash": "2ed71bbe486269704e98607cbc69d84b56ba954f36338447f29aa0254279298d",
-    "wasm_bytes": 124972,
+    "wasm_hash": "197681abda3d802db51cd55aa61a39597c2cdb778615ce273b2fc1d45f61041e",
+    "wasm_bytes": 126114,
     "wasm_limit": 131072
   },
   "proof": {
@@ -19,16 +19,16 @@
   },
   "cost": {
     "by_proof": {
-      "instructions": 114448239,
-      "fee_xlm": 0.0155105,
+      "instructions": 114437758,
+      "fee_xlm": 0.0155102,
       "transaction_bytes": 19856,
-      "tx": "222e859c418787acc631cbd7af42df7c5721033f726467dd2931a8978db3a0be"
+      "tx": "c10ac4bc17abfb3466ba880ca29f0766e21e9a680d1a1cb5fc317892d44c5f69"
     },
     "by_qr_code": {
-      "instructions": 34825584,
-      "fee_xlm": 0.0093709,
+      "instructions": 34833988,
+      "fee_xlm": 0.0093712,
       "transaction_bytes": 2648,
-      "tx": "048086ed09841c2a8d2946db023662dff72875231cb7be99c6f24b362afa8e06"
+      "tx": "8f236e54a3c568e4fd85e093dea2025ac8b5767e2a7850c5b48abcc28bda6783"
     },
     "instruction_limit": 400000000,
     "transaction_bytes_limit": 132096,
@@ -61,32 +61,32 @@
     {
       "step": "Raise the amount shown beside the proof",
       "outcome": "REFUSED: BadProof",
-      "hash": "53e7bd05ceacfd37d4f17cb6f1374744ae9426f20b814009d169462798da320c",
-      "link": "https://stellar.expert/explorer/testnet/tx/53e7bd05ceacfd37d4f17cb6f1374744ae9426f20b814009d169462798da320c"
+      "hash": "726f34243d0fe24d8cb1853ea13ca0a1d876b7af1f46d13e3cf323e898711610",
+      "link": "https://stellar.expert/explorer/testnet/tx/726f34243d0fe24d8cb1853ea13ca0a1d876b7af1f46d13e3cf323e898711610"
     },
     {
       "step": "Register the invoice by its proof",
       "outcome": "REGISTERED",
-      "hash": "222e859c418787acc631cbd7af42df7c5721033f726467dd2931a8978db3a0be",
-      "link": "https://stellar.expert/explorer/testnet/tx/222e859c418787acc631cbd7af42df7c5721033f726467dd2931a8978db3a0be"
+      "hash": "c10ac4bc17abfb3466ba880ca29f0766e21e9a680d1a1cb5fc317892d44c5f69",
+      "link": "https://stellar.expert/explorer/testnet/tx/c10ac4bc17abfb3466ba880ca29f0766e21e9a680d1a1cb5fc317892d44c5f69"
     },
     {
       "step": "Register the same invoice again with its QR code",
       "outcome": "REFUSED: AlreadyRegistered",
-      "hash": "d9c6a47a31017380804df0374f15af07f00ed972b20ca95207b545769078c637",
-      "link": "https://stellar.expert/explorer/testnet/tx/d9c6a47a31017380804df0374f15af07f00ed972b20ca95207b545769078c637"
+      "hash": "01d8f686d109c5d6109f68cf3688445552431c59118fc72d3fd9fe9700c19620",
+      "link": "https://stellar.expert/explorer/testnet/tx/01d8f686d109c5d6109f68cf3688445552431c59118fc72d3fd9fe9700c19620"
     },
     {
       "step": "Register another invoice with its QR code",
       "outcome": "REGISTERED",
-      "hash": "048086ed09841c2a8d2946db023662dff72875231cb7be99c6f24b362afa8e06",
-      "link": "https://stellar.expert/explorer/testnet/tx/048086ed09841c2a8d2946db023662dff72875231cb7be99c6f24b362afa8e06"
+      "hash": "8f236e54a3c568e4fd85e093dea2025ac8b5767e2a7850c5b48abcc28bda6783",
+      "link": "https://stellar.expert/explorer/testnet/tx/8f236e54a3c568e4fd85e093dea2025ac8b5767e2a7850c5b48abcc28bda6783"
     },
     {
       "step": "Register that one again by a proof",
       "outcome": "REFUSED: AlreadyRegistered",
-      "hash": "6ac9c09d5ad405f95c454331e1df6731ba71caf89072b06e74b19d34f8a9496a",
-      "link": "https://stellar.expert/explorer/testnet/tx/6ac9c09d5ad405f95c454331e1df6731ba71caf89072b06e74b19d34f8a9496a"
+      "hash": "d1277a6a79165b81486f2312060f8f5664b0a0091b5ae4382a4f2f4f56ab1639",
+      "link": "https://stellar.expert/explorer/testnet/tx/d1277a6a79165b81486f2312060f8f5664b0a0091b5ae4382a4f2f4f56ab1639"
     },
     {
       "step": "Look for 7 private values in the transaction",
@@ -95,26 +95,26 @@
     {
       "step": "Offer it for financing",
       "outcome": "OFFERED",
-      "hash": "8797e50f55108bedb2b38a78a3ca3905b773bf6a73099e94ba29da1668f55de9",
-      "link": "https://stellar.expert/explorer/testnet/tx/8797e50f55108bedb2b38a78a3ca3905b773bf6a73099e94ba29da1668f55de9"
+      "hash": "8ea3d0d8c45276908d5b21d759481865ad46ca770ed5a48c3f5fefcf1559abfa",
+      "link": "https://stellar.expert/explorer/testnet/tx/8ea3d0d8c45276908d5b21d759481865ad46ca770ed5a48c3f5fefcf1559abfa"
     },
     {
       "step": "Finance it",
       "outcome": "PLEDGED",
-      "hash": "78de9b514989f3393ef3cc6c6128083dd21b8ba9a28a9a70c867b99d32c7939d",
-      "link": "https://stellar.expert/explorer/testnet/tx/78de9b514989f3393ef3cc6c6128083dd21b8ba9a28a9a70c867b99d32c7939d"
+      "hash": "fb3a126beea218daaa9b89090b49d0b300bf18684ff17ab6ff18e373366d33f9",
+      "link": "https://stellar.expert/explorer/testnet/tx/fb3a126beea218daaa9b89090b49d0b300bf18684ff17ab6ff18e373366d33f9"
     },
     {
       "step": "Finance it a second time",
       "outcome": "REFUSED: AlreadyPledged",
-      "hash": "a5c86087421f4474a0efc615dbd4e70077beff01be3f77eb9dd03fd7c1cf6c6f",
-      "link": "https://stellar.expert/explorer/testnet/tx/a5c86087421f4474a0efc615dbd4e70077beff01be3f77eb9dd03fd7c1cf6c6f"
+      "hash": "3bc694978ee5f472b2eecf2631d6f3f4f852c0c29b2da4ad25fb6ebdda46b6fc",
+      "link": "https://stellar.expert/explorer/testnet/tx/3bc694978ee5f472b2eecf2631d6f3f4f852c0c29b2da4ad25fb6ebdda46b6fc"
     },
     {
       "step": "Pay it in full",
       "outcome": "PAID",
-      "hash": "04cad2c615deb3de5eac15d0f6aa0d18bea38e820d3cf47a076eee97d2ab46b0",
-      "link": "https://stellar.expert/explorer/testnet/tx/04cad2c615deb3de5eac15d0f6aa0d18bea38e820d3cf47a076eee97d2ab46b0"
+      "hash": "ed71428af523369ca5b92629517491945d672a5a53605daeb953028c140a4fe3",
+      "link": "https://stellar.expert/explorer/testnet/tx/ed71428af523369ca5b92629517491945d672a5a53605daeb953028c140a4fe3"
     }
   ],
   "browser": {
@@ -123,44 +123,44 @@
     "one_thread": {
       "threads": 1,
       "first": {
-        "load_ms": 5974,
-        "solve_ms": 375,
-        "prove_ms": 8239,
-        "total_ms": 14588
+        "load_ms": 4554,
+        "solve_ms": 253,
+        "prove_ms": 5819,
+        "total_ms": 10626
       },
       "second": {
-        "load_ms": 459,
-        "solve_ms": 190,
-        "prove_ms": 8404,
-        "total_ms": 9053
+        "load_ms": 326,
+        "solve_ms": 116,
+        "prove_ms": 5732,
+        "total_ms": 6174
       },
-      "renderer_peak_mb": 473,
+      "renderer_peak_mb": 474,
       "download_bytes": {
         "prover": 5519111,
-        "public_setup": 6300050,
+        "public_setup": 6300074,
         "setup_files": {
-          "crs.aztec-cdn.foundation/g1_compressed.dat": 4199685,
-          "crs.aztec-cdn.foundation/g2.dat": 480,
-          "crs.aztec-cdn.foundation/grumpkin_g1_v2.dat": 2099885
+          "crs.aztec-cdn.foundation/g1_compressed.dat": 4199688,
+          "crs.aztec-cdn.foundation/g2.dat": 476,
+          "crs.aztec-cdn.foundation/grumpkin_g1_v2.dat": 2099910
         }
       }
     },
     "several_threads": {
       "threads": 4,
       "first": {
-        "load_ms": 4275,
-        "solve_ms": 382,
-        "prove_ms": 3124,
-        "total_ms": 7781
+        "load_ms": 3102,
+        "solve_ms": 240,
+        "prove_ms": 2074,
+        "total_ms": 5416
       },
-      "renderer_peak_mb": 419,
+      "renderer_peak_mb": 433,
       "download_bytes": {
         "prover": 5520161,
-        "public_setup": 6300052,
+        "public_setup": 6300063,
         "setup_files": {
-          "crs.aztec-cdn.foundation/g1_compressed.dat": 4199688,
-          "crs.aztec-cdn.foundation/g2.dat": 478,
-          "crs.aztec-cdn.foundation/grumpkin_g1_v2.dat": 2099886
+          "crs.aztec-cdn.foundation/g1_compressed.dat": 4199699,
+          "crs.aztec-cdn.foundation/g2.dat": 473,
+          "crs.aztec-cdn.foundation/grumpkin_g1_v2.dat": 2099891
         }
       }
     }

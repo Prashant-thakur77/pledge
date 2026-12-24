@@ -19,7 +19,7 @@ const offline = process.argv.includes('--offline');
 
 if (offline) {
   const pairs: [string, string, string | undefined][] = [
-    ['register', 'pledge_registry', d.wasm_hash],
+    ['register', 'pledge_registry', d.upgrades?.at(-1)?.wasm_hash ?? d.wasm_hash],
     ['receivable note', 'pledge_note', d.note_wasm_hash],
   ];
   let bad = 0;
@@ -40,6 +40,7 @@ const contracts: [string, string, string | undefined][] = [
   ['Invoice vault', 'pledge_vault', d.vault],
   ['Receivable notes, factory', 'pledge_notes', d.notes],
   ['Local-currency payment', 'pledge_local_pay', d.local_pay],
+  ['Price guard', 'price_guard', d.price_guard],
   ['Example pool (EXAMPLE)', 'example_pool', d.example_pool],
   ['Rupee rate (MOCK)', 'mock_oracle', d.mock_oracle],
   ['Agent account', 'agent_account', accounts.agent_account],
@@ -47,13 +48,16 @@ const contracts: [string, string, string | undefined][] = [
 ];
 
 const net = new Net('testnet');
+/** Code that the register's governance has announced and not yet put in place. */
+const waiting = d.upgrades?.find((u) => !u.execute_tx)?.wasm_hash;
 const rows = [];
 for (const [name, file, id] of contracts) {
   if (!id) continue;
   const chain = sha(await net.server.getContractWasmByContractId(id));
   const local = built(file);
-  rows.push({ name, contract: id, wasm: `${file}.wasm`, on_chain: chain, built_here: local, same: chain === local });
-  console.log(`${chain === local ? 'same     ' : 'DIFFERENT'}  ${name}: chain ${chain.slice(0, 16)}, built ${local?.slice(0, 16) ?? 'missing'}`);
+  const proposed = id === d.registry && local === waiting;
+  rows.push({ name, contract: id, wasm: `${file}.wasm`, on_chain: chain, built_here: local, same: chain === local, ...(proposed && { proposed }) });
+  console.log(`${chain === local ? 'same     ' : proposed ? 'PROPOSED ' : 'DIFFERENT'}  ${name}: chain ${chain.slice(0, 16)}, built ${local?.slice(0, 16) ?? 'missing'}`);
 }
 const same = rows.filter((r) => r.same).length;
 writeResult('wasm_match', { network: 'testnet', contracts: rows, same, total: rows.length });

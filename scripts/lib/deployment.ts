@@ -1,6 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type NetworkName, root } from './net.ts';
 
+export interface Upgrade {
+  wasm_hash: string;
+  replaces: string;
+  proposal: number;
+  ready_at: string;
+  propose_tx: string;
+  execute_tx?: string;
+  /** When the ledger closed with the upgrade. */
+  executed_at?: string;
+}
+
 /** Public facts about a deployment. Safe to commit. */
 export interface Deployment {
   network: NetworkName;
@@ -19,19 +30,21 @@ export interface Deployment {
   smart_account: { wasm_hash: string; webauthn_verifier: string };
   /** EXAMPLE financing contract that uses the register. Written by eval/pool_check.ts. */
   example_pool?: string;
-  /** Contract that issues a note token per financed invoice. Written by eval/notes_vault_check.ts. */
+  /** Contract that issues a note token per financed invoice. Written by scripts/lib/market.ts, like the vault, the passport and the cover pool. */
   notes?: string;
   /** Hash of the note contract that `notes` deploys. */
   note_wasm_hash?: string;
-  /** Vault that funds only invoices meeting its policy. Written by eval/notes_vault_check.ts. */
+  /** Vault that funds only invoices meeting its policy. */
   vault?: string;
-  /** Test USDC the project put into the vault so that visitors' invoices fit its rules. Written by scripts/seed-vault.ts. */
-  vault_seed?: { depositor: string; usdc: string; tx: string; at: string };
-  cover_seed?: { depositor: string; usdc: string; tx: string; at: string };
-  /** Repayment history read from the register. Written by eval/cover_check.ts. */
+  /** Test USDC the project put into the vault and the cover pool so that visitors' invoices fit their rules. Written by scripts/seed-market.ts. */
+  vault_seed?: { usdc: string; txs: string[]; at: string };
+  cover_seed?: { usdc: string; txs: string[]; at: string };
+  /** Repayment history read from the register. */
   passport?: string;
-  /** Trade-credit cover priced from the passport. Written by eval/cover_check.ts. */
+  /** Trade-credit cover priced from the passport. */
   cover?: string;
+  /** Earlier contracts that a corrected version took over from. They cannot be upgraded or removed. Written by scripts/deploy-market.ts. */
+  replaced?: { at: string; notes?: string; vault?: string; passport?: string; cover?: string }[];
   /** Median of the EUR feeds of two providers. Written by eval/price_guard_check.ts. */
   price_guard?: string;
   /** The change that makes the register read the guard. Written by scripts/feed.ts. */
@@ -61,17 +74,8 @@ export interface Deployment {
   };
   /** Sellers of eval/soak.ts and eval/testnet_sample.ts, so that readers can tell them from visitors. */
   load_test_sellers?: string[];
-  /** The last change of code. Written by scripts/upgrade.ts. */
-  upgrade?: {
-    wasm_hash: string;
-    replaces: string;
-    proposal: number;
-    ready_at: string;
-    propose_tx: string;
-    execute_tx?: string;
-    /** When the ledger closed with the upgrade. */
-    executed_at?: string;
-  };
+  /** Changes of code: the first brought version 2, the next version 3. Written by scripts/upgrade.ts. */
+  upgrades?: Upgrade[];
   gov_keys: { kid: string; issuer: string; test: boolean }[];
 }
 
