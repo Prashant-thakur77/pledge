@@ -8,7 +8,7 @@ import type { Context } from './context.ts';
 import { type Db, type Value, first } from './db.ts';
 import { GIFT, GIFTS_PER_DAY, demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
 import type { Event } from './fold.ts';
-import { type DetailedRow, type Late, readLate, sync } from './indexer.ts';
+import { type DetailedRow, type Late, markLoadTests, readLate, sync } from './indexer.ts';
 import { answer } from './paid.ts';
 import { COVER_CALLS, NOTE_CALLS, NOTES_CALLS, VAULT_CALLS, parseSubmission, refusedBy } from './relay.ts';
 
@@ -16,6 +16,8 @@ import { COVER_CALLS, NOTE_CALLS, NOTES_CALLS, VAULT_CALLS, parseSubmission, ref
 const FRESH_MS = 4_000;
 /** How long a reader waits for that update. It goes on without them. */
 const PATIENCE_MS = 2_500;
+/** The public totals read the whole table, so they are counted again this often at most. */
+const COUNT_MS = 120_000;
 const KEY = /^[0-9a-f]{64}$/;
 const OPEN = [Status.Pledged, Status.PartiallyPaid, Status.Disputed];
 
@@ -41,6 +43,36 @@ async function similar(db: Db, late: Late, r: DetailedRow) {
 
 type Make = (c: HttpContext) => Context;
 
+/** Who a request is counted for. A home gets a whole block of IPv6 addresses, so those count by their first half. */
+export function network(ip: string): string {
+  const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1];
+  if (v4 || !ip.includes(':')) return v4 ?? ip;
+  const [head = '', tail] = ip.toLowerCase().split('::');
+  const groups = (part = '') => part.split(':').filter(Boolean);
+  const all = tail === undefined ? groups(head)
+    : [...groups(head), ...Array<string>(Math.max(8 - groups(head).length - groups(tail).length, 0)).fill('0'), ...groups(tail)];
+  return all.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
+}
+
+/** What a list was asked for. Words the service does not know make no difference, so they cannot make it read the table again. */
+interface Listing {
+  limit: number; seller?: string; owner?: string; statuses: number[]; offered: boolean; visitors: boolean;
+  before?: string; buyer?: string; buyer_ref?: string;
+}
+function listing(q: Record<string, string | undefined>): Listing {
+  if (q.before && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(q.before)) throw new TypeError('before is a time such as 2026-12-24T10:00:00Z');
+  const known = Object.values(Status) as (string | number)[];
+  return {
+    limit: Math.min(Math.max(Math.trunc(Number(q.limit)) || 25, 1), 100),
+    seller: q.seller || undefined, owner: q.owner || undefined,
+    // A state that does not exist still asks for something: nothing has it.
+    statuses: q.status ? [...new Set(q.status.split(',').map(Number).map((n) => (known.includes(n) ? n : -1)))].sort() : [],
+    offered: Boolean(q.offered), visitors: Boolean(q.visitors),
+    before: q.before || undefined, buyer: q.buyer || undefined, buyer_ref: q.buyer ? q.buyer_ref || undefined : undefined,
+  };
+}
+const nameOf = (l: Listing) => `records ${JSON.stringify(l)}`;
+
 /** Lets work finish after the answer is sent. Only Workers have to be asked. */
 function afterwards(c: HttpContext, work: Promise<unknown>) {
   try {
@@ -52,7 +84,7 @@ function afterwards(c: HttpContext, work: Promise<unknown>) {
 
 export function createApp(make: Make) {
   const app = new Hono();
-  const visitor = (c: HttpContext) => c.req.header('cf-connecting-ip') ?? 'local';
+  const visitor = (c: HttpContext) => network(c.req.header('cf-connecting-ip') ?? 'local');
   const limited = (kind: 'relay' | 'demo' | 'read') => async (c: HttpContext, next: () => Promise<void>) => {
     if (!(await make(c).allow(kind, visitor(c)))) return c.json({ error: 'Too many requests. Wait a minute.' }, 429);
     await next();
@@ -75,6 +107,7 @@ export function createApp(make: Make) {
    * million rows read a day, and every open desk asks again every few seconds.
    */
   const answers = new Map<string, { changed: string; body: unknown }>();
+  let counted: { changed: string; at: number; body: object } | undefined;
   const remember = (c: HttpContext, url: string, changed: string, body: unknown) => {
     if (answers.size > 500) answers.clear();
     answers.set(url, { changed, body });
@@ -100,8 +133,8 @@ export function createApp(make: Make) {
     const last = await first<{ v: string }>(ctx.db, "SELECT v FROM meta WHERE k = 'synced_at'");
     if (Date.now() - Number(last?.v ?? 0) > FRESH_MS) {
       // Old data is better than none when the RPC is down.
-      const { db, rpc, deployment: { registry, ledger } } = ctx;
-      const update = sync(db, rpc, registry, ledger).then(() => { late = undefined; }, async (e) => {
+      const { db, rpc, deployment: { registry, ledger, load_test_sellers } } = ctx;
+      const update = markLoadTests(db, load_test_sellers).then(() => sync(db, rpc, registry, ledger)).then(() => { late = undefined; }, async (e) => {
         console.error(e);
         if (late && Date.now() - late.at < FRESH_MS) return;
         late = { value: await readLate(db, rpc, registry), at: Date.now() };
@@ -152,78 +185,84 @@ export function createApp(make: Make) {
   });
 
   app.get('/api/stats', limited('read'), orKept(() => 'stats', async (c) => {
-    const { db, deployment, changed } = await fresh(c, false);
-    if (changed !== undefined) {
-      const kept = answers.get('stats');
-      if (kept?.changed === changed) return c.json(kept.body as object);
-      const stored = await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'stats'");
-      const saved = stored && (JSON.parse(stored.v) as { changed: string; body: object });
-      if (saved?.changed === changed) return c.json(remember(c, 'stats', changed, saved.body) as object);
+    const { db, changed } = await fresh(c, false);
+    type Counted = { changed: string; at: number; body: object };
+    const current = (s: Counted | undefined) => s && (s.changed === changed || Date.now() - s.at < COUNT_MS);
+    if (current(counted)) return c.json(counted!.body);
+    const stored = await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'stats'");
+    const saved = stored && (JSON.parse(stored.v) as Counted);
+    if (current(saved)) {
+      counted = saved;
+      return c.json(remember(c, 'stats', saved!.changed, saved!.body) as object);
     }
-    const groups = await db.all<{ level: number; status: number; test_key: number; n: number }>(
-      'SELECT level, status, test_key, count(*) AS n FROM records GROUP BY level, status, test_key');
-    const money = await db.all<{ token: string; advance: string; paid: string }>(
-      'SELECT token, advance, paid FROM records WHERE owner IS NOT NULL');
+    // One pass over the table. Amounts stay text, because they can be wider than SQLite's integers.
+    const groups = await db.all<{ level: number; status: number; test_key: number; load: number; seller: string; token: string | null; financed: number; n: number; advance: string; paid: string }>(
+      `SELECT level, status, test_key, load, seller, token, owner IS NOT NULL AS financed, count(*) AS n, group_concat(advance) AS advance, group_concat(paid) AS paid
+       FROM records GROUP BY level, status, test_key, load, seller, token, financed`);
     const blocked = await db.all<{ code: ErrorCode; n: number }>('SELECT code, count(*) AS n FROM blocked GROUP BY code ORDER BY n DESC');
-    const { sellers } = (await first<{ sellers: number }>(db, 'SELECT count(DISTINCT seller) AS sellers FROM records'))!;
-    const ours = JSON.stringify(deployment.load_test_sellers ?? []);
-    const load = (await first<{ n: number }>(db, 'SELECT count(*) AS n FROM records WHERE seller IN (SELECT value FROM json_each(?))', ours))!;
-    const genuine = await db.all<{ key: string }>('SELECT key FROM records WHERE level = ? AND test_key = 0 ORDER BY registered_at LIMIT 3', Level.GovSigned);
+    const genuine = await db.all<{ key: string }>(`SELECT key FROM records WHERE level = ${Level.GovSigned} AND test_key = 0 ORDER BY registered_at LIMIT 3`);
     const sum = (rows: { n: number }[]) => rows.reduce((n, g) => n + g.n, 0);
     const tally = (field: 'level' | 'status', names: object) => Object.fromEntries(
       Object.entries(names).filter(([, v]) => typeof v === 'number')
         .map(([name, v]) => [name, sum(groups.filter((g) => g[field] === v))]));
+    const financed = groups.filter((g) => g.financed);
     const total = (field: 'advance' | 'paid') => {
       const by: { [token: string]: string } = {};
-      for (const m of money) by[m.token] = String(BigInt(by[m.token] ?? 0) + BigInt(m[field]));
+      for (const g of financed) by[g.token!] = String(g[field].split(',').reduce((n, v) => n + BigInt(v), BigInt(by[g.token!] ?? 0)));
       return by;
     };
+    const at = Date.now();
     const body = {
-      invoices: sum(groups), sellers, financed: money.length,
+      invoices: sum(groups), sellers: new Set(groups.map((g) => g.seller)).size, financed: sum(financed),
       by_level: tally('level', Level), by_status: tally('status', Status),
-      from_load_tests: load.n, signed_by_a_government: genuine.map((r) => r.key),
+      from_load_tests: sum(groups.filter((g) => g.load)), signed_by_a_government: genuine.map((r) => r.key),
       signed_by_test_key: sum(groups.filter((g) => g.test_key)),
       advanced: total('advance'), repaid: total('paid'),
       blocked: blocked.map((b) => ({ ...describeError(b.code), n: b.n })),
+      counted_at: new Date(at).toISOString(),
     };
     if (changed !== undefined) {
+      counted = { changed, at, body };
       remember(c, 'stats', changed, body);
-      await db.batch([["INSERT INTO meta VALUES ('stats', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify({ changed, body })]]);
+      await db.batch([["INSERT INTO meta VALUES ('stats', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify(counted)]])
+        .catch((e) => console.error(e)); // The reader still gets the totals.
     }
     return c.json(body);
   }));
 
-  app.get('/api/records', limited('read'), orKept((c) => new URL(c.req.url).search, async (c) => {
-    const personal = ['seller', 'owner', 'buyer', 'offered'].some((k) => c.req.query(k));
-    const { db, late, deployment, changed } = await fresh(c, personal);
-    const url = new URL(c.req.url);
-    const kept = answers.get(url.search);
+  app.get('/api/records', limited('read'), orKept((c) => nameOf(listing(c.req.query())), async (c) => {
+    const asked = listing(c.req.query());
+    const { limit, seller, owner, statuses, offered, visitors, before, buyer, buyer_ref } = asked;
+    const { db, late, deployment, changed } = await fresh(c, Boolean(seller || owner || buyer || offered));
+    const name = nameOf(asked);
+    const kept = answers.get(name);
     if (changed !== undefined && kept?.changed === changed) return c.json(kept.body as object);
-    const q = c.req.query();
-    const limit = Math.min(Math.max(Math.trunc(Number(q.limit)) || 25, 1), 100);
     const where: string[] = [];
     const args: Value[] = [];
     const match = (sql: string, ...values: Value[]) => { where.push(sql); args.push(...values); };
-    if (q.seller) match('seller = ?', q.seller);
-    if (q.owner) match('owner = ?', q.owner);
-    if (q.status) match('status IN (SELECT value FROM json_each(?))', JSON.stringify(q.status.split(',').map(Number)));
-    if (q.offered) match('offered = 1');
-    const tests = q.visitors ? deployment.load_test_sellers ?? [] : [];
-    if (tests.length) match('seller NOT IN (SELECT value FROM json_each(?))', JSON.stringify(tests));
-    if (q.before) match('registered_at < ?', q.before);
+    // A `+` keeps SQLite from choosing the index of that column. The visitors' invoices are the smaller part.
+    const only = visitors ? '+' : '';
+    if (visitors) match('load = 0');
+    if (seller) match('seller = ?', seller);
+    if (owner) match('owner = ?', owner);
+    if (offered) match(`${only}offered = 1`);
+    if (before) match('registered_at < ?', before);
     // A buyer is named by a tax identifier linked to the account, or by the account itself.
-    const buyers = q.buyer ? [q.buyer_ref, ...(await db.all<{ id: string }>('SELECT id FROM bindings WHERE account = ?', q.buyer)).map((b) => b.id),
-      ...late.events.filter((e) => e.type === 'bound' && e.data.account === q.buyer).map((e) => e.data.id as string)] : undefined;
+    const buyers = buyer ? [buyer_ref, ...(await db.all<{ id: string }>('SELECT id FROM bindings WHERE account = ?', buyer)).map((b) => b.id),
+      ...late.events.filter((e) => e.type === 'bound' && e.data.account === buyer).map((e) => e.data.id as string)] : undefined;
     if (buyers) match('buyer_ref IN (SELECT value FROM json_each(?))', JSON.stringify(buyers));
-    const rows = await db.all<DetailedRow>(
-      `SELECT * FROM records ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY registered_at DESC LIMIT ?`,
-      ...args, limit);
-    const wanted = (r: DetailedRow) => (!q.seller || r.seller === q.seller) && (!q.owner || r.owner === q.owner)
-      && (!q.status || q.status.split(',').map(Number).includes(r.status)) && (!q.offered || r.offered === 1)
-      && !tests.includes(r.seller) && (!q.before || r.registered_at < q.before) && (!buyers || buyers.includes(r.buyer_ref ?? undefined));
+    // Each state has its own list, newest first, so no list is read further than it is shown.
+    const rows = (await Promise.all((statuses.length ? statuses : [undefined]).map((status) => {
+      const all = status === undefined ? where : [...where, `${only}status = ?`];
+      return db.all<DetailedRow>(`SELECT * FROM records ${all.length ? `WHERE ${all.join(' AND ')}` : ''} ORDER BY registered_at DESC LIMIT ?`,
+        ...args, ...(status === undefined ? [] : [status]), limit);
+    }))).flat();
+    const wanted = (r: DetailedRow) => (!seller || r.seller === seller) && (!owner || r.owner === owner)
+      && (!statuses.length || statuses.includes(r.status)) && (!offered || r.offered === 1)
+      && !(visitors && deployment.load_test_sellers?.includes(r.seller)) && (!before || r.registered_at < before) && (!buyers || buyers.includes(r.buyer_ref ?? undefined));
     const records = [...[...late.records.values()].filter(wanted), ...rows.filter((r) => !late.records.has(r.key))]
       .sort((a, b) => (a.registered_at < b.registered_at ? 1 : -1)).slice(0, limit);
-    if (changed !== undefined) remember(c, url.search, changed, { records });
+    if (changed !== undefined) remember(c, name, changed, { records });
     return c.json({ records });
   }));
 
@@ -345,8 +384,9 @@ export function createApp(make: Make) {
     const code = await ctx.chain.refusal(func);
     if (code === undefined) return c.json({ blocked: false });
     const at = new Date().toISOString();
-    const id = createHash('sha256').update(`${func.toXdr('base64')}${at.slice(0, 16)}`).digest('hex');
     const key = call.fn === 'register' || call.fn === 'bind' ? null : invoiceOf(call);
+    // Anyone can make up refused calls, so one about the same invoice and reason counts once a minute.
+    const id = createHash('sha256').update([call.fn, code, key, at.slice(0, 16)].join()).digest('hex');
     await ctx.db.batch([['INSERT OR IGNORE INTO blocked VALUES (?, ?, ?, ?, ?)', id, at, call.fn, code, key]])
       .catch((e) => console.error(e)); // The visitor still gets the reason.
     return c.json({ blocked: true, ...describeError(code) });
@@ -367,8 +407,8 @@ export function createApp(make: Make) {
   app.use('/v1/*', cors({
     origin: '*', allowMethods: ['GET'], allowHeaders: ['PAYMENT-SIGNATURE'], exposeHeaders: ['PAYMENT-REQUIRED', 'PAYMENT-RESPONSE'],
   }));
-  app.get('/v1/check/:key', async (c) => {
-    const key = c.req.param('key').toLowerCase();
+  app.get('/v1/check/:key', limited('read'), async (c) => {
+    const key = (c.req.param('key') ?? '').toLowerCase();
     // Checked first, so that nobody pays for a typing mistake.
     if (!KEY.test(key)) return c.json({ error: 'An invoice key has 64 hexadecimal characters.' }, 400);
     const ctx = make(c);
@@ -414,9 +454,15 @@ export function createApp(make: Make) {
       accountWasm: deployment.smart_account?.wasm_hash,
       contracts,
     }, call);
+    /** Anyone can deploy the code of a note, but only the factory's own notes are in its list. */
+    const isNote = async (id: string) => {
+      const { notes, note_wasm_hash } = deployment;
+      if (!notes || !note_wasm_hash || await codeOf(chain, id) !== note_wasm_hash) return false;
+      const invoice = await chain.read<Uint8Array>(invoke(id, 'invoice'));
+      return await chain.read<string | undefined>(invoke(notes, 'note_of', xdr.ScVal.scvBytes(Buffer.from(invoice)))) === id;
+    };
     const target = readCall(call.func);
-    if (refused && target && NOTE_CALLS.has(target.fn) && deployment.note_wasm_hash
-      && await codeOf(chain, target.contract) === deployment.note_wasm_hash) refused = undefined;
+    if (refused && target && NOTE_CALLS.has(target.fn) && call.auth.length && await isNote(target.contract)) refused = undefined;
     if (refused) return c.json({ success: false, error: refused }, 403);
     const result = await relay(call);
     return c.json(result, result.success ? 200 : 422);
@@ -457,7 +503,7 @@ export function createApp(make: Make) {
     if (!account || !(StrKey.isValidContract(account) || StrKey.isValidEd25519PublicKey(account))) {
       return c.json({ error: 'That is not an account.' }, 400);
     }
-    const result = await demoFund(make(c), account);
+    const result = await demoFund(make(c), account, visitor(c));
     return c.json({ mock: true, ...result }, result.success ? 200 : 422);
   });
 

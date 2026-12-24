@@ -19,6 +19,18 @@ export interface Progress {
   complete: boolean;
 }
 
+/** Marks the invoices of our load tests, which the public lists leave out. New ones are marked as they are stored. */
+export async function markLoadTests(db: Db, sellers: readonly string[] = []): Promise<void> {
+  const list = JSON.stringify(sellers);
+  if ((await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'load_tests'"))?.v === list) return;
+  const isLoad = 'seller IN (SELECT value FROM json_each(?))';
+  await db.batch([
+    [`UPDATE records SET load = ${isLoad} WHERE load <> (${isLoad})`, list, list],
+    ["UPDATE meta SET v = v || '+' WHERE k = 'changed'"],
+    ["INSERT INTO meta VALUES ('load_tests', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", list],
+  ]);
+}
+
 /** Copies new contract events into the database. */
 export async function sync(db: Db, rpc: Rpc, contract: string, startLedger: number, maxPages = 5): Promise<Progress> {
   let cursor = (await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'cursor'"))?.v;
@@ -108,7 +120,8 @@ async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor
     const rows = await refold(db, events);
     if (rows.length > 0) {
       statements.push([
-        `INSERT INTO records (${RECORD}) SELECT ${each(RECORD)} FROM json_each(?) WHERE true
+        `INSERT INTO records (${RECORD}, load) SELECT ${each(RECORD)},
+           value ->> 'seller' IN (SELECT t.value FROM meta, json_each(meta.v) AS t WHERE k = 'load_tests') FROM json_each(?) WHERE true
          ON CONFLICT (key) DO UPDATE SET ${RECORD.slice(7).map((c) => `${c} = excluded.${c}`)}
          WHERE excluded.last_event >= records.last_event`,
         JSON.stringify(rows),

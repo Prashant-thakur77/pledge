@@ -1,18 +1,22 @@
 // MOCK helpers for the public demo. They replace two things a visitor cannot
 // have: a tax identifier proven to be theirs, and an invoice signed by a
 // government. Both refuse identifiers that could belong to a real company.
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { Jurisdiction, checkDigit, fromHex, identifierHash, parseChave, parseIndiaQr, toHex } from '@pledge/sdk';
 import { nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { testGstin, testQr } from '../../../scripts/lib/invoices.ts';
-import { address, i128, invoke, readCall, signerOf, type Submission } from './chain.ts';
+import { address, codeOf, i128, invoke, readCall, signerOf, type Submission } from './chain.ts';
 import type { Context } from './context.ts';
-import { first } from './db.ts';
+import { type Db, first } from './db.ts';
 import type { RelayResult } from './relay.ts';
 
 /** Enough for several demo invoices, which are worth about 10 USDC each. */
 export const GIFT = 25_0000000n;
 export const GIFTS_PER_DAY = 200;
+/** One person trying the whole story takes two gifts, and an office shares one address. */
+export const GIFTS_PER_VISITOR = 40;
+/** While the database cannot note a gift, the treasury gives only what it holds above this. */
+export const KEEP_BACK = 10_000_0000000n;
 
 const digits = (n: number) => Array.from({ length: n }, () => randomInt(10)).join('');
 
@@ -112,31 +116,59 @@ export async function demoOffer(ctx: Context, soon = false): Promise<RelayResult
   return { ...offered, key: toHex(key), seller: demo.seller.publicKey(), document, due };
 }
 
+/** Notes a gift before it is paid, so that two requests at once cannot both be. Says why not, or answers how to take the note back. */
+async function noteGift(db: Db, account: string, visitor: string): Promise<{ refused: string } | { undo: () => Promise<void>; paid: (tx: string) => Promise<void> }> {
+  const at = new Date().toISOString();
+  const day = at.slice(0, 10);
+  const who = createHash('sha256').update(`${day} ${visitor}`).digest('hex');
+  if (await first(db, 'SELECT 1 FROM faucet WHERE account = ?', account)) return { refused: 'This account already received test money.' };
+  const { n } = (await first<{ n: number }>(db, 'SELECT count(*) AS n FROM faucet WHERE at > ?', day))!;
+  if (n >= GIFTS_PER_DAY) return { refused: 'The demo treasury is empty for today.' };
+  if (((await first<{ n: number }>(db, 'SELECT n FROM gifts WHERE visitor = ? AND day = ?', who, day))?.n ?? 0) >= GIFTS_PER_VISITOR) {
+    return { refused: 'Your network address has had its share of test money for today. Try again tomorrow.' };
+  }
+  await db.batch([
+    ["INSERT INTO faucet VALUES (?, ?, '')", account, at],
+    ['DELETE FROM gifts WHERE day <> ?', day],
+    ['INSERT INTO gifts VALUES (?, ?, 1) ON CONFLICT (visitor, day) DO UPDATE SET n = n + 1', who, day],
+  ]);
+  return {
+    undo: () => db.batch([['DELETE FROM faucet WHERE account = ?', account], ['UPDATE gifts SET n = n - 1 WHERE visitor = ? AND day = ?', who, day]]),
+    paid: (tx) => db.batch([['UPDATE faucet SET tx = ? WHERE account = ?', tx, account]]),
+  };
+}
+
 /** Gives an account test money, once. */
-export async function demoFund(ctx: Context, account: string): Promise<RelayResult> {
+export async function demoFund(ctx: Context, account: string, visitor = 'local'): Promise<RelayResult> {
   const { db, demo, chain, deployment } = ctx;
   if (!demo) return { success: false, error: 'The demo treasury is not available.' };
-  const at = new Date().toISOString();
-  if (await first(db, 'SELECT 1 FROM faucet WHERE account = ?', account)) {
-    return { success: false, error: 'This account already received test money.' };
+  const { tokens: { USDC }, smart_account } = deployment;
+  // Anyone can make up the address of a contract. Only a passkey account that was really made gets money.
+  if (account.startsWith('C') && smart_account && !(await runs(ctx, account, smart_account.wasm_hash))) {
+    return { success: false, error: 'There is no passkey account at this address.' };
   }
-  const { n } = (await first<{ n: number }>(db, 'SELECT count(*) AS n FROM faucet WHERE at > ?', `${at.slice(0, 10)}`))!;
-  if (n >= GIFTS_PER_DAY) return { success: false, error: 'The demo treasury is empty for today.' };
-  // Written first, so that two requests at once cannot both be paid.
-  const noted = await db.batch([["INSERT INTO faucet VALUES (?, ?, '')", account, at]]).then(() => true, (e) => (console.error(e), false));
+  const note = await noteGift(db, account, visitor).catch((e) => (console.error(e), undefined));
+  if (note && 'refused' in note) return { success: false, error: note.refused };
   let result: RelayResult;
   try {
-    // Without a note of earlier gifts, only an empty account may have one.
-    if (!noted && await chain.read<bigint>(invoke(deployment.tokens.USDC, 'balance', address(account))) > 0n) {
-      return { success: false, error: 'This account already has test money.' };
-    }
-    const transfer = invoke(deployment.tokens.USDC, 'transfer', address(demo.treasury.publicKey()), address(account), i128(GIFT));
-    result = await ctx.relay(await chain.signed(transfer, demo.treasury));
+    const holds = (who: string) => chain.read<bigint>(invoke(USDC, 'balance', address(who)));
+    // Without a note of earlier gifts, only an empty account may have one, and the treasury keeps a reserve.
+    if (!note && await holds(account) > 0n) return { success: false, error: 'This account already has test money.' };
+    if (!note && await holds(demo.treasury.publicKey()) - GIFT < KEEP_BACK) return { success: false, error: 'The demo treasury is empty for today.' };
+    result = await ctx.relay(await chain.signed(invoke(USDC, 'transfer', address(demo.treasury.publicKey()), address(account), i128(GIFT)), demo.treasury));
   } catch (e) {
     result = { success: false, error: e instanceof Error ? e.message.split('\n')[0]! : String(e) };
   }
-  if (noted) await db.batch([result.success
-    ? ['UPDATE faucet SET tx = ? WHERE account = ?', result.hash, account]
-    : ['DELETE FROM faucet WHERE account = ?', account]]).catch((e) => console.error(e));
+  if (note) await (result.success ? note.paid(result.hash) : note.undo()).catch((e) => console.error(e));
   return result;
+}
+
+/** Whether a contract runs this code. A new account can take a few seconds to show on every server. */
+async function runs({ chain }: Context, contract: string, code: string): Promise<boolean> {
+  for (let tries = 0; tries < 5; tries++) {
+    if (tries) await new Promise((done) => setTimeout(done, 1_500));
+    const found = await codeOf(chain, contract);
+    if (found !== null) return found === code;
+  }
+  return false;
 }

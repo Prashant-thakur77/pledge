@@ -6,8 +6,10 @@ import { createApp } from '../src/app.ts';
 import { NoAnswer, address, invoke, readCall } from '../src/chain.ts';
 import type { Context } from '../src/context.ts';
 import { GIFTS_PER_DAY, demoInvoice, isMadeUp, testCnpj } from '../src/demo.ts';
+import { markLoadTests } from '../src/indexer.ts';
 import { type Relay, type RelayResult, channelsRelay, refusedBy, withBackup } from '../src/relay.ts';
 import { openSqlite } from '../src/sqlite.ts';
+import { signedBy } from './signed.ts';
 
 const REGISTRY = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
 const USDC = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
@@ -42,7 +44,7 @@ const u32 = (n: number) => nativeToScVal(n, { type: 'u32' });
 describe('relay', () => {
   const policy = { registry: REGISTRY, tokens: [USDC], accountWasm: 'ff'.repeat(32) };
   it('pays only for the registry, its tokens and passkey accounts', () => {
-    const check = (contract: string, fn: string) => refusedBy(policy, { func: invoke(contract, fn), auth: [] });
+    const check = (contract: string, fn: string) => refusedBy(policy, { func: invoke(contract, fn), auth: [signedBy(someone, invoke(contract, fn))] });
     expect(check(REGISTRY, 'pledge')).toBeUndefined();
     expect(check(USDC, 'transfer')).toBeUndefined();
     expect(check(REGISTRY, 'propose')).toBeDefined();
@@ -81,7 +83,7 @@ describe('relay', () => {
     expect((await post('/api/relay', { func: 'AAAA', auth: [] })).status).toBe(400);
     expect((await post('/api/relay', { func: b64(invoke(OTHER, 'steal')), auth: [] })).status).toBe(403);
     expect(sent).toHaveLength(0);
-    expect((await post('/api/relay', { func: b64(invoke(REGISTRY, 'pay')), auth: [] })).body).toMatchObject({ success: true, hash: 'h' });
+    expect((await post('/api/relay', { func: b64(invoke(REGISTRY, 'pay')), auth: [signedBy(someone, invoke(REGISTRY, 'pay')).toXdr('base64')] })).body).toMatchObject({ success: true, hash: 'h' });
   });
   it('pays for the vault, the notes factory and the cover pool, and for notes only by their code, but not for passport readings', async () => {
     const PASSPORT = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
@@ -95,9 +97,12 @@ describe('relay', () => {
       executable: { type: 'contractExecutableWasm', wasmHash: { value: Buffer.from(hex, 'hex') } } } } } } });
     const { post, sent } = setup({
       deployment: { network: 'test', registry: REGISTRY, tokens: { USDC, EURC: OTHER }, id_salt: salt, ledger: 1, vault: VAULT, notes: NOTES, note_wasm_hash: noteWasm, passport: PASSPORT, cover: COVER },
-      chain: { server: { getContractData: async (id: string) => instance(id === NOTE ? noteWasm : 'cd'.repeat(32)) } },
+      chain: {
+        server: { getContractData: async (id: string) => instance(id === NOTE ? noteWasm : 'cd'.repeat(32)) },
+        read: async (func: xdr.HostFunction) => (readCall(func)!.fn === 'note_of' ? NOTE : new Uint8Array(32)),
+      },
     } as unknown as Partial<Context>);
-    const status = async (contract: string, fn: string) => (await post('/api/relay', { func: b64(invoke(contract, fn)), auth: [] })).status;
+    const status = async (contract: string, fn: string) => (await post('/api/relay', { func: b64(invoke(contract, fn)), auth: [signedBy(someone, invoke(contract, fn)).toXdr('base64')] })).status;
     expect(await status(VAULT, 'deposit')).toBe(200);
     expect(await status(VAULT, 'finance')).toBe(200);
     expect(await status(NOTES, 'issue')).toBe(200);
@@ -127,8 +132,8 @@ describe('relay', () => {
     };
     expect(await refusedWith(REGISTRY, 'pledge', 2)).toMatchObject({ code: 2, error: 'Another financier already owns this invoice.' });
     // Error 10 is NotOwner in the registry and "not enough money" in a token.
-    expect(await refusedWith(REGISTRY, 'pay', 10)).toEqual({ success: false, error: 'The contract refused this call with its error 10.' });
-    expect(await refusedWith(OTHER, 'deposit', 4)).toEqual({ success: false, error: 'The contract refused this call with its error 4.' });
+    expect(await refusedWith(REGISTRY, 'pay', 10)).toEqual({ success: false, refused: true, error: 'The contract refused this call with its error 10.' });
+    expect(await refusedWith(OTHER, 'deposit', 4)).toEqual({ success: false, refused: true, error: 'The contract refused this call with its error 4.' });
   });
 });
 
@@ -216,12 +221,12 @@ describe('demo helpers', () => {
     expect(sent).toHaveLength(1);
   });
   it('fund an empty account, and only an empty one, while the database takes no writes', async () => {
-    let held = 0n;
+    const held = 20_000_0000000n;
     const { post, ctx, sent } = setup();
     ctx.db.batch = async () => { throw new Error('D1_ERROR: daily row write limit'); };
-    ctx.chain.read = (async () => held) as never;
+    ctx.chain.read = (async (f: xdr.HostFunction) => (scValToNative(readCall(f)!.args[0]!) === someone ? 0n : held)) as never;
     expect((await post('/api/demo/fund', { account: someone })).status).toBe(200);
-    held = 1n;
+    ctx.chain.read = (async (f: xdr.HostFunction) => (scValToNative(readCall(f)!.args[0]!) === someone ? 1n : held)) as never;
     expect((await post('/api/demo/fund', { account: someone })).status).toBe(422);
     expect(sent).toHaveLength(1);
   });
@@ -257,7 +262,8 @@ describe('reading', () => {
     const all = ctx.db.all;
     ctx.db.all = (sql, ...args) => { if (/FROM records .*LIMIT/.test(sql)) limits.push(args.at(-1)); return all(sql, ...args); };
     for (const limit of ['-1', '0', '2.7', '1e9', 'x', '']) await app.request(`/api/records?limit=${limit}`);
-    expect(limits).toEqual([1, 25, 2, 100, 25, 25]);
+    // The last two ask for the same list as the second, which is still good.
+    expect(limits).toEqual([1, 25, 2, 100]);
   });
   it('answers while the network is down', async () => {
     const { app } = setup();
@@ -369,6 +375,7 @@ describe('reading', () => {
        VALUES (?, ?, 3, 0, '1', 'INR', ?, 0, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '') RETURNING key`, key, seller, test);
     await add('a', 'LOAD', 1);
     await add('b', someone, 0);
+    await markLoadTests(ctx.db, ['LOAD']);
     expect(await (await app.request('/api/stats')).json()).toMatchObject({ invoices: 2, from_load_tests: 1, signed_by_a_government: ['b'] });
     const keys = async (query: string) => ((await (await app.request(`/api/records?${query}`)).json()) as { records: { key: string }[] }).records.map((r) => r.key);
     expect(await keys('offered=1&visitors=1')).toEqual(['b']);
@@ -394,7 +401,12 @@ describe('reading', () => {
     expect(await stats(createApp(() => ctx))).toBe(1);
     expect(scans.length).toBe(first);
     await ctx.db.batch([["INSERT INTO meta VALUES ('changed', '2') ON CONFLICT (k) DO UPDATE SET v = excluded.v"]]);
-    expect([await stats(), await list()]).toEqual([2, 2]);
+    // The list shows it at once. The totals read the whole table, so they wait two minutes.
+    expect([await stats(), await list()]).toEqual([1, 2]);
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now + 121_000);
+    expect(await stats()).toBe(2);
+    clock.mockRestore();
   });
   it('serves the last answers it gave when the database fails', async () => {
     const shelf = new Map<string, unknown>();
