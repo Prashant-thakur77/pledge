@@ -54,13 +54,20 @@ test('silence is never shown as an answer', async ({ page }) => {
   await expect(page.getByText('Nothing at the moment.')).toHaveCount(0);
 });
 
-test('a "no" from the register is shown as one', async ({ page }) => {
-  await page.route(`**/api/records/${KEY}`, (r) => r.fulfill({ status: 404, json: { error: 'This invoice is not in the register.' } }));
+test('a "no" from the register is shown as one, and an IRN is not sent as it is', async ({ page }) => {
+  const sent: string[] = [];
+  // What goes to the ledger's server is base64.
+  page.on('request', (r) => sent.push(r.url(), r.postData() ?? '', ...[...(r.postData() ?? '').matchAll(/[A-Za-z0-9+/]{40,}=*/g)].map(([b]) => Buffer.from(b, 'base64').toString('hex'))));
   await page.route('**/api/records/*', (r) => r.fulfill({ status: 404, json: { error: 'This invoice is not in the register.' } }));
   await page.goto('/explorer');
   await page.getByLabel('Invoice', { exact: true }).fill(KEY);
   await page.getByRole('button', { name: 'Look it up' }).click();
   await expect(page.getByText('Nobody has registered this invoice here')).toBeVisible();
+  expect(sent.some((s) => /\/api\/records\/[0-9a-f]{64}$/.test(s))).toBe(true);
+  expect(sent.filter((s) => s.includes(KEY))).toEqual([]);
+  // The visitor can say that it is a key.
+  await page.getByRole('button', { name: 'look it up as a key' }).click();
+  await expect.poll(() => sent.some((s) => s.includes(KEY))).toBe(true);
 });
 
 test('the demos on the home page do not call a dead network a refusal', async ({ page }) => {

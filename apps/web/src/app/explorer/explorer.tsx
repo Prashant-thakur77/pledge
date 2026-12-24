@@ -20,12 +20,15 @@ interface Stats {
   advanced: Record<string, string>; repaid: Record<string, string>; blocked: { code: number; name: string; message: string; n: number }[];
 }
 
-/** Every key the text could stand for. */
-function keysFor(input: string): string[] {
+/** An IRN and a register key look the same. */
+const eitherOne = (text: string) => /^[0-9a-f]{64}$/i.test(text.trim());
+
+/** The key of the invoice that the text names. 64 characters are read as an IRN, because an IRN must not be sent as it is. */
+function keyFor(input: string): string {
   const text = input.trim();
-  if (/^[0-9a-f]{64}$/i.test(text)) return [text.toLowerCase(), toHex(indiaKey(text.toLowerCase()))];
-  if (text.split('.').length === 3) return [toHex(parseIndiaQr(text).key)];
-  if (/^[\dA-Z\s]{44,60}$/.test(text)) return [toHex(parseChave(text).key)];
+  if (eitherOne(text)) return toHex(indiaKey(text.toLowerCase()));
+  if (text.split('.').length === 3) return toHex(parseIndiaQr(text).key);
+  if (/^[\dA-Z\s]{44,60}$/.test(text)) return toHex(parseChave(text).key);
   throw new Error('Enter a 64-character key or IRN, a signed QR text, or a 44-character access key.');
 }
 
@@ -35,14 +38,17 @@ export function Explorer() {
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
   const [missing, setMissing] = useState(false);
-  const search = async () => {
+  /** The text was looked up as an IRN, and may be a key. */
+  const [maybeKey, setMaybeKey] = useState<string>();
+  const search = async (key?: string) => {
     setError(undefined);
     setMissing(false);
+    setMaybeKey(undefined);
     try {
-      for (const k of keysFor(text)) {
-        if (await isRegistered(k)) { router.push(`/explorer?key=${k}`); return; }
-      }
+      const k = key ?? keyFor(text);
+      if (await isRegistered(k)) { router.push(`/explorer?key=${k}`); return; }
       setMissing(true);
+      if (!key && eitherOne(text)) setMaybeKey(text.trim().toLowerCase());
     } catch (e) { setError(explain(e)); }
   };
   return (
@@ -52,7 +58,8 @@ export function Explorer() {
         <button className="btn" type="submit">Look it up</button>
       </form>
       {error && <div className="mt-4"><Notice tone="bad">{error}</Notice></div>}
-      {missing && <div className="mt-4"><Notice>Nobody has registered this invoice here, so the register cannot say whether it was sold. Before you pay, ask the seller to register it and offer it to you. You can check its signature <Link className="link" href="/check">in your browser</Link>.</Notice></div>}
+      {missing && <div className="mt-4"><Notice>Nobody has registered this invoice here, so the register cannot say whether it was sold. Before you pay, ask the seller to register it and offer it to you. You can check its signature <Link className="link" href="/check">in your browser</Link>.
+        {maybeKey && <> We read this as an IRN and sent only its hash. If it is a register key, <button type="button" className="link" onClick={() => void search(maybeKey)}>look it up as a key</button>.</>}</Notice></div>}
       {/^[0-9a-f]{64}$/.test(key) ? <Detail key={key} id={key} />
         : key && <div className="mt-8"><Notice tone="bad">The key in this link is not an invoice key. A key has 64 characters: digits and the letters a to f.</Notice></div>}
       <Overview />

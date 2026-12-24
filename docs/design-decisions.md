@@ -292,3 +292,7 @@ balances and not only the refusals, because a refusal that still cost the lender
 once. So a financier whom the seller names in the offer may take the invoice and pay outside the ledger. The register cannot see that
 money, and it says so everywhere: on the seller desk before the offer is signed, on the financier desk, and in the public record. An offer to
 everyone cannot be taken this way.
+
+**75. Sixty-four characters are an IRN until somebody says otherwise.** An Indian invoice number and a register key look the same. The
+explorer first asked about both, and so it sent the bare IRN of whoever typed one, although the page promised to send only a hash. Now it
+sends the hash, and the visitor can say that the text was a key. The terminal check wants `key:` in front of one.
