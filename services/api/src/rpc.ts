@@ -10,11 +10,16 @@ export class Rpc {
   }
 
   async call<T>(method: string, params?: object): Promise<T> {
-    const response = await fetch(this.url, {
+    const ask = () => fetch(this.url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
       signal: AbortSignal.timeout(20_000),
+    });
+    // Every call here only reads, so one that never got an answer can be asked again.
+    const response = await ask().catch(async () => {
+      await new Promise((done) => setTimeout(done, 300));
+      return ask().catch((e: Error) => { throw new Error(`RPC ${method}: no answer (${e.message})`); });
     });
     if (!response.ok) throw new Error(`RPC ${method}: HTTP ${response.status}`);
     const { result, error } = (await response.json()) as { result?: T; error?: { code: number; message: string } };
