@@ -33,6 +33,7 @@ fn setup(min_level: u32) -> (World, VaultClient<'static>) {
         registry: w.id.clone(),
         asset: w.usdc.clone(),
         min_level,
+        min_advance: UNIT,
         max_advance_bps: 8_000,
         max_seller_bps: 10_000,
         max_term_days: 120,

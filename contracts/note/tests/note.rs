@@ -202,6 +202,28 @@ fn a_defaulted_invoice_redeems_what_came_in_after_the_grace_period() {
 }
 
 #[test]
+fn notes_are_never_burned_for_nothing() {
+    let w = World::new();
+    let holder = Address::generate(&w.env);
+    let (key, note) = note_for(&w, &holder);
+    w.env.ledger().with_mut(|l| l.timestamp = DUE + GRACE + 1);
+    // Nothing came in, so there is nothing to give a note up for.
+    assert_eq!(
+        note.try_redeem(&holder, &UNIT),
+        Err(Ok(Error::NothingToPay))
+    );
+    // With part of the money in, the last note stays for the rest of it.
+    w.reg.pay(&w.buyer, &key, &(400 * UNIT), &w.usdc);
+    assert_eq!(
+        note.try_redeem(&holder, &OWED),
+        Err(Ok(Error::NotRedeemable))
+    );
+    let most = note.redeem(&holder, &(OWED - 1));
+    w.reg.pay(&w.buyer, &key, &(600 * UNIT), &w.usdc);
+    assert_eq!(most + note.redeem(&holder, &1), OWED);
+}
+
+#[test]
 fn an_upheld_dispute_lets_holders_take_what_was_paid() {
     let w = World::new();
     let holder = Address::generate(&w.env);
@@ -218,8 +240,9 @@ fn an_upheld_dispute_lets_holders_take_what_was_paid() {
     assert_eq!(note.redeem(&holder, &OWED), 100 * UNIT);
 }
 
-/// Splits the supply among holders, lets 37% of it come in, then redeems in
-/// the given order. Returns each holder's payout, by holder.
+/// Splits the supply among holders, lets `cash` come in and the buyer win a
+/// dispute over the rest, then redeems in the given order. Returns each
+/// holder's payout, by holder.
 fn redeem_in_order(shares: &[i128], cash: i128, order: &[usize]) -> Vec<i128> {
     let w = World::new();
     w.env.cost_estimate().budget().reset_unlimited();
@@ -231,14 +254,25 @@ fn redeem_in_order(shares: &[i128], cash: i128, order: &[usize]) -> Vec<i128> {
     }
     // The rest of the supply stays with the first holder.
     w.reg.pay(&w.buyer, &key, &cash, &w.usdc);
-    w.env.ledger().with_mut(|l| l.timestamp = DUE + GRACE + 1);
+    if cash < OWED {
+        w.reg
+            .dispute(&w.buyer, &key, &Symbol::new(&w.env, "not_delivered"));
+        w.reg.resolve(&key, &true);
+    }
     let mut out = vec![0; holders.len()];
     for &i in order {
         let held = note.balance(&holders[i]);
-        out[i] = note.redeem(&holders[i], &held);
+        out[i] = match note.try_redeem(&holders[i], &held) {
+            Ok(paid) => paid.unwrap(),
+            Err(e) => {
+                assert_eq!(e, Ok(Error::NothingToPay));
+                0
+            }
+        };
     }
-    assert_eq!(usdc(&w, &note.address), 0, "the last holder takes the rest");
-    assert_eq!(note.backing().1, 0);
+    let left = usdc(&w, &note.address);
+    assert!(left < holders.len() as i128, "{left} left behind");
+    assert_eq!(out.iter().sum::<i128>() + left, cash);
     out
 }
 
@@ -262,7 +296,6 @@ fn every_holder_gets_the_same_share_in_any_order() {
     };
     for order in orders {
         let got = redeem_in_order(&shares, cash, &order);
-        assert_eq!(got.iter().sum::<i128>(), cash);
         for (i, g) in got.iter().enumerate() {
             let fair = held[i] * cash / OWED;
             // Rounding moves at most one smallest unit per holder.
@@ -289,7 +322,6 @@ proptest! {
         let mut order: Vec<usize> = (0..shares.len()).collect();
         if reverse { order.reverse(); }
         let got = redeem_in_order(&shares, cash, &order);
-        prop_assert_eq!(got.iter().sum::<i128>(), cash);
         for (i, g) in got.iter().enumerate() {
             let fair = held[i] * cash / OWED;
             prop_assert!((g - fair).abs() <= held.len() as i128);

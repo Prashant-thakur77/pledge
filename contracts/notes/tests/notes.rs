@@ -183,5 +183,7 @@ fn notes_redeem_after_a_default() {
     w.env
         .ledger()
         .with_mut(|l| l.timestamp = due + pledge_note::GRACE + 1);
-    assert_eq!(note.redeem(&w.factor, &OWED), 250 * UNIT);
+    // The buyer may still pay the rest, so the last note stays out.
+    assert!(note.try_redeem(&w.factor, &OWED).is_err());
+    assert_eq!(note.redeem(&w.factor, &(OWED / 2)), 125 * UNIT);
 }
