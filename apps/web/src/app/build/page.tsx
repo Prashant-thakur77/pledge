@@ -1,34 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { TxLink as Tx } from '@/components/audit';
 import { Reveal, SectionHead } from '@/components/reveal';
+import { Run } from '@/components/run';
 import { StoryHead } from '@/components/story';
-import { LEVELS, amount, count, short, trimIds as trim } from '@/lib/format';
-import { accountsLocal as al, accountsTestnet as at, cover, indexer, pool, x402 } from '@/lib/results';
+import { count, short } from '@/lib/format';
+import { accountsTestnet as at, cover, indexer, pool, x402 } from '@/lib/results';
 
 export const metadata: Metadata = { title: 'Build', description: 'Call the register from your own contract, from JavaScript, or over HTTP with a paid check.' };
 
 const GUIDE = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md';
-const ACCEPTED = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
 const ACCOUNTS_DOC = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/accounts.md';
 const contract = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
-
-function AccountSteps({ steps }: { steps: typeof at.steps }) {
-  return (
-    <ol className="sheet rows mt-8">
-      {steps.map((s) => {
-        const refused = s.outcome.startsWith('REFUSED');
-        return (
-          <li key={s.step} className="rise grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[1fr_12rem_9rem] md:items-baseline">
-            <span className="wrap-anywhere">{trim(s.step)}</span>
-            <span className={`mono ${refused ? 'text-red' : s.outcome === 'ACKNOWLEDGED' ? 'text-ok' : ''}`}>{s.outcome}</span>
-            {s.hash ? <span><Tx hash={s.hash} refused={refused} /></span> : <span className="text-ink-2">Not sent</span>}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 
 const RUST = `#[contractclient(name = "RegisterClient")]
 pub trait Register {
@@ -87,15 +69,7 @@ export default function Build() {
       <Reveal as="section" className="wrap pt-28" aria-labelledby="pool">
         <SectionHead tag="Running on testnet" id="pool" className="max-w-[18ch]">Another contract already calls it</SectionHead>
         <p className="lead mt-5 max-w-[56ch] text-ink-2">An example lending pool written for this project takes the register&rsquo;s lock before it pays. The refused calls moved none of its money.</p>
-        <ol className="sheet rows mt-10">
-          {pool.steps.map((s) => (
-            <li key={s.hash} className="rise grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[1fr_14rem_9rem] md:items-baseline">
-              <span>{s.step}</span>
-              <span className={`mono ${!ACCEPTED.has(s.outcome) ? 'text-red' : ['FINANCED', 'PLEDGED'].includes(s.outcome) ? 'text-taken' : ''}`}>{s.outcome}</span>
-              <Tx hash={s.hash} refused={!ACCEPTED.has(s.outcome)} />
-            </li>
-          ))}
-        </ol>
+        <div className="mt-6"><Run name="The recorded run" steps={pool.steps} open /></div>
       </Reveal>
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="record">
@@ -143,70 +117,23 @@ export default function Build() {
         </dl>
       </Reveal>
 
-      <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.85fr_1.15fr]" aria-labelledby="agent">
-        <div>
-          <SectionHead tag="Contract account" id="agent" className="max-w-[13ch]">An agent that cannot overspend</SectionHead>
-          <p className="lead mt-5 max-w-[42ch] text-ink-2">
-            A program that buys checks can keep its money in a contract account. Its own key can only send USDC to listed payees, up
-            to a daily limit; anything else needs the owner&rsquo;s key. On testnet it paid for a check from that account.
-          </p>
-          <dl className="mt-8 grid border-t border-ink text-[0.98rem]">
-            {[['Agent key alone', 'USDC transfers to a listed payee'], ['Daily limit', `${at.agent_account_policy.daily_limit_usdc} USDC`], ['A day', at.agent_account_policy.day], ['Listed payees', String(at.agent_account_policy.payees.length)], ['Everything else', 'needs the owner key']].map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[10rem_1fr] border-b border-rule py-2.5"><dt className="text-ink-2">{k}</dt><dd>{v}</dd></div>
-            ))}
-          </dl>
-          <p className="mt-6 text-[0.95rem] text-ink-2">Account <a className="link mono" href={contract(at.contracts.agent_account)}>{short(at.contracts.agent_account, 10)}</a></p>
+      <Reveal as="section" className="wrap pt-28" aria-labelledby="accounts">
+        <SectionHead tag="Contract accounts" id="accounts" className="max-w-[18ch]">Accounts with rules of their own can use it too</SectionHead>
+        <div className="mt-10 grid gap-10 text-lg md:grid-cols-2">
+          <div className="rise">
+            <h3>An agent that cannot overspend</h3>
+            <p className="mt-2 max-w-[48ch] text-ink-2">Its key can only send USDC to listed payees, up to {at.agent_account_policy.daily_limit_usdc} USDC a day. Anything else needs the owner&rsquo;s key. On testnet it paid for a check from that account.</p>
+          </div>
+          <div className="rise">
+            <h3>A buyer who signs with ML-DSA-44</h3>
+            <p className="mt-2 max-w-[48ch] text-ink-2">A buyer&rsquo;s account checked a post-quantum signature and confirmed an invoice in the register. The same confirmation signed by another key was refused.</p>
+          </div>
         </div>
-        <div className="self-start border-t-2 border-ink pt-5">
-          <p className="tag">The paid check, paid by the account</p>
-          <dl className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
-            {[
-              [`HTTP ${at.x402.status}`, `answer to GET /v1/check, after a ${at.x402.price_usdc} USDC payment over x402`],
-              [short(at.x402.settled.payer, 6), 'the payer: the contract account, not a person’s key'],
-              [`${amount(String(at.x402.spent_today_before))} → ${amount(String(at.x402.spent_today_after), 7, 3)}`, 'USDC the agent key had spent that day, before and after'],
-              [LEVELS[at.x402.answer.level]?.name ?? at.x402.answer.level_name, 'what the check said about the invoice the post-quantum buyer confirmed'],
-            ].map(([v, l]) => (
-              <div key={l}><dt className="sr-only">{l}</dt><dd><span className="figure block text-[1.6rem] leading-tight font-semibold wrap-anywhere">{v}</span><span className="mt-2 block text-ink-2">{l}</span></dd></div>
-            ))}
-          </dl>
-        </div>
-      </Reveal>
-      <div className="wrap"><AccountSteps steps={at.steps.slice(3)} /></div>
-
-      <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.85fr_1.15fr]" aria-labelledby="pq">
-        <div>
-          <SectionHead tag="Post-quantum" id="pq" className="max-w-[14ch]">A buyer who signs with ML-DSA-44</SectionHead>
-          <p className="lead mt-5 max-w-[42ch] text-ink-2">
-            The ed25519 keys behind ordinary Stellar accounts would fall to a large quantum computer. Protocol {at.protocol_version} added
-            ML-DSA verification to the network, and a buyer account that uses it confirmed an invoice in the register. The same
-            confirmation signed by another key was refused.
-          </p>
-          <p className="mt-6 text-[0.95rem] text-ink-2">Account <a className="link mono" href={contract(at.contracts.pq_account)}>{short(at.contracts.pq_account, 10)}</a></p>
-        </div>
-        <dl className="grid gap-x-10 gap-y-10 self-start sm:grid-cols-2">
-          {(() => {
-            const ack = at.steps.find((s) => s.outcome === 'ACKNOWLEDGED')!;
-            return [
-              [count(ack.instructions!), 'instructions for the whole confirmation on testnet'],
-              [`${((ack.instructions! / al.tx_instruction_limit_testnet) * 100).toFixed(1)}%`, `of the ${count(al.tx_instruction_limit_testnet)} a transaction may use`],
-              [`${count(al.ml_dsa_44.public_key_bytes)} B`, 'public key, stored in the account'],
-              [`${count(al.ml_dsa_44.signature_bytes)} B`, 'signature, sent with every approval'],
-            ];
-          })().map(([v, l]) => (
-            <div key={l} className="rise border-t-2 border-ink pt-4"><dt className="sr-only">{l}</dt><dd><span className="figure block text-[2.2rem] leading-none font-semibold [font-stretch:112%]">{v}</span><span className="mt-3 block text-ink-2">{l}</span></dd></div>
-          ))}
-        </dl>
-      </Reveal>
-      <div className="wrap">
-        <AccountSteps steps={at.steps.slice(0, 3)} />
-        <ul className="mt-8 grid max-w-[70ch] gap-3 text-ink-2">
-          {at.caveats.map((c) => <li key={c} className="border-l-2 border-rule pl-4">{c}</li>)}
-        </ul>
         <p className="mt-8 flex flex-wrap gap-x-8 gap-y-2">
+          <Link className="link" href="/evidence#accounts">Both runs on testnet</Link>
           <a className="link" href={ACCOUNTS_DOC}>How the two accounts work, and what they do not protect against</a>
         </p>
-        <p className="mt-4 text-ink-2">Repeat it: <code className="mono text-ink">node eval/accounts_check.ts testnet</code></p>
-      </div>
+      </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="index">
         <div className="max-w-[48rem]">

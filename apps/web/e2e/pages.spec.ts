@@ -156,11 +156,11 @@ test('the evidence page shows what the demo has left to give', async ({ page }) 
   await expect(demo.getByRole('status')).toContainText('Vault capitalnot readable now');
 });
 
-test('the market page says how far the passport has read the site\'s invoices', async ({ page }) => {
+test('the market page says how many invoices the passport was shown', async ({ page }) => {
   await page.route('**/api/config', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W' } }));
   await page.route('**/api/passport', (r) => r.fulfill({ json: { watched: 44, read: 41, latest: [{ key: 'ab'.repeat(32), at: '2026-12-20T21:40:00Z', tx: 'ef'.repeat(32) }] } }));
   await page.goto('/market');
-  await expect(page.locator('section[aria-labelledby=cover]').getByText('The passport has read 41 of the 44 invoices financed on this site, outside the load tests.')).toBeVisible();
+  await expect(page.locator('section[aria-labelledby=cover]').getByText('The service has shown the passport 41 financed invoices so far.')).toBeVisible();
 });
 
 test('the explorer checks a buyer by GSTIN, and sends only its hash', async ({ page }) => {

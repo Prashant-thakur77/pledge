@@ -91,16 +91,10 @@ export default function How() {
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="try">
-        <SectionHead tag="Try it" id="try" className="max-w-[16ch]">Walk one invoice through the desks</SectionHead>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {([['/seller', 'Seller desk', 'Register a test invoice and offer it.'], ['/factor', 'Financier desk', 'Take it and pay the advance.'], ['/buyer', 'Buyer desk', 'Pay the owner and close it.']] as const).map(([href, name, what], i) => (
-            <Link key={href} href={href} className="rise group border border-rule bg-sheet p-6 hover:border-ink">
-              <span className="figure text-ink-2">{i + 1}</span>
-              <span className="mt-2 block font-display text-[1.8rem] leading-tight group-hover:underline">{name}</span>
-              <span className="mt-1 block text-ink-2">{what}</span>
-            </Link>
-          ))}
-        </div>
+        <SectionHead tag="Try it" id="try" className="max-w-[16ch]">Sell one invoice twice</SectionHead>
+        <p className="lead mt-5 max-w-[52ch] text-ink-2">On one page you play the seller, two financiers and the buyer. It takes about a minute and needs no wallet.</p>
+        <p className="mt-7"><Link className="btn" href="/try">Try it</Link></p>
+        <p className="mt-8 max-w-[60ch] text-ink-2">To play one part at length, with a passkey or your own wallet, open the <Link className="link" href="/seller">seller</Link>, <Link className="link" href="/factor">financier</Link> or <Link className="link" href="/buyer">buyer</Link> desk.</p>
       </Reveal>
     </>
   );

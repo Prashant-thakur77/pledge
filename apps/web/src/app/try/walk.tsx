@@ -234,6 +234,14 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
             );
           })}
         </ol>
+        {/* On a phone the record is far below the buttons, so what changed is kept in sight. */}
+        {record && now && (
+          <div className="sticky bottom-0 z-20 -mx-5 grid grid-cols-3 gap-x-3 border-t border-ink bg-sheet px-5 py-3 text-[0.85rem] lg:hidden" aria-hidden="true">
+            {([['Seller', money$.seller], ['Financier A', money$.factor], ['Buyer', money$.buyer]] as const).map(([who, n]) => (
+              <p key={who}><span className="block text-ink-2">{who}</span><span className="figure font-semibold">{n === undefined ? '…' : `${amount(n)} USDC`}</span></p>
+            ))}
+          </div>
+        )}
         {!now && (
           <section className="mt-8 border-l-4 border-ok bg-ok-wash px-5 py-5" aria-labelledby="after">
             <h2 id="after" className="font-sans! text-[1.25rem]! leading-snug! font-semibold!">That was the whole register</h2>
@@ -248,6 +256,9 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
           </section>
         )}
         <p className="mt-6 max-w-[64ch] text-[0.95rem] text-ink-2">
+          Do you finance invoices? <a className="link" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">Tell us how you check one today</a>. It is five questions, on a public page.
+        </p>
+        <p className="mt-3 max-w-[64ch] text-[0.95rem] text-ink-2">
           The accounts are keys made in this browser. To play one part at length, with a passkey or your own wallet, use the <Link className="link" href="/seller">seller</Link>, <Link className="link" href="/factor">financier</Link> or <Link className="link" href="/buyer">buyer</Link> desk.
         </p>
       </div>
@@ -255,7 +266,7 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
       <aside aria-labelledby="slip" className="sheet lg:sticky lg:top-32">
         <div className="flex items-start justify-between gap-4 px-5 pt-5">
           <div>
-            <h2 id="slip" className="tag text-[0.72rem]!">The record in the register</h2>
+            <h2 id="slip" className="tag text-[0.72rem]! leading-normal!">The record in the register</h2>
             <p className="figure mt-3 text-[2rem] leading-none font-semibold [font-stretch:110%]">{record ? money(record.face, record.currency) : <span className="text-ink-2">Nothing yet</span>}</p>
           </div>
           {key ? <Seal id={key} size={92} /> : <div className="size-[92px] rounded-full border border-dashed border-ink/40" aria-hidden="true" />}
@@ -269,7 +280,7 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
         </dl>
         <div className="perf-x mt-5" aria-hidden="true" />
         <div className="px-5 pt-4 pb-5">
-          <h2 className="tag text-[0.72rem]!">Who has the money</h2>
+          <h2 className="tag text-[0.72rem]! leading-normal!">Who has the money</h2>
           <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1.5" aria-live="polite">
             {([['Seller', money$.seller], ['Financier A', money$.factor], ['Buyer', money$.buyer]] as const).map(([who, n]) => (
               <div key={who} className="contents"><dt>{who}</dt><dd className="figure text-right font-semibold">{n === undefined ? '…' : `${amount(n)} USDC`}</dd></div>

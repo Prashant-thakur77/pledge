@@ -6,8 +6,8 @@ import { DemoStatus } from '@/components/demo-status';
 import { Fold, Run } from '@/components/run';
 import { PageHead } from '@/components/ui';
 import { count, day, trimIds } from '@/lib/format';
-import { KINDS, SYSTEMS, percent } from '@/lib/story';
-import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, priceGuard as guard, replay, notesVault as nv, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
+import { KINDS, SYSTEMS, SYSTEM_NAMES, percent } from '@/lib/story';
+import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, priceGuard as guard, replay, notesVault as nv, rs256, sample, soak, wasmMatch, withdrawal, x402 } from '@/lib/results';
 
 interface Change { propose_tx: string; ready_at: string; execute_tx?: string }
 const upgrades: Change[] = deployment.upgrades;
@@ -60,6 +60,7 @@ const Addresses = ({ rows }: { rows: [string, string | null][] }) => (
 );
 
 const In = ({ to, children }: { to: string; children: ReactNode }) => <a className="link" href={to}>{children}</a>;
+const ours = { all: wasmMatch.contracts.length, same: wasmMatch.contracts.filter((c) => c.same).length };
 /** The claims a reader would doubt first, and the quickest way to test each one. */
 const CHECKS: [string, ReactNode][] = [
   ['A financed invoice cannot be sold twice', <>Play every part yourself on <In to="/try">one page</In>, or open the refused transaction in <In to="#replay">the recorded run</In>.</>],
@@ -67,7 +68,7 @@ const CHECKS: [string, ReactNode][] = [
   ['It reads real invoices, not only ours', <><In to="#real-data">Access keys from open government data</In>, read by the contract’s own parser.</>],
   ['Most double sales are caught, and some are not', <>The <In to="#fraud">fraud table</In> has the misses in the same rows as the catches.</>],
   ['Other contracts can rely on the lock', <>A <In to="#pool">lending pool</In>, <In to="#market">notes, a vault</In> and <In to="#cover">a cover pool</In> take it before they pay.</>],
-  ['The code at each address is this code', <><In to="#contracts">Addresses and hashes</In>, and the command that rebuilds and compares them.</>],
+  [`${ours.same} of our ${ours.all} contracts run exactly the code in this repository`, <><In to="#contracts">Addresses, hashes</In> and the command that rebuilds and compares them.{ours.same < ours.all && ' The other is the register, whose next version is still waiting its two days in public.'}</>],
 ];
 
 const OPERATIONS: Record<string, string> = {
@@ -88,7 +89,7 @@ export default function Evidence() {
   const { cost } = rs256.networks.testnet;
   return (
     <>
-      <PageHead title="Check it yourself"><p>Every number here comes from a result file in the repository, written by the script named beside it.</p></PageHead>
+      <PageHead title="Check it yourself"><p>Every measurement here comes from a result file in the repository, written by the script named beside it.</p></PageHead>
       <Audit registry={deployment.registry} wasmHash={deployment.wasm_hash} />
       <section aria-labelledby="checks-title" className="wrap pt-12">
         <h2 id="checks-title">What to check, and where</h2>
@@ -110,9 +111,9 @@ export default function Evidence() {
       <Section id="fraud" title="Fraud caught, and honest sellers stopped" command="eval/fraud/run.sh">
         <p className="mt-4 max-w-[64ch] text-lg">
           {count(february.honest)} real invoices from Brazil&rsquo;s open government data, February 2024, with {count(fraud.frauds_per_kind)} frauds of each kind added.
-          The compiled contract answered every request. The other columns are models of registers that exist today. The signed documents carry a TEST key.
+          The compiled contract answered every request. The last three columns are models of the checks lenders can use today. The signed documents carry a TEST key.
         </p>
-        <Table label="Share of requests stopped" head={['Stopped', 'PLEDGE, signed', 'PLEDGE, document number', 'Fingerprint register', 'Company lien search']} rows={[
+        <Table label="Share of requests stopped" head={['Stopped', ...SYSTEMS.map((s) => SYSTEM_NAMES[s])]} rows={[
           ...KINDS.map(([kind, name]) => [name, ...SYSTEMS.map((s) => percent(systems[s].by_kind[kind].percent))]),
           [<strong key="h">Honest requests stopped by mistake</strong>, ...SYSTEMS.map((s) => <strong key={s}>{percent(systems[s].false_block_percent)}</strong>)],
           [<strong key="c">All fraud caught</strong>, ...SYSTEMS.map((s) => <strong key={s}>{percent(systems[s].caught_percent)}</strong>)],
@@ -141,7 +142,7 @@ export default function Evidence() {
       </Section>
 
       <Section id="contracts" title="Contracts on testnet">
-        <p className="mt-4 max-w-[64ch] text-lg">Each address runs the code this repository builds. <code className="mono text-[0.9em]">node scripts/verify-wasm.ts</code> compares the two for every contract.</p>
+        <p className="mt-4 max-w-[64ch] text-lg">{ours.same} of the {ours.all} contracts we put on testnet run exactly the code this repository builds. {ours.same < ours.all && 'The other is the register: its next version is built here and waits its two days in public, as described below. '}<code className="mono text-[0.9em]">node scripts/verify-wasm.ts</code> compares them. The tokens, the Reflector rates and the Soroswap router belong to others.</p>
         <Addresses rows={[['Invoice registry', deployment.registry], ['USDC (Circle)', deployment.tokens.USDC]]} />
         <Fold title={`${OTHERS.length} more contracts`} className="mt-4"><Addresses rows={OTHERS} /></Fold>
         {vaultSeed && <p className="mt-4 max-w-[64ch] text-ink-2">The project put {vaultSeed.usdc} test USDC into the vault so that visitors&rsquo; invoices fit its rules, last in <Tx hash={vaultSeed.txs.at(-1)!} />. The depositors&rsquo; keys were not kept.</p>}
@@ -213,6 +214,10 @@ export default function Evidence() {
           <Table label="Cost of each operation" head={['Operation', 'Share of the limit', 'Fee', 'Transaction']} rows={Object.entries(costs.operations).map(([k, v]) => [
             OPERATIONS[k] ?? k, `${v.percent_of_limit}%`, `${v.fee_xlm.toFixed(4)} XLM`, <Tx key="t" hash={v.tx} />])} />
         </Fold>
+        <Fold title={`${Object.keys({ ...nv.costs, ...cv.costs }).length} calls to the notes, the vault, the passport and the cover pool`} className="">
+          <Table label="Cost of each call to the contracts built on the register" head={['Call', 'Instructions', 'Fee']} rows={Object.entries({ ...nv.costs, ...cv.costs }).map(([call, c]) => [
+            <span key="c" className="mono">{call}</span>, count(c.instructions), `${c.fee_xlm < 1 ? c.fee_xlm.toFixed(4) : c.fee_xlm.toFixed(2)} XLM`])} />
+        </Fold>
       </Section>
 
       <Section id="pool" title="Another contract uses the register" command="node eval/pool_check.ts testnet">
@@ -256,6 +261,7 @@ export default function Evidence() {
           An agent account lets its key pay only listed payees, up to {acc.agent_account_policy.daily_limit_usdc} USDC a day, and it paid for one check over x402.
         </p>
         <Run name="The recorded run" steps={acc.steps.map((s) => ({ ...s, step: trimIds(s.step) }))} />
+        <Fold title="What to know about this run" className=""><ul className="mt-4 grid max-w-[70ch] gap-3 text-ink-2">{acc.caveats.map((c) => <li key={c} className="border-l-2 border-rule pl-4">{c}</li>)}</ul></Fold>
       </Section>
 
       <Section id="passkey" title="Two visitors with passkeys and no money for fees" command="node eval/passkey_check.ts testnet">

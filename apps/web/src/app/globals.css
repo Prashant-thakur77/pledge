@@ -67,6 +67,7 @@
 @layer components {
   .wrap { width: min(100% - 2.5rem, 80rem); margin-inline: auto; }
   @media (min-width: 48rem) { .wrap { width: min(100% - 5rem, 80rem); } }
+  .wrap .wrap { width: 100%; }
   .display { font-family: var(--font-display); font-weight: 500; font-variation-settings: 'opsz' 96; font-size: clamp(3rem, 6.5vw, 7.4rem); line-height: 0.92; word-spacing: -0.04em; }
   .lead { font-size: clamp(1.15rem, 1.6vw, 1.35rem); line-height: 1.4; }
   .mono { font-family: var(--font-mono); font-size: 0.78em; letter-spacing: -0.03em; font-variant-ligatures: none; }

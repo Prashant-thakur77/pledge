@@ -53,12 +53,12 @@ export function Counterfoil({ id, face, advance, pledged, refused }: {
           <div className="mt-4 sm:hidden"><Seal id={id} size={44} /></div>
           {torn && (
             <p className="stamp absolute bottom-[30%] left-2 z-10 sm:left-4">
-              <span className="rubber text-[0.78rem] text-taken sm:text-[1rem]">Pledged</span>
+              <span className="rubber text-[0.6rem] tracking-[0.06em]! text-taken sm:text-[1rem] sm:tracking-[0.12em]!">Pledged</span>
             </p>
           )}
           {stage === 'refused' && (
             <p className="stamp absolute bottom-[6%] left-3 z-10 [animation-delay:60ms] sm:left-6">
-              <span className="rubber rotate-[4deg]! text-[0.78rem] text-red sm:text-[1rem]">Refused</span>
+              <span className="rubber rotate-[4deg]! text-[0.6rem] tracking-[0.06em]! text-red sm:text-[1rem] sm:tracking-[0.12em]!">Refused</span>
             </p>
           )}
         </div>

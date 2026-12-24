@@ -80,7 +80,7 @@ export function Tamper({ sample }: { sample: string }) {
           : answer?.ok ? (
             <div className={checking ? 'opacity-50' : ''}>
               <Verdict ok>Signature valid</Verdict>
-              <p className="mt-2">The contract read {answer.face}, issued {answer.issued}. Checking the RSA signature and reading the invoice took {((answer.instructions / accountsLocal.tx_instruction_limit_testnet) * 100).toFixed(1)}% of what one transaction may use.</p>
+              <p className="mt-2">The contract read {answer.face}, issued {answer.issued}. Reading the invoice and checking its RSA signature took {((answer.instructions / accountsLocal.tx_instruction_limit_testnet) * 100).toFixed(1)}% of what one transaction may use.</p>
             </div>
           ) : answer ? (
             <div className={checking ? 'opacity-50' : ''}>

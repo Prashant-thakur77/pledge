@@ -16,15 +16,15 @@ export function Mark({ className = 'size-7' }: { className?: string }) {
   );
 }
 
-const STORY = [['/how', 'How it works'], ['/fraud', 'Fraud'], ['/market', 'Market'], ['/build', 'Build']] as const;
+const STORY = [['/how', 'How it works'], ['/fraud', 'Fraud'], ['/build', 'Build'], ['/evidence', 'Evidence']] as const;
 const DESKS = [
   ['/seller', 'Seller', 'Register an invoice and offer it'],
   ['/factor', 'Financier', 'Take an invoice and pay for it'],
   ['/buyer', 'Buyer', 'Confirm a debt and pay the owner'],
 ] as const;
-const PROOF = [
+const MORE = [
   ['/explorer', 'Explorer', 'Look up any invoice'],
-  ['/evidence', 'Evidence', 'Every transaction, every measurement'],
+  ['/market', 'Market', 'A vault, notes and cover built on the register'],
   ['/withdraw', 'Withdraw', 'Out to a bank through a test anchor'],
 ] as const;
 
@@ -60,7 +60,7 @@ export function Header() {
     return () => { removeEventListener('keydown', key); removeEventListener('click', click); };
   }, [open]);
   const done = () => setOpen(undefined);
-  const deskHere = [...DESKS, ...PROOF].some(([h]) => h === path);
+  const deskHere = [...DESKS, ...MORE].some(([h]) => h === path);
   return (
     <header className="sticky top-0 z-30 border-b border-ink bg-paper/95 backdrop-blur-sm">
       <p className="bg-night py-1 text-center font-mono text-[0.66rem] leading-5 tracking-[0.06em] text-paper uppercase">Testnet &middot; no real money<span className="hidden sm:inline"> &middot; invoices signed with TEST keys</span></p>
@@ -94,15 +94,15 @@ export function Header() {
           <div id="desks" style={{ right: 'max(2.5rem, calc((100% - 80rem) / 2))' }} className="slip-drop absolute top-full hidden w-[36rem] border border-t-0 border-ink bg-sheet px-6 pt-5 pb-6 shadow-[0_1px_0_var(--color-ink),0_14px_28px_-12px_rgb(33_26_22/0.3)] lg:block">
             <div className="grid grid-cols-2 gap-8">
               <Group title="Desks" items={DESKS} here={path} done={done} />
-              <Group title="Proof" items={PROOF} here={path} done={done} />
+              <Group title="More" items={MORE} here={path} done={done} />
             </div>
           </div>
         )}
         {open === 'menu' && (
           <div id="menu" className="slip-drop absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-b border-ink bg-sheet px-5 pt-4 pb-8 lg:hidden">
-            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/market', 'Market', 'What can stand on the register'], ['/build', 'Build', 'Call it from your own contract']]} here={path} done={done} />
+            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/build', 'Build', 'Call it from your own contract'], ['/evidence', 'Evidence', 'Every transaction, every measurement']]} here={path} done={done} />
             <div className="mt-6"><Group title="Desks" items={DESKS} here={path} done={done} /></div>
-            <div className="mt-6"><Group title="Proof" items={PROOF} here={path} done={done} /></div>
+            <div className="mt-6"><Group title="More" items={MORE} here={path} done={done} /></div>
             <Link href="/try" className="btn mt-7 w-full" onClick={done}>Sell one invoice twice</Link>
             <div className="perf-x mt-8" aria-hidden="true" />
           </div>
@@ -130,7 +130,7 @@ export function Footer() {
         <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1.4fr]">
           {col('Story', [['/', 'Home'], ...STORY])}
           {col('Try it', [['/try', 'The whole story'], ...DESKS])}
-          {col('Proof', [...PROOF, ['https://github.com/Prashant-thakur77/pledge', 'Source code']])}
+          {col('More', [...MORE, ['https://github.com/Prashant-thakur77/pledge', 'Source code']])}
           <div className="text-[0.95rem] text-[#e4dbcf]">
             <p className="tag">About</p>
             <p className="mt-3 text-paper">Testnet only. No real money moves here.</p>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { TxLink } from './audit';
+import { financier } from '@/lib/format';
 
 /** A closed section that says on its own line what it holds. */
 export function Fold({ title, children, className = 'mt-6' }: { title: ReactNode; children: ReactNode; className?: string }) {
@@ -31,7 +32,7 @@ export function Run({ name, steps, open = false, className }: { name: string; st
     <ol className="sheet rows mt-4">
       {steps.map((s, i) => (
         <li key={i} className="grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[1fr_13rem_9rem] md:items-baseline">
-          <span className="wrap-anywhere">{s.step}</span>
+          <span className="wrap-anywhere">{financier(s.step)}</span>
           <Outcome value={s.outcome} />
           {s.hash ? <span><TxLink hash={s.hash} refused={isRefused(s.outcome)} /></span> : <span className="text-[0.85rem] text-ink-2">refused in simulation, not sent</span>}
         </li>

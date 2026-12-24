@@ -29,7 +29,7 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
   const ref = useMemo(() => toHex(accountRef(wallet.address)), [wallet.address]);
   const requests = useApi<{ requests: Request[] }>(`/api/ack-requests?buyer=${wallet.address}`, 8);
   const mine = useApi<{ records: Row[] }>(`/api/records?buyer=${wallet.address}&buyer_ref=${ref}&limit=50`, 8);
-  const open = useApi<{ records: Row[] }>('/api/records?status=1,2&limit=20', 10);
+  const open = useApi<{ records: Row[] }>('/api/records?status=1,2&limit=20&visitors=1', 10);
   const recent = useRecent(s);
   const named = useNamed(recent.refresh);
   const [last, setLast] = useState<Outcome>();

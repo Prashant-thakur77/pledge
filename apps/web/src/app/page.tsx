@@ -25,8 +25,8 @@ export default function Home() {
           <p className="tag">Invoice register &middot; Stellar testnet</p>
           <h1 className="display mt-5">One invoice. One financier.</h1>
           <p className="lead mt-7 max-w-[40ch]">
-            For lenders who pay USDC against invoices. Ask PLEDGE before you pay: it checks the tax authority&rsquo;s signature,
-            pays the seller and locks the invoice to you in one transaction. The next lender is refused.
+            For funds that buy invoices and pay in USDC, starting with India, where the tax authority signs them. PLEDGE checks that
+            signature, sends your USDC to the seller and locks the invoice to you in one transaction. The next lender is refused.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link className="btn" href="/try">Try to sell it twice</Link>
@@ -102,7 +102,7 @@ export default function Home() {
         <dl className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {[
             [caught('sold_twice'), 'of invoices sold a second time were refused'],
-            [caught('raised_and_resold'), 'of invoices resold with a raised amount were refused, when the document is signed'],
+            [caught('raised_before_sale'), 'of invoices with the amount raised before the first sale were refused, when the document is signed'],
             [count(feb.systems.pledge_signed.false_blocks), 'honest requests were stopped'],
             [caught('reissued'), 'of second genuine invoices for one sale were caught. A register cannot see those'],
           ].map(([value, label]) => (
@@ -116,7 +116,7 @@ export default function Home() {
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="rules">
-        <SectionHead tag="Regulators" id="rules" className="max-w-[20ch]">Regulators now require registers like this</SectionHead>
+        <SectionHead tag="Regulators" id="rules" className="max-w-[20ch]">Regulators are starting to require registers</SectionHead>
         <div className="mt-10 grid gap-10 text-lg md:grid-cols-2">
           <div className="rise">
             <h3>India</h3>
@@ -127,7 +127,7 @@ export default function Home() {
             <p className="mt-2 max-w-[48ch]">Registered electronic invoices become mandatory for credit {src('https://www.infomoney.com.br/business/duplicata-escritural-promete-destravar-r-11-trilhoes-em-credito-empresarial/', 'in phases from mid-2027')}, starting with large companies.</p>
           </div>
         </div>
-        <p className="lead mt-10 max-w-[56ch] text-ink-2">Each of those registers covers one country and its licensed platforms. A contract on Stellar can ask this one from anywhere.</p>
+        <p className="lead mt-10 max-w-[60ch] text-ink-2">Each of those registers covers one country and the platforms it licenses. A fund abroad that buys Indian invoices and pays in USDC has nowhere to ask. It can ask this one from anywhere, and the signature check works for the first fund that uses it. <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/market.md">Who needs this, and why they would join first</a>. If you finance invoices, <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">tell us how you check one today</a>.</p>
       </Reveal>
 
       <nav aria-label="Read on" className="wrap mt-28 grid border-t-2 border-ink md:grid-cols-2 xl:grid-cols-4">
@@ -145,8 +145,8 @@ export default function Home() {
 const NEXT = [
   ['/how', 'How it works', 'The life of one record', 'text-teal-ink'],
   ['/fraud', 'Fraud', 'What it catches, and what it does not', 'text-khata'],
-  ['/market', 'Market', 'Notes, a vault and cover that call the register', 'text-taken'],
   ['/build', 'Build', 'Call it from your own contract', 'text-hundi'],
+  ['/evidence', 'Evidence', 'Every transaction and measurement', 'text-taken'],
 ] as const;
 
 const CODE = `let register = pledge::Client::new(&env, &register_id);

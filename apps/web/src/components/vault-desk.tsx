@@ -56,7 +56,7 @@ export function VaultDesk() {
           <div key={l} className="border-t-2 border-ink pt-4"><dt className="sr-only">{l}</dt><dd><span className="figure block text-[2rem] leading-none font-semibold">{v}</span><span className="mt-3 block text-ink-2">{l}</span></dd></div>
         ))}
       </dl>
-      <p className="mt-6 max-w-[70ch] text-[0.95rem] text-ink-2">A share costs a little more than it pays back while invoices are open. Someone leaving gets the advances at cost; someone arriving also pays for what the buyers still owe. So nobody gains by stepping in just before a payment, and that difference stays with the people already in.</p>
+      <p className="mt-6 max-w-[70ch] text-[0.95rem] text-ink-2">A share costs more than it pays back while invoices are open. Someone leaving gets the advances at cost; someone arriving also pays for what the buyers still owe. So nobody gains by stepping in just before a payment, and that difference stays with the people already in. The form shows it before you deposit.</p>
       <div className="mt-10">
         <WithAccount desk="factor" wantsMoney why="Your test USDC goes into the vault from this account, and your shares stay with it.">
           {(s, wallet, account) => <Mine s={s} wallet={wallet} usdc={account.usdc} done={() => { account.refresh(); void reload(); }} />}
@@ -80,6 +80,18 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: big
   }, [s, vault, wallet.address]);
   useEffect(() => { void load().catch(() => undefined); }, [load]);
   const assets = parseAmount(text, 7);
+  const [back, setBack] = useState<{ of: bigint; get: bigint }>();
+  useEffect(() => {
+    if (!assets) return;
+    // Waits until the typing stops, then asks the contract both prices.
+    const timer = setTimeout(() => void (async () => {
+      const got = await read<bigint>(s, vault, 'preview_deposit', [i128(assets)]);
+      const get = await read<bigint>(s, vault, 'preview_redeem', [i128(got)]);
+      // The contract rounds in favour of the vault, by less than anyone can see.
+      setBack({ of: assets, get: assets - get < 100n ? assets : get });
+    })().catch(() => setBack(undefined)), 400);
+    return () => clearTimeout(timer);
+  }, [s, vault, assets, shares]);
   return (
     <div className="sheet mt-6 grid gap-6 p-6 md:grid-cols-2 md:p-8">
       <div>
@@ -97,6 +109,12 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: big
             setMessage(`In. You received ${amount(got, SHARE_DECIMALS, 4)} shares.`); await load(); done();
           }}>Deposit</TaskButton>
         </div>
+        {back && back.of === assets && (
+          <p className="text-[0.95rem] text-ink-2" role="status">
+            If you put in {amount(back.of)} USDC now, you could take out {amount(back.get)} USDC at once.
+            {back.of - back.get > 100_000n && ' The rest is the price of arriving while invoices are open.'}
+          </p>
+        )}
         <TaskButton task={task} name="redeem" busyText="Taking it out…" className="btn btn-line w-fit" disabled={shares === 0n} onRun={async () => {
           const got = await takeOut(s, wallet, vault, shares, explainVault);
           setMessage(`Out. ${amount(got)} USDC went back to your account.`); await load(); done();

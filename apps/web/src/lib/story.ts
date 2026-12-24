@@ -11,5 +11,10 @@ export const KINDS = [
   ['raised_before_sale', 'Amount raised before the first sale'], ['renumbered', 'Copy with a changed number'], ['invented', 'Invented, invalid number'],
   ['invented_valid_key', 'Invented, valid number'], ['reissued', 'Same sale, second genuine invoice'], ['collusion', 'Fake sale confirmed by the buyer'],
 ] as const;
-export const SYSTEMS = ['pledge_signed', 'pledge_access_key', 'b2_similar', 'b1'] as const;
+export const SYSTEMS = ['pledge_signed', 'pledge_access_key', 'b2_number', 'b2_similar', 'b1'] as const;
+/** The last three are models of what lenders can use today. */
+export const SYSTEM_NAMES: Record<(typeof SYSTEMS)[number], string> = {
+  pledge_signed: 'PLEDGE, signed', pledge_access_key: 'PLEDGE, document number', b2_number: 'Shared list of sellers and numbers',
+  b2_similar: 'Fingerprint of similar invoices', b1: 'Company lien search',
+};
 export const percent = (n: number) => `${Number(n.toFixed(1))}%`;

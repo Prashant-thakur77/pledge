@@ -1,5 +1,5 @@
 'use client';
-import { fromHex, identifierHash, toHex } from '@pledge/sdk';
+import { Level, fromHex, identifierHash, toHex } from '@pledge/sdk';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Id, Notice } from '@/components/ui';
@@ -40,7 +40,7 @@ const BUYER_LATE = 24;
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
 
 /** The buyer's and the seller's payment record, read from the passport contract, and what cover on this invoice costs. */
-export function PaymentRecord({ id, token }: { id: string; token: string | null }) {
+export function PaymentRecord({ id, token, level }: { id: string; token: string | null; level: number }) {
   const { session } = useSession();
   // Networks without a passport, such as a local one, have nothing to show.
   const { data, error } = useApi<Standing>(session?.config.passport ? `/api/records/${id}/standing` : undefined, 30);
@@ -52,6 +52,7 @@ export function PaymentRecord({ id, token }: { id: string; token: string | null 
   const quote = insurable ? data.quote : null;
   const refused = insurable && !held && data.refused === BUYER_LATE ? explainCover(BUYER_LATE)?.message : undefined;
   const symbol = 'USDC';
+  const nothing = ROWS.every(([k]) => !buyer[k] && !seller[k]);
   return (
     <section className="mt-12" aria-labelledby="payment-record">
       <h3 id="payment-record" className="text-[1.4rem]">Payment record</h3>
@@ -59,7 +60,7 @@ export function PaymentRecord({ id, token }: { id: string; token: string | null 
         What the passport contract has seen of this buyer and this seller on every financed invoice. Anyone can ask it to read an invoice;
         this service does so after each change and once an invoice passes its due date.
       </p>
-      <div className="sheet scrolls mt-5 max-w-2xl overflow-x-auto" tabIndex={0} role="region" aria-label="Payment record of the buyer and the seller">
+      {nothing ? <p className="mt-5 max-w-[60ch]">It has not read a financed invoice of either of them yet.</p> : <div className="sheet scrolls mt-5 max-w-2xl overflow-x-auto" tabIndex={0} role="region" aria-label="Payment record of the buyer and the seller">
         <table className="w-full text-left">
           <thead><tr>{['', 'This buyer', 'This seller'].map((h) => <th key={h} scope="col" className="head border-b border-rule px-4 py-3">{h}</th>)}</tr></thead>
           <tbody className="rows">
@@ -69,11 +70,12 @@ export function PaymentRecord({ id, token }: { id: string; token: string | null 
             <tr><th scope="row" className="px-4 py-2.5 font-normal text-ink-2">Of these, signed with a TEST key</th><td className="figure px-4 py-2.5 text-ink-2">{buyer.test_keys}</td><td className="figure px-4 py-2.5 text-ink-2">{seller.test_keys}</td></tr>
           </tbody>
         </table>
-      </div>
+      </div>}
       <p className="mt-3 text-[0.95rem] text-ink-2">
         {kept?.at && kept.tx
           ? <>Last read {moment(kept.at)}, in <Id value={kept.tx} kind="tx" />.</>
-          : kept ? 'Not read yet. The service reads new invoices every five minutes, a few at a time.' : 'This service does not read this invoice; anyone may ask the passport to.'}
+          : level === Level.Unverified ? 'This invoice is not read: the passport refuses one that only its seller vouches for.'
+          : 'This invoice has not been read yet. The service reads the newest invoices first, a few every five minutes, and leaves out the load tests.'}
         {' '}Passport <Id value={data.passport} kind="contract" />.
       </p>
       {data.buyer_named === false && <p className="mt-3 max-w-[60ch] text-[0.95rem] text-ink-2">Nobody can look this buyer up: it is foreign, or the seller hid it. Its record stays empty, and cover on it costs the pool&rsquo;s highest rate.</p>}

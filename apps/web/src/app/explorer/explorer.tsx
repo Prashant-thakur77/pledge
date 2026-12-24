@@ -30,7 +30,7 @@ function keysFor(input: string): string[] {
 
 export function Explorer() {
   const router = useRouter();
-  const key = useSearchParams().get('key') ?? '';
+  const key = (useSearchParams().get('key') ?? '').trim().toLowerCase();
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
   const search = async () => {
@@ -49,7 +49,8 @@ export function Explorer() {
         <button className="btn" type="submit">Look it up</button>
       </form>
       {error && <div className="mt-4"><Notice tone="bad">{error}</Notice></div>}
-      {/^[0-9a-f]{64}$/.test(key) && <Detail key={key} id={key} />}
+      {/^[0-9a-f]{64}$/.test(key) ? <Detail key={key} id={key} />
+        : key && <div className="mt-8"><Notice tone="bad">The key in this link is not an invoice key. A key has 64 characters: digits and the letters a to f.</Notice></div>}
       <Overview />
     </div>
   );
@@ -102,7 +103,7 @@ function Detail({ id }: { id: string }) {
       </div>
       {blocked.length > 0 && <p className="mt-4">The contract refused {count(blocked.length)} attempt{blocked.length > 1 ? 's' : ''} on this invoice.</p>}
       {isHidden(r.buyer_ref) && <HiddenBuyer buyerRef={r.buyer_ref} />}
-      {r.owner && <PaymentRecord id={id} token={r.token} />}
+      {r.owner && <PaymentRecord id={id} token={r.token} level={r.level} />}
     </section>
   );
 }

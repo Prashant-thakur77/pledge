@@ -4,13 +4,10 @@ import { Reveal, SectionHead } from '@/components/reveal';
 import { Seal } from '@/components/seal';
 import { count } from '@/lib/format';
 import { fraud } from '@/lib/results';
-import { KINDS, SYSTEMS, percent } from '@/lib/story';
+import { KINDS, SYSTEMS, SYSTEM_NAMES, percent } from '@/lib/story';
 
 export const metadata: Metadata = { title: 'Fraud', description: 'What the register catches in a month of real invoices, what it stops by mistake, and what it cannot catch.' };
 
-const NAMES: Record<(typeof SYSTEMS)[number], string> = {
-  pledge_signed: 'PLEDGE, signed', pledge_access_key: 'PLEDGE, document number', b2_similar: 'Fingerprint register', b1: 'Company lien search',
-};
 const src = (href: string, text: string) => <a className="link" href={href}>{text}</a>;
 
 export default function Fraud() {
@@ -43,12 +40,16 @@ export default function Fraud() {
         <SectionHead tag="The test" id="test" className="max-w-[18ch]">A month of real invoices, with frauds mixed in</SectionHead>
         <p className="lead mt-5 max-w-[56ch] text-ink-2">
           {count(month.honest)} real invoices from Brazil&rsquo;s open government data, February 2024, with {count(fraud.frauds_per_kind)} frauds of each kind added.
-          The compiled contract answered every request. The other two columns are models of registers that exist today. The signed documents carry a TEST key.
+          The compiled contract answered every request. The other three columns are models of the checks lenders can use today. The signed documents carry a TEST key.
+        </p>
+        <p className="mt-6 max-w-[60ch] border-l-4 border-ink pl-5 text-lg">
+          A shared list of sellers and invoice numbers already stops no honest seller, and it caught {percent(systems.b2_number.caught_percent)} of the planted fraud, nine kinds in equal numbers.
+          Checking the signature as well caught {percent(systems.pledge_signed.caught_percent)}, and still stopped no honest seller. That difference is what the contract adds.
         </p>
         <p className="mt-8 text-[0.9rem] text-ink-2 sm:hidden" aria-hidden="true">Swipe the table sideways for the other registers &rarr;</p>
         <div className="sheet scrolls mt-3 overflow-x-auto sm:mt-10" tabIndex={0} role="region" aria-label="Share of requests stopped">
-          <table className="w-full min-w-2xl text-left">
-            <thead><tr><th scope="col" className="head border-b border-rule px-4 py-3">Stopped</th>{SYSTEMS.map((s) => <th key={s} scope="col" className="head border-b border-rule px-4 py-3">{NAMES[s]}</th>)}</tr></thead>
+          <table className="w-full min-w-3xl table-fixed text-left">
+            <thead><tr><th scope="col" className="head w-[26%] border-b border-rule px-4 py-3 align-bottom">Stopped</th>{SYSTEMS.map((s) => <th key={s} scope="col" className="head border-b border-rule px-4 py-3 align-bottom">{SYSTEM_NAMES[s]}</th>)}</tr></thead>
             <tbody className="rows">
               {([['All fraud caught', (k: (typeof SYSTEMS)[number]) => systems[k].caught_percent], ['Honest requests stopped', (k: (typeof SYSTEMS)[number]) => systems[k].false_block_percent]] as const).map(([name, of]) => (
                 <tr key={name}>
@@ -78,10 +79,10 @@ export default function Fraud() {
       <Reveal as="section" className="wrap pt-28" aria-labelledby="honest">
         <SectionHead tag="The cost" id="honest" className="max-w-[18ch]">Honest sellers stopped by mistake</SectionHead>
         <p className="lead mt-5 max-w-[54ch] text-ink-2">A register that stops every fraud by stopping everyone is no use. This is the share of honest requests each one refused, beside the share of all fraud it caught.</p>
-        <dl className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
           {SYSTEMS.map((s) => (
             <div key={s} className="rise border-t-2 border-ink pt-4">
-              <dt className="text-ink-2">{NAMES[s]}</dt>
+              <dt className="text-ink-2 lg:min-h-[3.2em]">{SYSTEM_NAMES[s]}</dt>
               <dd className={`figure mt-2 text-[2.6rem] leading-none font-semibold [font-stretch:112%] ${systems[s].false_block_percent > 5 ? 'text-red' : ''}`}>{percent(systems[s].false_block_percent)}</dd>
               <dd className="mt-3 text-ink-2">of honest requests stopped; caught <span className="figure text-ink">{percent(systems[s].caught_percent)}</span> of all fraud</dd>
             </div>
