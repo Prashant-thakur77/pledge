@@ -168,5 +168,5 @@ fn governance_cannot_touch_invoices_or_funds() {
 
 #[test]
 fn version_is_exposed() {
-    assert_eq!(World::new().reg.version(), 2);
+    assert_eq!(World::new().reg.version(), 3);
 }
