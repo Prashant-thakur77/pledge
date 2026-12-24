@@ -80,6 +80,18 @@ async function run(signer: Keypair, op: xdr.Operation) {
   const done = await net.submit(signer, op);
   return { value: done.returnValue ? scValToNative(done.returnValue) : undefined, hash: done.hash };
 }
+/**
+ * `run` for a call that opens a pair. The factory numbers its pairs, so when
+ * somebody else opens one first the simulated footprint is out of date.
+ */
+async function openPair(signer: Keypair, op: () => xdr.Operation, tries = 6): ReturnType<typeof run> {
+  try {
+    return await run(signer, op());
+  } catch (e) {
+    if (tries <= 1 || !String((e as Error).message).startsWith('FAILED')) throw e;
+    return openPair(signer, op, tries - 1);
+  }
+}
 const view = async (id: string, fn: string, ...args: xdr.ScVal[]) =>
   scValToNative((await net.simulate(reader, call(id, fn, ...args))).result!.retval);
 const balance = (tokenId: string, who: string) => net.balance(tokenId, who, reader);
@@ -189,7 +201,7 @@ async function market() {
   const SEED_PRICE_BPS = 9_600n;
   const poolNotes = supply * 8n / 10n;
   const poolUsdc = poolNotes * SEED_PRICE_BPS / 10_000n;
-  const added = await run(factorA, call(SOROSWAP.router, 'add_liquidity',
+  const added = await openPair(factorA, () => call(SOROSWAP.router, 'add_liquidity',
     address(note), address(token), i128(poolNotes), i128(poolUsdc), i128(poolNotes), i128(poolUsdc),
     address(factorA.publicKey()), u64(deadline())));
   const [addedNotes, addedUsdc, liquidity] = ints(added.value);
@@ -355,7 +367,7 @@ async function local() {
   const poolLocal = BigInt(Math.round(Number(POOL_USDC) * rupeesPerUsdc));
   await issue(factorB, poolLocal);
   await issue(payer, 150n * USDC);
-  const added = await run(factorB, call(SOROSWAP.router, 'add_liquidity',
+  const added = await openPair(factorB, () => call(SOROSWAP.router, 'add_liquidity',
     address(localToken), address(token), i128(poolLocal), i128(POOL_USDC), i128(poolLocal), i128(POOL_USDC),
     address(factorB.publicKey()), u64(deadline())));
   const pair: string = await view(SOROSWAP.factory, 'get_pair', address(localToken), address(token));
