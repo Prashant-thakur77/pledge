@@ -33,7 +33,7 @@ the register takes it once. It would not have helped a factor who bought without
 ## Registers are becoming law
 
 - **India.** The licensed platforms, three at the time, have [checked each other's invoices since 2018](https://www.gtreview.com/news/fintech/blockchain-solution-to-prevent-trade-finance-fraud-goes-live-in-india/),
-  so that one invoice is not financed on two of them. [Every factor](<https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20(Amendment)%20Act,%202021.pdf>)
+  so that one invoice is not financed on two of them. [Every factor](https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf)
   has to register what it buys with a central registry, and since June 2026
   [platforms that auction trade receivables](https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026)
   must file each assignment there. [Anyone may search it](https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php) for a fee.

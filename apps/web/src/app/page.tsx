@@ -120,7 +120,7 @@ export default function Home() {
         <div className="mt-10 grid gap-10 text-lg md:grid-cols-2">
           <div className="rise">
             <h3>India</h3>
-            <p className="mt-2 max-w-[48ch]">Since June 2026, platforms that auction trade receivables must file each assignment with a {src('https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026', 'central registry')}. {src('https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20(Amendment)%20Act,%202021.pdf', 'Every factor')} has to register what it buys there, and {src('https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php', 'anyone may search it')} for a fee.</p>
+            <p className="mt-2 max-w-[48ch]">Since June 2026, platforms that auction trade receivables must file each assignment with a {src('https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026', 'central registry')}. {src('https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf', 'Every factor')} has to register what it buys there, and {src('https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php', 'anyone may search it')} for a fee.</p>
           </div>
           <div className="rise">
             <h3>Brazil</h3>
