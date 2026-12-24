@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T10:58:18.705Z",
-  "commit": "38c5b6e28a197e3735ea1dbc81996274b7cf9281",
-  "uncommitted_changes": false,
+  "generated_at": "2026-12-24T15:19:30.182Z",
+  "commit": "de16fb89eab198a72c93d37e3971f5d8e5228b2f",
+  "uncommitted_changes": true,
   "network": "testnet",
   "contracts": [
     {
@@ -62,11 +62,35 @@
       "same": true
     },
     {
-      "name": "Example pool (EXAMPLE)",
-      "contract": "CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM",
-      "wasm": "example_pool.wasm",
-      "on_chain": "a3c244c5ddcf30da4aaff7730051bb7ec7a7a9bb85bf450e4c7f7cb250b1d76a",
-      "built_here": "a3c244c5ddcf30da4aaff7730051bb7ec7a7a9bb85bf450e4c7f7cb250b1d76a",
+      "name": "Lending app A, its own list only (EXAMPLE)",
+      "contract": "CDHEDVHWOWEYT4EEQLXZY6SM5D2CPWFML2F4KP2PXVPA2MM4PS6ZEF2E",
+      "wasm": "example_lender.wasm",
+      "on_chain": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "built_here": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "same": true
+    },
+    {
+      "name": "Lending app B, its own list only (EXAMPLE)",
+      "contract": "CDWHM34YTB64R5U6AQEOZP5D5VTF6DDDUEJIBBVDT3EABWYCKFK675PG",
+      "wasm": "example_lender.wasm",
+      "on_chain": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "built_here": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "same": true
+    },
+    {
+      "name": "Lending app A, with the register (EXAMPLE)",
+      "contract": "CAO4C74CRUE4SLEPWXU6J3A7OELO7BSQGMH4AMPVJY6EDHAPWOYLKABV",
+      "wasm": "example_lender.wasm",
+      "on_chain": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "built_here": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "same": true
+    },
+    {
+      "name": "Lending app B, with the register (EXAMPLE)",
+      "contract": "CDIK6IEAJKND5I7NHRXHSNZHYR2BRXY7GEYB4MHG37CBGZ52TPDQU6U7",
+      "wasm": "example_lender.wasm",
+      "on_chain": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "built_here": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
       "same": true
     },
     {
@@ -94,6 +118,6 @@
       "same": true
     }
   ],
-  "same": 10,
-  "total": 11
+  "same": 13,
+  "total": 14
 }

@@ -101,12 +101,12 @@ export class Net {
     const source = signer.publicKey();
     const host = op.body.type === 'invokeHostFunction' ? op.body.invokeHostFunctionOp.hostFunction : undefined;
     if (host?.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a contract call');
-    const auth = [new xdr.SorobanAuthorizationEntry({
+    const root = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(host.invokeContract);
+    // The very call that succeeded a moment ago also needs the approvals of its inner calls.
+    const same = similar.result?.auth.filter((a) => a.rootInvocation.function.toXdr('base64') === root.toXdr('base64')) ?? [];
+    const auth = same.length ? same : [new xdr.SorobanAuthorizationEntry({
       credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-      rootInvocation: new xdr.SorobanAuthorizedInvocation({
-        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(host.invokeContract),
-        subInvocations: [],
-      }),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: root, subInvocations: [] }),
     })];
     const tx = new TransactionBuilder(await this.server.getAccount(source), {
       fee: String(Number(similar.minResourceFee) + 100_000), networkPassphrase: this.passphrase,

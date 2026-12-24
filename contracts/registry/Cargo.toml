@@ -20,7 +20,7 @@ ultrahonk_soroban_verifier = "=0.2.0-beta.1"
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-example-pool = { path = "../example-pool" }
+example-lender = { path = "../example-lender" }
 mock-oracle = { path = "../mock-oracle" }
 proptest = { workspace = true }
 rsa = "0.9"

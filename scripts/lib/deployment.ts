@@ -28,8 +28,8 @@ export interface Deployment {
   id_salt: string;
   /** Contracts behind passkey accounts. */
   smart_account: { wasm_hash: string; webauthn_verifier: string };
-  /** EXAMPLE financing contract that uses the register. Written by eval/pool_check.ts. */
-  example_pool?: string;
+  /** EXAMPLE lending apps running one code: `alone` keeps only its own list, `shared` also takes each invoice in the register. Written by scripts/lib/lenders.ts. */
+  lenders?: { alone: [string, string]; shared: [string, string] };
   /** Contract that issues a note token per financed invoice. Written by scripts/lib/market.ts, like the vault, the passport and the cover pool. */
   notes?: string;
   /** Hash of the note contract that `notes` deploys. */

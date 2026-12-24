@@ -4,7 +4,7 @@ members = [
     "contracts/agent-account",
     "contracts/cover",
     "contracts/crypto",
-    "contracts/example-pool",
+    "contracts/example-lender",
     "contracts/kit",
     "contracts/local-pay",
     "contracts/mock-oracle",

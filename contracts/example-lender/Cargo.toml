@@ -1,6 +1,6 @@
 [package]
-name = "example-pool"
-description = "EXAMPLE: a separate financing contract that checks the register before it pays"
+name = "example-lender"
+description = "EXAMPLE: a lending app that takes an invoice in the register before it pays"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

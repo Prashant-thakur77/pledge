@@ -25,7 +25,7 @@ const contracts = sum(run('cargo', ['test', '--workspace', '--locked']), /test r
 const packages = sum(run('pnpm', ['-r', 'test']), /Tests\s+(\d+) passed/g);
 const browser = sum(run('pnpm', ['-C', 'apps/web', 'exec', 'playwright', 'test', '--list']), /Total: (\d+) tests/g);
 const coverage = JSON.parse(run('cargo', [
-  'llvm-cov', '--json', '--summary-only', '--locked', '-p', 'pledge-registry', '-p', 'pledge-crypto', '--ignore-filename-regex', 'tests|mock-oracle|example-pool',
+  'llvm-cov', '--json', '--summary-only', '--locked', '-p', 'pledge-registry', '-p', 'pledge-crypto', '--ignore-filename-regex', 'tests|mock-oracle|example-lender',
 ]).match(/^\{.*\}$/m)![0]).data[0].totals.lines.percent as number;
 run('cargo', ['test', '--release', '--locked', '-p', 'pledge-registry', '--test', 'props'], { PROPTEST_CASES: String(CASES) });
 const fuzz: Record<string, number> = {};

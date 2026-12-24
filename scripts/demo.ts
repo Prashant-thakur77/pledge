@@ -63,6 +63,7 @@ const fromTestnet: Record<string, (server: Net['server']) => Promise<Uint8Array>
   pledge_vault: (sv) => sv.getContractWasmByContractId(testnet.vault),
   pledge_passport: (sv) => sv.getContractWasmByContractId(testnet.passport),
   pledge_cover: (sv) => sv.getContractWasmByContractId(testnet.cover),
+  example_lender: (sv) => sv.getContractWasmByContractId(testnet.lenders.shared[0]!),
 };
 const missing = Object.keys(fromTestnet).filter((name) => !existsSync(`${built}/${name}.wasm`));
 if (missing.length) {
