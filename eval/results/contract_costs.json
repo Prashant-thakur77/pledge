@@ -1,0 +1,205 @@
+{
+  "generated_at": "2026-12-24T10:43:29.972Z",
+  "commit": "14593f50f37aabee1b34e344c96ccd5b9ecbacd0",
+  "uncommitted_changes": false,
+  "measured_in": "the test environment, with the register and every other contract compiled",
+  "limits": {
+    "instructions": 400000000,
+    "memory_bytes": 41943040,
+    "entries": 400
+  },
+  "calls": [
+    {
+      "call": "cover.deposit (first)",
+      "instructions": 981251,
+      "percent_of_limit": 0.2,
+      "memory_bytes": 1339243,
+      "entries_read": 8,
+      "entries_written": 5
+    },
+    {
+      "call": "passport.observe (first sight)",
+      "instructions": 1406047,
+      "percent_of_limit": 0.4,
+      "memory_bytes": 2528048,
+      "entries_read": 8,
+      "entries_written": 3
+    },
+    {
+      "call": "passport.observe (paid by the due date)",
+      "instructions": 1495166,
+      "percent_of_limit": 0.4,
+      "memory_bytes": 2528728,
+      "entries_read": 8,
+      "entries_written": 3
+    },
+    {
+      "call": "cover.buy",
+      "instructions": 4776163,
+      "percent_of_limit": 1.2,
+      "memory_bytes": 3993124,
+      "entries_read": 18,
+      "entries_written": 10
+    },
+    {
+      "call": "passport.observe (overdue)",
+      "instructions": 1507225,
+      "percent_of_limit": 0.4,
+      "memory_bytes": 2530088,
+      "entries_read": 8,
+      "entries_written": 3
+    },
+    {
+      "call": "cover.claim (takes the invoice over)",
+      "instructions": 2752017,
+      "percent_of_limit": 0.7,
+      "memory_bytes": 2784353,
+      "entries_read": 13,
+      "entries_written": 8
+    },
+    {
+      "call": "cover.buy (64th open cover)",
+      "instructions": 7340474,
+      "percent_of_limit": 1.8,
+      "memory_bytes": 4314592,
+      "entries_read": 18,
+      "entries_written": 10
+    },
+    {
+      "call": "cover.redeem (64 overdue covers)",
+      "instructions": 53085313,
+      "percent_of_limit": 13.3,
+      "memory_bytes": 17074470,
+      "entries_read": 74,
+      "entries_written": 5
+    },
+    {
+      "call": "cover.claim (64 open covers)",
+      "instructions": 4458069,
+      "percent_of_limit": 1.1,
+      "memory_bytes": 3071549,
+      "entries_read": 13,
+      "entries_written": 8
+    },
+    {
+      "call": "notes.issue",
+      "instructions": 3001998,
+      "percent_of_limit": 0.8,
+      "memory_bytes": 4110411,
+      "entries_read": 11,
+      "entries_written": 5
+    },
+    {
+      "call": "note.transfer",
+      "instructions": 572752,
+      "percent_of_limit": 0.1,
+      "memory_bytes": 1256225,
+      "entries_read": 6,
+      "entries_written": 3
+    },
+    {
+      "call": "register.pay to a note",
+      "instructions": 1054308,
+      "percent_of_limit": 0.3,
+      "memory_bytes": 1373499,
+      "entries_read": 10,
+      "entries_written": 6
+    },
+    {
+      "call": "note.redeem",
+      "instructions": 1655577,
+      "percent_of_limit": 0.4,
+      "memory_bytes": 2545105,
+      "entries_read": 11,
+      "entries_written": 5
+    },
+    {
+      "call": "vault.deposit (first)",
+      "instructions": 952993,
+      "percent_of_limit": 0.2,
+      "memory_bytes": 1319499,
+      "entries_read": 8,
+      "entries_written": 5
+    },
+    {
+      "call": "vault.deposit",
+      "instructions": 978762,
+      "percent_of_limit": 0.2,
+      "memory_bytes": 1322534,
+      "entries_read": 8,
+      "entries_written": 5
+    },
+    {
+      "call": "vault.finance (government-signed, no open positions)",
+      "instructions": 3448737,
+      "percent_of_limit": 0.9,
+      "memory_bytes": 2987049,
+      "entries_read": 11,
+      "entries_written": 5
+    },
+    {
+      "call": "vault.redeem (one open position)",
+      "instructions": 1794414,
+      "percent_of_limit": 0.4,
+      "memory_bytes": 2574619,
+      "entries_read": 11,
+      "entries_written": 5
+    },
+    {
+      "call": "vault.settle",
+      "instructions": 1408066,
+      "percent_of_limit": 0.4,
+      "memory_bytes": 2552850,
+      "entries_read": 5,
+      "entries_written": 1
+    },
+    {
+      "call": "vault.finance (64th position)",
+      "instructions": 54739178,
+      "percent_of_limit": 13.7,
+      "memory_bytes": 16350646,
+      "entries_read": 74,
+      "entries_written": 5
+    },
+    {
+      "call": "vault.total_assets (64 positions)",
+      "instructions": 51182692,
+      "percent_of_limit": 12.8,
+      "memory_bytes": 15813089,
+      "entries_read": 70,
+      "entries_written": 0
+    },
+    {
+      "call": "vault.redeem (64 positions)",
+      "instructions": 52565669,
+      "percent_of_limit": 13.1,
+      "memory_bytes": 15866095,
+      "entries_read": 74,
+      "entries_written": 5
+    },
+    {
+      "call": "vault.deposit (64 positions)",
+      "instructions": 52259356,
+      "percent_of_limit": 13.1,
+      "memory_bytes": 15867503,
+      "entries_read": 74,
+      "entries_written": 5
+    },
+    {
+      "call": "vault.settle (writes one of 64 off)",
+      "instructions": 2649380,
+      "percent_of_limit": 0.7,
+      "memory_bytes": 2691115,
+      "entries_read": 7,
+      "entries_written": 3
+    }
+  ],
+  "wasm_bytes": {
+    "pledge_note": 14795,
+    "pledge_notes": 5505,
+    "pledge_vault": 30994,
+    "pledge_passport": 10633,
+    "pledge_cover": 39699,
+    "pledge_local_pay": 7174
+  }
+}

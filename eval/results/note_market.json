@@ -1,25 +1,27 @@
 {
-  "generated_at": "2026-12-17T17:03:00.312Z",
+  "generated_at": "2026-12-24T10:45:14.700Z",
+  "commit": "14593f50f37aabee1b34e344c96ccd5b9ecbacd0",
+  "uncommitted_changes": false,
   "network": "testnet",
   "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
   "soroswap": {
     "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
     "factory": "CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY",
-    "pairs_at_start": 1046,
+    "pairs_at_start": 1338,
     "protocol_fees_enabled": false
   },
   "contracts": {
-    "notes": "CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C",
-    "note": "CCHVDRY53GECQU4AAXQQK6B2GGO5DGP6AG7MLTMGNIWYDUAGQNU7UNQJ",
-    "pair": "CBSF5WIG5CMMWQL4DHFQ4A456NMDQY32ZUDMJ2NNFEX3ZFOKN5632HIH",
+    "notes": "CDHHNE5V4Q4XYAI7EIFRL5OYFQ7UMFTC6DOXKZBZAUAU44MBAH3COBN2",
+    "note": "CBFFTVCEM3KTRDFTMVYR6XNY3QJGW5Z34LQ4DM4246MPPVXUZHWFI6XW",
+    "pair": "CC56ZW5D4QR6J2ASY4XQDHBRZ3BUBY43M53LNXDYQRQND6OCWLBWVV5X",
     "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
   },
   "invoice": {
-    "key": "0a8cb954352019288af2feda2b610e19cb6db23e39f107b42bc437d6d6ee3d73",
+    "key": "15d97dc9d058c9d75d834100dd2da0f671f436474c250883d6cd49740148e3fa",
     "rupees": 1350,
     "owed_usdc": "14.98",
     "advance_usdc": "11.99",
-    "due": "2027-03-17T17:01:25.000Z",
+    "due": "2027-03-24T10:43:40.000Z",
     "days_to_due_at_trade": 90
   },
   "notes_issued": "14.98",
@@ -58,12 +60,12 @@
     "The second wallet": {
       "notes": "0.2000000",
       "paid_usdc": "0.2000000",
-      "tx": "d8f25f61cf418f61a689ade4c11d8c971a00dac345ed6f9d6116ae7e633bb4f4"
+      "tx": "25b3d45daa07eb3f6363bbac213dfc015e6a15f48c157be2688f6ad4f4819972"
     },
     "Factor A": {
       "notes": "14.7848996",
       "paid_usdc": "14.7848996",
-      "tx": "aa7e83deb6c53eecddad3e2b67a12f5dba490ab1444775b154b375a5fc6d285e"
+      "tx": "8b00070f5739c3aecfd460ff7c5d701eeab3f1a5d4ffac126427b0fb6ae6140f"
     }
   },
   "note_after": {
@@ -72,80 +74,80 @@
     "notes_outstanding_units": "1004",
     "notes_locked_in_pair_units": "1004"
   },
-  "usdc_bought_for_run": "1.01",
+  "usdc_bought_for_run": "10.42",
   "usdc_returned_from_throwaway_accounts": "13.00",
   "steps": [
     {
       "step": "Factor A finances an invoice of 1350 rupees and pays the seller 11.99 USDC",
       "outcome": "PLEDGED",
-      "hash": "78f51ee46500109653a3b5c19a1fdb1ef24bf3d85e975a188e317c9717e37a6b",
-      "ledger": 6300650,
-      "fee_stroops": 55121,
-      "instructions": 2195756,
-      "link": "https://stellar.expert/explorer/testnet/tx/78f51ee46500109653a3b5c19a1fdb1ef24bf3d85e975a188e317c9717e37a6b"
+      "hash": "50e301b17f4863d24cfc7ecd1cffd45cf494a8c1ba0b9a111d5ce2c97ed6fc03",
+      "ledger": 6417076,
+      "fee_stroops": 20759,
+      "instructions": 2203871,
+      "link": "https://stellar.expert/explorer/testnet/tx/50e301b17f4863d24cfc7ecd1cffd45cf494a8c1ba0b9a111d5ce2c97ed6fc03"
     },
     {
       "step": "Factor A turns it into 14.98 notes; the note contract now owns the invoice",
       "outcome": "ISSUED",
-      "hash": "0df3daf36b3b60bceabd8ab26091b2f0508d88488663d385b0e103c4bee39ede",
-      "ledger": 6300651,
-      "fee_stroops": 2099592,
-      "instructions": 3180129,
-      "link": "https://stellar.expert/explorer/testnet/tx/0df3daf36b3b60bceabd8ab26091b2f0508d88488663d385b0e103c4bee39ede"
+      "hash": "715bef120ae3bed2f357be283e2d9a67578711c47b02583f4b4ef81989a07abd",
+      "ledger": 6417077,
+      "fee_stroops": 384411,
+      "instructions": 3204648,
+      "link": "https://stellar.expert/explorer/testnet/tx/715bef120ae3bed2f357be283e2d9a67578711c47b02583f4b4ef81989a07abd"
     },
     {
       "step": "Factor A opens a note/USDC pair on Soroswap with 11.99 notes and 11.51 USDC",
       "outcome": "POOL OPENED",
-      "hash": "e39e00681454c82693050bf21a86d13b2315fc806b985a26a0faa39c5c441b95",
-      "ledger": 6300652,
-      "fee_stroops": 7391773,
-      "instructions": 6838162,
-      "link": "https://stellar.expert/explorer/testnet/tx/e39e00681454c82693050bf21a86d13b2315fc806b985a26a0faa39c5c441b95"
+      "hash": "723caec1e06438c9631cc390d7158ff61568ead007d25896265d30c3f3979fca",
+      "ledger": 6417078,
+      "fee_stroops": 1339783,
+      "instructions": 6846346,
+      "link": "https://stellar.expert/explorer/testnet/tx/723caec1e06438c9631cc390d7158ff61568ead007d25896265d30c3f3979fca"
     },
     {
       "step": "A second wallet buys 0.20 notes through the Soroswap router for 0.1958452 USDC",
       "outcome": "BOUGHT",
-      "hash": "e1036668ee238de853811131535b7cbe666a7c23b1f77713aede17b03cb12661",
-      "ledger": 6300657,
-      "fee_stroops": 365709,
-      "instructions": 3382983,
-      "link": "https://stellar.expert/explorer/testnet/tx/e1036668ee238de853811131535b7cbe666a7c23b1f77713aede17b03cb12661"
+      "hash": "b21f5f3e288aad26d4f4f9260a494ef0327ddbb637e3579157679fa0b02f123a",
+      "ledger": 6417083,
+      "fee_stroops": 78897,
+      "instructions": 3383597,
+      "link": "https://stellar.expert/explorer/testnet/tx/b21f5f3e288aad26d4f4f9260a494ef0327ddbb637e3579157679fa0b02f123a"
     },
     {
       "step": "Factor A withdraws the pool: 11.79 notes and 11.70 USDC",
       "outcome": "POOL CLOSED",
-      "hash": "21dbf89a0bc6447e48161fecb0010e2f8b49438d6929316b78638696e2ba8b06",
-      "ledger": 6300659,
-      "fee_stroops": 21285,
-      "instructions": 5225570,
-      "link": "https://stellar.expert/explorer/testnet/tx/21dbf89a0bc6447e48161fecb0010e2f8b49438d6929316b78638696e2ba8b06"
+      "hash": "27d1096112a6d5c50287517b29f8c129df71eb6346340a5cd53dc66180b516cf",
+      "ledger": 6417085,
+      "fee_stroops": 21288,
+      "instructions": 5234645,
+      "link": "https://stellar.expert/explorer/testnet/tx/27d1096112a6d5c50287517b29f8c129df71eb6346340a5cd53dc66180b516cf"
     },
     {
       "step": "The buyer pays 14.98 USDC through the register, which sends it to the note",
       "outcome": "PAID",
-      "hash": "df1693c1eade49a6ac6a620215976f9a836c5aa355d0fef81f0313342e5496f5",
-      "ledger": 6300661,
-      "fee_stroops": 541540,
-      "instructions": 1203751,
-      "link": "https://stellar.expert/explorer/testnet/tx/df1693c1eade49a6ac6a620215976f9a836c5aa355d0fef81f0313342e5496f5"
+      "hash": "ea4c2830d9f49380c484922461e5886a74395e22c182bb58bf1eea4371371674",
+      "ledger": 6417087,
+      "fee_stroops": 107447,
+      "instructions": 1208966,
+      "link": "https://stellar.expert/explorer/testnet/tx/ea4c2830d9f49380c484922461e5886a74395e22c182bb58bf1eea4371371674"
     },
     {
       "step": "The second wallet redeems 0.2000000 notes for 0.2000000 USDC",
       "outcome": "REDEEMED",
-      "hash": "d8f25f61cf418f61a689ade4c11d8c971a00dac345ed6f9d6116ae7e633bb4f4",
-      "ledger": 6300662,
-      "fee_stroops": 11252,
-      "instructions": 1853550,
-      "link": "https://stellar.expert/explorer/testnet/tx/d8f25f61cf418f61a689ade4c11d8c971a00dac345ed6f9d6116ae7e633bb4f4"
+      "hash": "25b3d45daa07eb3f6363bbac213dfc015e6a15f48c157be2688f6ad4f4819972",
+      "ledger": 6417088,
+      "fee_stroops": 11257,
+      "instructions": 1870558,
+      "link": "https://stellar.expert/explorer/testnet/tx/25b3d45daa07eb3f6363bbac213dfc015e6a15f48c157be2688f6ad4f4819972"
     },
     {
       "step": "Factor A redeems 14.7848996 notes for 14.7848996 USDC",
       "outcome": "REDEEMED",
-      "hash": "aa7e83deb6c53eecddad3e2b67a12f5dba490ab1444775b154b375a5fc6d285e",
-      "ledger": 6300663,
-      "fee_stroops": 11252,
-      "instructions": 1853550,
-      "link": "https://stellar.expert/explorer/testnet/tx/aa7e83deb6c53eecddad3e2b67a12f5dba490ab1444775b154b375a5fc6d285e"
+      "hash": "8b00070f5739c3aecfd460ff7c5d701eeab3f1a5d4ffac126427b0fb6ae6140f",
+      "ledger": 6417089,
+      "fee_stroops": 11257,
+      "instructions": 1870558,
+      "link": "https://stellar.expert/explorer/testnet/tx/8b00070f5739c3aecfd460ff7c5d701eeab3f1a5d4ffac126427b0fb6ae6140f"
     }
   ],
   "caveats": [
