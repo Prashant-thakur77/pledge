@@ -1,5 +1,6 @@
 // Registering an invoice without showing its buyer, and showing the buyer to one person later.
 import { type Evidence, fromHex, hiddenBuyerRef, namesBuyer, parseIndiaQr, toHex, utf8 } from '@pledge/sdk';
+import { kept } from './keep';
 import type { Session } from './session';
 
 type Prove = (token: string, options: {
@@ -50,7 +51,7 @@ export function buyerFrom(hash: string): Buyer | undefined {
 
 // The secret cannot be worked out again, so the seller's browser keeps it.
 const slot = (key: string) => `pledge.buyer.${key}`;
-export const keepBuyer = (key: string, buyer: Buyer) => localStorage.setItem(slot(key), JSON.stringify(buyer));
+export const keepBuyer = (key: string, buyer: Buyer) => kept.set(slot(key), JSON.stringify(buyer));
 export function keptBuyer(key: string): Buyer | undefined {
-  try { return (JSON.parse(localStorage.getItem(slot(key)) ?? 'null') as Buyer | null) ?? undefined; } catch { return undefined; }
+  try { return (JSON.parse(kept.get(slot(key)) ?? 'null') as Buyer | null) ?? undefined; } catch { return undefined; }
 }

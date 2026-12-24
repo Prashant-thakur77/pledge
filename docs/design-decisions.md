@@ -233,3 +233,8 @@ somebody does, so that visitors do not find the 64 places taken by finished invo
 **62. One command compares our claims with the ledger.** Numbers in a document prove nothing by themselves. `pnpm verify` asks
 Stellar's public servers, and not ours, whether the contracts, the signature check and every recorded transaction are as we
 say. It uses no key, so a reader can run it before trusting anything else here.
+
+**63. Silence is not a no.** "Not in the register" and "this buyer has no late payments" are answers that somebody may lend money
+on. When the contract cannot be reached, the service answers 503 and says that it does not know, the site shows that sentence
+and never an empty list or a zero, the paid check takes no payment, and the agent declines. `apps/web/e2e/faults.spec.ts` breaks
+the storage, the service and the network one at a time and opens every page.

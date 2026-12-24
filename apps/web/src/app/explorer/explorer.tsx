@@ -9,9 +9,9 @@ import { SimilarInvoices } from '@/components/similar';
 import { PartyLookup, PaymentRecord } from '@/components/standing';
 import { Id, Notice, Spinner, Verdict } from '@/components/ui';
 import { amount, count, moment, short } from '@/lib/format';
-import { type Blocked, type Row, type Similar, type TimelineEvent, get, useApi, inOrder } from '@/lib/records';
+import { type Blocked, type Row, type Similar, type TimelineEvent, inOrder, isRegistered, useApi } from '@/lib/records';
 import { isHidden } from '@/lib/private';
-import { useSession } from '@/lib/session';
+import { explain, useSession } from '@/lib/session';
 
 interface Stats {
   invoices: number; sellers: number; financed: number; by_level: Record<string, number>; by_status: Record<string, number>; signed_by_test_key: number;
@@ -37,10 +37,10 @@ export function Explorer() {
     setError(undefined);
     try {
       for (const k of keysFor(text)) {
-        if (await get(`/api/records/${k}`).then(() => true, () => false)) { router.push(`/explorer?key=${k}`); return; }
+        if (await isRegistered(k)) { router.push(`/explorer?key=${k}`); return; }
       }
       setError('This invoice is not in the register.');
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(explain(e)); }
   };
   return (
     <div className="wrap">
@@ -109,12 +109,14 @@ function Detail({ id }: { id: string }) {
 
 function Overview() {
   const { session } = useSession();
-  const stats = useApi<Stats>('/api/stats', 15).data;
+  const { data: stats, error: statsError } = useApi<Stats>('/api/stats', 15);
   const recent = useApi<{ records: Row[] }>('/api/records?visitors=1&limit=12', 12);
-  const blocked = useApi<{ blocked: Blocked[] }>('/api/blocked', 12).data?.blocked;
+  const refusals = useApi<{ blocked: Blocked[] }>('/api/blocked', 12);
+  const blocked = refusals.data?.blocked;
   const usdc = session?.config.tokens.USDC;
-  if (recent.error) return <div className="mt-16"><Notice tone="bad">{recent.error}</Notice></div>;
   // Shown together, so that nothing on the page moves while it loads.
+  const error = (!stats && statsError) || (!recent.data && recent.error) || (!blocked && refusals.error);
+  if (error) return <div className="mt-16"><Notice tone="bad">{error}</Notice></div>;
   if (!stats || !recent.data || !blocked) return <p className="mt-16 text-ink-2" role="status">Reading the register…</p>;
   return (
     <>

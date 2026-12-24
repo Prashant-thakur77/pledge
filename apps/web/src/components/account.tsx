@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { amount } from '@/lib/format';
 import { type Desk, type Session, balanceOf, connectBrowserWallet, createPasskey, createTestKey, giveTestMoney, openPasskey, useSession } from '@/lib/session';
+import { remembers } from '@/lib/keep';
 import type { Wallet } from '@pledge/wallet';
 import { Seal } from './seal';
 import { Id, Notice, Spinner, TaskButton, useTask } from './ui';
@@ -20,7 +21,7 @@ export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
   const wallet = session?.wallets[desk];
   const [usdc, setUsdc] = useState(0n);
   const refresh = useCallback(() => {
-    if (session && wallet) void balanceOf(session, session.config.tokens.USDC, wallet.address).then(setUsdc);
+    if (session && wallet) void balanceOf(session, session.config.tokens.USDC, wallet.address).then(setUsdc, () => undefined);
   }, [session, wallet]);
   useEffect(refresh, [refresh]);
 
@@ -53,6 +54,7 @@ export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
           </div>
           <p className="mt-5 max-w-[60ch] text-[0.95rem] text-ink-2">
             A passkey uses your fingerprint, face or device PIN. A test key needs nothing, and lives only in this browser.
+            {!remembers() && ' This browser blocks storage, so it forgets either one when you close the page.'}
           </p>
           <TaskButton task={task} name="open" busyText="Waiting for your passkey…" className="link mt-3 min-h-11" onRun={open(() => openPasskey(session, desk), false)}>I already have a passkey here</TaskButton>
           {task.error && <div className="mt-4"><Notice tone="bad">{task.error}</Notice></div>}

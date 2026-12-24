@@ -1,16 +1,16 @@
 'use client';
 // The published government sample, checked live by the contract. Changing any
 // character makes the contract refuse it.
-import { type Derived, registryError, native, utf8 } from '@/lib/contract';
+import { type Derived, native, utf8 } from '@/lib/contract';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { day, money } from '@/lib/format';
 import { accountsLocal } from '@/lib/results';
-import { registryCall, useSession } from '@/lib/session';
+import { explain, refusedBy, registryCall, useSession } from '@/lib/session';
 import { Seal } from './seal';
 import { Id, Spinner, Verdict } from './ui';
 import { simulate } from '@pledge/wallet';
 
-type Answer = { ok: true; face: string; issued: string; instructions: number; ledger: number } | { ok: false; message: string };
+type Answer = { ok: true; face: string; issued: string; instructions: number; ledger: number } | { ok: false; message: string; silent: boolean };
 const NEXT = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const other = (c: string) => NEXT[(NEXT.indexOf(c) + 1 + Math.floor(Math.random() * 60)) % 64]!;
 
@@ -37,7 +37,7 @@ export function Tamper({ sample }: { sample: string }) {
         instructions: Number(sim.transactionData.build().resources.instructions), ledger: sim.latestLedger,
       };
     } catch (e) {
-      next = { ok: false, message: registryError(e)?.message ?? (e as Error).message };
+      next = { ok: false, message: explain(e), silent: !refusedBy(e) };
     }
     if (turn !== latest.current) return;
     setAnswer(next);
@@ -84,11 +84,11 @@ export function Tamper({ sample }: { sample: string }) {
             </div>
           ) : answer ? (
             <div className={checking ? 'opacity-50' : ''}>
-              <Verdict ok={false}>Refused</Verdict>
+              <Verdict ok={false}>{answer.silent ? 'No answer' : 'Refused'}</Verdict>
               <p className="mt-2">{answer.message}</p>
             </div>
           ) : null}
-        {session && <p className="mt-1 text-sm text-ink-2">Answered just now by contract <Id value={session.config.registry} kind="contract" /> on {session.config.network}. Nothing is stored.</p>}
+        {session && !(answer && !answer.ok && answer.silent) && <p className="mt-1 text-sm text-ink-2">Answered just now by contract <Id value={session.config.registry} kind="contract" /> on {session.config.network}. Nothing is stored.</p>}
       </div>
     </section>
   );

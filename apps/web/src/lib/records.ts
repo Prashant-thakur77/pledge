@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { plain } from './plain';
 
 /** An invoice as the index has it. Amounts are decimal strings. */
 export interface Row {
@@ -18,12 +19,23 @@ export const inOrder = (events: TimelineEvent[]) => events.map((e, i) => {
 export interface Similar { key: string; status: number; level: number; why: 'same_buyer_and_day' | 'other_proof' }
 export interface Blocked { at: string; fn: string; code: number; name: string; message: string; key: string | null }
 
+export class ServiceError extends Error {
+  override name = 'ServiceError';
+  readonly status: number;
+  constructor(message: string, status: number) { super(message); this.status = status; }
+}
+
 export async function get<T>(path: string): Promise<T> {
   const r = await fetch(path);
-  const body = (await r.json()) as T & { error?: string };
-  if (!r.ok) throw new Error(body.error ?? 'The service is not answering.');
+  // An error page is not JSON.
+  const body = (await r.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
+  if (!r.ok || !body) throw new ServiceError(body?.error ?? 'The service is not answering. Try again in a minute.', r.status);
   return body;
 }
+
+/** Whether the register has this invoice. Only its own "no" counts: anything else throws. */
+export const isRegistered = (key: string): Promise<boolean> => get(`/api/records/${key}`)
+  .then(() => true, (e: unknown) => { if (e instanceof ServiceError && e.status === 404) return false; throw e; });
 
 /** Loads from the API and again every `seconds`, or when asked to. */
 export function useApi<T>(path: string | undefined, seconds = 10) {
@@ -31,7 +43,7 @@ export function useApi<T>(path: string | undefined, seconds = 10) {
   const [error, setError] = useState<string>();
   const load = useCallback(async () => {
     if (!path) return;
-    try { setData(await get<T>(path)); setError(undefined); } catch (e) { setError((e as Error).message); }
+    try { setData(await get<T>(path)); setError(undefined); } catch (e) { setError(plain(e)); }
   }, [path]);
   useEffect(() => {
     setData(undefined);

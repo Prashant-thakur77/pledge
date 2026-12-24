@@ -6,7 +6,7 @@ import { Id, Notice } from '@/components/ui';
 import { amount, cost, moment } from '@/lib/format';
 import { explainCover } from '@/lib/market';
 import { get, useApi } from '@/lib/records';
-import { useSession } from '@/lib/session';
+import { explain, useSession } from '@/lib/session';
 import { bps, points, rateBps, type RateRules } from '@/lib/cover-math';
 
 /** As the passport contract keeps it. Counts are invoices. */
@@ -43,7 +43,8 @@ const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
 export function PaymentRecord({ id, token }: { id: string; token: string | null }) {
   const { session } = useSession();
   // Networks without a passport, such as a local one, have nothing to show.
-  const { data } = useApi<Standing>(session?.config.passport ? `/api/records/${id}/standing` : undefined, 30);
+  const { data, error } = useApi<Standing>(session?.config.passport ? `/api/records/${id}/standing` : undefined, 30);
+  if (error && !data) return <div className="mt-12"><Notice tone="bad">The payment record of this buyer and this seller did not load. {error}</Notice></div>;
   if (!data?.buyer || !data.seller) return null;
   const { buyer, seller, kept, held } = data;
   // The pool insures USDC invoices only.
@@ -105,7 +106,7 @@ export function PartyLookup() {
     setError(undefined);
     const t = text.trim();
     const id = GSTIN.test(t.toUpperCase()) ? toHex(identifierHash(fromHex(session.config.id_salt), t.toUpperCase())) : t;
-    try { setFound({ asked: t, party: await get<Party>(`/api/passport/of/${encodeURIComponent(id)}`) }); } catch (e) { setError((e as Error).message); setFound(undefined); }
+    try { setFound({ asked: t, party: await get<Party>(`/api/passport/of/${encodeURIComponent(id)}`) }); } catch (e) { setError(explain(e)); setFound(undefined); }
   };
   const columns: [string, History][] = found ? [
     ...(found.party.seller ? [['As a seller', found.party.seller] as [string, History]] : []),
@@ -144,7 +145,8 @@ export function PartyLookup() {
 /** A buyer's own record, and what it does to the rate a cover pool charges on their next invoice. */
 export function OwnRecord({ address, rules }: { address: string; rules: RateRules }) {
   const { session } = useSession();
-  const { data } = useApi<Party>(session?.config.passport ? `/api/passport/of/${address}` : undefined, 30);
+  const { data, error } = useApi<Party>(session?.config.passport ? `/api/passport/of/${address}` : undefined, 30);
+  if (error && !data) return <div className="wrap mt-16"><Notice tone="bad">Your payment record did not load. {error}</Notice></div>;
   if (!data) return null;
   const mine = data.buyer.filter((b) => b.history && b.history.financed > 0);
   const sum = (k: keyof History) => mine.reduce((a, b) => a + Number(b.history![k]), 0);

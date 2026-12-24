@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { OwnRecord } from '@/components/standing';
-import { Done, Id, TaskButton, useTask } from '@/components/ui';
+import { Done, Id, TaskButton, Unread, useTask } from '@/components/ui';
 import { amount, day, money, parseAmount } from '@/lib/format';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
@@ -44,6 +44,7 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
       <section className="wrap mt-12" aria-labelledby="requests">
         <h2 id="requests">Waiting for your confirmation</h2>
         <div className="sheet rows mt-6">
+          <Unread of={requests} />
           {waiting?.length === 0 && <p className="px-5 py-6">Nobody is asking you to confirm a debt. A seller can send you one using your account <Id value={wallet.address} n={8} />.</p>}
           {waiting?.map((r) => <Confirm key={r.id} s={s} wallet={wallet} request={r} done={(hash) => { reload({ text: 'Confirmed. The seller can now offer this invoice to financiers.', hash }); void requests.reload(); }} />)}
         </div>
@@ -51,6 +52,7 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
       <section className="wrap mt-16" aria-labelledby="owed">
         <h2 id="owed">Invoices that name you</h2>
         <div className="sheet rows mt-6">
+          <Unread of={mine} />
           {mine.data?.records.length === 0 && <p className="px-5 py-6">None yet.</p>}
           {mine.data?.records.map((r) => <InvoiceLine key={r.key} row={r}><Settle s={s} wallet={wallet} row={r} named done={reload} /></InvoiceLine>)}
         </div>

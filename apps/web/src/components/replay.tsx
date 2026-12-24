@@ -1,14 +1,14 @@
 'use client';
 // One invoice, offered again and again. Each row asks the contract now; the
 // last column links to the recorded transaction.
-import { parseIndiaQr, registryError, Level } from '@pledge/sdk';
+import { parseIndiaQr, Level } from '@pledge/sdk';
 import { simulate } from '@pledge/wallet';
 import type { xdr } from '@stellar/stellar-sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type InvoiceRecord, type Receipt, native } from '@/lib/contract';
 import { amount, money } from '@/lib/format';
 import { replay } from '@/lib/results';
-import { type Session, registryCall, useSession } from '@/lib/session';
+import { type Session, explain, refusedBy, registryCall, useSession } from '@/lib/session';
 import { Lock, Spinner, Verdict } from './ui';
 import { fromHex } from '@pledge/sdk';
 
@@ -77,14 +77,16 @@ export function Replay() {
     setAnswers([]);
     setSeconds(undefined);
     const t = performance.now();
+    let silent = false;
     for (let i = 0; i < ROWS.length; i++) {
       const got = await answer(session, i).catch((e): Answer => {
-        const known = registryError(e) ?? ((e as { code?: number }).code ? { message: (e as Error).message } : undefined);
-        return { ok: false, title: known ? 'Refused' : 'No answer', detail: known?.message ?? (e as Error).message };
+        const refused = refusedBy(e);
+        silent ||= !refused;
+        return { ok: false, title: refused ? 'Refused' : 'No answer', detail: explain(e) };
       });
       setAnswers((a) => [...a, got]);
     }
-    setSeconds((performance.now() - t) / 1000);
+    if (!silent) setSeconds((performance.now() - t) / 1000);
     setRunning(false);
   }, [session]);
 

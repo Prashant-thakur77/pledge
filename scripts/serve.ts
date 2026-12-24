@@ -21,20 +21,24 @@ if (!existsSync(join(site, 'index.html'))) throw new Error('the site is not buil
 
 /** The file for a path, never one outside the site. The exported site has one .html file per page. */
 function fileFor(path: string): string | undefined {
-  const clean = normalize(decodeURIComponent(path)).replace(/\/$/, '');
+  let clean: string;
+  try { clean = normalize(decodeURIComponent(path)).replace(/\/$/, ''); } catch { return undefined; }
   const file = join(site, clean === '' ? 'index.html' : clean);
   if (!file.startsWith(site)) return undefined;
   return [file, `${file}.html`].find((f) => existsSync(f) && statSync(f).isFile());
 }
 
 createServer(async (req, res) => {
-  const { pathname, search } = new URL(req.url ?? '/', 'http://localhost');
+  let pathname = req.url ?? '/';
   try {
+    // Joined, not resolved: a path like // is no address of its own and would throw.
+    const url = new URL(`http://localhost${pathname.startsWith('/') ? '' : '/'}${pathname}`);
+    pathname = url.pathname;
     if (/^\/(api|v1)\//.test(pathname)) {
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(chunk as Buffer);
       const headers = Object.fromEntries(['accept', 'content-type', 'payment-signature'].flatMap((h) => (req.headers[h] ? [[h, String(req.headers[h])]] : [])));
-      const answer = await fetch(service + pathname + search, { method: req.method, headers, ...(chunks.length && { body: Buffer.concat(chunks) }) });
+      const answer = await fetch(service + pathname + url.search, { method: req.method, headers, ...(chunks.length && { body: Buffer.concat(chunks) }) });
       const kept = ['content-type', 'payment-required', 'payment-response'].flatMap((h) => (answer.headers.get(h) ? [[h, answer.headers.get(h)!]] : []));
       res.writeHead(answer.status, Object.fromEntries(kept));
       // Awaited, so that an answer cut off half way ends this request and not the server.

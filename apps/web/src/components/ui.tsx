@@ -2,7 +2,7 @@
 import { Status } from '@pledge/sdk';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { LEVELS, STATUSES, short } from '@/lib/format';
-import { explain, useSession } from '@/lib/session';
+import { explain, refusedBy, useSession } from '@/lib/session';
 
 export function Lock({ open = false, className = 'size-4' }: { open?: boolean; className?: string }) {
   return (
@@ -61,7 +61,7 @@ export function Id({ value, kind, n = 6 }: { value: string; kind?: 'tx' | 'contr
     );
   }
   return (
-    <button type="button" className="link" onClick={() => navigator.clipboard.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>
+    <button type="button" className="link" onClick={() => navigator.clipboard?.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => undefined)}>
       {text}<span className="sr-only">, copy</span>{copied && <span role="status" className="ml-1 text-sm text-ok">Copied</span>}
     </button>
   );
@@ -85,6 +85,11 @@ export function Done({ hash, next, children }: { hash?: string; next?: { href: s
   );
 }
 
+/** Says that a list did not load. An empty box would read as "nothing here". */
+export const Unread = ({ of }: { of: { data?: unknown; error?: string } }) => (
+  of.error && !of.data ? <p role="alert" className="px-5 py-6 text-red">{of.error}</p> : null
+);
+
 export const Mock = ({ children = 'MOCK' }: { children?: ReactNode }) => (
   <span className="chip border-dashed border-ink/50 bg-transparent text-ink-2">{children}</span>
 );
@@ -93,10 +98,11 @@ export const Spinner = () => (
   <svg viewBox="0 0 24 24" className="spin size-4" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6-8.5" /></svg>
 );
 
-/** Runs one action at a time and keeps what it said. */
+/** Runs one action at a time and keeps what it said. `refused` is true if a contract said no, and not if nobody answered. */
 export function useTask() {
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
+  const [refused, setRefused] = useState(false);
   const run = async (name: string, work: () => Promise<void>) => {
     if (busy) return;
     setBusy(name);
@@ -105,11 +111,12 @@ export function useTask() {
       await work();
     } catch (e) {
       setError(explain(e));
+      setRefused(refusedBy(e));
     } finally {
       setBusy(undefined);
     }
   };
-  return { busy, error, run, clear: () => setError(undefined) };
+  return { busy, error, refused, run, clear: () => setError(undefined) };
 }
 
 export function TaskButton({ task, name, busyText, onRun, className = 'btn', disabled, children }: {

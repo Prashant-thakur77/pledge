@@ -2,8 +2,10 @@
 // Network, contract client and the three desks' accounts, shared by all pages.
 import { Address, Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { type Registry, connect, registryError } from '@pledge/sdk';
-import { CallError, LocalStorageAdapter, type Network, Passkeys, type Sent, type Submit, type Wallet, hostCall, keyWallet, postTo, send, simulate } from '@pledge/wallet';
+import { CallError, LocalStorageAdapter, MemoryStorage, type Network, Passkeys, type Sent, type Submit, type Wallet, hostCall, keyWallet, postTo, send, simulate } from '@pledge/wallet';
 import { type ReactNode, createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { kept, remembers } from './keep';
+import { plain } from './plain';
 
 export interface SiteConfig {
   network: string;
@@ -71,7 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!kit) {
           kit = new Passkeys({
             rpcUrl: config.rpc_url, passphrase: config.passphrase, account: config.smart_account,
-            relayUrl: `${location.origin}/api/relay`, storage: new LocalStorageAdapter(slot(config.registry, desk)),
+            relayUrl: `${location.origin}/api/relay`, storage: remembers() ? new LocalStorageAdapter(slot(config.registry, desk)) : new MemoryStorage(),
           });
           kits.current.set(desk, kit);
         }
@@ -83,8 +85,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const setWallet = useCallback((desk: Desk, wallet: Wallet | undefined) => {
     setWallets((w) => ({ ...w, [desk]: wallet }));
     if (!wallet && config) {
-      localStorage.removeItem(`${slot(config.registry, desk)}.kind`);
-      localStorage.removeItem(`${slot(config.registry, desk)}.test`);
+      kept.remove(`${slot(config.registry, desk)}.kind`);
+      kept.remove(`${slot(config.registry, desk)}.test`);
     }
   }, [config]);
 
@@ -93,9 +95,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!base) return;
     for (const desk of ['seller', 'buyer', 'factor'] as const) {
       const name = slot(base.config.registry, desk);
-      const secret = localStorage.getItem(`${name}.test`);
-      if (secret) setWallet(desk, keyWallet(Keypair.fromSecret(secret), base.net.server, base.net.passphrase));
-      else if (localStorage.getItem(`${name}.kind`) === 'passkey') {
+      const secret = kept.get(`${name}.test`);
+      if (secret) {
+        try { setWallet(desk, keyWallet(Keypair.fromSecret(secret), base.net.server, base.net.passphrase)); } catch { kept.remove(`${name}.test`); }
+      }
+      else if (kept.get(`${name}.kind`) === 'passkey') {
         base.passkeys(desk).open(false).then((w) => w && setWallet(desk, w), () => undefined);
       }
     }
@@ -109,13 +113,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
 export async function createPasskey(s: Session, desk: Desk): Promise<Wallet> {
   const wallet = await s.passkeys(desk).create(`${desk} desk`);
-  localStorage.setItem(`${slot(s.config.registry, desk)}.kind`, 'passkey');
+  kept.set(`${slot(s.config.registry, desk)}.kind`, 'passkey');
   return wallet;
 }
 
 export async function openPasskey(s: Session, desk: Desk): Promise<Wallet | undefined> {
   const wallet = await s.passkeys(desk).open(true);
-  if (wallet) localStorage.setItem(`${slot(s.config.registry, desk)}.kind`, 'passkey');
+  if (wallet) kept.set(`${slot(s.config.registry, desk)}.kind`, 'passkey');
   return wallet;
 }
 
@@ -143,7 +147,7 @@ export async function createTestKey(s: Session, desk?: Desk): Promise<Wallet> {
   const key = Keypair.random();
   const wallet = keyWallet(key, s.net.server, s.net.passphrase);
   await prepareClassic(s, wallet);
-  if (desk) localStorage.setItem(`${slot(s.config.registry, desk)}.test`, key.secret());
+  if (desk) kept.set(`${slot(s.config.registry, desk)}.test`, key.secret());
   return wallet;
 }
 
@@ -163,9 +167,15 @@ export async function connectBrowserWallet(s: Session): Promise<Wallet> {
   return wallet;
 }
 
+/** Throws when the network does not answer: an unknown balance is not an empty one. */
 export async function balanceOf(s: Session, token: string, address: string): Promise<bigint> {
-  const sim = await simulate(s.net, hostCall(token, 'balance', [Address.fromString(address).toScVal()])).catch(() => undefined);
-  return sim?.result ? scValToNative(sim.result.retval) : 0n;
+  try {
+    return scValToNative((await simulate(s.net, hostCall(token, 'balance', [Address.fromString(address).toScVal()]))).result!.retval);
+  } catch (e) {
+    // The token refuses the question for an account that cannot hold it yet.
+    if (refusedBy(e)) return 0n;
+    throw e;
+  }
 }
 
 // --- Calls ---
@@ -193,15 +203,12 @@ export async function act<T>(s: Session, wallet: Wallet, fn: string, args: objec
   }
 }
 
+/** True if a contract said no, and not if nobody answered. */
+export const refusedBy = (e: unknown): boolean => (e instanceof CallError ? e.refused : registryError(e) !== undefined);
+
 /** Turns anything that was thrown into one sentence for the reader. */
 export function explain(e: unknown): string {
-  const known = registryError(e);
-  if (known) return known.message;
-  const text = e instanceof Error ? e.message : String(e);
-  if (/NotAllowedError|not allowed by the user|timed out or was not allowed/i.test(`${(e as Error)?.name} ${text}`)) {
-    return 'The passkey request was cancelled. Try again when you are ready.';
-  }
-  return text.split('\n')[0]!.slice(0, 220);
+  return registryError(e)?.message ?? plain(e);
 }
 
 export type { Session };

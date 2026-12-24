@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
-import { Done, Mock, Notice, TaskButton, useTask } from '@/components/ui';
+import { Done, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
 import { LEVELS, amount, cost, moment, money, parseAmount, short } from '@/lib/format';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
@@ -32,12 +32,12 @@ export function FactorDesk() {
 /** The load tests left hundreds of offers. They are in the explorer, not here. One invoice is kept free for the home page. */
 function useOffers(s: Session) {
   const queue = useApi<{ records: Row[] }>('/api/records?offered=1&visitors=1&limit=50', 8);
-  return { offers: queue.data?.records.filter((r) => r.key !== s.config.showcase?.free.key), reload: queue.reload };
+  return { list: queue, offers: queue.data?.records.filter((r) => r.key !== s.config.showcase?.free.key), reload: queue.reload };
 }
 
 /** What is on offer, for visitors without an account. */
 function Preview({ s }: { s: Session }) {
-  const { offers } = useOffers(s);
+  const { list, offers } = useOffers(s);
   const taken = useApi<{ records: Row[] }>('/api/records?status=1,2&visitors=1&limit=4', 15);
   return (
     <>
@@ -45,6 +45,7 @@ function Preview({ s }: { s: Session }) {
         <h2 id="preview">On offer now</h2>
         <p className="mt-3 max-w-[62ch] text-ink-2">Open an account above to finance one.</p>
         <div className="sheet rows mt-6">
+          <Unread of={list} />
           {offers?.length === 0 && <p className="px-5 py-6">Nothing at the moment. With an account you can ask the demo seller for one.</p>}
           {offers?.slice(0, 4).map((r) => <InvoiceLine key={r.key} row={r} />)}
         </div>
@@ -52,7 +53,7 @@ function Preview({ s }: { s: Session }) {
       <section className="wrap mt-16" aria-labelledby="preview-taken">
         <h2 id="preview-taken">Already financed</h2>
         <p className="mt-3 max-w-[62ch] text-ink-2">The contract refuses these to everyone else.</p>
-        <div className="sheet rows mt-6">{taken.data?.records.map((r) => <InvoiceLine key={r.key} row={r} />)}</div>
+        <div className="sheet rows mt-6"><Unread of={taken} />{taken.data?.records.map((r) => <InvoiceLine key={r.key} row={r} />)}</div>
       </section>
     </>
   );
@@ -90,6 +91,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
           </div>
         )}
         <div className="sheet rows mt-6">
+          <Unread of={queue.list} />
           {offers?.length === 0 && (
             <div className="px-5 py-6">
               <p>Nothing on offer at this level.</p>
@@ -121,6 +123,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
         {s.config.cover && <TryCover s={s} reload={() => void queue.reload()} />}
         {covered && <div className="mt-5"><Notice tone="good">{covered}</Notice></div>}
         <div className="sheet rows mt-6">
+          <Unread of={mine} />
           {mine.data?.records.length === 0 && <p className="px-5 py-6">You have not financed anything yet.</p>}
           {mine.data?.records.map((r) => (
             <InvoiceLine key={r.key} row={r}>
@@ -155,7 +158,8 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
   const [quote, setQuote] = useState<bigint>();
   const [text, setText] = useState('');
   const [exposure, setExposure] = useState<string>();
-  const [similar, setSimilar] = useState<Similar[]>([]);
+  // Undefined until the service answered, false if it did not.
+  const [similar, setSimilar] = useState<Similar[] | false>();
   const token = s.config.tokens.USDC;
   useEffect(() => {
     s.registry.quote_max_advance({ key: fromHex(row.key), token }).then((t) => {
@@ -165,7 +169,7 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
     }, () => undefined);
     get<{ exposure: Record<string, string> }>(`/api/seller/${row.seller}/exposure`).then(({ exposure: e }) =>
       setExposure(Object.entries(e).filter(([, v]) => v !== '0').map(([c, v]) => money(v, c)).join(', ') || 'none'), () => undefined);
-    get<{ similar: Similar[] }>(`/api/records/${row.key}`).then((d) => setSimilar(d.similar ?? []), () => undefined);
+    get<{ similar: Similar[] }>(`/api/records/${row.key}`).then((d) => setSimilar(d.similar ?? []), () => setSimilar(false));
   }, [s, row.key, row.seller, token]);
   const advance = parseAmount(text, 7);
   const take = (units: bigint | undefined) => async () => {
@@ -174,7 +178,9 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
   };
   return (
     <div className="grid gap-3">
-      <SimilarInvoices list={similar} />
+      {similar === false
+        ? <p role="alert" className="text-[0.95rem] text-red">Nobody could check now whether another invoice stands for the same sale. Reload the page before you pay.</p>
+        : similar && <SimilarInvoices list={similar} />}
       <p className="text-[0.95rem]">Seller&rsquo;s other unproven debts: <strong>{exposure ?? '…'}</strong>. Largest advance today: <strong className="figure">{quote ? `${amount(quote)} USDC` : '…'}</strong>.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="field"><span>Advance in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
@@ -182,7 +188,7 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
         <TaskButton task={task} name="twice" busyText="Asking the contract…" className="link flex min-h-11 items-center gap-2" disabled={!quote} onRun={take(quote && quote * 2n)}>Try twice the amount</TaskButton>
       </div>
       {usdc === 0n && <p className="text-[0.95rem] text-ink-2">Your test USDC is on its way. If it does not come, ask for it at the top of the page.</p>}
-      {task.error && <p role="alert" className="text-red">Refused. {task.error}</p>}
+      {task.error && <p role="alert" className="text-red">{task.refused && 'Refused. '}{task.error}</p>}
     </div>
   );
 }
@@ -194,7 +200,7 @@ function Again({ s, wallet, row, text = 'Finance it anyway' }: { s: Session; wal
       <TaskButton task={task} name="again" busyText="Asking the contract…" className="btn btn-line btn-small" onRun={async () => {
         await act(s, wallet, 'pledge', { factor: wallet.address, key: fromHex(row.key), advance: BigInt(row.advance), token: row.token, min_level: 0 });
       }}>{text}</TaskButton>
-      {task.error && <span role="alert" className="font-medium text-red">Refused. {task.error}</span>}
+      {task.error && <span role="alert" className="font-medium text-red">{task.refused && 'Refused. '}{task.error}</span>}
     </div>
   );
 }
@@ -372,13 +378,14 @@ interface Held { row: Row; note: string; mine: bigint; supply: bigint; cash: big
 function Notes({ s, wallet, done }: { s: Session; wallet: Wallet; done: () => void }) {
   const owned = useApi<{ records: Row[] }>('/api/records?status=1,2,3&visitors=1&limit=100', 15);
   const [held, setHeld] = useState<Held[]>();
+  const [error, setError] = useState<string>();
   // Kept here, not in the note's row: redeeming every note removes the row.
   const [notice, setNotice] = useState<string>();
   const load = useCallback(async () => {
     const skip = new Set([s.config.vault, s.config.example_pool, wallet.address]);
     const candidates = (owned.data?.records ?? []).filter((r) => r.owner?.startsWith('C') && !skip.has(r.owner));
     const found = await Promise.all(candidates.map(async (row) => {
-      const note = await read<string | undefined>(s, s.config.notes!, 'note_of', [bytes32(row.key)]).catch(() => undefined);
+      const note = await read<string | undefined>(s, s.config.notes!, 'note_of', [bytes32(row.key)]);
       if (note !== row.owner) return undefined;
       const mine = await read<bigint>(s, note, 'balance', [address(wallet.address)]);
       if (mine === 0n) return undefined;
@@ -387,15 +394,18 @@ function Notes({ s, wallet, done }: { s: Session; wallet: Wallet; done: () => vo
     }));
     setHeld(found.filter((h): h is Held => !!h));
   }, [s, wallet.address, owned.data]);
-  useEffect(() => { if (owned.data) void load().catch(() => setHeld([])); }, [owned.data, load]);
-  const changed = (message: string) => { setNotice(message); void owned.reload(); void load(); done(); };
+  // Not an empty list: "you hold no notes" must not follow from silence.
+  const look = useCallback(() => load().then(() => setError(undefined), (e) => setError(explain(e))), [load]);
+  useEffect(() => { if (owned.data) void look(); }, [owned.data, look]);
+  const changed = (message: string) => { setNotice(message); void owned.reload(); void look(); done(); };
   return (
     <section className="wrap mt-16" aria-labelledby="notes">
       <h2 id="notes">Your notes</h2>
       <p className="mt-3 max-w-[62ch] text-ink-2">Split an invoice you hold into notes, one for each unit still owed, and hand some on. When the buyer pays, each holder redeems a share of what came in.</p>
       {notice && <div className="mt-5"><Notice tone="good">{notice}</Notice></div>}
       <div className="sheet rows mt-6">
-        {held === undefined && <p className="px-5 py-6 text-ink-2">Looking for notes you hold…</p>}
+        <Unread of={{ data: held, error: owned.error ?? error }} />
+        {held === undefined && !owned.error && !error && <p className="px-5 py-6 text-ink-2">Looking for notes you hold…</p>}
         {held?.length === 0 && <p className="px-5 py-6">You hold no notes. Open &ldquo;Sell, split or close this position&rdquo; on an invoice above to make some.</p>}
         {held?.map((h) => (
           <InvoiceLine key={h.note} row={h.row}><NoteActions s={s} wallet={wallet} held={h} done={changed} /></InvoiceLine>

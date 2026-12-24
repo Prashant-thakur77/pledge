@@ -14,7 +14,7 @@ export function ShareBuyer({ id }: { id: string }) {
     <div className="mb-3 grid gap-2">
       <p className="text-[0.95rem] text-ink-2">The buyer is hidden. Send this link to a financier to show who it is. Only this browser has the secret in it, so keep a copy.</p>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn btn-line btn-small" onClick={() => navigator.clipboard.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => undefined)}>Copy the link that shows the buyer</button>
+        <button type="button" className="btn btn-line btn-small" onClick={() => navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => undefined)}>Copy the link that shows the buyer</button>
         <a className="link" href={link}>Open it</a>
         {copied && <span role="status" className="text-ok">Copied</span>}
       </div>
