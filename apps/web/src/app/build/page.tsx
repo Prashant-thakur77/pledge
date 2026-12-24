@@ -26,6 +26,9 @@ let h = passport.history(&Subject::Buyer(buyer_ref));
 // financed, paid_by_due, paid_late, overdue, disputed, ...
 if h.overdue * 4 > h.financed { /* ask for more, or say no */ }`;
 
+const CHECK = `npx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:${twoLenders.invoices.with}`;
+const INSTALL = 'npm install https://pledge.prashantthakur.dev/pledge-sdk.tgz';
+
 const Code = ({ children, label }: { children: string; label: string }) => (
   <pre tabIndex={0} aria-label={label} className="on-night self-start overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{children}</code></pre>
 );
@@ -85,10 +88,14 @@ export default function Build() {
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="js">
         <div>
           <SectionHead tag="From JavaScript" id="js" className="max-w-[12ch]">Ask it from your terminal</SectionHead>
-          <p className="lead mt-5 max-w-[40ch] text-ink-2">One package, no key and no account. Stellar&rsquo;s own client reads the register&rsquo;s functions from the ledger.</p>
-          <p className="mt-6 max-w-[46ch]">Our client library, <code className="mono">@pledge/sdk</code>, also reads the documents and explains the errors. It is <a className="link" href="https://github.com/Prashant-thakur77/pledge/tree/main/packages/sdk">in the repository</a> and not on npm.</p>
+          <p className="lead mt-5 max-w-[40ch] text-ink-2">One line, with nothing to install, no key and no account. Give it a signed QR code, an IRN, a Brazilian access key, or a list of them.</p>
+          <p className="mt-6 max-w-[46ch]">It checks the signature on your machine and sends the register only a hash. It ends with an error if an invoice is taken, so a script can stop before it pays.</p>
+          <p className="mt-4 max-w-[46ch]">The same package is our client library, <code className="mono">@pledge/sdk</code>. This site serves it, because it is not on npm: <a className="link" href="https://github.com/Prashant-thakur77/pledge/tree/main/packages/sdk">its guide and code</a>. The program beside this text needs only Stellar&rsquo;s own client, which reads the register&rsquo;s functions from the ledger.</p>
         </div>
-        <Code label="JavaScript">{example('ask.mjs')}</Code>
+        <div className="grid min-w-0 content-start gap-5">
+          <Code label="Terminal">{`${CHECK}\n\n# or in your own project\n${INSTALL}`}</Code>
+          <Code label="JavaScript">{example('ask.mjs')}</Code>
+        </div>
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="http">

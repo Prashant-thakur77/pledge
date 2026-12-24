@@ -10,9 +10,21 @@
       "default": "./dist/index.js"
     }
   },
+  "bin": {
+    "pledge-check": "dist/bin.js"
+  },
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=20"
+  },
+  "homepage": "https://pledge.prashantthakur.dev/build",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prashant-thakur77/pledge.git",
+    "directory": "packages/sdk"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p .",

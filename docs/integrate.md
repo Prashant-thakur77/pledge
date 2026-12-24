@@ -7,7 +7,16 @@ Registry on testnet: `CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ`
 
 ## Ask it now
 
-One package, no key and no account. This is the whole program:
+From a terminal, with nothing to install, no key and no account:
+
+```sh
+npx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:214ed47eaa300cb01f0232ae37516563c3be976d8393bbb7de305c2bbd88f24e
+```
+
+It also takes the text of a signed QR code, an IRN or a Brazilian access key, and a list of them on standard input. It checks the
+signature on your machine, sends the register only a hash, and ends with an error if an invoice is taken.
+
+From your own code, one package is enough. This is the whole program:
 
 <!-- numbers:guide_js -->
 ```js
@@ -155,12 +164,17 @@ You can [sell an invoice to all four](https://pledge.prashantthakur.dev/twice). 
 
 ## With the client library
 
-`@pledge/sdk` also reads the documents, makes the keys and explains the errors. It is in [`packages/sdk`](../packages/sdk), not on npm.
+`@pledge/sdk` also reads the documents, makes the keys and explains the errors. It is not on npm, so the site serves it, built from
+[`packages/sdk`](../packages/sdk):
+
+```sh
+npm install https://pledge.prashantthakur.dev/pledge-sdk.tgz
+```
 
 ```ts
-import { connect, parseIndiaQr, checkFree } from '@pledge/sdk';
+import { TESTNET, connect, parseIndiaQr, checkFree } from '@pledge/sdk';
 
-const registry = connect({ contractId, rpcUrl, networkPassphrase });
+const registry = connect(TESTNET);
 const { key } = parseIndiaQr(qrText);
 if (await checkFree(registry, key)) { /* nobody has financed it */ }
 ```
@@ -179,6 +193,6 @@ sponsored. `pnpm agent` is a working client with a spending limit.
 
 | Document | Key |
 |---|---|
-| Indian e-invoice | SHA-256 of the text `IN:` followed by the IRN in lower case |
+| Indian e-invoice | SHA-256 of the text `IN:` followed by the IRN in lower case. Do not ask a server about the bare IRN: it looks like a key and is not one |
 | Brazilian NF-e | SHA-256 of the text `BR:` followed by the 44 digits of the access key |
 | Debt confirmed by the buyer | Returned by `ack` |

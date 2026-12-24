@@ -8,6 +8,13 @@ export type RegistryOptions = Pick<
   'contractId' | 'rpcUrl' | 'networkPassphrase' | 'publicKey' | 'signTransaction' | 'signAuthEntry' | 'allowHttp'
 >;
 
+/** The register on Stellar's test network. */
+export const TESTNET = {
+  contractId: 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ',
+  rpcUrl: 'https://soroban-testnet.stellar.org',
+  networkPassphrase: 'Test SDF Network ; September 2015',
+} as const satisfies RegistryOptions;
+
 /** Opens the registry. Without a signer, only read calls can be sent. */
 export const connect = (options: RegistryOptions): Registry => new Client(options);
 

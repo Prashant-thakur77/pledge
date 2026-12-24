@@ -260,6 +260,7 @@ pnpm start      # the site on http://localhost:3000, against the testnet contrac
 
 | Command | What it does | Also needs |
 |---|---|---|
+| `npx https://pledge.prashantthakur.dev/pledge-sdk.tgz <invoice>` | Asks the register from any computer with Node, without this repository | |
 | `pnpm verify` | Compares testnet with what this repository says | |
 | `pnpm replay` | The replay above, with new transactions on testnet | |
 | `pnpm agent` | A program that buys checks and decides on loans. It makes its own test key and stops at its budget | |
