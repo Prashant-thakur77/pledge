@@ -28,7 +28,7 @@ register.lock(&me, &key, &owner, &advance, &token, &3);   // 3: signed by a gove
 `lock` stops the whole transaction if the invoice is taken, unknown, disputed or weaker than `min_level`, or if the
 advance is above the limit. Nothing that you did before it in the same transaction remains.
 
-Four things to get right:
+Six things to get right:
 
 1. **The seller must name your contract.** The seller calls `ask` with `financier` set to your contract's address.
    Without that, anyone could mark someone else's invoice as financed.
@@ -36,6 +36,11 @@ Four things to get right:
 3. **`owner` receives the buyer's payment.** Set it to your contract for a pool, or to the person who funds the loan.
 4. **If the buyer pays you some other way, call `release`.** The owner closes the invoice with it. It cannot be
    financed again afterwards.
+5. **Refuse TEST invoices with real money.** `record(key).test_key` is true when the signature came from a demonstration key.
+   Only testnet has such keys. Its amount means nothing.
+6. **Decide what to do about a buyer you cannot look up.** A `buyer_ref` that starts with eight zero bytes names nobody: the
+   buyer is abroad, or the seller [hid it](privacy.md). Such a buyer cannot dispute in the register and has no payment record.
+   Ask the seller who it is, or treat all of them as one buyer in your limits. In the SDK: `namesBuyer(ref)`.
 
 [`contracts/example-pool`](../contracts/example-pool/src/lib.rs) is a complete contract that does this. It was written
 for this project as an EXAMPLE. Its tests are in [`example_pool.rs`](../contracts/registry/tests/example_pool.rs), and

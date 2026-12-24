@@ -9,6 +9,12 @@ calls it.
 | `contracts/registry` | The register. `src/lib.rs` is the interface, `src/adapters` has one file per kind of proof |
 | `contracts/example-pool` | EXAMPLE of a financing contract that calls the register |
 | `contracts/mock-oracle` | MOCK exchange rate for the rupee |
+| `contracts/vault`, `note`, `notes` | People fund invoices together, or split one into tokens |
+| `contracts/passport`, `cover` | Each buyer's payment record, and a pool that insures invoices by it |
+| `contracts/price-guard`, `local-pay` | One price from several oracles; paying an invoice in local money |
+| `contracts/agent-account`, `pq-account` | Accounts with a spending limit and with a post-quantum key |
+| `circuits/private-invoice` | The zero-knowledge circuit behind a private registration |
+| `packages/prover` | Makes that proof in a browser or in Node |
 | `packages/sdk` | Typed client, document parsers, error names |
 | `packages/wallet` | Passkey, key and browser wallets behind one `send` |
 | `services/api` | Index, free and paid checks, fee relay. `worker.ts` runs on Cloudflare, `node.ts` on one machine |
@@ -20,7 +26,9 @@ calls it.
 
 ```bash
 pnpm install
-pnpm demo                         # everything on http://localhost:3000, needs Docker
+pnpm start                        # the site on http://localhost:3000, against testnet
+pnpm verify                       # compares testnet with what the documents say
+pnpm demo                         # everything on a network of your own, needs Docker
 pnpm typecheck && pnpm test       # packages and services
 cargo test --workspace            # contracts
 cargo clippy --workspace --all-targets -- -D warnings

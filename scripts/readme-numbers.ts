@@ -3,19 +3,21 @@
 // Usage: node scripts/readme-numbers.ts [--check]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { bars, heatmap, tradeoff } from './lib/charts.ts';
-import { root } from './lib/net.ts';
+import { root } from './lib/root.ts';
 
 const load = (name: string) => JSON.parse(readFileSync(`${root}eval/results/${name}.json`, 'utf8'));
 const d = JSON.parse(readFileSync(`${root}deployments/testnet.json`, 'utf8'));
-const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, indexer, dataset, keys, checks, site, clerk, nv, acc, accLocal, nm, lp, cv] = [
+const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, indexer, dataset, keys, checks, site, clerk, nv, acc, accLocal, nm, lp, cv, calls, hidden, guard] = [
   'fraud', 'soak', 'latency', 'testnet_sample', 'costs', 'rs256_cost', 'replay', 'x402', 'passkey', 'example_pool', 'indexer', 'dataset',
   'access_keys', 'checks', 'lighthouse', 'clerk', 'notes_vault', 'accounts_testnet', 'accounts', 'note_market', 'local_pay', 'cover',
+  'contract_costs', 'private_register', 'price_guard',
 ].map(load);
 const wasm = load('wasm_match');
 /** Whether the code on the ledger is this repository's build; tokens and oracles are other people's contracts. */
 const codeOf = (id: string) => {
   const r = wasm.contracts.find((c: { contract: string }) => c.contract === id);
-  return !r ? "another party's contract" : r.same ? `same as \`${r.wasm}\` built here` : `**differs** from \`${r.wasm}\``;
+  return !r ? "another party's contract" : r.same ? `same as \`${r.wasm}\` built here`
+    : r.proposed ? `the version before \`${r.wasm}\` built here, which waits its two days` : `**differs** from \`${r.wasm}\``;
 };
 const pqAck = acc.steps.find((s: { outcome: string }) => s.outcome === 'ACKNOWLEDGED');
 const refusedSteps = (steps: { outcome: string }[]) => steps.filter((s) => s.outcome.startsWith('REFUSED')).length;
@@ -40,6 +42,23 @@ const ranOn = (r: { generated_at: string; network?: string }) => r.network !== '
 const history = () => upgrades.map((u, i) => u.execute_tx
   ? `Version ${i + 2} replaced \`${u.replaces.slice(0, 8)}…\` through the contract's own governance: two of three keys proposed it (${tx(u.propose_tx)}; on testnet this project holds all three), and it was carried out after two days in public (${tx(u.execute_tx)}).\n\n`
   : `The source code here is version ${i + 2}, \`${u.wasm_hash}\`. Two of three keys proposed it (${tx(u.propose_tx)}). The contract makes every change wait two days in public, so version ${i + 1} runs until ${minute(u.ready_at)}.\n\n`).join('');
+
+/** A change that the governance announced, and whether it has run. */
+const waits = (c: { ready_at: string; propose_tx: string; execute_tx?: string }, done: string, waiting: string) => c.execute_tx
+  ? `${done} (${tx(c.execute_tx)}), after two days in public.`
+  : `${waiting} It is proposed (${tx(c.propose_tx)}), waits two days in public like every change, and can run from ${minute(c.ready_at)}.`;
+const latest = upgrades.at(-1)!;
+const mb = (x: number) => `${(x / 1e6).toFixed(1)} MB`;
+const callTable = (...contracts: string[]) => table(['Call', 'Instructions', 'Share of the limit', 'Memory', 'Entries read and written'],
+  calls.calls.filter((c: { call: string }) => contracts.some((name) => c.call.startsWith(`${name}.`)))
+    .map((c: { call: string; instructions: number; percent_of_limit: number; memory_bytes: number; entries_read: number; entries_written: number }) => {
+      const [, name, when] = /^(\S+(?: to a note)?)(?: \((.+)\))?$/.exec(c.call)!;
+      return [`\`${name!.replace(' to a note', '')}\`${c.call.includes(' to a note') ? ' to a note' : ''}${when ? `, ${when}` : ''}`,
+        n(c.instructions), `${c.percent_of_limit}%`, mb(c.memory_bytes), `${c.entries_read} and ${c.entries_written}`];
+    }))
+  + `\n\nOne transaction may use ${n(calls.limits.instructions)} instructions, ${mb(calls.limits.memory_bytes)} of memory and ${calls.limits.entries} entries.`;
+const priceTable = (g: { sources: { name: string; usd: number; age_seconds: number }[]; price: number | null; spread_bps: number }) =>
+  table(['Source', 'Dollars for a euro', 'Age'], g.sources.map((o) => [o.name, o.usd.toFixed(4), o.age_seconds < 3600 ? `${o.age_seconds} seconds` : `${Math.round(o.age_seconds / 3600)} hours`]));
 
 const KINDS: [string, string][] = [
   ['sold_twice', 'Same invoice sold twice'],
@@ -81,7 +100,7 @@ const blocks: Record<string, () => string> = {
     ['EURC (Circle)', d.tokens.EURC], ['Exchange rates (Reflector)', d.reflector_fx], ['Rupee rate (MOCK)', d.mock_oracle],
     ['Receivable notes, factory', d.notes], ['Invoice vault', d.vault], ['Local-currency payment', lp.contracts.local_pay],
     ['Agent account (spending limit)', acc.contracts.agent_account], ['Post-quantum account (ML-DSA-44)', acc.contracts.pq_account],
-    ['Payment passport', cv.contracts.passport], ['Cover pool', cv.contracts.cover],
+    ['Payment passport', d.passport], ['Cover pool', d.cover], ['Price guard', d.price_guard],
   ].map(([name, id]) => [name, contract(id), codeOf(id)])) + `\n\n${wasm.same} of ${wasm.total} contracts this project deployed run exactly the Wasm that \`stellar contract build\` `
     + `makes from commit \`${wasm.commit.slice(0, 7)}\`: the hashes of the code fetched from the ledger and of the local build are the same `
     + `(\`node scripts/verify-wasm.ts\`, ${minute(wasm.generated_at)}). CI rebuilds the register and the note and fails if their hashes differ from the deployed ones.`
@@ -114,10 +133,12 @@ const blocks: Record<string, () => string> = {
     ['Notes and the vault on testnet', `${nv.steps.length} steps, ${nv.refusals_moved_money} refusals that moved money; one vault share went from ${Number(nv.vault.before.usdc_per_share).toFixed(4)} to ${Number(nv.vault.after_payment.usdc_per_share).toFixed(4)} USDC`, '`node eval/notes_vault_check.ts testnet`'],
     ['A buyer confirms an invoice with an ML-DSA-44 signature on testnet', `${n(pqAck.instructions)} instructions, ${pct((pqAck.instructions / accLocal.tx_instruction_limit_testnet) * 100)} of the limit`, '`node eval/accounts_check.ts testnet`'],
     ['An agent account with a daily limit pays for a check over x402', `HTTP ${acc.x402.status}; ${refusedSteps(acc.steps.slice(acc.steps.findIndex((s: { step: string }) => s.step.startsWith('Deploy agent_account'))))} calls outside its rules refused`, '`node eval/accounts_check.ts testnet`'],
+    ['Register an invoice by a zero-knowledge proof', `${hidden.cost.by_proof_percent_of_limit}% of the limit, ${hidden.cost.by_proof.fee_xlm.toFixed(3)} XLM; ${(hidden.browser.one_thread.first.total_ms / 1000).toFixed(1)} s to make the first proof in a browser`, '`node eval/private_check.ts testnet`'],
+    ['Euro price that several oracles agree on', `${guard.real.sources.length} sources, ${(guard.real.spread_bps / 100).toFixed(2)}% apart; with a MOCK source at twice the price: ${guard.with_a_lying_feed.price === null ? 'no price' : 'a price'}`, '`node eval/price_guard_check.ts testnet`'],
     ['Live pages, Lighthouse', `accessibility ${site.lowest.accessibility}, performance ${site.lowest.performance} or better`, '`node eval/lighthouse.ts <url>`'],
   ] as string[][]).map(([what, result, repeat], i) => [what!, result!, [
     'testnet, a benchmark contract', ranOn(costs), ranOn(costs), ranOn(latency), ranOn(soak), ranOn(sample), 'the contract’s parser, on this machine',
-    ranOn(x402), 'a local network', ranOn(nv), ranOn(acc), ranOn(acc), 'the live site',
+    ranOn(x402), 'a local network', ranOn(nv), ranOn(acc), ranOn(acc), 'testnet, a register of its own', 'testnet', 'the live site',
   ][i]!, repeat!])),
   costs: () => table(['Operation', 'Instructions', 'Share of the limit', 'Fee', 'Transaction'], Object.entries<{ instructions: number; percent_of_limit: number; fee_xlm: number; tx: string }>(costs.operations)
     .map(([k, v]) => [OPERATIONS[k] ?? k, n(v.instructions), `${v.percent_of_limit}%`, `${v.fee_xlm.toFixed(4)} XLM`, tx(v.tx)])),
@@ -128,13 +149,50 @@ const blocks: Record<string, () => string> = {
     + `The record was compared with the expected one ${n(soak.record_checks)} times. Broken invariants: ${soak.violations}. Cycles cut short by network errors: ${soak.incomplete}.`,
   sample: () => `${n(sample.requests)} requests from ${n(sample.sellers)} companies were sent to testnet: ${n(sample.financed)} were financed and ${n(sample.refused)} refused. `
     + `${n(sample.same_decision)} decisions matched the local run and ${n(sample.different)} differed. Requests lost to network errors: ${sample.incomplete} groups.`,
-  glance: () => [
-    `| Caught of the fraud, signed invoices | Honest requests stopped | Signature check on testnet | Full cycles on testnet | Tests |`,
-    `| --- | --- | --- | --- | --- |`,
-    `| **${pct(feb.systems.pledge_signed.caught_percent)}** of ${n(fraud.frauds_per_kind * KINDS.length)} | **${pct(feb.systems.pledge_signed.false_block_percent)}** of ${n(feb.honest)} `
-      + `| **${rs256.networks.testnet.cost.verify.percent_of_limit}%** of one transaction's limit | **${n(soak.cycles)}**, ${n(soak.violations)} broken invariants `
-      + `| **${n(checks.contract_tests + checks.package_tests + checks.browser_tests)}**, ${checks.contract_line_coverage_percent}% contract line coverage |`,
-  ].join('\n'),
+  glance: () => {
+    const caught = (kind: string) => `**${pct(signed.by_kind[kind].percent)}** of ${n(fraud.frauds_per_kind)}`;
+    return table(['Signed invoices, sent to the compiled contract', 'Refused'], [
+      ['The same invoice sold a second time', caught('sold_twice')],
+      ['The amount raised before the first sale', caught('raised_before_sale')],
+      ['An invented invoice with a valid number', caught('invented_valid_key')],
+      ['A fake sale that both companies confirm: PLEDGE cannot see it', caught('collusion')],
+      ['**Honest requests**', `**${n(signed.false_blocks)}** of ${n(feb.honest)}`],
+    ]) + `\n\nThe test had ${KINDS.length} kinds of fraud. PLEDGE caught ${pct(signed.caught_percent)} of all of it: every case of ${KINDS.filter(([k]) => signed.by_kind[k].percent === 100).length} kinds and none of the other ${KINDS.filter(([k]) => signed.by_kind[k].percent === 0).length}.`;
+  },
+  version: () => waits(latest, `Testnet runs version ${1 + upgrades.length}`, `Testnet runs version ${upgrades.length}. The source code here is version ${1 + upgrades.length}.`),
+  claims: () => table(['Claim', 'Measured', 'Repeat it'], [
+    ['An invoice never gets a second financier', `${n(soak.cycles)} full cycles on testnet and ${n(checks.random_sequences)} random sequences of calls: ${n(soak.violations + checks.random_sequence_violations)} broken rules`, '`node eval/soak.ts local 100 10`'],
+    ['Honest sellers are not refused', `${n(signed.false_blocks)} of ${n(feb.honest)} honest requests stopped`, '`eval/fraud/run.sh`'],
+    ['Testnet decides like the test', `${n(sample.same_decision)} of ${n(sample.requests)} decisions the same`, '`node eval/testnet_sample.ts local 200`'],
+    ['The signature check fits in one transaction', `${rs256.networks.testnet.cost.verify.percent_of_limit}% of its instruction limit`, '`node eval/bench_rs256.ts testnet`'],
+    ['So does a zero-knowledge proof', `${hidden.cost.by_proof_percent_of_limit}% of the limit`, '`node eval/private_check.ts testnet`'],
+    ['The contracts on testnet are the code here', `${wasm.same} of ${wasm.total}${wasm.contracts.some((c: { proposed?: boolean }) => c.proposed) ? ', and the register once its waiting upgrade has run' : ''}`, '`node scripts/verify-wasm.ts`'],
+  ]),
+  main_contracts: () => table(['Contract', 'Address'], [
+    ['Invoice register', d.registry], ['Invoice vault', d.vault], ['Notes, factory', d.notes], ['Payment passport', d.passport], ['Cover pool', d.cover],
+  ].map(([name, id]) => [name, contract(id)])),
+  market_calls: () => callTable('notes', 'note', 'register', 'vault'),
+  cover_calls: () => callTable('passport', 'cover'),
+  vault_contracts: () => table(['Contract', 'Address', 'Size'], [
+    ['Notes, factory', contract(d.notes), `${n(calls.wasm_bytes.pledge_notes)} bytes; each note is ${n(calls.wasm_bytes.pledge_note)}`],
+    ['Vault', contract(d.vault), `${n(calls.wasm_bytes.pledge_vault)} bytes`]]),
+  private: () => {
+    const { cost, proof, browser } = hidden;
+    const sec = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+    return table(['', 'With a proof', 'With the QR code'], [
+      ['Instructions', `${n(cost.by_proof.instructions)}, ${cost.by_proof_percent_of_limit}% of the limit`, `${n(cost.by_qr_code.instructions)}, ${pct((cost.by_qr_code.instructions / cost.instruction_limit) * 100)}`],
+      ['Network fee', `${cost.by_proof.fee_xlm.toFixed(4)} XLM`, `${cost.by_qr_code.fee_xlm.toFixed(4)} XLM`],
+      ['Transaction size', `${n(cost.by_proof.transaction_bytes)} bytes, ${n(proof.bytes)} of them the proof`, `${n(cost.by_qr_code.transaction_bytes)} bytes`],
+      ['Making it in a desktop browser', `${sec(browser.one_thread.first.total_ms)} the first time, ${sec(browser.one_thread.second.total_ms)} after that; about ${browser.one_thread.renderer_peak_mb} MB of memory`, 'At once'],
+    ]) + `\n\nThe browser times are from ${browser.processor}, on one thread. We have not measured a phone.`;
+  },
+  private_steps: () => table(['Step', 'Result', 'Transaction'], hidden.steps.map((x: { step: string; outcome: string; hash?: string }) =>
+    [x.step, `\`${x.outcome}\``, x.hash ? tx(x.hash) : 'None'])),
+  price_guard: () => priceTable(guard.real)
+    + `\n\nRead on testnet on ${minute(guard.generated_at)}. The sources were ${(guard.real.spread_bps / 100).toFixed(2)}% apart, and the guard answered ${guard.real.price}. `
+    + `A second guard had one more source, a MOCK set by hand to twice the price: it gave ${guard.with_a_lying_feed.price === null ? 'no price' : guard.with_a_lying_feed.price}. `
+    + `Reading the guard took ${n(guard.real.instructions)} instructions. The guard is ${contract(guard.contract)}.\n\n`
+    + waits(d.feed_change, 'The register on testnet reads the guard for euros', 'The register on testnet still reads one oracle for euros, and will read the guard.'),
   checks: () => `${checks.contract_tests} contract tests, ${checks.package_tests} tests of the packages and services, and ${checks.browser_tests} browser tests. `
     + `${checks.contract_line_coverage_percent}% of the contract’s lines are covered. ${n(checks.random_sequences)} random operation sequences broke no invariant. `
     + `The fuzzer found no crash in ${n(checks.fuzz_runs.operations)} runs of contract operations, ${n(checks.fuzz_runs.evidence)} of whole documents and ${n(checks.fuzz_runs.parsers)} of the parsers alone.`,
@@ -162,7 +220,8 @@ const blocks: Record<string, () => string> = {
     + `against ${cv.cover.new_buyer_rate_bps / 100}% for a buyer with no record. The claim paid ${cv.cover.paid_out_usdc} USDC; `
     + `the buyer's late payment of ${cv.cover.recovered_usdc} USDC then reached the pool, and the underwriter took out `
     + `${cv.underwriter.redeemed_usdc} USDC for the ${cv.underwriter.deposit_usdc} put in. Ran on ${ranOn(cv)}.`,
-  cover_contracts: () => table(['Contract', 'Address'], [['Passport', contract(cv.contracts.passport)], ['Cover pool', contract(cv.contracts.cover)]]),
+  cover_contracts: () => table(['Contract', 'Address', 'Size'], [['Passport', contract(cv.contracts.passport), `${n(calls.wasm_bytes.pledge_passport)} bytes`],
+    ['Cover pool', contract(cv.contracts.cover), `${n(calls.wasm_bytes.pledge_cover)} bytes`]]),
   market_cost: () => `On testnet, registering a signed Indian invoice cost ${costs.operations.register_india.fee_xlm.toFixed(3)} XLM in network fees `
     + `and claiming it for a financier ${costs.operations.pledge.fee_xlm.toFixed(3)} XLM. A paid check costs ${x402.price_usdc} USDC; `
     + `the agent that bought ${x402.payments} of them spent ${x402.agent_xlm_spent} XLM, because the payment service paid the network fee.`,
@@ -173,7 +232,8 @@ const blocks: Record<string, () => string> = {
     + (lp.refusals_moved_money === 0 ? `Neither refusal moved any money.` : `The refusals moved money in ${lp.refusals_moved_money} cases.`),
 };
 
-const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'docs/mainnet.md', 'docs/soroswap.md', 'docs/market.md', 'docs/cover.md', 'submission/buidl.md'];
+const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'docs/mainnet.md', 'docs/soroswap.md', 'docs/market.md', 'docs/cover.md',
+  'docs/notes-and-vault.md', 'docs/privacy.md', 'docs/extras.md', 'submission/buidl.md'];
 const check = process.argv.includes('--check');
 let outdated = 0;
 for (const path of DOCUMENTS) {

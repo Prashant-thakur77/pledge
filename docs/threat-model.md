@@ -1,8 +1,9 @@
 # Threat model
 
 PLEDGE answers one question for a lender: can I finance this invoice without someone else already having done so? This page
-lists who might attack that answer, what stops them, and what does not. It describes version 2 of the contract. The
-[README](../README.md#contracts-on-testnet) says which version testnet runs.
+lists who might attack that answer, what stops them, and what does not. It describes version 3 of the contract, which adds
+[private registration](privacy.md) to version 2. The [README](../README.md#contracts-on-testnet) says which version testnet
+runs. The [cover pool and the passport](cover.md) and the [notes and the vault](notes-and-vault.md) have their own pages.
 
 ## Who can do what
 
@@ -36,6 +37,8 @@ real register would give the steward keys to different institutions, and the bin
 | Remove the waiting period first, then change the code at once | The contract refuses a wait below two days | `unusable_settings_and_keys_are_refused` |
 | A token that fails or calls back | The transaction is undone, and re-entry is refused | `a_failing_token_leaves_no_trace` |
 | Push the exchange rate for one round | The rate must be fresh and close to the average of the rounds before it | [`fx.rs`](../contracts/registry/tests/fx.rs) |
+| Prove an invoice that the government did not sign | The register checks the proof against the key it stores and the values shown beside it | [`india_proof.rs`](../contracts/registry/tests/india_proof.rs), [`circuit.test.ts`](../packages/prover/test/circuit.test.ts) |
+| Register one invoice in private and again with its QR code | Both give the same key | `india_proof.rs` |
 | Let the storage rent run out | An archived record is restored before use, not forgotten | [Rent](invariants.md#rent) |
 | Make the relay pay for something else | It pays only for the registry, its tokens and passkey accounts | [`app.test.ts`](../services/api/test/app.test.ts) |
 
@@ -51,8 +54,10 @@ real register would give the steward keys to different institutions, and the bin
   is checked, but a buyer's own signature says more about the debt itself. Read the level as a kind of proof, not a score.
 - **A leaked government key.** Anyone holding it could invent invoices until the steward revokes it. Invoices registered
   before that stay valid.
-- **A wrong rate for a long time.** On testnet one oracle serves both as the source and, through its earlier rounds, as the
-  check. A steady error would pass. The cap on advances limits the loss, and contracts can name a second oracle.
+- **A wrong rate for a long time.** For euros, the [price guard](extras.md#price-guard) asks several providers and gives no
+  price when they disagree. The register reads it once a waiting proposal has run; the README says whether it has. For other
+  currencies one oracle is both the source and, through its earlier rounds, the check, so a steady error would pass. The cap on
+  advances limits the loss.
 - **A cancelled invoice** whose seller waited more than a day, and **a fake sale** that both companies confirm. The
   contract cannot see either.
 - **A hidden or foreign buyer cannot dispute.** The register does not know who the buyer is, so it cannot take a dispute
@@ -60,7 +65,12 @@ real register would give the steward keys to different institutions, and the bin
   rate for these buyers and gives all of them together one limit. A financier should ask the seller who the buyer is.
 - **A waiting time that is far too long.** The contract refuses a wait below two days but has no upper limit. Two steward
   keys could set one so long that no later change ever takes effect. Invoices would go on working under the last settings.
-- **Privacy.** Registering a signed QR code publishes both tax numbers, the invoice number and the amount.
+- **The private route reads less of the document.** A proof shows that the signed text contains the fields the register needs,
+  each under its own name. The check of a full QR code also refuses anything unusual around them. If the government's key
+  ever signed another kind of document with the same field names, the proof would accept it and the QR code would not.
+- **Privacy.** Registering a signed QR code publishes both tax numbers, the invoice number and the amount. A proof hides the
+  buyer and the invoice number, but not the amount or the time of signing.
 - **The explorer and the API are conveniences.** They read the chain but could be wrong or offline. A contract or a
   lender should call the register itself, as `lock` does.
-- **No audit.** The tests and the fuzzing are ours.
+- **No audit.** The tests, the fuzzing and the reviews are ours. That includes the circuit, and the proof verifier is a beta
+  version.

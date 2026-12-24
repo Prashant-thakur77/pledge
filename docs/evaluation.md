@@ -166,6 +166,34 @@ sponsor that the site uses. Linking the tax number to the account happens once p
 | Pay 120 days of storage | 822,164 | 0.21% | 1.0149 XLM | [4c89ccbd](https://stellar.expert/explorer/testnet/tx/4c89ccbd7e5bb43acd2146bedec329c78f2f59eedf59210e118ecbf55f0db0a3) |
 <!-- /numbers -->
 
+![Share of one transaction's instruction limit used by each operation, with its fee](images/charts/operation-costs.svg)
+
+## Measured
+
+Every measurement in one table, with the version of the register it ran on and the command that repeats it. The testnet rows
+were made with this project's keys, which stay private. Each script also runs on your own network: start `pnpm demo`, then use
+the `local` command shown.
+
+<!-- numbers:measured -->
+| What | Result | Ran on | Repeat it |
+| --- | --- | --- | --- |
+| Check one RSA-2048 signature on testnet | 8.26% of the instruction limit | testnet, a benchmark contract | `node eval/bench_rs256.ts testnet` |
+| Register a signed invoice | 8.65% of the limit, 0.059 XLM | testnet, version 2 | `node eval/costs.ts local` |
+| Finance an invoice | 0.55% of the limit, 0.007 XLM | testnet, version 2 | `node eval/costs.ts local` |
+| From a pasted QR code to a financed invoice, for a linked seller with sponsored fees | p50 30.1 s, p95 31.1 s over 200 runs | testnet, version 1 | `node eval/latency.ts local 20` |
+| Full cycles on testnet | 1,000 cycles, 5,594 transactions, 0 broken invariants | testnet, version 1 | `node eval/soak.ts local 100 10` |
+| Fraud decisions repeated on testnet | 2,000 of 2,000 the same as in the local run | testnet, version 1 | `node eval/testnet_sample.ts local 200`, after the fraud test |
+| Real Brazilian access keys through the contract’s parser | 124,759 keys, 0 wrong answers | the contract’s parser, on this machine | `pnpm test:keys` |
+| Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.6 s | testnet, version 2 | `node eval/x402_check.ts` |
+| Explorer index against the chain | 506 random operations, 0 differences | a local network | `node eval/indexer_check.ts local 500` |
+| Notes and the vault on testnet | 13 steps, 0 refusals that moved money; one vault share went from 1.0000 to 1.0444 USDC | testnet, version 2 | `node eval/notes_vault_check.ts testnet` |
+| A buyer confirms an invoice with an ML-DSA-44 signature on testnet | 3,122,163 instructions, 0.8% of the limit | testnet, version 1 | `node eval/accounts_check.ts testnet` |
+| An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | testnet, version 1 | `node eval/accounts_check.ts testnet` |
+| Register an invoice by a zero-knowledge proof | 28.6% of the limit, 0.016 XLM; 10.6 s to make the first proof in a browser | testnet, a register of its own | `node eval/private_check.ts testnet` |
+| Euro price that several oracles agree on | 3 sources, 0.08% apart; with a MOCK source at twice the price: no price | testnet | `node eval/price_guard_check.ts testnet` |
+| Live pages, Lighthouse | accessibility 100, performance 98 or better | the live site | `node eval/lighthouse.ts <url>` |
+<!-- /numbers -->
+
 ## Tests
 
 <!-- numbers:checks -->

@@ -184,3 +184,52 @@ a rate and a premium without asking the chain, so they repeat `rate_bps` and `pr
 0.0000001 USDC, cover rounded down, premium rounded up, the rate kept between the floor and the ceiling. A unit test
 checks the copy against the recorded testnet run's rate, cover and premium, so a change to either side shows up as a
 failing test. The explorer and the desk still ask the contract for the quote they act on.
+
+**52. A guard over several oracles, instead of another oracle inside the register.** The register can compare its rate with a
+second oracle, but each currency would need its own setting and its own rules. A separate contract that answers like an oracle
+needs only a change of address, through the usual proposal and wait. It gives no price when its sources disagree, because a
+paused market costs less than a wrong cap. It has no administrator, so nobody can swap a source quietly.
+
+**53. The site and its service start with Node alone.** `pnpm start` serves the built site and passes API calls to the hosted
+service. A reviewer without Docker or Rust can then run the real thing in two commands. `pnpm demo` stays for a network of
+your own.
+
+**54. The first cover pool, vault and passport were replaced, not patched.** They have no owner and no upgrade path, which is
+the point of rules that nobody can change. When our review found ways to take depositors' money, the only honest fix was new
+contracts at new addresses. The old addresses stay in `deployments/testnet.json`, and
+[each fault is listed](cover.md#what-the-first-version-got-wrong) with the test that now covers it.
+
+**55. Two prices for a share.** One price cannot be fair both to someone who arrives and to someone who leaves while invoices
+are open. The vault and the pool price arrivals as if every buyer will pay, and departures as if some will not. The difference
+stays with those who stay. This costs an honest depositor who comes and goes quickly a little, and takes away every gain
+from good timing that we could find.
+
+**56. Cover follows the money paid, not the amount written.** The first pool insured a share of the invoice. A company could
+then finance its own large invoice for one unit of money and claim on the whole. The pool now insures a share of the advance,
+which the register saw change hands.
+
+**57. A buyer that nobody can look up is marked as such.** Version 2 gave every foreign buyer one common reference, so they all
+shared one payment record, good or bad. Version 3 gives each a reference that starts with eight zero bytes and cannot be
+matched to anyone. The pool counts all of them as one party, because a cheat could otherwise appear as a new buyer each time.
+
+**58. No rule against paying oneself.** A company can finance its own invoice from a second account, and the ledger cannot tell.
+A rule against one address on both sides would stop nobody and suggest a protection that is not there. The limits for one
+buyer and one seller are what bounds the damage, and the documents say so.
+
+**59. Private registration keeps the key.** The proof could have used a hidden key for each invoice, which hides more. Then the
+same invoice could be registered once in private and once in public, and sold twice, which is the one thing the register must
+prevent. So the key stays the hash of the invoice's reference number, and the amount stays public because the cap needs it.
+
+**60. An UltraHonk proof checked by the register itself.** Groth16 proofs are smaller and cheaper to check, but need a setup
+ceremony for this circuit, and whoever ran it alone could forge proofs. UltraHonk uses a public setup made by many people for any
+circuit. The price is a larger proof and a larger contract, which still fits the network's limits
+([measured](privacy.md#measured)). The verification key is part of the contract's code, so nobody can swap the circuit without
+the two days of waiting.
+
+**61. The service tidies up.** Covers and vault positions end only when somebody calls the contract. Every few minutes the
+service calls it for those that can end, from its own testnet key. Anyone else could; the service only makes sure that
+somebody does, so that visitors do not find the 64 places taken by finished invoices.
+
+**62. One command compares our claims with the ledger.** Numbers in a document prove nothing by themselves. `pnpm verify` asks
+Stellar's public servers, and not ours, whether the contracts, the signature check and every recorded transaction are as we
+say. It uses no key, so a reader can run it before trusting anything else here.

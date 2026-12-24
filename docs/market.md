@@ -26,6 +26,10 @@ These are allegations.
 That single example contains both faults that PLEDGE stops: an amount above the real one, and a second sale. The
 contract test [`first_brands.rs`](../contracts/registry/tests/first_brands.rs) replays it.
 
+No government signs invoices in the United States, so there the buyer's own signature has to do the work. Each of these
+factors would have asked for an invoice that the buyer confirmed. The buyer confirms one invoice number at one amount, and
+the register takes it once. It would not have helped a factor who bought without asking.
+
 ## Registers are becoming law
 
 - **India.** Since June 2026, platforms that auction trade receivables must file each assignment with a
@@ -37,13 +41,22 @@ contract test [`first_brands.rs`](../contracts/registry/tests/first_brands.rs) r
 Each of these covers one country and its licensed platforms. A lender that pays in USDC, or that funds a seller abroad,
 has nowhere to look.
 
-## Users
+## The first user
+
+**A fund that buys invoices of Indian companies and pays them in USDC.** India's registry covers the platforms it licenses,
+and a foreign fund that pays in stablecoins is not one of them. Yet a company with more than Rs 5 crore of yearly sales
+must already get a government signature on
+[every business and export invoice](https://tallysolutions.com/accounting/e-invoicing-rules-in-india/). So this fund can
+use the strongest check from the first day, without asking anyone else to join.
+
+Nobody outside this project uses PLEDGE yet. It runs on testnet, and no lender has tested it for us.
+
+After that:
 
 | User | What they do today | What changes |
 |---|---|---|
 | A financing contract on Stellar | Trusts the document that the seller uploads | One call, `lock`, before it pays. The transaction fails if the invoice is taken |
-| A factor or fund that pays in stablecoins | Searches for liens on the company and calls the buyer | Sees the invoice itself: proof level, status and the seller's other debts |
-| A program that underwrites loans | Needs an account and a contract with a data vendor | Pays 0.001 USDC for each check, without an account |
+| A program that underwrites loans | Needs an account and a contract with a data vendor | Pays for each check, without an account |
 | An exporter in India or Brazil | Is turned away, or pays for the lender's doubt | Shows an invoice that the lender can verify |
 
 ## Why lenders would join before everyone else has
@@ -67,6 +80,5 @@ On testnet, registering a signed Indian invoice cost 0.059 XLM in network fees a
 
 - A verification provider that links accounts to tax numbers. On testnet a MOCK binder does this.
 - Audited contracts, and stewards from more than one organisation.
-- A private way to present an invoice. Today, checking a signature on-chain publishes the invoice's contents. [Two steps
-  towards it](mainnet.md#4-privacy)
+- An audit of the [private way to register an invoice](privacy.md), which hides the buyer.
 - Legal advice in each country on whether a record here counts as notice of an assignment.
