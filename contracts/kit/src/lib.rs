@@ -3,4 +3,5 @@
 #![no_std]
 
 pub mod register;
+pub mod shares;
 pub mod token;

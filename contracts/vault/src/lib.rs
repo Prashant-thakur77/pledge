@@ -16,23 +16,28 @@
 //! uses a low guess for people who leave and a high one for people who arrive:
 //!
 //! - leaving, a position counts at the advance, or at what is still owed if
-//!   that is less, and at nothing once it is disputed or more than 30 days
-//!   late;
-//! - arriving, it counts at everything the buyer still owes.
+//!   that is less. From the due date it loses value evenly until nothing is
+//!   left after 30 days. A disputed one counts at nothing;
+//! - arriving, it counts at everything the buyer still owes, and so does an
+//!   invoice the vault has given up on, until a year after its due date.
 //!
 //! So nobody gains by depositing just before a payment or the end of a
-//! dispute. The difference stays with the depositors who stay.
+//! dispute, not even the buyer who makes that payment. The difference stays
+//! with the depositors who stay.
 //!
 //! # Losses
 //!
 //! An invoice more than 30 days late can be written off by anyone, which frees
 //! its place in the vault. The seller's limit keeps counting it, and money
 //! that arrives later still belongs to the shares.
+//!
+//! The limit belongs to the seller's account in the register. If the stewards
+//! bind a company to a new account, the vault sees a new seller.
 #![no_std]
 
 use pledge_kit::{
-    register::{self, Status},
-    token as ledger,
+    register::{self, Status, GOV_SIGNED},
+    shares, token as ledger,
 };
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, token::TokenClient,
@@ -43,19 +48,18 @@ const DAY: u64 = 86_400;
 const MAX_BPS: u32 = 10_000;
 /// A position this late counts as nothing.
 pub const GRACE: u64 = 30 * DAY;
+/// A debt this long after its due date no longer counts for people who arrive.
+/// It still belongs to the vault.
+pub const FORGET: u64 = 365 * DAY;
+/// The vault reads every position to price a share, so there is a limit. The
+/// second half of the places is only for advances of a fair size, so that
+/// nobody can close the vault with crumbs.
 pub const MAX_POSITIONS: u32 = 64;
-/// Shares carry this many more decimals than the asset. With one virtual
-/// unit of assets, an attacker who donates to an empty vault loses far more
-/// than the next depositor does.
-const OFFSET_DECIMALS: u32 = 3;
-const VIRTUAL_SHARES: i128 = 1_000;
-const VIRTUAL_ASSETS: i128 = 1;
+const FEW: u32 = MAX_POSITIONS / 2;
 /// About one day of ledgers.
 const LEDGER_DAY: u32 = 17_280;
 const BUMP: u32 = 120 * LEDGER_DAY;
 const THRESHOLD: u32 = BUMP - LEDGER_DAY;
-/// The level of a government-signed invoice.
-pub const GOV_SIGNED: u32 = 3;
 
 #[contracterror]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -72,6 +76,7 @@ pub enum Error {
     NotForVault = 5,
     /// The offer is in another asset.
     WrongToken = 6,
+    /// The invoice has no government signature.
     LevelTooLow = 7,
     /// The invoice was checked with a demonstration key.
     TestKey = 8,
@@ -94,8 +99,13 @@ pub enum Error {
     /// The deposit is too small to buy one share unit.
     ZeroShares = 17,
     InsufficientBalance = 18,
-    /// The advance is smaller than the policy allows.
+    /// The advance is smaller than the policy allows, or than a vault with few
+    /// places left takes.
     AdvanceTooSmall = 19,
+    /// The advance is a smaller share of the debt than the policy allows.
+    AdvanceTooLow = 20,
+    /// The price of a share is worse than the caller agreed to.
+    PriceMoved = 21,
 }
 
 /// Fixed when the vault is made.
@@ -105,14 +115,17 @@ pub struct Policy {
     pub registry: Address,
     /// The asset depositors bring and invoices are financed in.
     pub asset: Address,
-    /// Weakest proof accepted; 3 is a government signature.
-    pub min_level: u32,
     /// Smallest advance, so that nobody can fill the vault with crumbs.
     pub min_advance: i128,
-    /// Largest advance, in basis points of what the buyer owes.
+    /// Smallest and largest advance, in basis points of what the buyer owes.
+    /// People who arrive pay for that whole debt, so it must not be far from
+    /// the money at risk.
+    pub min_advance_bps: u32,
     pub max_advance_bps: u32,
     /// Largest share of total assets advanced to one seller, in basis points.
     pub max_seller_bps: u32,
+    /// The same as an amount. A deposit that leaves again cannot raise it.
+    pub max_seller: i128,
     /// Latest due date accepted, in days from financing.
     pub max_term_days: u32,
     /// Accept invoices signed with demonstration keys, as on testnet.
@@ -126,6 +139,8 @@ pub struct Position {
     pub key: BytesN<32>,
     pub seller: Address,
     pub advance: i128,
+    /// Fixed when the vault financed it. Once written off, what the buyer
+    /// still owed when someone last looked.
     pub owed: i128,
     /// Unix seconds.
     pub due: u64,
@@ -141,6 +156,8 @@ enum Key {
     Lost(Address),
     /// A position given up on, in case the buyer pays after all.
     WrittenOff(BytesN<32>),
+    /// What buyers owe on all of those.
+    Owing,
 }
 
 #[contractevent]
@@ -187,19 +204,22 @@ pub struct Vault;
 #[contractimpl]
 impl Vault {
     pub fn __constructor(env: Env, policy: Policy) -> Result<(), Error> {
-        let ok = policy.min_level <= GOV_SIGNED
-            && policy.min_advance > 0
-            && (1..=MAX_BPS).contains(&policy.max_advance_bps)
+        let ok = policy.min_advance > 0
+            && policy.min_advance_bps > 0
+            && policy.min_advance_bps <= policy.max_advance_bps
+            && policy.max_advance_bps <= MAX_BPS
             && (1..=MAX_BPS).contains(&policy.max_seller_bps)
+            && policy.max_seller > 0
             && policy.max_term_days > 0;
         if !ok {
             return Err(Error::BadPolicy);
         }
-        let decimals = TokenClient::new(&env, &policy.asset).decimals() + OFFSET_DECIMALS;
+        let decimals = TokenClient::new(&env, &policy.asset).decimals() + shares::OFFSET_DECIMALS;
         let store = env.storage().instance();
         store.set(&Key::Policy, &policy);
         store.set(&Key::Decimals, &decimals);
         store.set(&Key::Positions, &Vec::<Position>::new(&env));
+        store.set(&Key::Owing, &0i128);
         Ok(())
     }
 
@@ -222,15 +242,15 @@ impl Vault {
     /// Money on hand plus everything buyers still owe, which is what a deposit
     /// is priced at.
     pub fn assets_if_all_paid(env: Env) -> i128 {
-        total_assets(&env, &positions(&env), cash(&env), if_paid)
+        total_assets(&env, &positions(&env), cash(&env), if_paid) + owing(&env)
     }
 
     pub fn convert_to_shares(env: Env, assets: i128) -> i128 {
-        to_shares(&env, assets, Self::assets_if_all_paid(env.clone()))
+        shares::for_assets(&env, assets, Self::assets_if_all_paid(env.clone()))
     }
 
     pub fn convert_to_assets(env: Env, shares: i128) -> i128 {
-        to_assets(&env, shares, Self::total_assets(env.clone()))
+        shares::to_assets(&env, shares, Self::total_assets(env.clone()))
     }
 
     pub fn preview_deposit(env: Env, assets: i128) -> i128 {
@@ -249,16 +269,18 @@ impl Vault {
     pub fn max_redeem(env: Env, owner: Address) -> i128 {
         let cash = cash(&env);
         let total = total_assets(&env, &positions(&env), cash, value);
-        let payable = to_shares(&env, cash, total);
+        let payable = shares::for_assets(&env, cash, total);
         ledger::balance(&env, &owner).min(payable)
     }
 
-    /// Takes `assets` from `from` and mints shares to `receiver`.
+    /// Takes `assets` from `from` and mints at least `min_shares` to
+    /// `receiver`, or does nothing.
     pub fn deposit(
         env: Env,
         from: Address,
         assets: i128,
         receiver: Address,
+        min_shares: i128,
     ) -> Result<i128, Error> {
         from.require_auth();
         if assets <= 0 {
@@ -267,6 +289,9 @@ impl Vault {
         let shares = Self::convert_to_shares(env.clone(), assets);
         if shares <= 0 {
             return Err(Error::ZeroShares);
+        }
+        if shares < min_shares {
+            return Err(Error::PriceMoved);
         }
         asset(&env).transfer(&from, env.current_contract_address(), &assets);
         ledger::mint(&env, &receiver, shares);
@@ -281,13 +306,14 @@ impl Vault {
         Ok(shares)
     }
 
-    /// Burns the owner's shares and pays their value to `receiver`, from the
-    /// money on hand only.
+    /// Burns the owner's shares and pays their value, at least `min_assets`,
+    /// to `receiver`, from the money on hand only.
     pub fn redeem(
         env: Env,
         shares: i128,
         receiver: Address,
         owner: Address,
+        min_assets: i128,
     ) -> Result<i128, Error> {
         owner.require_auth();
         if shares <= 0 {
@@ -297,11 +323,11 @@ impl Vault {
             return Err(Error::InsufficientBalance);
         }
         let cash = cash(&env);
-        let assets = to_assets(
-            &env,
-            shares,
-            total_assets(&env, &positions(&env), cash, value),
-        );
+        let total = total_assets(&env, &positions(&env), cash, value);
+        let assets = shares::to_assets(&env, shares, total);
+        if assets < min_assets {
+            return Err(Error::PriceMoved);
+        }
         if assets > cash {
             return Err(Error::NotEnoughCash);
         }
@@ -340,7 +366,7 @@ impl Vault {
         if offer.token != p.asset {
             return Err(Error::WrongToken);
         }
-        if r.level < p.min_level {
+        if r.level < GOV_SIGNED {
             return Err(Error::LevelTooLow);
         }
         if r.test_key && !p.allow_test_keys {
@@ -354,24 +380,31 @@ impl Vault {
             return Err(Error::TermTooLong);
         }
         let advance = offer.min_advance;
-        if advance < p.min_advance {
+        let cash = cash(&env);
+        let total = total_assets(&env, &open, cash, value);
+        let fair = match open.len() {
+            0..FEW => 0,
+            _ => total / MAX_POSITIONS as i128,
+        };
+        if advance < p.min_advance.max(fair) {
             return Err(Error::AdvanceTooSmall);
         }
-        let cash = cash(&env);
         if advance > cash {
             return Err(Error::NotEnoughCash);
         }
-        let total = total_assets(&env, &open, cash, value);
-        let held = exposure(&env, &open, &r.seller) + advance;
-        if held * MAX_BPS as i128 > total * p.max_seller_bps as i128 {
+        let most = (total * p.max_seller_bps as i128 / MAX_BPS as i128).min(p.max_seller);
+        if exposure(&env, &open, &r.seller) + advance > most {
             return Err(Error::SellerLimit);
         }
 
         // The register checks the offer again and fixes what is owed. A
         // refusal below undoes this lock with the rest of the call.
-        let owed = register::lock(&env, &p.registry, &key, &me, advance, &p.asset, p.min_level);
+        let owed = register::lock(&env, &p.registry, &key, &me, advance, &p.asset, GOV_SIGNED);
         if advance * MAX_BPS as i128 > owed * p.max_advance_bps as i128 {
             return Err(Error::AdvanceTooHigh);
+        }
+        if advance * (MAX_BPS as i128) < owed * p.min_advance_bps as i128 {
+            return Err(Error::AdvanceTooLow);
         }
         asset(&env).transfer(&me, &r.seller, &advance);
         open.push_back(Position {
@@ -394,42 +427,66 @@ impl Vault {
     }
 
     /// Removes a position whose invoice is paid, cancelled or more than 30 days
-    /// late. Called again for a late one that was paid in the end, it clears
-    /// the seller's name. Anyone may call it.
+    /// late. Called again for a late one, it records what the buyer has paid
+    /// since, and clears the seller's name once that is everything. Anyone may
+    /// call it.
     pub fn settle(env: Env, key: BytesN<32>) -> Result<(), Error> {
         let p = policy(&env);
         let mut open = positions(&env);
-        let status = register::invoice(&env, &p.registry, &key)
-            .ok_or(Error::NotFound)?
-            .status;
+        let r = register::invoice(&env, &p.registry, &key).ok_or(Error::NotFound)?;
+        let closed = r.status.is_closed();
+        let left = r.owed - r.paid;
         let written_off = Key::WrittenOff(key.clone());
         let store = env.storage().persistent();
         if let Some(i) = open.iter().position(|pos| pos.key == key) {
             let pos = open.get_unchecked(i as u32);
-            let give_up = status.is_open() && is_late(&env, &pos);
-            if !status.is_closed() && !give_up {
+            let give_up = r.status.is_open() && is_late(&env, &pos, GRACE);
+            if !closed && !give_up {
                 return Err(Error::NotClosed);
             }
-            if status != Status::Paid {
+            if r.status != Status::Paid {
                 add_lost(&env, &pos.seller, pos.advance);
             }
             if give_up {
-                store.set(&written_off, &pos);
+                add_owing(&env, left);
+                store.set(&written_off, &Position { owed: left, ..pos });
                 store.extend_ttl(&written_off, THRESHOLD, BUMP);
             }
             open.remove(i as u32);
             env.storage().instance().set(&Key::Positions, &open);
         } else {
             let pos: Position = store.get(&written_off).ok_or(Error::UnknownPosition)?;
-            if status != Status::Paid {
+            let left = if closed || is_late(&env, &pos, FORGET) {
+                0
+            } else {
+                left
+            };
+            if !closed && left == pos.owed {
                 return Err(Error::NotClosed);
             }
-            add_lost(&env, &pos.seller, -pos.advance);
-            store.remove(&written_off);
+            add_owing(&env, left - pos.owed);
+            if r.status == Status::Paid {
+                add_lost(&env, &pos.seller, -pos.advance);
+            }
+            if closed {
+                store.remove(&written_off);
+            } else {
+                store.set(&written_off, &Position { owed: left, ..pos });
+                store.extend_ttl(&written_off, THRESHOLD, BUMP);
+            }
         }
         ledger::bump_instance(&env);
-        Settled { key, status }.publish(&env);
+        Settled {
+            key,
+            status: r.status,
+        }
+        .publish(&env);
         Ok(())
+    }
+
+    /// A position the vault has given up on and the buyer has not paid.
+    pub fn written_off(env: Env, key: BytesN<32>) -> Option<Position> {
+        env.storage().persistent().get(&Key::WrittenOff(key))
     }
 
     pub fn positions(env: Env) -> Vec<Position> {
@@ -532,15 +589,29 @@ fn add_lost(env: &Env, seller: &Address, amount: i128) {
     store.extend_ttl(&k, THRESHOLD, BUMP);
 }
 
-fn is_late(env: &Env, pos: &Position) -> bool {
-    env.ledger().timestamp() > pos.due.saturating_add(GRACE)
+fn owing(env: &Env) -> i128 {
+    env.storage().instance().get(&Key::Owing).unwrap()
 }
 
-/// The low value: the advance, or what is still owed if less; nothing once
-/// disputed or late. Closed invoices have already paid in cash.
+fn add_owing(env: &Env, amount: i128) {
+    let total = owing(env) + amount;
+    env.storage().instance().set(&Key::Owing, &total);
+}
+
+fn is_late(env: &Env, pos: &Position, by: u64) -> bool {
+    env.ledger().timestamp() > pos.due.saturating_add(by)
+}
+
+/// The low value: the advance, or what is still owed if less. It falls evenly
+/// to nothing in the 30 days after the due date, and a disputed invoice counts
+/// at nothing. Closed ones have already paid in cash.
 fn value(env: &Env, registry: &Address, pos: &Position) -> i128 {
     match register::invoice(env, registry, &pos.key) {
-        Some(r) if r.status.is_open() && !is_late(env, pos) => pos.advance.min(r.owed - r.paid),
+        Some(r) if r.status.is_open() => {
+            let late = env.ledger().timestamp().saturating_sub(pos.due);
+            let left = GRACE.saturating_sub(late) as i128;
+            pos.advance.min(r.owed - r.paid) * left / GRACE as i128
+        }
         _ => 0,
     }
 }
@@ -563,12 +634,4 @@ fn total_assets(
     open.iter()
         .map(|p| worth(env, &registry, &p))
         .fold(cash, |a, b| a + b)
-}
-
-fn to_shares(env: &Env, assets: i128, total: i128) -> i128 {
-    assets * (ledger::supply(env) + VIRTUAL_SHARES) / (total + VIRTUAL_ASSETS)
-}
-
-fn to_assets(env: &Env, shares: i128, total: i128) -> i128 {
-    shares * (total + VIRTUAL_ASSETS) / (ledger::supply(env) + VIRTUAL_SHARES)
 }

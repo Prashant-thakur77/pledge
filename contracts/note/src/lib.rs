@@ -13,6 +13,9 @@
 //! While a late invoice is still open, a redemption gives up what the buyer
 //! may pay later, so the last note cannot be redeemed: without it, that money
 //! would belong to nobody. A redemption that would pay nothing is refused.
+//! Whoever holds the last note gets all of what is paid later, even if it is
+//! the buyer. To share in late payments, keep the notes until the invoice is
+//! closed.
 #![no_std]
 
 use pledge_kit::{

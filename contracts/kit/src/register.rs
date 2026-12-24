@@ -38,6 +38,13 @@ pub const ISSUER_SIGNED: u32 = 2;
 /// A government signature covers the seller, the buyer and the amount.
 pub const GOV_SIGNED: u32 = 3;
 
+/// False if a buyer's reference stands for nobody that can be looked up: a
+/// foreign buyer, or one that a private registration hides. The register puts
+/// eight zero bytes in front of such a reference, and each invoice has its own.
+pub fn names_buyer(buyer_ref: &BytesN<32>) -> bool {
+    buyer_ref.to_array()[..8] != [0; 8]
+}
+
 /// Where an invoice stands in the register. Same numbers as the register's.
 #[contracttype]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

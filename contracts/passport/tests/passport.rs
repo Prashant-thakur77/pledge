@@ -5,7 +5,9 @@ use common::*;
 use pledge_passport::{Error, History, Passport, PassportClient, Seen, Subject};
 use pledge_registry::{Evidence, Jurisdiction, Level, NfeClaim};
 use soroban_sdk::{
+    symbol_short,
     testutils::{Address as _, Ledger},
+    token::StellarAssetClient,
     Address, BytesN,
 };
 
@@ -71,7 +73,7 @@ fn a_payment_seen_before_the_due_date_counts_as_paid_by_due() {
     assert_eq!(
         first,
         Seen {
-            counted: true,
+            first: NOW + 10 * DAY,
             ..Seen::default()
         }
     );
@@ -103,6 +105,7 @@ fn an_invoice_seen_overdue_and_then_paid_counts_as_paid_late() {
     let w = World::new();
     let p = passport(&w);
     let key = financed(&w, 1, 30);
+    p.observe(&key);
     at(&w, 30);
     // On the due date it is not yet late.
     assert!(!p.observe(&key).overdue);
@@ -110,10 +113,15 @@ fn an_invoice_seen_overdue_and_then_paid_counts_as_paid_late() {
     assert!(p.observe(&key).overdue);
     w.reg.pay(&w.buyer, &key, &(OWED / 2), &w.usdc);
     p.observe(&key);
+    let h = buyer(&w, &p, &key);
+    assert_eq!((h.overdue, h.late_now, h.paid_late), (1, 1, 0));
     w.reg.pay(&w.buyer, &key, &(OWED / 2), &w.usdc);
     assert!(p.observe(&key).done);
     let h = buyer(&w, &p, &key);
-    assert_eq!((h.overdue, h.paid_late, h.paid_by_due), (1, 1, 0));
+    assert_eq!(
+        (h.overdue, h.late_now, h.paid_late, h.paid_by_due),
+        (1, 0, 1, 0)
+    );
 }
 
 #[test]
@@ -147,7 +155,7 @@ fn disputes_and_releases_are_counted_once() {
     let disputed = financed(&w, 1, 30);
     let released = financed(&w, 2, 60);
     w.reg
-        .dispute(&w.buyer, &disputed, &soroban_sdk::symbol_short!("quality"));
+        .dispute(&w.buyer, &disputed, &symbol_short!("quality"));
     p.observe(&disputed);
     at(&w, 40);
     // A disputed invoice past its date is contested, not overdue.
@@ -162,6 +170,64 @@ fn disputes_and_releases_are_counted_once() {
     );
 }
 
+/// Winning means that the money was never owed.
+#[test]
+fn a_dispute_the_buyer_won_clears_its_name() {
+    let w = World::new();
+    let p = passport(&w);
+    w.reg
+        .bind(&w.buyer, &Jurisdiction::India, &w.hash_id(BUYER_ID));
+    let win = |key: &BytesN<32>, seen: bool| {
+        w.reg.dispute(&w.buyer, key, &symbol_short!("fake"));
+        if seen {
+            p.observe(key);
+        }
+        w.reg.resolve(key, &true);
+        assert!(p.observe(key).done);
+        p.observe(key);
+    };
+    let count = |h: History| {
+        (
+            h.financed,
+            h.disputed,
+            h.closed_elsewhere,
+            h.overdue,
+            h.late_now,
+        )
+    };
+
+    // Disputed before the due date, and nobody saw the dispute itself.
+    let quiet = financed(&w, 1, 30);
+    win(&quiet, false);
+    assert_eq!(count(seller(&w, &p)), (1, 1, 0, 0, 0));
+
+    // Disputed after it was seen overdue, with and without a reading between.
+    let late = [financed(&w, 2, 30), financed(&w, 3, 30)];
+    for k in &late {
+        p.observe(k);
+    }
+    at(&w, 31);
+    late.iter().for_each(|k| assert!(p.observe(k).overdue));
+    assert_eq!(count(buyer(&w, &p, &quiet)), (3, 1, 0, 2, 2));
+    win(&late[0], true);
+    win(&late[1], false);
+    assert_eq!(count(buyer(&w, &p, &quiet)), (3, 3, 0, 0, 0));
+}
+
+#[test]
+fn a_late_invoice_the_financier_releases_is_no_longer_late() {
+    let w = World::new();
+    let p = passport(&w);
+    let key = financed(&w, 1, 30);
+    p.observe(&key);
+    at(&w, 31);
+    p.observe(&key);
+    w.reg.release(&w.factor, &key);
+    p.observe(&key);
+    let h = buyer(&w, &p, &key);
+    assert_eq!((h.overdue, h.late_now, h.closed_elsewhere), (1, 0, 1));
+}
+
 #[test]
 fn each_buyer_and_seller_has_its_own_history() {
     let w = World::new();
@@ -169,6 +235,7 @@ fn each_buyer_and_seller_has_its_own_history() {
     let indian = financed(&w, 1, 30);
     // The buyer that acknowledged this one is known by its hashed account.
     let acked = w.pledged();
+    p.observe(&indian);
     at(&w, 20);
     w.reg.pay(&w.buyer, &indian, &OWED, &w.usdc);
     p.observe(&indian);
@@ -194,7 +261,7 @@ fn a_stranger_cannot_touch_a_buyers_history() {
     let before = buyer(&w, &p, &honest);
     // The salt is public, so anyone can write down any company's reference.
     let (alias, stranger) = (Address::generate(&w.env), Address::generate(&w.env));
-    soroban_sdk::token::StellarAssetClient::new(&w.env, &w.usdc).mint(&stranger, &100);
+    StellarAssetClient::new(&w.env, &w.usdc).mint(&stranger, &100);
     for n in 0..3 {
         let key = w.self_dealt(&alias, &stranger, n, &victim, 1, 1);
         assert_eq!(p.try_observe(&key), Err(Ok(Error::NotProven)));
@@ -238,17 +305,48 @@ fn an_export_buyer_without_a_tax_number_is_nobody() {
     w.reg.ask(&w.seller, &key, &w.terms(UNIT));
     w.reg
         .pledge(&w.factor, &key, &(800 * UNIT), &w.usdc, &Level::GovSigned);
+    p.observe(&key);
     at(&w, 31);
     assert!(p.observe(&key).overdue);
     assert_eq!(buyer(&w, &p, &key), History::default());
     assert_eq!(seller(&w, &p).overdue, 1);
+
+    assert!(!p.names_buyer(&w.reg.record(&key).unwrap().buyer_ref));
+    // Versions 1 and 2 of the register gave all of them this one reference.
+    assert!(!p.names_buyer(&w.hash_id(NO_TAX_NUMBER)));
+    assert!(p.names_buyer(&w.hash_id(BUYER_ID)));
+}
+
+/// Invoices from last February that the buyer paid at the time, outside the
+/// register. The seller finances them itself, from another account.
+#[test]
+fn old_invoices_cannot_make_a_buyer_late() {
+    let w = World::new();
+    let p = passport(&w);
+    let alias = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &w.usdc).mint(&alias, &3);
+    for number in 1..=3 {
+        let qr = Qr {
+            number,
+            issued: "2026-02-10 10:00:00",
+            ..Qr::default()
+        };
+        let issued = 1_770_697_800; // The same time, in UTC.
+        let key = w.reg.register(&w.seller, &w.qr(&qr), &(issued + 60 * DAY));
+        w.reg.ask(&w.seller, &key, &w.terms(1));
+        w.reg.pledge(&alias, &key, &1, &w.usdc, &Level::Unverified);
+        assert!(!p.observe(&key).overdue);
+    }
+    at(&w, 100);
+    let h = p.history(&Subject::Buyer(w.hash_id(BUYER_ID)));
+    assert_eq!((h.financed, h.overdue, h.late_now), (3, 0, 0));
 }
 
 #[test]
 fn a_due_date_nobody_could_have_agreed_to_makes_no_one_late() {
     let w = World::new();
     let p = passport(&w);
-    // Issued a week ago and "due" in two days: under the 15 days this passport asks for.
+    // "Due" in two days: under the 15 days this passport asks for.
     let key = financed(&w, 1, 2);
     let acked = w.pledged();
     at(&w, 10);

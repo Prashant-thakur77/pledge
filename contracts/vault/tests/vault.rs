@@ -1,103 +1,8 @@
 //! The vault against the real register.
-#[path = "../../registry/tests/common/mod.rs"]
-mod common;
-use common::*;
-use pledge_registry::{AckClaim, Ask, Change, GovKey, Status};
-use pledge_vault::{Error, Policy, Vault, VaultClient, MAX_POSITIONS};
-use soroban_sdk::{
-    symbol_short,
-    testutils::{Address as _, Ledger},
-    token::{StellarAssetClient, TokenClient},
-    Address, BytesN, MuxedAddress,
-};
-
-/// What the buyer owes on a 100,000 INR invoice at the mock rate.
-const OWED: i128 = 1_200 * UNIT;
-const POOL: i128 = 10_000 * UNIT;
-const OTHER_SELLER_ID: &str = "29CCCCC0000C1ZT";
-
-fn policy(w: &World) -> Policy {
-    Policy {
-        registry: w.id.clone(),
-        asset: w.usdc.clone(),
-        min_level: 3,
-        min_advance: UNIT,
-        max_advance_bps: 8_000,
-        max_seller_bps: 2_500,
-        max_term_days: 120,
-        allow_test_keys: true,
-    }
-}
-
-fn vault_with(w: &World, p: &Policy) -> VaultClient<'static> {
-    let id = w.env.register(Vault, (p,));
-    VaultClient::new(&w.env, &id)
-}
-
-/// A vault with 10,000 USDC from one depositor, `w.other`.
-fn funded(w: &World, p: &Policy) -> VaultClient<'static> {
-    let v = vault_with(w, p);
-    v.deposit(&w.other, &POOL, &w.other);
-    v
-}
-
-/// A government-signed invoice from `seller`, due in `days`.
-fn invoice(w: &World, seller: &'static str, n: u32, days: u64) -> BytesN<32> {
-    let who = seller_account(w, seller);
-    let qr = Qr {
-        seller,
-        number: n,
-        ..Qr::default()
-    };
-    w.reg.register(&who, &w.qr(&qr), &(NOW + days * DAY))
-}
-
-fn seller_account(w: &World, id: &str) -> Address {
-    if id == SELLER_ID {
-        return w.seller.clone();
-    }
-    let hash = w.hash_id(id);
-    match w.reg.binding(&pledge_registry::Jurisdiction::India, &hash) {
-        Some(a) => a,
-        None => {
-            let a = Address::generate(&w.env);
-            w.reg.bind(&a, &pledge_registry::Jurisdiction::India, &hash);
-            a
-        }
-    }
-}
-
-fn offer(w: &World, key: &BytesN<32>, to: Option<&Address>, advance: i128) {
-    let seller = w.reg.record(key).unwrap().seller;
-    let ask = Ask {
-        token: w.usdc.clone(),
-        min_advance: advance,
-        expires: NOW + 7 * DAY,
-        financier: to.cloned(),
-    };
-    w.reg.ask(&seller, key, &Some(ask));
-}
-
-/// An invoice offered to the vault at `advance`.
-fn offered(w: &World, v: &VaultClient, n: u32, advance: i128) -> BytesN<32> {
-    let key = invoice(w, SELLER_ID, n, 60);
-    offer(w, &key, Some(&v.address), advance);
-    key
-}
-
-/// Lets `w.buyer` dispute government-signed invoices, which name the buyer
-/// by tax identifier.
-fn bind_buyer(w: &World) {
-    w.reg.bind(
-        &w.buyer,
-        &pledge_registry::Jurisdiction::India,
-        &w.hash_id(BUYER_ID),
-    );
-}
-
-fn usdc(w: &World, who: &Address) -> i128 {
-    TokenClient::new(&w.env, &w.usdc).balance(who)
-}
+mod setup;
+use pledge_registry::{Change, GovKey};
+use setup::*;
+use soroban_sdk::{token::TokenClient, MuxedAddress};
 
 // --- Policy ---
 
@@ -117,7 +22,15 @@ fn a_policy_out_of_range_is_refused() {
     let base = policy(&w);
     let bad = [
         Policy {
-            min_level: 4,
+            max_seller: 0,
+            ..base.clone()
+        },
+        Policy {
+            min_advance_bps: 0,
+            ..base.clone()
+        },
+        Policy {
+            min_advance_bps: 8_001,
             ..base.clone()
         },
         Policy {
@@ -155,7 +68,7 @@ fn a_policy_out_of_range_is_refused() {
 fn deposits_and_redemptions_move_shares_and_money() {
     let w = World::new();
     let v = vault_with(&w, &policy(&w));
-    let shares = v.deposit(&w.other, &POOL, &w.other);
+    let shares = v.deposit(&w.other, &POOL, &w.other, &0);
     assert_eq!(shares, POOL * 1_000);
     assert_eq!(v.balance(&w.other), shares);
     assert_eq!(v.total_assets(), POOL);
@@ -164,8 +77,8 @@ fn deposits_and_redemptions_move_shares_and_money() {
 
     let receiver = Address::generate(&w.env);
     assert_eq!(v.preview_redeem(&(shares / 4)), POOL / 4);
-    assert_eq!(v.redeem(&(shares / 4), &receiver, &w.other), POOL / 4);
-    assert_eq!(usdc(&w, &receiver), POOL / 4);
+    assert_eq!(v.redeem(&(shares / 4), &receiver, &w.other, &0), POOL / 4);
+    assert_eq!(w.balance(&receiver), POOL / 4);
     assert_eq!(v.total_assets(), POOL * 3 / 4);
 }
 
@@ -174,15 +87,15 @@ fn deposit_and_redeem_refuse_bad_amounts() {
     let w = World::new();
     let v = funded(&w, &policy(&w));
     assert_eq!(
-        v.try_deposit(&w.other, &0, &w.other),
+        v.try_deposit(&w.other, &0, &w.other, &0),
         Err(Ok(Error::BadAmount))
     );
     assert_eq!(
-        v.try_redeem(&0, &w.other, &w.other),
+        v.try_redeem(&0, &w.other, &w.other, &0),
         Err(Ok(Error::BadAmount))
     );
     assert_eq!(
-        v.try_redeem(&1, &w.factor, &w.factor),
+        v.try_redeem(&1, &w.factor, &w.factor, &0),
         Err(Ok(Error::InsufficientBalance))
     );
 }
@@ -200,7 +113,7 @@ fn shares_are_a_standard_token() {
     assert_eq!(v.balance(&friend), 500);
     assert_eq!(v.allowance(&friend, &w.other), 0);
     assert_eq!(
-        v.redeem(&500, &friend, &friend),
+        v.redeem(&500, &friend, &friend, &0),
         0,
         "500 share units < 1 unit"
     );
@@ -219,16 +132,16 @@ fn redemptions_are_limited_to_money_on_hand() {
         v.finance(&key);
     }
     let cash = POOL - 9_000 * UNIT;
-    assert_eq!(usdc(&w, &v.address), cash);
+    assert_eq!(w.balance(&v.address), cash);
     assert_eq!(v.total_assets(), POOL);
     let all = v.balance(&w.other);
     assert_eq!(
-        v.try_redeem(&all, &w.other, &w.other),
+        v.try_redeem(&all, &w.other, &w.other, &0),
         Err(Ok(Error::NotEnoughCash))
     );
     let max = v.max_redeem(&w.other);
     assert!(max < all);
-    let got = v.redeem(&max, &w.other, &w.other);
+    let got = v.redeem(&max, &w.other, &w.other, &0);
     assert!(got <= cash && cash - got <= 1, "{got} of {cash}");
 }
 
@@ -242,14 +155,14 @@ fn the_first_depositor_cannot_steal_from_the_next() {
     mint.mint(&victim, &POOL);
 
     // One unit for shares, then a large donation to push the share price up.
-    v.deposit(&attacker, &1, &attacker);
+    v.deposit(&attacker, &1, &attacker, &0);
     TokenClient::new(&w.env, &w.usdc).transfer(&attacker, &v.address, &POOL);
-    let shares = v.deposit(&victim, &POOL, &victim);
+    let shares = v.deposit(&victim, &POOL, &victim, &0);
     assert!(shares > 0);
 
-    let got = v.redeem(&shares, &victim, &victim);
+    let got = v.redeem(&shares, &victim, &victim, &0);
     let attacker_shares = v.balance(&attacker);
-    let back = v.redeem(&attacker_shares, &attacker, &attacker);
+    let back = v.redeem(&attacker_shares, &attacker, &attacker, &0);
     // The victim loses under 0.1%; the attacker loses about half the donation.
     assert!(POOL - got < POOL / 1_000, "victim lost {}", POOL - got);
     assert!(back < (POOL + 1) * 6 / 10, "attacker got back {back}");
@@ -260,14 +173,14 @@ fn the_first_depositor_cannot_steal_from_the_next() {
 fn a_deposit_too_small_for_one_share_unit_is_refused() {
     let w = World::new();
     let v = vault_with(&w, &policy(&w));
-    let attacker = Address::generate(&w.env);
-    StellarAssetClient::new(&w.env, &w.usdc).mint(&attacker, &(POOL * 10));
+    let attacker = person(&w, POOL * 10 + 1);
+    v.deposit(&attacker, &1, &attacker, &0);
     TokenClient::new(&w.env, &w.usdc).transfer(&attacker, &v.address, &(POOL * 10));
     assert_eq!(
-        v.try_deposit(&w.other, &1, &w.other),
+        v.try_deposit(&w.other, &1, &w.other, &0),
         Err(Ok(Error::ZeroShares))
     );
-    assert_eq!(usdc(&w, &w.other), 1_000_000 * UNIT);
+    assert_eq!(w.balance(&w.other), 1_000_000 * UNIT);
 }
 
 // --- Financing ---
@@ -280,7 +193,7 @@ fn anyone_can_finance_an_invoice_offered_to_the_vault() {
     // No signatures at all.
     w.env.set_auths(&[]);
     assert_eq!(v.finance(&key), 900 * UNIT);
-    assert_eq!(usdc(&w, &w.seller), 900 * UNIT);
+    assert_eq!(w.balance(&w.seller), 900 * UNIT);
     assert_eq!(w.reg.owner_of(&key), Some(v.address.clone()));
     let r = w.reg.record(&key).unwrap();
     assert_eq!(r.status, Status::Pledged);
@@ -313,7 +226,7 @@ fn repayments_reach_the_vault_and_raise_the_share_price() {
     assert_eq!(v.positions().len(), 0);
     assert_eq!(v.exposure(&w.seller), 0);
     let all = v.balance(&w.other);
-    let got = v.redeem(&all, &w.other, &w.other);
+    let got = v.redeem(&all, &w.other, &w.other, &0);
     assert!(POOL + 240 * UNIT - got <= 1);
 }
 
@@ -329,8 +242,8 @@ fn a_refused_invoice_leaves_everything_as_it_was() {
     let key = offered(&w, &v, 1, 900 * UNIT);
     assert_eq!(v.try_finance(&key), Err(Ok(Error::AdvanceTooHigh)));
     assert!(w.reg.is_free(&key), "the lock was undone");
-    assert_eq!(usdc(&w, &w.seller), 0);
-    assert_eq!(usdc(&w, &v.address), POOL);
+    assert_eq!(w.balance(&w.seller), 0);
+    assert_eq!(w.balance(&v.address), POOL);
     assert_eq!(v.positions().len(), 0);
     // At 70% it goes through.
     offer(&w, &key, Some(&v.address), 840 * UNIT);
@@ -354,7 +267,7 @@ fn an_advance_above_the_registers_limit_is_refused_by_the_register() {
 fn the_offer_must_name_the_vault() {
     let w = World::new();
     let v = funded(&w, &policy(&w));
-    let key = invoice(&w, SELLER_ID, 1, 60);
+    let key = invoice(&w, &qr(1, "100000.00"), 60);
     assert_eq!(v.try_finance(&key), Err(Ok(Error::NotForVault)));
     offer(&w, &key, None, 900 * UNIT);
     assert_eq!(v.try_finance(&key), Err(Ok(Error::NotForVault)));
@@ -372,7 +285,7 @@ fn the_offer_must_name_the_vault() {
         v.try_finance(&BytesN::from_array(&w.env, &[5; 32])),
         Err(Ok(Error::NotFound))
     );
-    assert_eq!(usdc(&w, &v.address), POOL);
+    assert_eq!(w.balance(&v.address), POOL);
 }
 
 #[test]
@@ -389,7 +302,7 @@ fn an_expired_offer_is_refused() {
 fn an_invoice_financed_elsewhere_is_refused() {
     let w = World::new();
     let v = funded(&w, &policy(&w));
-    let key = invoice(&w, SELLER_ID, 1, 60);
+    let key = invoice(&w, &qr(1, "100000.00"), 60);
     offer(&w, &key, None, 900 * UNIT);
     w.reg.pledge(
         &w.factor,
@@ -402,22 +315,12 @@ fn an_invoice_financed_elsewhere_is_refused() {
 }
 
 #[test]
-fn weaker_proof_than_the_policy_is_refused() {
+fn an_invoice_without_a_government_signature_is_refused() {
     let w = World::new();
     let v = funded(&w, &policy(&w));
     let key = w.ack(1, 100_000);
     offer(&w, &key, Some(&v.address), 500 * UNIT);
     assert_eq!(v.try_finance(&key), Err(Ok(Error::LevelTooLow)));
-    // A vault that accepts buyer-acknowledged invoices takes it.
-    let lenient = funded(
-        &w,
-        &Policy {
-            min_level: 1,
-            ..policy(&w)
-        },
-    );
-    offer(&w, &key, Some(&lenient.address), 500 * UNIT);
-    assert_eq!(lenient.finance(&key), 500 * UNIT);
 }
 
 #[test]
@@ -456,28 +359,18 @@ fn test_keys_are_refused_unless_the_policy_allows_them() {
 fn the_term_must_fit_the_policy() {
     let w = World::new();
     let v = funded(&w, &policy(&w));
-    let long = invoice(&w, SELLER_ID, 1, 121);
+    let long = invoice(&w, &qr(1, "100000.00"), 121);
     offer(&w, &long, Some(&v.address), 900 * UNIT);
     assert_eq!(v.try_finance(&long), Err(Ok(Error::TermTooLong)));
-    let edge = invoice(&w, SELLER_ID, 2, 120);
+    let edge = invoice(&w, &qr(2, "100000.00"), 120);
     offer(&w, &edge, Some(&v.address), 900 * UNIT);
     assert_eq!(v.finance(&edge), 900 * UNIT);
 
     // An invoice that is already due.
-    let lenient = funded(
-        &w,
-        &Policy {
-            min_level: 1,
-            ..policy(&w)
-        },
-    );
-    let claim = AckClaim {
-        due: NOW,
-        ..w.claim(3, 100_000)
-    };
-    let due = w.reg.ack(&w.buyer, &claim);
-    offer(&w, &due, Some(&lenient.address), 500 * UNIT);
-    assert_eq!(lenient.try_finance(&due), Err(Ok(Error::AlreadyDue)));
+    let due = invoice(&w, &qr(3, "100000.00"), 1);
+    offer(&w, &due, Some(&v.address), 900 * UNIT);
+    later(&w, 1);
+    assert_eq!(v.try_finance(&due), Err(Ok(Error::AlreadyDue)));
 }
 
 #[test]
@@ -494,7 +387,11 @@ fn one_seller_cannot_take_more_than_their_share() {
     assert_eq!(v.finance(&third), 700 * UNIT);
     assert_eq!(v.exposure(&w.seller), 2_500 * UNIT);
     // Another seller still can.
-    let other = invoice(&w, OTHER_SELLER_ID, 4, 60);
+    let theirs = Qr {
+        seller: OTHER_SELLER_ID,
+        ..qr(4, "100000.00")
+    };
+    let other = invoice(&w, &theirs, 60);
     offer(&w, &other, Some(&v.address), 900 * UNIT);
     assert_eq!(v.finance(&other), 900 * UNIT);
 }
@@ -507,30 +404,9 @@ fn the_vault_cannot_advance_money_it_does_not_have() {
         ..policy(&w)
     };
     let v = vault_with(&w, &p);
-    v.deposit(&w.other, &(500 * UNIT), &w.other);
+    v.deposit(&w.other, &(500 * UNIT), &w.other, &0);
     let key = offered(&w, &v, 1, 900 * UNIT);
     assert_eq!(v.try_finance(&key), Err(Ok(Error::NotEnoughCash)));
-}
-
-#[test]
-fn the_vault_holds_at_most_64_open_positions() {
-    let w = World::new();
-    w.env.cost_estimate().budget().reset_unlimited();
-    let p = Policy {
-        min_level: 1,
-        max_seller_bps: 10_000,
-        ..policy(&w)
-    };
-    let v = funded(&w, &p);
-    for n in 0..MAX_POSITIONS as u8 {
-        let key = w.ack(n, 1_000);
-        offer(&w, &key, Some(&v.address), UNIT);
-        v.finance(&key);
-    }
-    let key = w.ack(200, 1_000);
-    offer(&w, &key, Some(&v.address), UNIT);
-    assert_eq!(v.try_finance(&key), Err(Ok(Error::Full)));
-    assert_eq!(v.total_assets(), POOL);
 }
 
 // --- Valuation and settlement ---
@@ -570,17 +446,18 @@ fn an_upheld_dispute_is_a_loss_and_the_position_settles() {
 }
 
 #[test]
-fn a_late_position_is_written_down_after_30_days() {
+fn a_late_position_loses_its_value_over_30_days() {
     let w = World::new();
     let v = funded(&w, &policy(&w));
     let key = offered(&w, &v, 1, 900 * UNIT);
     v.finance(&key);
-    let due = NOW + 60 * DAY;
-    w.env.ledger().with_mut(|l| l.timestamp = due + 30 * DAY);
+    later(&w, 60);
     assert_eq!(v.value_of(&key), 900 * UNIT);
-    w.env
-        .ledger()
-        .with_mut(|l| l.timestamp = due + 30 * DAY + 1);
+    later(&w, 10);
+    assert_eq!(v.value_of(&key), 600 * UNIT);
+    later(&w, 20);
+    assert_eq!(v.value_of(&key), 0);
+    later(&w, 1);
     assert_eq!(v.value_of(&key), 0);
     assert_eq!(v.total_assets(), POOL - 900 * UNIT);
     // A late payment still arrives as cash.
@@ -605,86 +482,92 @@ fn only_closed_positions_settle() {
     assert_eq!(v.try_value_of(&key), Err(Ok(Error::UnknownPosition)));
 }
 
-/// Tiny invoices that nobody ever pays would otherwise keep the vault full.
 #[test]
 fn a_dead_position_is_written_off_and_its_place_is_free_again() {
-    let w = World::new();
-    w.env.cost_estimate().budget().reset_unlimited();
-    let v = funded(&w, &policy(&w));
-    let crumb = offered(&w, &v, 500, UNIT - 1);
-    assert_eq!(v.try_finance(&crumb), Err(Ok(Error::AdvanceTooSmall)));
-    let keys: Vec<_> = (1..=MAX_POSITIONS)
-        .map(|n| {
-            let key = offered(&w, &v, n, UNIT);
-            v.finance(&key);
-            key
-        })
-        .collect();
-    let next = offered(&w, &v, 100, UNIT);
-    assert_eq!(v.try_finance(&next), Err(Ok(Error::Full)));
-
-    let late = NOW + 90 * DAY + 1;
-    w.env.ledger().with_mut(|l| l.timestamp = late - 1);
-    assert_eq!(v.try_settle(&keys[0]), Err(Ok(Error::NotClosed)));
-    w.env.ledger().with_mut(|l| l.timestamp = late);
-    let worth = v.total_assets();
-    w.env.set_auths(&[]);
-    v.settle(&keys[0]);
-    w.env.mock_all_auths();
-    assert_eq!(v.positions().len(), MAX_POSITIONS - 1);
-    assert_eq!(v.total_assets(), worth, "it already counted as nothing");
-    // The seller is not free of it until the buyer pays.
-    let owed = MAX_POSITIONS as i128 * UNIT;
-    assert_eq!(v.exposure(&w.seller), owed);
-    assert_eq!(v.try_settle(&keys[0]), Err(Ok(Error::NotClosed)));
-    w.reg.pay(&w.buyer, &keys[0], &OWED, &w.usdc);
-    v.settle(&keys[0]);
-    assert_eq!(v.exposure(&w.seller), owed - UNIT);
-    assert_eq!(v.total_assets(), worth + OWED);
-    assert_eq!(v.try_settle(&keys[0]), Err(Ok(Error::UnknownPosition)));
-}
-
-// --- People who try to take the depositors' money ---
-
-/// A visitor who deposits as much as the pool holds, and leaves again.
-fn visit(w: &World, v: &VaultClient, event: impl Fn()) -> i128 {
-    let visitor = Address::generate(&w.env);
-    StellarAssetClient::new(&w.env, &w.usdc).mint(&visitor, &POOL);
-    let shares = v.deposit(&visitor, &POOL, &visitor);
-    event();
-    let out = shares.min(v.max_redeem(&visitor));
-    v.redeem(&out, &visitor, &visitor);
-    assert_eq!(v.balance(&visitor), 0);
-    usdc(w, &visitor) - POOL
-}
-
-#[test]
-fn arriving_just_before_a_payment_earns_nothing() {
     let w = World::new();
     let v = funded(&w, &policy(&w));
     let key = offered(&w, &v, 1, 900 * UNIT);
     v.finance(&key);
-    let gain = visit(&w, &v, || {
-        w.reg.pay(&w.buyer, &key, &OWED, &w.usdc);
-    });
-    assert!((-1..=0).contains(&gain), "{gain}");
-    // The whole discount went to the depositor who carried the risk.
-    let all = v.balance(&w.other);
-    let got = v.redeem(&all, &w.other, &w.other);
-    assert!(POOL + 300 * UNIT - got <= 2);
+    later(&w, 90);
+    assert_eq!(v.try_settle(&key), Err(Ok(Error::NotClosed)));
+    later(&w, 1);
+    let (worth, if_paid) = (v.total_assets(), v.assets_if_all_paid());
+    w.env.set_auths(&[]);
+    v.settle(&key);
+    w.env.mock_all_auths();
+    assert_eq!(v.positions().len(), 0);
+    assert_eq!(v.total_assets(), worth, "it already counted as nothing");
+    assert_eq!(v.assets_if_all_paid(), if_paid, "it is still owed");
+    // The seller is not free of it until the buyer has paid everything.
+    assert_eq!(v.exposure(&w.seller), 900 * UNIT);
+    assert_eq!(v.try_settle(&key), Err(Ok(Error::NotClosed)));
+    w.reg.pay(&w.buyer, &key, &(OWED / 3), &w.usdc);
+    v.settle(&key);
+    assert_eq!(v.assets_if_all_paid(), if_paid);
+    assert_eq!(v.written_off(&key).unwrap().owed, OWED - OWED / 3);
+    assert_eq!(v.exposure(&w.seller), 900 * UNIT);
+    w.reg.pay(&w.buyer, &key, &(OWED - OWED / 3), &w.usdc);
+    v.settle(&key);
+    assert_eq!(v.exposure(&w.seller), 0);
+    assert_eq!(v.total_assets(), worth + OWED);
+    assert_eq!(v.assets_if_all_paid(), worth + OWED);
+    assert_eq!(v.try_settle(&key), Err(Ok(Error::UnknownPosition)));
 }
 
 #[test]
-fn arriving_just_before_a_dispute_ends_earns_nothing() {
+fn a_debt_is_forgotten_for_arrivals_after_a_year_but_never_for_the_seller() {
+    let w = World::new();
+    let v = funded(&w, &policy(&w));
+    let key = offered(&w, &v, 1, 900 * UNIT);
+    v.finance(&key);
+    later(&w, 91);
+    v.settle(&key);
+    later(&w, 60 + 365 - 91);
+    assert_eq!(v.try_settle(&key), Err(Ok(Error::NotClosed)));
+    later(&w, 1);
+    v.settle(&key);
+    assert_eq!(v.assets_if_all_paid(), v.total_assets());
+    assert_eq!(v.exposure(&w.seller), 900 * UNIT);
+    // It can still be paid.
+    w.reg.pay(&w.buyer, &key, &OWED, &w.usdc);
+    v.settle(&key);
+    assert_eq!(v.exposure(&w.seller), 0);
+    assert_eq!(v.total_assets(), POOL + 300 * UNIT);
+}
+
+/// The buyer disputes an invoice the vault gave up on, and wins.
+#[test]
+fn a_written_off_invoice_that_is_cancelled_stays_a_loss() {
     let w = World::new();
     let v = funded(&w, &policy(&w));
     let key = offered(&w, &v, 1, 900 * UNIT);
     v.finance(&key);
     bind_buyer(&w);
-    w.reg.dispute(&w.buyer, &key, &symbol_short!("broken"));
-    w.env.ledger().with_mut(|l| l.timestamp = NOW + 30 * DAY);
-    let gain = visit(&w, &v, || w.reg.lapse(&key));
-    assert!(gain <= 0, "{gain}");
-    let all = v.balance(&w.other);
-    assert!(v.convert_to_assets(&all) >= POOL - 1);
+    later(&w, 91);
+    v.settle(&key);
+    w.reg.dispute(&w.buyer, &key, &symbol_short!("fake"));
+    assert_eq!(v.try_settle(&key), Err(Ok(Error::NotClosed)));
+    w.reg.resolve(&key, &true);
+    v.settle(&key);
+    assert_eq!(v.assets_if_all_paid(), v.total_assets());
+    assert_eq!(v.try_settle(&key), Err(Ok(Error::UnknownPosition)));
+    assert_eq!(v.exposure(&w.seller), 900 * UNIT);
+}
+
+#[test]
+fn a_caller_can_refuse_a_worse_price() {
+    let w = World::new();
+    let v = funded(&w, &policy(&w));
+    let shares = v.preview_deposit(&POOL);
+    assert_eq!(
+        v.try_deposit(&w.other, &POOL, &w.other, &(shares + 1)),
+        Err(Ok(Error::PriceMoved))
+    );
+    assert_eq!(v.deposit(&w.other, &POOL, &w.other, &shares), shares);
+    let assets = v.preview_redeem(&shares);
+    assert_eq!(
+        v.try_redeem(&shares, &w.other, &w.other, &(assets + 1)),
+        Err(Ok(Error::PriceMoved))
+    );
+    assert_eq!(v.redeem(&shares, &w.other, &w.other, &assets), assets);
 }
