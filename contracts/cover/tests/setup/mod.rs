@@ -18,6 +18,7 @@ pub use soroban_sdk::{
 pub const OWED: i128 = 1_200 * UNIT;
 /// What the financier paid for it.
 pub const ADVANCE: i128 = 800 * UNIT;
+pub const SECOND_ID: &str = "29CCCCC0000C1ZT";
 pub const POOL: i128 = 10_000 * UNIT;
 /// 90% of the advance.
 pub const COVERED: i128 = 720 * UNIT;
@@ -48,6 +49,7 @@ pub fn rules(w: &World, passport: &Address) -> Rules {
         max_reserve_bps: 5_000,
         max_party_bps: 10_000,
         max_party: POOL,
+        unnamed_parties: 2,
         min_cover: UNIT,
     }
 }

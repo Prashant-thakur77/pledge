@@ -40,7 +40,8 @@ pub const GOV_SIGNED: u32 = 3;
 
 /// False if a buyer's reference stands for nobody that can be looked up: a
 /// foreign buyer, or one that a private registration hides. The register puts
-/// eight zero bytes in front of such a reference, and each invoice has its own.
+/// eight zero bytes in front of such a reference, and gives each foreign buyer's
+/// invoice its own.
 pub fn names_buyer(buyer_ref: &BytesN<32>) -> bool {
     buyer_ref.to_array()[..8] != [0; 8]
 }

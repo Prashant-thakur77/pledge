@@ -55,6 +55,11 @@ real register would give the steward keys to different institutions, and the bin
   check. A steady error would pass. The cap on advances limits the loss, and contracts can name a second oracle.
 - **A cancelled invoice** whose seller waited more than a day, and **a fake sale** that both companies confirm. The
   contract cannot see either.
+- **A hidden or foreign buyer cannot dispute.** The register does not know who the buyer is, so it cannot take a dispute
+  from them. Nor does such an invoice show the buyer's earlier late payments. The cover pool therefore charges its highest
+  rate for these buyers and gives all of them together one limit. A financier should ask the seller who the buyer is.
+- **A waiting time that is far too long.** The contract refuses a wait below two days but has no upper limit. Two steward
+  keys could set one so long that no later change ever takes effect. Invoices would go on working under the last settings.
 - **Privacy.** Registering a signed QR code publishes both tax numbers, the invoice number and the amount.
 - **The explorer and the API are conveniences.** They read the chain but could be wrong or offline. A contract or a
   lender should call the register itself, as `lock` does.

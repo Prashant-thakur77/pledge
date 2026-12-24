@@ -27,6 +27,9 @@
 //! - One seller, or one buyer, can cost the pool at most `max_party`, and at
 //!   most `max_party_bps` of its money. Claims it has paid count until the
 //!   buyer pays them back, for good if it never does.
+//! - A foreign buyer, or one that a private registration hides, has no record
+//!   to look up and cannot dispute in the register. Cover on it costs the
+//!   ceiling, and all such buyers share one limit.
 //!
 //! One company can still take that much: it can finance its own invoice from a
 //! second account and claim when its buyer does not pay. It leaves a signed
@@ -170,6 +173,9 @@ pub struct Rules {
     pub max_party_bps: u32,
     /// The same as an amount. A deposit that leaves again cannot raise it.
     pub max_party: i128,
+    /// All buyers that nobody can look up, foreign or hidden, may together
+    /// cost the pool as much as this many buyers.
+    pub unnamed_parties: u32,
     /// Smallest cover sold, so that nobody can fill the pool with crumbs.
     pub min_cover: i128,
 }
@@ -193,6 +199,7 @@ pub enum State {
 pub struct Cover {
     pub key: BytesN<32>,
     pub holder: Address,
+    /// All zeros for a buyer that nobody can look up.
     pub buyer_ref: BytesN<32>,
     pub seller: Address,
     /// Most a claim can pay.
@@ -337,6 +344,7 @@ impl CoverPool {
             && (1..=MAX_BPS).contains(&rules.max_party_bps)
             && (1..=MAX_BPS).contains(&rules.min_advance_bps)
             && rules.max_party > 0
+            && rules.unnamed_parties > 0
             && rules.min_cover > 0
             && rules.max_term_days > 0;
         if !ok {
@@ -417,9 +425,14 @@ impl CoverPool {
         }
         let most = share(cash_after, r.max_party_bps).min(r.max_party);
         let seller = add_exposure(&env, &Subject::Seller(inv.seller.clone()), q.covered);
-        let buyer = add_exposure(&env, &Subject::Buyer(inv.buyer_ref.clone()), q.covered);
-        // References that name nobody are not one company with one limit.
-        if seller > most || (buyer > most && passport.names_buyer(&inv.buyer_ref)) {
+        // Buyers that nobody can look up have no history to lose and cannot
+        // dispute, so they count together.
+        let (buyer_ref, buyers) = match passport.names_buyer(&inv.buyer_ref) {
+            true => (inv.buyer_ref, 1),
+            false => (BytesN::from_array(&env, &[0; 32]), r.unnamed_parties),
+        };
+        let buyer = add_exposure(&env, &Subject::Buyer(buyer_ref.clone()), q.covered);
+        if seller > most || buyer > most.saturating_mul(buyers as i128) {
             return Err(Error::PartyLimit);
         }
         asset(&env).transfer(&holder, env.current_contract_address(), &q.premium);
@@ -433,7 +446,7 @@ impl CoverPool {
         let cover = Cover {
             key: key.clone(),
             holder: holder.clone(),
-            buyer_ref: inv.buyer_ref,
+            buyer_ref,
             seller: inv.seller,
             covered: q.covered,
             premium: q.premium,

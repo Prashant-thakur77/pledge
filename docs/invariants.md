@@ -15,9 +15,9 @@ governance while invoices are open, and checks that nothing about them changes.
 | I7 | `Paid`, `Released` and `Cancelled` are final, and a used key can never be registered again. | `props.rs`, `lifecycle.rs` |
 | I8 | `exposure(seller, currency)` equals the sum of the seller's financed, unsettled invoices below level 3. Version 1 left out level 2, and invoices financed under it stay uncounted. | `props.rs` |
 | I9 | Tokens are neither created nor lost: what payers and financiers give is what owners and sellers get. | `props.rs` |
-| I10 | A buyer can dispute an invoice once, and a dispute that nobody decides ends after 30 days. | `lifecycle.rs` |
+| I10 | A buyer whose account is linked to the reference on the record can dispute an invoice once, and a dispute that nobody decides ends after 30 days. | `lifecycle.rs` |
 | I11 | A proposal runs within 14 days after its wait or never, and never after a later decision on the same key, on the settings or on the code. | `governance.rs` |
-| I12 | A buyer that nobody can look up is recorded as such: its reference starts with eight zero bytes and is different for every invoice. | `india.rs`, `india_proof.rs` |
+| I12 | A buyer that nobody can look up is recorded as such: its reference starts with eight zero bytes. A foreign buyer gets a different one for every invoice. For a private registration the seller picks the secret behind it, and two invoices with the same secret get the same reference. | `india.rs`, `india_proof.rs` |
 
 ## What the registry does not guarantee
 

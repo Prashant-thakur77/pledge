@@ -46,6 +46,10 @@ fn rules_out_of_range_are_refused() {
             ..rules(&w, &p)
         },
         Rules {
+            unnamed_parties: 0,
+            ..rules(&w, &p)
+        },
+        Rules {
             min_advance_bps: 0,
             ..rules(&w, &p)
         },

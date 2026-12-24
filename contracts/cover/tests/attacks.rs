@@ -231,6 +231,17 @@ fn nobody_can_close_the_pool_with_crumbs() {
     );
 }
 
+/// An export sale to a foreign buyer, whom nobody can look up.
+fn export(w: &World, seller: &Address, id: &'static str, n: u32) -> BytesN<32> {
+    let qr = Qr {
+        seller: id,
+        buyer: "URP",
+        number: n,
+        ..Qr::default()
+    };
+    sold(w, seller, &qr, 60, ADVANCE)
+}
+
 /// Two exporters with foreign buyers who have nothing to do with each other.
 #[test]
 fn an_unpaid_export_invoice_does_not_close_the_pool_to_other_exporters() {
@@ -240,30 +251,63 @@ fn an_unpaid_export_invoice_does_not_close_the_pool_to_other_exporters() {
     });
     let w = &s.w;
     let second = s.person(0);
-    let id = "29CCCCC0000C1ZT";
-    w.reg.bind(&second, &Jurisdiction::India, &w.hash_id(id));
-    let export = |seller: &Address, id: &'static str, n| {
-        let qr = Qr {
-            seller: id,
-            buyer: "URP",
-            number: n,
-            ..Qr::default()
-        };
-        sold(w, seller, &qr, 60, ADVANCE)
-    };
-    let a = export(&w.seller, SELLER_ID, 1);
+    w.reg
+        .bind(&second, &Jurisdiction::India, &w.hash_id(SECOND_ID));
+    let a = export(w, &w.seller, SELLER_ID, 1);
     // Nobody can look the buyer up, so it costs the ceiling.
     assert_eq!(s.c.buy(&w.factor, &a, &POOL).rate_bps, 1_500);
     later(w, 91);
     s.c.claim(&w.factor, &a);
-    let b = export(&second, id, 2);
+    let b = export(w, &second, SECOND_ID, 2);
     s.c.buy(&w.factor, &b, &POOL);
     // The seller's own limit still holds.
-    let c = export(&w.seller, SELLER_ID, 3);
+    let c = export(w, &w.seller, SELLER_ID, 3);
     assert_eq!(
         s.c.try_buy(&w.factor, &c, &POOL),
         Err(Ok(Error::PartyLimit))
     );
+}
+
+/// Sellers who hide their buyers, or name foreign ones, leave no history
+/// behind and no buyer who can dispute. Together they can cost the pool only
+/// one fixed share of its money.
+#[test]
+fn buyers_nobody_can_look_up_share_one_limit() {
+    let s = setup_with(|r| Rules {
+        max_party: 750 * UNIT,
+        ..r
+    });
+    let w = &s.w;
+    let nobody = Subject::Buyer(BytesN::from_array(&w.env, &[0; 32]));
+    let sellers = [SECOND_ID, "29DDDDD0000D1ZS", "29EEEEE0000E1ZR"].map(|id| {
+        let who = s.person(0);
+        w.reg.bind(&who, &Jurisdiction::India, &w.hash_id(id));
+        (who, id)
+    });
+    let first = export(w, &w.seller, SELLER_ID, 1);
+    assert_eq!(
+        s.c.buy(&w.factor, &first, &POOL).buyer_ref,
+        BytesN::from_array(&w.env, &[0; 32])
+    );
+    let second = export(w, &sellers[0].0, sellers[0].1, 2);
+    s.c.buy(&w.factor, &second, &POOL);
+    assert_eq!(s.c.exposure(&nobody), 2 * COVERED);
+    let third = export(w, &sellers[1].0, sellers[1].1, 3);
+    let buy = || s.c.try_buy(&w.factor, &third, &POOL);
+    assert_eq!(buy(), Err(Ok(Error::PartyLimit)));
+    // A buyer with a name is not held back by them.
+    let named = Qr {
+        seller: sellers[2].1,
+        number: 4,
+        ..Qr::default()
+    };
+    let named = sold(w, &sellers[2].0, &named, 60, ADVANCE);
+    s.c.buy(&w.factor, &named, &POOL);
+    // A paid invoice makes room again.
+    w.reg.pay(&w.buyer, &first, &OWED, &w.usdc);
+    s.c.end(&first);
+    assert_eq!(s.c.exposure(&nobody), COVERED);
+    assert!(buy().is_ok());
 }
 
 /// The debt counts once a claim is paid, so a tiny advance on a huge invoice

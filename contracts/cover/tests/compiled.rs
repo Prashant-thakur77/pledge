@@ -88,6 +88,7 @@ fn pool(money: i128) -> Built {
         max_reserve_bps: 10_000,
         max_party_bps: 10_000,
         max_party: money,
+        unnamed_parties: 2,
         min_cover: UNIT,
     };
     let c = w.env.register(built("pledge_cover").as_slice(), (&rules,));

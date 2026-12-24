@@ -128,3 +128,52 @@ fn open_invoices_survive_the_upgrade_from_version_2() {
     w.reg.resolve(&contested, &false);
     assert!(w.reg.is_free(&contested));
 }
+
+fn new_code(w: &World) -> BytesN<32> {
+    let code = std::fs::read(BUILT).expect("run `stellar contract build` first");
+    w.env.deployer().upload_contract_wasm(code.as_slice())
+}
+
+/// The settings with another price age, to tell them from the old ones.
+fn other_settings(w: &World) -> Config {
+    Config {
+        max_price_age: w.config.max_price_age + 1,
+        ..w.config.clone()
+    }
+}
+
+/// New settings wait first, then new code, and the code is carried out first.
+#[test]
+#[ignore = "needs the compiled contract"]
+fn settings_that_waited_under_version_2_run_after_the_upgrade() {
+    let w = World::with_wasm(V2);
+    w.env.cost_estimate().budget().reset_unlimited();
+    let waiting = w.reg.propose(&Change::SetConfig(other_settings(&w)));
+    let late = w.reg.propose(&Change::SetConfig(w.config.clone()));
+    let upgrade = w.reg.propose(&Change::Upgrade(new_code(&w)));
+    w.env.ledger().set_timestamp(NOW + 2 * DAY);
+    w.reg.execute(&upgrade);
+    assert_eq!(w.reg.version(), 3);
+    assert_eq!(w.reg.config(), w.config);
+
+    w.reg.execute(&waiting);
+    assert_eq!(w.reg.config(), other_settings(&w));
+    w.env.ledger().set_timestamp(NOW + 16 * DAY + 1);
+    assert_eq!(w.reg.try_execute(&late), Err(Ok(Error::Superseded)));
+}
+
+/// New settings are carried out under version 2, then the code.
+#[test]
+#[ignore = "needs the compiled contract"]
+fn settings_that_ran_under_version_2_survive_the_upgrade() {
+    let w = World::with_wasm(V2);
+    w.env.cost_estimate().budget().reset_unlimited();
+    let settings = w.reg.propose(&Change::SetConfig(other_settings(&w)));
+    let upgrade = w.reg.propose(&Change::Upgrade(new_code(&w)));
+    w.env.ledger().set_timestamp(NOW + 2 * DAY);
+    w.reg.execute(&settings);
+    w.reg.execute(&upgrade);
+    assert_eq!(w.reg.version(), 3);
+    assert_eq!(w.reg.config(), other_settings(&w));
+    assert_eq!(w.reg.try_execute(&settings), Err(Ok(Error::NotFound)));
+}
