@@ -268,23 +268,23 @@ Every page runs against the contracts on testnet. The desks open an account for 
 <table>
 <tr>
 <td width="33%"><a href="https://pledge.prashantthakur.dev"><img src="docs/images/pages/home.jpg" alt="Home page: One invoice. One financier."></a><br><b>Home</b></td>
+<td width="33%"><a href="https://pledge.prashantthakur.dev/try"><img src="docs/images/pages/try.jpg" alt="Try it: sell one invoice twice"></a><br><b>Try it</b></td>
 <td width="33%"><a href="https://pledge.prashantthakur.dev/how"><img src="docs/images/pages/how.jpg" alt="How it works: the life of one record"></a><br><b>How it works</b></td>
-<td width="33%"><a href="https://pledge.prashantthakur.dev/fraud"><img src="docs/images/pages/fraud.jpg" alt="Fraud: the second sale is refused"></a><br><b>Fraud</b></td>
 </tr>
 <tr>
+<td><a href="https://pledge.prashantthakur.dev/fraud"><img src="docs/images/pages/fraud.jpg" alt="Fraud: the second sale is refused"></a><br><b>Fraud</b></td>
 <td><a href="https://pledge.prashantthakur.dev/market"><img src="docs/images/pages/market.jpg" alt="Market: an invoice you can pass on"></a><br><b>Market</b></td>
 <td><a href="https://pledge.prashantthakur.dev/build"><img src="docs/images/pages/build.jpg" alt="Build: ask the register before you pay"></a><br><b>Build</b></td>
-<td><a href="https://pledge.prashantthakur.dev/seller"><img src="docs/images/pages/seller.jpg" alt="Seller desk: get paid for an invoice today"></a><br><b>Seller</b></td>
 </tr>
 <tr>
+<td><a href="https://pledge.prashantthakur.dev/seller"><img src="docs/images/pages/seller.jpg" alt="Seller desk: get paid for an invoice today"></a><br><b>Seller</b></td>
 <td><a href="https://pledge.prashantthakur.dev/factor"><img src="docs/images/pages/factor.jpg" alt="Financier desk: check it, take it, pay once"></a><br><b>Financier</b></td>
 <td><a href="https://pledge.prashantthakur.dev/buyer"><img src="docs/images/pages/buyer.jpg" alt="Buyer desk: pay the right person"></a><br><b>Buyer</b></td>
-<td><a href="https://pledge.prashantthakur.dev/explorer"><img src="docs/images/pages/explorer.jpg" alt="Explorer: is this invoice taken?"></a><br><b>Explorer</b></td>
 </tr>
 <tr>
+<td><a href="https://pledge.prashantthakur.dev/explorer"><img src="docs/images/pages/explorer.jpg" alt="Explorer: is this invoice taken?"></a><br><b>Explorer</b></td>
 <td><a href="https://pledge.prashantthakur.dev/evidence"><img src="docs/images/pages/evidence.jpg" alt="Evidence: check it yourself"></a><br><b>Evidence</b></td>
 <td><a href="https://pledge.prashantthakur.dev/withdraw"><img src="docs/images/pages/withdraw.jpg" alt="Withdraw: from USDC to a bank account"></a><br><b>Withdraw</b></td>
-<td></td>
 </tr>
 </table>
 
