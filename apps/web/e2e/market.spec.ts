@@ -38,6 +38,26 @@ test('a seller offers an invoice to the vault, and the vault finances it', async
   await expect(line.getByText('Financed', { exact: true })).toBeVisible();
 });
 
+test('a seller offers an invoice to one contract only, as a developer trying a contract of their own would', async ({ page, request }) => {
+  const { registry } = await (await request.get('/api/config')).json();
+  await page.goto('/seller');
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  await page.getByRole('button', { name: 'Make a test invoice' }).click();
+  await page.getByRole('button', { name: 'Register invoice' }).click();
+  await expect(page.getByText('Registered. The invoice is in your list below')).toBeVisible();
+  const line = page.getByRole('article').first();
+  await line.getByText('Offer it to one account or contract').click();
+  const offer = line.getByRole('button', { name: 'Offer it to this one' });
+  await line.getByLabel('Address of the financier, or of your own contract').fill(`${registry.slice(0, -1)}A`);
+  await expect(offer).toBeDisabled();
+  await line.getByLabel('Address of the financier, or of your own contract').fill(registry);
+  await offer.click();
+  await expect(line.getByText(/^On offer to .* only\.$/)).toBeVisible();
+  // It is still so for the next visit, when only the ledger knows.
+  await page.reload();
+  await expect(line.getByText(/^On offer to .* only\.$/)).toBeVisible();
+});
+
 test('a financier splits a held invoice into notes, is refused early and redeems all of them once the buyer pays', async ({ page, browser }) => {
   await page.goto('/factor');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();

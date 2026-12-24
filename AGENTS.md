@@ -7,7 +7,8 @@ calls it.
 |---|---|
 | `contracts/crypto` | RS256, JWS and strict JSON, without allocation |
 | `contracts/registry` | The register. `src/lib.rs` is the interface, `src/adapters` has one file per kind of proof |
-| `contracts/example-pool` | EXAMPLE of a financing contract that calls the register |
+| `contracts/example-lender` | EXAMPLE of a lending app. The same code runs with the register and without it |
+| `examples` | The two programs that the integration guide prints. A test runs the contract |
 | `contracts/mock-oracle` | MOCK exchange rate for the rupee |
 | `contracts/vault`, `note`, `notes` | People fund invoices together, or split one into tokens |
 | `contracts/passport`, `cover` | Each buyer's payment record, and a pool that insures invoices by it |

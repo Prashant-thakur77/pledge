@@ -7,8 +7,8 @@ import { root } from './lib/root.ts';
 
 const load = (name: string) => JSON.parse(readFileSync(`${root}eval/results/${name}.json`, 'utf8'));
 const d = JSON.parse(readFileSync(`${root}deployments/testnet.json`, 'utf8'));
-const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, indexer, dataset, keys, checks, site, clerk, nv, acc, accLocal, nm, lp, cv, calls, hidden, guard] = [
-  'fraud', 'soak', 'latency', 'testnet_sample', 'costs', 'rs256_cost', 'replay', 'x402', 'passkey', 'example_pool', 'indexer', 'dataset',
+const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, lend, indexer, dataset, keys, checks, site, clerk, nv, acc, accLocal, nm, lp, cv, calls, hidden, guard] = [
+  'fraud', 'soak', 'latency', 'testnet_sample', 'costs', 'rs256_cost', 'replay', 'x402', 'passkey', 'two_lenders', 'indexer', 'dataset',
   'access_keys', 'checks', 'lighthouse', 'clerk', 'notes_vault', 'accounts_testnet', 'accounts', 'note_market', 'local_pay', 'cover',
   'contract_costs', 'private_register', 'price_guard',
 ].map(load);
@@ -97,11 +97,13 @@ const blocks: Record<string, () => string> = {
   replay: () => table(['Step', 'The contract answers', 'Transaction'], replay.steps.map((s: { step: string; outcome: string; hash: string }) =>
     [s.step, `\`${s.outcome}\``, tx(s.hash)])),
   contracts: () => table(['Contract', 'Address', 'Code on the ledger'], [
-    ['Invoice registry', d.registry], ['Example pool (EXAMPLE)', d.example_pool], ['USDC (Circle)', d.tokens.USDC],
+    ['Invoice registry', d.registry], ['USDC (Circle)', d.tokens.USDC],
     ['EURC (Circle)', d.tokens.EURC], ['Exchange rates (Reflector)', d.reflector_fx], ['Rupee rate (MOCK)', d.mock_oracle],
     ['Receivable notes, factory', d.notes], ['Invoice vault', d.vault], ['Local-currency payment', lp.contracts.local_pay],
     ['Agent account (spending limit)', acc.contracts.agent_account], ['Post-quantum account (ML-DSA-44)', acc.contracts.pq_account],
     ['Payment passport', d.passport], ['Cover pool', d.cover], ['Price guard', d.price_guard],
+    ['Lending app A, its own list only (EXAMPLE)', d.lenders.alone[0]], ['Lending app B, its own list only (EXAMPLE)', d.lenders.alone[1]],
+    ['Lending app A, with the register (EXAMPLE)', d.lenders.shared[0]], ['Lending app B, with the register (EXAMPLE)', d.lenders.shared[1]],
   ].map(([name, id]) => [name, contract(id), codeOf(id)])) + `\n\n${wasm.same} of ${wasm.total} contracts this project deployed run exactly the Wasm that \`stellar contract build\` `
     + `makes from commit \`${wasm.commit.slice(0, 7)}\`: the hashes of the code fetched from the ledger and of the local build are the same `
     + `(\`node scripts/verify-wasm.ts\`, ${minute(wasm.generated_at)}). CI rebuilds all of them and fails if a hash differs.`
@@ -133,6 +135,7 @@ const blocks: Record<string, () => string> = {
     ['Real Brazilian access keys through the contract’s parser', `${n(keys.keys_checked)} keys, ${n(keys.mismatches)} wrong answers`, '`pnpm test:keys`'],
     ['Paid checks by a program (x402)', `${x402.confirmed_on_ledger} of ${x402.payments} payments on the ledger, p50 ${x402.seconds.p50} s`, '`node eval/x402_check.ts`'],
     ['Explorer index against the chain', `${n(indexer.operations)} random operations, ${indexer.differences} differences`, '`node eval/indexer_check.ts local 500`'],
+    ['One invoice sold to two copies of a lending app', `without the register they paid ${lend.without.paid_usdc.toFixed(2)} USDC, with it ${lend.with.paid_usdc.toFixed(2)} USDC; the refused sale moved ${lend.with.refused_moved_usdc} USDC`, '`node eval/two_lenders.ts testnet`'],
     ['Notes and the vault on testnet', `${nv.steps.length} steps, ${nv.refusals_moved_money} refusals that moved money; one vault share went from ${Number(nv.vault.before.usdc_per_share).toFixed(4)} to ${Number(nv.vault.after_payment.usdc_per_share).toFixed(4)} USDC`, '`node eval/notes_vault_check.ts testnet`'],
     ['A buyer confirms an invoice with an ML-DSA-44 signature on testnet', `${n(pqAck.instructions)} instructions, ${pct((pqAck.instructions / accLocal.tx_instruction_limit_testnet) * 100)} of the limit`, '`node eval/accounts_check.ts testnet`'],
     ['An agent account with a daily limit pays for a check over x402', `HTTP ${acc.x402.status}; ${refusedSteps(acc.steps.slice(acc.steps.findIndex((s: { step: string }) => s.step.startsWith('Deploy agent_account'))))} calls outside its rules refused`, '`node eval/accounts_check.ts testnet`'],
@@ -141,7 +144,7 @@ const blocks: Record<string, () => string> = {
     ['Live pages, Lighthouse', `accessibility ${site.lowest.accessibility}, performance ${site.lowest.performance} or better`, '`node eval/lighthouse.ts <url>`'],
   ] as string[][]).map(([what, result, repeat], i) => [what!, result!, [
     'testnet, a benchmark contract', ranOn(costs), ranOn(costs), ranOn(latency), ranOn(soak), ranOn(sample), 'the contract’s parser, on this machine',
-    ranOn(x402), 'a local network', ranOn(nv), ranOn(acc), ranOn(acc), 'testnet, a register of its own', 'testnet', 'the live site',
+    ranOn(x402), 'a local network', ranOn(lend), ranOn(nv), ranOn(acc), ranOn(acc), 'testnet, a register of its own', 'testnet', 'the live site',
   ][i]!, repeat!])),
   costs: () => table(['Operation', 'Instructions', 'Share of the limit', 'Fee', 'Transaction'], Object.entries<{ instructions: number; percent_of_limit: number; fee_xlm: number; tx: string }>(costs.operations)
     .map(([k, v]) => [OPERATIONS[k] ?? k, n(v.instructions), `${v.percent_of_limit}%`, `${v.fee_xlm.toFixed(4)} XLM`, tx(v.tx)])),
@@ -207,7 +210,17 @@ const blocks: Record<string, () => string> = {
   clerk: () => table(['Who', 'Step', 'Result', 'Transaction'], clerk.steps.map((s: { who: string; step: string; outcome: string; hash?: string }) =>
     [s.who, s.step, s.outcome, s.hash ? tx(s.hash) : 'None. The call was stopped before it was sent']))
     + `\n\nThe account's error code for the refusal was ${clerk.refusal_code}: no rule covers this call.`,
-  pool: () => table(['Step', 'Result', 'Transaction'], pool.steps.map((s: { step: string; outcome: string; hash: string }) => [s.step, `\`${s.outcome}\``, tx(s.hash)])),
+  with_without: () => {
+    const [a, b] = ['without', 'with'].map((part) => lend.steps.filter((s: { part: string }) => s.part === part)) as { outcome: string; hash: string }[][];
+    const paid = (s: { hash: string }) => `paid ${lend.with.paid_usdc.toFixed(2)} USDC (${tx(s.hash)})`;
+    return table(['Two copies of one lending app', 'App A', 'App B', 'Paid for one invoice'], [
+      ['Each keeps its own list', paid(a![0]!), paid(a![1]!), `**${lend.without.paid_usdc.toFixed(2)} USDC**`],
+      ['The same code asks the register', paid(b![0]!), `refused, \`${b![1]!.outcome}\` (${tx(b![1]!.hash)})`, `**${lend.with.paid_usdc.toFixed(2)} USDC**`],
+    ]);
+  },
+  guide_rust: () => `\`\`\`rust\n${readFileSync(`${root}examples/financier.rs`, 'utf8').trim()}\n\`\`\``,
+  guide_js: () => `\`\`\`js\n${readFileSync(`${root}examples/ask.mjs`, 'utf8').trim()}\n\`\`\``,
+  lenders: () => table(['Step', 'Result', 'Transaction'], lend.steps.map((s: { step: string; outcome: string; hash: string }) => [s.step, `\`${s.outcome}\``, tx(s.hash)])),
   swap_contracts: () => table(['Contract', 'Address'], [
     ['Soroswap router', contract(nm.soroswap.router)], ['Soroswap factory', contract(nm.soroswap.factory)],
     ['Note of the traded invoice', contract(nm.contracts.note)], ['Note/USDC pair', contract(nm.contracts.pair)],

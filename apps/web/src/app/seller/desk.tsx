@@ -1,13 +1,15 @@
 'use client';
 import { Jurisdiction, Status, type Evidence, fromHex, identifierHash, parseChave, parseIndiaQr, sha256, toHex, utf8 } from '@pledge/sdk';
 import { type Wallet, postTo } from '@pledge/wallet';
+import { StrKey } from '@stellar/stellar-sdk';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { ShareBuyer } from '@/components/hidden-buyer';
 import { InvoiceLine } from '@/components/invoice-line';
 import { QrInput } from '@/components/qr-input';
-import { Done, LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
+import { Fold } from '@/components/run';
+import { Done, Id, LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { bytes32, call, explainVault } from '@/lib/market';
 import { amount, atMost, day, money, parseAmount, short } from '@/lib/format';
 import { PROOF_VERSION, keepBuyer, provePrivately } from '@/lib/private';
@@ -23,6 +25,7 @@ const KINDS: { kind: Kind; name: string; level: number }[] = [
   { kind: 'ACK', name: 'Ask the buyer to confirm', level: 1 },
   { kind: 'NONE', name: 'No proof', level: 0 },
 ];
+const isAddress = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
 const inDays = (n: number) => BigInt(Math.floor(Date.now() / 1000) + n * 86_400);
 const post = async <T,>(path: string, body: object): Promise<T> => {
   const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -239,15 +242,18 @@ function AskBuyer({ wallet }: { wallet: Wallet }) {
 function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet; row: Row; done: () => Promise<void>; financed: (usdc: string) => void }) {
   const task = useTask();
   const [quote, setQuote] = useState<bigint>();
-  const [toVault, setToVault] = useState(false);
+  /** Who the offer is for, if not for everyone. */
+  const [only, setOnly] = useState<string>();
+  const [one, setOne] = useState('');
   const vault = s.config.vault;
   useEffect(() => {
     s.registry.quote_max_advance({ key: fromHex(row.key), token: s.config.tokens.USDC })
       .then((t) => setQuote(t.result.isOk() ? t.result.unwrap() : undefined), () => undefined);
-    if (row.offered > 0 && vault) {
-      s.registry.offer({ key: fromHex(row.key) }).then((t) => setToVault(t.result?.financier === vault), () => undefined);
+    if (row.offered > 0) {
+      s.registry.offer({ key: fromHex(row.key) }).then((t) => setOnly(t.result?.financier ?? undefined), () => undefined);
     }
-  }, [s, row.key, row.offered, vault]);
+  }, [s, row.key, row.offered]);
+  const toVault = !!vault && only === vault;
   const [offered, setOffered] = useState<string>();
   const ask = (open: boolean, financier?: string) => async () => {
     const { hash } = await act(s, wallet, 'ask', {
@@ -256,6 +262,7 @@ function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet;
       ask: open ? { token: s.config.tokens.USDC, min_advance: ((quote ?? 1n) * 995n) / 1000n, expires: inDays(30), financier } : undefined,
     });
     setOffered(open && !financier ? hash : undefined);
+    setOnly(open ? financier : undefined);
     await done();
   };
   const finance = async () => {
@@ -270,11 +277,19 @@ function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet;
         <TaskButton task={task} name="finance" busyText="The vault is checking its rules…" className="btn btn-small" onRun={finance}>Have the vault finance it</TaskButton>
         <TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton>
       </>}
-      {row.offered > 0 && !toVault && <><span>On offer to every financier.</span><TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton></>}
+      {row.offered > 0 && !toVault && <><span>{only ? <>On offer to <Id value={only} kind={only.startsWith('C') ? 'contract' : 'account'} /> only.</> : 'On offer to every financier.'}</span><TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton></>}
       {!row.offered && <>
         <span>{quote ? `Worth up to ${atMost(quote)} USDC today.` : 'Reading the exchange rate…'}</span>
         <TaskButton task={task} name="ask" busyText="Offering…" className="btn btn-small" disabled={!quote} onRun={ask(true)}>Offer it</TaskButton>
         {vault && <TaskButton task={task} name="vault" busyText="Offering…" className="btn btn-line btn-small" disabled={!quote} onRun={ask(true, vault)}>Offer it to the vault</TaskButton>}
+        <Fold title="Offer it to one account or contract" className="basis-full">
+          <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={(e) => e.preventDefault()}>
+            <label className="field grow"><span>Address of the financier, or of your own contract</span>
+              <input className="input mono text-[0.85rem]!" value={one} onChange={(e) => setOne(e.target.value.trim())} spellCheck={false} autoComplete="off" placeholder="G… or C…" /></label>
+            <TaskButton task={task} name="one" busyText="Offering…" className="btn btn-line btn-small" disabled={!quote || !isAddress(one)} onRun={ask(true, one)}>Offer it to this one</TaskButton>
+          </form>
+          <p className="mt-2 text-[0.92rem] text-ink-2">Only that address can then take it. <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md#from-a-soroban-contract">How a contract takes an invoice</a></p>
+        </Fold>
       </>}
       {row.offered > 0 && !toVault && offered && (
         <div className="basis-full"><Done hash={offered} next={{ href: `/factor?key=${row.key}`, text: 'Next: finance it as a financier' }}>Offered.</Done></div>

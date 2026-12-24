@@ -5,30 +5,106 @@ permission, and reading is free.
 
 Registry on testnet: `CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ`
 
+## Ask it now
+
+One package, no key and no account. This is the whole program:
+
+<!-- numbers:guide_js -->
+```js
+// Asks the register on testnet who holds an invoice. Needs one package, no key and no account:
+//   npm install @stellar/stellar-sdk
+//   node ask.mjs [key]
+import { contract } from '@stellar/stellar-sdk';
+
+const register = await contract.Client.from({
+  contractId: 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ',
+  rpcUrl: 'https://soroban-testnet.stellar.org',
+  networkPassphrase: 'Test SDF Network ; September 2015',
+});
+
+// The key of an Indian e-invoice is the SHA-256 of 'IN:' and its IRN in lower case.
+const key = Buffer.from(process.argv[2] ?? '214ed47eaa300cb01f0232ae37516563c3be976d8393bbb7de305c2bbd88f24e', 'hex');
+const { result: record } = await register.record({ key });
+
+const STATUS = ['free', 'financed', 'partly paid', 'paid', 'disputed', 'released', 'cancelled'];
+console.log(record ? `${STATUS[record.status]}, owner: ${record.owner ?? 'nobody'}` : 'not in the register');
+```
+<!-- /numbers -->
+
+It is [`examples/ask.mjs`](../examples/ask.mjs). `contract.Client.from` reads the names and types of all the register's functions
+from the ledger, so nothing else is needed to call them.
+
 ## From a Soroban contract
 
-Declare the functions you call. Your contract does not need our code.
+Declare the functions you call. Your contract does not need our code. This one buys invoices with its own money, and it is
+complete once you put `#![no_std]` on top:
 
+<!-- numbers:guide_rust -->
 ```rust
+use soroban_sdk::{
+    contract, contractclient, contractimpl, symbol_short, token::TokenClient, Address, BytesN, Env,
+    Map, Symbol, TryFromVal, Val,
+};
+
+/// The two functions of the register that you call.
 #[contractclient(name = "RegisterClient")]
 pub trait Register {
-    fn lock(env: Env, caller: Address, key: BytesN<32>, owner: Address, advance: i128,
-            token: Address, min_level: u32) -> Map<Symbol, Val>;
     fn record(env: Env, key: BytesN<32>) -> Option<Map<Symbol, Val>>;
+    fn lock(
+        env: Env,
+        caller: Address,
+        key: BytesN<32>,
+        owner: Address,
+        advance: i128,
+        token: Address,
+        min_level: u32,
+    ) -> Map<Symbol, Val>;
+}
+
+#[contract]
+pub struct Financier;
+
+#[contractimpl]
+impl Financier {
+    /// `manager` decides what to buy. The register is fixed here, because
+    /// whoever could choose it could also invent the answer.
+    pub fn __constructor(env: Env, manager: Address, register: Address) {
+        let store = env.storage().instance();
+        store.set(&symbol_short!("manager"), &manager);
+        store.set(&symbol_short!("register"), &register);
+    }
+
+    /// Buys an invoice that the seller has offered to this contract.
+    pub fn buy(env: Env, key: BytesN<32>, advance: i128, token: Address) {
+        let store = env.storage().instance();
+        let manager: Address = store.get(&symbol_short!("manager")).unwrap();
+        manager.require_auth();
+        let register: Address = store.get(&symbol_short!("register")).unwrap();
+        let register = RegisterClient::new(&env, &register);
+        let me = env.current_contract_address();
+
+        // Stops the whole transaction if the invoice is taken, unknown,
+        // disputed, or not signed by a government (3).
+        register.lock(&me, &key, &me, &advance, &token, &3);
+
+        // Pay the seller in the record, never an address that a caller gives you.
+        let record = register.record(&key).unwrap();
+        let seller = record.get(symbol_short!("seller")).unwrap();
+        let seller = Address::try_from_val(&env, &seller).unwrap();
+        TokenClient::new(&env, &token).transfer(&me, &seller, &advance);
+    }
 }
 ```
+<!-- /numbers -->
 
-Take the invoice before you pay:
-
-```rust
-register.lock(&me, &key, &owner, &advance, &token, &3);   // 3: signed by a government
-// ... then transfer the advance to the seller
-```
-
-`lock` stops the whole transaction if the invoice is taken, unknown, disputed or weaker than `min_level`, or if the
+It is [`examples/financier.rs`](../examples/financier.rs), and [a test](../contracts/registry/tests/guide.rs) runs it as printed
+here. `lock` stops the whole transaction if the invoice is taken, unknown, disputed or weaker than `min_level`, or if the
 advance is above the limit. Nothing that you did before it in the same transaction remains.
 
-Six things to get right:
+To try your contract on testnet: deploy it with the register's address above, register an invoice on the
+[seller desk](https://pledge.prashantthakur.dev/seller), and offer it there to your contract's address.
+
+Seven things to get right:
 
 1. **The seller must name your contract.** The seller calls `ask` with `financier` set to your contract's address.
    Without that, anyone could mark someone else's invoice as financed.
@@ -42,9 +118,31 @@ Six things to get right:
    buyer is abroad, or the seller [hid it](privacy.md). Such a buyer cannot dispute in the register and has no payment record.
    Ask the seller who it is, or treat all of them as one buyer in your limits. In the SDK: `namesBuyer(ref)`.
 
-[`contracts/example-pool`](../contracts/example-pool/src/lib.rs) is a complete contract that does this. It was written
-for this project as an EXAMPLE. Its tests are in [`example_pool.rs`](../contracts/registry/tests/example_pool.rs), and
-`node eval/pool_check.ts testnet` runs it on testnet.
+7. **Do not nest an approval that depends on the time or the rate.** If the seller signs your function and your contract calls `ask`
+   for the seller, that one signature covers the inner call word for word. An `expires` of "now" or an advance worked out from the
+   exchange rate will be different by the time the transaction runs, and the network refuses it. Take a `min_advance` from the
+   seller and use the due date. A simulation does not show this mistake, and neither does a test that mocks every approval.
+
+### A lending app, with the call and without it
+
+[`contracts/example-lender`](../contracts/example-lender/src/lib.rs) is a larger EXAMPLE, written for this project: it buys
+invoices, charges a fee by the day, gives the seller the rest when the buyer pays, and lets the seller buy an invoice back. One
+setting decides whether it also asks the register. On testnet two copies run without it and two with it:
+
+<!-- numbers:lenders -->
+| Step | Result | Transaction |
+| --- | --- | --- |
+| App A finds a genuine invoice that is not on its list, and pays 3.66 USDC | `PAID` | [bb0dae4c](https://stellar.expert/explorer/testnet/tx/bb0dae4c843237b6ce5a2d0cabc4edc91d1e23973fed1024c063002ebd297266) |
+| App B finds the same, and pays 3.66 USDC for the same invoice | `PAID AGAIN` | [4f31ae34](https://stellar.expert/explorer/testnet/tx/4f31ae3479fbca06ff23a552bb180a009f7ae04d0ec05abc553906e61de913a1) |
+| App A takes the invoice in the register and pays 3.66 USDC | `PAID` | [3554d4fe](https://stellar.expert/explorer/testnet/tx/3554d4fe3cd28d04c58308be80ac6e10b47b7f4f9a189e61b0f006926adfa2d7) |
+| App B asks for the same invoice, and its payment is undone | `AlreadyPledged` | [123eae12](https://stellar.expert/explorer/testnet/tx/123eae12c7c4341b67dda7fb99ff33c7c6a09860bf60e4ee348fb52be2ad64a9) |
+| The buyer pays 4.58 USDC: 0.91 to the seller, the advance and the fee for one day to app A | `SETTLED` | [5dd352d1](https://stellar.expert/explorer/testnet/tx/5dd352d1ae9aa0af1520efbcc84e4c255cbc50e084979339bcff6c557e92e235) |
+| App A buys another invoice and pays 3.66 USDC | `PAID` | [f21b5e07](https://stellar.expert/explorer/testnet/tx/f21b5e0722d57c1d1e7edafd47d78c3f20042e73e47c2b659d6f2bc421913209) |
+| The seller returns the advance with the fee for one day and holds the invoice again | `BOUGHT BACK` | [397e3576](https://stellar.expert/explorer/testnet/tx/397e3576db67f3b025353e47bed31fb559acd66bb035c71f0a70d9786997cbe9) |
+<!-- /numbers -->
+
+You can [sell an invoice to all four](https://pledge.prashantthakur.dev/twice). Its tests are in
+[`example_lender.rs`](../contracts/registry/tests/example_lender.rs), and `node eval/two_lenders.ts testnet` repeats the run.
 
 ### Which level to ask for
 
@@ -54,7 +152,9 @@ for this project as an EXAMPLE. Its tests are in [`example_pool.rs`](../contract
 | Brazilian invoices | 2, and the buyer's confirmation | The number is checked. The amount and the buyer are the seller's word |
 | Anything else | 1 | The buyer signed for the debt |
 
-## From JavaScript
+## With the client library
+
+`@pledge/sdk` also reads the documents, makes the keys and explains the errors. It is in [`packages/sdk`](../packages/sdk), not on npm.
 
 ```ts
 import { connect, parseIndiaQr, checkFree } from '@pledge/sdk';
@@ -63,8 +163,6 @@ const registry = connect({ contractId, rpcUrl, networkPassphrase });
 const { key } = parseIndiaQr(qrText);
 if (await checkFree(registry, key)) { /* nobody has financed it */ }
 ```
-
-`@pledge/sdk` is in [`packages/sdk`](../packages/sdk). It is not on npm.
 
 ## Over HTTP
 

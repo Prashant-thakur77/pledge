@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import { readFileSync } from 'node:fs';
 import Link from 'next/link';
 import { Reveal, SectionHead } from '@/components/reveal';
 import { Run } from '@/components/run';
 import { StoryHead } from '@/components/story';
 import { count, short } from '@/lib/format';
-import { accountsTestnet as at, cover, indexer, pool, x402 } from '@/lib/results';
+import { accountsTestnet as at, cover, indexer, twoLenders, x402 } from '@/lib/results';
 
 export const metadata: Metadata = { title: 'Build', description: 'Call the register from your own contract, from JavaScript, or over HTTP with a paid check.' };
 
@@ -12,16 +13,8 @@ const GUIDE = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/integr
 const ACCOUNTS_DOC = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/accounts.md';
 const contract = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 
-const RUST = `#[contractclient(name = "RegisterClient")]
-pub trait Register {
-    fn lock(env: Env, caller: Address, key: BytesN<32>, owner: Address,
-            advance: i128, token: Address, min_level: u32) -> Map<Symbol, Val>;
-    fn record(env: Env, key: BytesN<32>) -> Option<Map<Symbol, Val>>;
-}
-
-// Take the invoice before you pay. 3: signed by a government.
-register.lock(&me, &key, &owner, &advance, &token, &3);
-// ... then transfer the advance to the seller on record`;
+/** The guide's two programs, which a test runs. */
+const example = (file: string) => readFileSync(`${process.cwd()}/../../examples/${file}`, 'utf8').trim();
 
 const PASSPORT = `#[contractclient(name = "PassportClient")]
 pub trait PassportReader {
@@ -32,14 +25,6 @@ pub trait PassportReader {
 let h = passport.history(&Subject::Buyer(buyer_ref));
 // financed, paid_by_due, paid_late, overdue, disputed, ...
 if h.overdue * 4 > h.financed { /* ask for more, or say no */ }`;
-
-const JS = `import { connect, parseIndiaQr, checkFree } from '@pledge/sdk';
-
-const registry = connect({ contractId, rpcUrl, networkPassphrase });
-const { key } = parseIndiaQr(qrText);
-if (await checkFree(registry, key)) {
-  // nobody has financed it
-}`;
 
 const Code = ({ children, label }: { children: string; label: string }) => (
   <pre tabIndex={0} aria-label={label} className="on-night self-start overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{children}</code></pre>
@@ -56,20 +41,27 @@ export default function Build() {
       <Reveal as="section" className="wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="soroban">
         <div>
           <SectionHead tag="From a Soroban contract" id="soroban" className="max-w-[12ch]">One call before the transfer</SectionHead>
-          <p className="lead mt-5 max-w-[40ch] text-ink-2">Declare the two functions you call; your contract does not need our code. <code className="mono">lock</code> stops the whole transaction if the invoice is taken, unknown, disputed or weaker than you asked for.</p>
+          <p className="lead mt-5 max-w-[40ch] text-ink-2">This is a whole contract that buys invoices with its own money, and our tests run it as printed. It declares the two functions it calls and needs none of our code. <code className="mono">lock</code> stops the whole transaction if the invoice is taken, unknown, disputed or weaker than you asked for.</p>
           <ol className="mt-8 grid gap-3 text-[0.98rem]">
-            {['The seller must name your contract in its offer.', 'Pay the seller in the record, never an address a caller gives you.', 'The owner you set receives the buyer’s payment.', 'If the buyer pays some other way, call release.'].map((t, i) => (
+            {['The seller must name your contract in its offer.', 'Pay the seller in the record, never an address a caller gives you.', 'The owner you set receives the buyer’s payment.', 'If the buyer pays some other way, call release.', 'To try yours, offer it an invoice on the seller desk.'].map((t, i) => (
               <li key={t} className="rise grid grid-cols-[2rem_1fr] border-t border-rule pt-3"><span className="figure text-ink-2">{i + 1}</span>{t}</li>
             ))}
           </ol>
         </div>
-        <Code label="Rust">{RUST}</Code>
+        <Code label="Rust">{`#![no_std]\n${example('financier.rs')}`}</Code>
       </Reveal>
 
-      <Reveal as="section" className="wrap pt-28" aria-labelledby="pool">
-        <SectionHead tag="Running on testnet" id="pool" className="max-w-[18ch]">Another contract already calls it</SectionHead>
-        <p className="lead mt-5 max-w-[56ch] text-ink-2">An example lending pool written for this project takes the register&rsquo;s lock before it pays. The refused calls moved none of its money.</p>
-        <div className="mt-6"><Run name="The recorded run" steps={pool.steps} open /></div>
+      <Reveal as="section" className="wrap pt-28" aria-labelledby="lenders">
+        <SectionHead tag="Running on testnet" id="lenders" className="max-w-[20ch]">One lending app, with the call and without it</SectionHead>
+        <p className="lead mt-5 max-w-[60ch] text-ink-2">
+          This example lending app was written for this project. Without the call, two copies of it paid {twoLenders.without.paid_usdc.toFixed(2)} USDC for one invoice.
+          With it they paid {twoLenders.with.paid_usdc.toFixed(2)} USDC, and the second copy was refused before its money moved.
+        </p>
+        <p className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
+          <Link className="link" href="/twice">Cheat both yourself</Link>
+          <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/contracts/example-lender/src/lib.rs">Read the contract</a>
+        </p>
+        <div className="mt-6"><Run name="The recorded run" steps={twoLenders.steps} open /></div>
       </Reveal>
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="record">
@@ -92,10 +84,11 @@ export default function Build() {
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="js">
         <div>
-          <SectionHead tag="From JavaScript" id="js" className="max-w-[12ch]">The same check in a browser</SectionHead>
-          <p className="lead mt-5 max-w-[40ch] text-ink-2"><code className="mono">@pledge/sdk</code> parses the document, derives the key and asks the contract. It lives in the repository and is not on npm.</p>
+          <SectionHead tag="From JavaScript" id="js" className="max-w-[12ch]">Ask it from your terminal</SectionHead>
+          <p className="lead mt-5 max-w-[40ch] text-ink-2">One package, no key and no account. Stellar&rsquo;s own client reads the register&rsquo;s functions from the ledger.</p>
+          <p className="mt-6 max-w-[46ch]">Our client library, <code className="mono">@pledge/sdk</code>, also reads the documents and explains the errors. It is <a className="link" href="https://github.com/Prashant-thakur77/pledge/tree/main/packages/sdk">in the repository</a> and not on npm.</p>
         </div>
-        <Code label="TypeScript">{JS}</Code>
+        <Code label="JavaScript">{example('ask.mjs')}</Code>
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="http">
