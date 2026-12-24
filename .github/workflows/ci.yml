@@ -26,15 +26,19 @@ jobs:
           echo "3b63e324c205273d06bced9a629b8b797b39bd160c75badfc261cebf0fcba67b  cli.tgz" | sha256sum -c
           sudo tar xzf cli.tgz -C /usr/local/bin stellar && rm cli.tgz
       - run: stellar contract build
-      - name: The register and the note built here are the code deployed or proposed on testnet
+      - name: The contracts built here are the code on testnet, or the version that waits its two days
         run: |
-          for pair in "pledge_registry .upgrades[-1].wasm_hash" "pledge_note .note_wasm_hash"; do
-            set -- $pair
-            built=$(sha256sum "target/wasm32v1-none/release/$1.wasm" | cut -d' ' -f1)
-            deployed=$(jq -r "$2" deployments/testnet.json)
-            echo "$1.wasm: built $built, on testnet $deployed"
-            test "$built" = "$deployed"
-          done
+          {
+            jq -r '.contracts[] | "\(.wasm) \(.built_here)"' eval/results/wasm_match.json
+            echo "pledge_note.wasm $(jq -r .note_wasm_hash deployments/testnet.json)"
+          } > expected.txt
+          mkdir signed
+          while read -r file hash; do
+            built=$(sha256sum "target/wasm32v1-none/release/$file" | cut -d' ' -f1)
+            echo "$file: built $built, expected $hash"
+            test "$built" = "$hash"
+            cp "target/wasm32v1-none/release/$file" signed/
+          done < expected.txt
       - name: Both earlier versions upgrade to this one with invoices open
         run: cargo test -p pledge-registry --release --locked --test upgrade -- --ignored
       - name: A private invoice fits in one transaction
@@ -54,6 +58,28 @@ jobs:
           test "$size" -lt 131072
       - name: Fraud test on 1,000 invoices
         run: eval/fraud/run.sh --smoke
+      - uses: actions/upload-artifact@v7
+        with:
+          name: contracts
+          path: signed/*.wasm
+          if-no-files-found: error
+  # Lets anyone check that GitHub built the code on testnet from this repository:
+  # gh attestation verify <file> --repo <this repository>
+  sign:
+    needs: contracts
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: contracts
+          path: signed
+      - uses: actions/attest@v4
+        with:
+          subject-path: signed/*.wasm
   web:
     runs-on: ubuntu-latest
     steps:
