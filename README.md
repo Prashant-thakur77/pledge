@@ -300,12 +300,13 @@ pnpm start      # the site on http://localhost:3000, against the testnet contrac
 | `pnpm agent` | A program that buys checks and decides on loans. It makes its own test key and stops at its budget | |
 | `pnpm demo` | Everything on a Stellar network of your own. The first start downloads about 1.6 GB | Docker |
 | `pnpm typecheck && pnpm test` | Tests of the packages and services | |
-| `pnpm test:e2e` | The whole journey in a browser | Docker, Chromium for Playwright |
+| `pnpm test:e2e` | The whole journey in a browser | Docker, and once `pnpm -C apps/web exec playwright install chromium` |
 | `cargo test --workspace` | Contract tests | Rust |
 | `eval/fraud/run.sh --smoke` | The fraud test on 1,000 invoices | Rust, stellar-cli, Python 3 |
 
-No setting is required. [`.env.example`](.env.example) lists the optional ones, and [AGENTS.md](AGENTS.md) describes the
-repository.
+No setting is required. If port 3000 is taken, put `PORT=3100` in front of `pnpm start` or `pnpm demo`. After `pnpm demo`,
+`docker rm -f pledge-local` removes its network. [`.env.example`](.env.example) lists the optional settings, and
+[AGENTS.md](AGENTS.md) describes the repository.
 
 ## Contracts on testnet
 
