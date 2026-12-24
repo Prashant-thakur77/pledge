@@ -20,7 +20,7 @@ const entryFor = (account: string) => new xdr.SorobanAuthorizationEntry({
 function network(answer: object) {
   const server = {
     getAccount: async (id: string) => new Account(id, '0'),
-    getLatestLedger: async () => ({ sequence: 100 }),
+    getHealth: async () => ({ latestLedger: 100 }),
     simulateTransaction: async () => answer,
     pollTransaction: async () => ({ status: 'SUCCESS', returnValue: xdr.ScVal.scvU32(7) }),
   } as unknown as rpc.Server;

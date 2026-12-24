@@ -39,7 +39,7 @@ export function signerOf(entry: xdr.SorobanAuthorizationEntry): string | undefin
 export const keyWallet = (key: Keypair, server: rpc.Server, passphrase: string): Wallet => ({
   address: key.publicKey(),
   kind: 'test',
-  approve: async (entry) => authorizeEntry(entry, key, (await server.getLatestLedger()).sequence + 120, passphrase),
+  approve: async (entry) => authorizeEntry(entry, key, (await server.getHealth()).latestLedger + 120, passphrase),
   signTx: async (tx) => {
     const t = TransactionBuilder.fromXDR(tx, passphrase);
     t.sign(key);

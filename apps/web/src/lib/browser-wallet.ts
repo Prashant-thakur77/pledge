@@ -23,6 +23,6 @@ export async function browserWallet(net: Network): Promise<Wallet> {
     approve: async (entry) => authorizeEntry(entry, async (preimage) => {
       const { signedAuthEntry } = await StellarWalletsKit.signAuthEntry(preimage.toXdr('base64'), options);
       return Buffer.from(signedAuthEntry, 'base64');
-    }, (await net.server.getLatestLedger()).sequence + 120, net.passphrase),
+    }, (await net.server.getHealth()).latestLedger + 120, net.passphrase),
   };
 }

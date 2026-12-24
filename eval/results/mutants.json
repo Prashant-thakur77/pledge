@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-12-24T13:40:21.198Z",
+  "commit": "9eb9cf23e480ecefd1b66d6d5fafa1f969a20f55",
+  "uncommitted_changes": true,
+  "cargo_mutants": "27.1.0",
+  "bugs": 149,
+  "noticed": 128,
+  "same": 0,
+  "did_not_compile": 9,
+  "packages": {
+    "pledge-kit": {
+      "bugs": 109,
+      "noticed": 93,
+      "unnoticed": [
+        "contracts/kit/src/token.rs:9:30: replace * with +",
+        "contracts/kit/src/token.rs:10:45: replace - with /",
+        "contracts/kit/src/token.rs:11:35: replace * with +",
+        "contracts/kit/src/token.rs:12:51: replace - with /",
+        "contracts/kit/src/token.rs:85:5: replace bump_instance with ()",
+        "contracts/kit/src/token.rs:91:15: replace < with <= in check_amount",
+        "contracts/kit/src/token.rs:140:20: replace match guard a.live_until_ledger >= env.ledger().sequence() with true in allowance",
+        "contracts/kit/src/token.rs:149:15: replace > with >= in approve",
+        "contracts/kit/src/token.rs:149:33: replace < with <= in approve",
+        "contracts/kit/src/token.rs:161:15: replace > with == in approve",
+        "contracts/kit/src/token.rs:161:15: replace > with < in approve",
+        "contracts/kit/src/token.rs:161:15: replace > with >= in approve",
+        "contracts/kit/src/token.rs:162:30: replace - with / in approve",
+        "contracts/kit/src/token.rs:162:30: replace - with + in approve",
+        "contracts/kit/src/token.rs:178:19: replace > with >= in spend_allowance",
+        "contracts/kit/src/token.rs:188:15: replace > with >= in spend_allowance"
+      ],
+      "same": [],
+      "did_not_compile": 6,
+      "minutes": 12,
+      "commit": "7d597a069244fccdf461a7e80a79fae453da546b"
+    },
+    "pledge-local-pay": {
+      "bugs": 40,
+      "noticed": 35,
+      "unnoticed": [
+        "contracts/local-pay/src/lib.rs:26:26: replace * with +",
+        "contracts/local-pay/src/lib.rs:27:30: replace - with /",
+        "contracts/local-pay/src/lib.rs:137:23: replace > with >= in LocalPay::pay_local",
+        "contracts/local-pay/src/lib.rs:162:23: replace < with > in LocalPay::quote",
+        "contracts/local-pay/src/lib.rs:167:26: replace - with + in LocalPay::quote"
+      ],
+      "same": [],
+      "did_not_compile": 3,
+      "minutes": 3,
+      "commit": "7d597a069244fccdf461a7e80a79fae453da546b"
+    }
+  }
+}

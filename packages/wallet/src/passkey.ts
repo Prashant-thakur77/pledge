@@ -46,6 +46,10 @@ export class Passkeys {
       ...(o.storage && { storage: o.storage }),
       ...(o.rpId && { rpId: o.rpId }),
     });
+    // For each signature, and each time someone comes back, the kit asks for the ledger's number in a way that also
+    // brings everything in that ledger, 700 kB to unpack. The network's health says the number alone.
+    const { rpc } = this.#kit;
+    rpc.getLatestLedger = async () => ({ sequence: (await rpc.getHealth()).latestLedger }) as never;
   }
 
   /** Creates a passkey and its account. The relay pays. */

@@ -84,14 +84,15 @@ export class Chain {
 
   /** Valid for about ten minutes. */
   async sign(entry: xdr.SorobanAuthorizationEntry, key: Keypair) {
-    const { sequence } = await this.server.getLatestLedger();
+    // `getLatestLedger` answers with everything in the ledger, 700 kB to unpack for one number.
+    const { latestLedger } = await this.server.getHealth();
     // Given only a key, the library checks its own signature again, in JavaScript. The network checks it anyway.
     return authorizeEntry(entry, async (_, payload) => ({
       signatureScVal: xdr.ScVal.scvVec([nativeToScVal(
         { public_key: key.rawPublicKey(), signature: key.sign(payload) },
         { type: { public_key: ['symbol', null], signature: ['symbol', null] } },
       )]),
-    }), sequence + 120, this.passphrase);
+    }), latestLedger + 120, this.passphrase);
   }
 
   /** Prepares a call that only `key` has to approve. */

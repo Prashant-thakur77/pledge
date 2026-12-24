@@ -46,7 +46,8 @@ describe('the keys the service signs with', () => {
       }),
     });
     const chain = new Chain('http://localhost:1', PASSPHRASE);
-    chain.server.getLatestLedger = async () => ({ sequence: 1000 }) as never;
+    chain.server.getHealth = async () => ({ latestLedger: 1000 }) as never;
+    chain.server.getLatestLedger = async () => { throw new Error('this answer holds a whole ledger, 700 kB'); };
     const expected = await authorizeEntry(entry, theirs, 1120, PASSPHRASE);
     expect((await chain.sign(entry, ours)).toXdr('base64')).toBe(expected.toXdr('base64'));
   });

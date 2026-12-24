@@ -9,11 +9,12 @@ async function addPasskeyDevice(page: Page) {
   });
 }
 
-/** Fails the test if a page logs an error. */
+/** Fails the test if a page logs an error, or brings a whole ledger to learn its number. */
 function watch(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
   page.on('pageerror', (e) => problems.push(e.message));
+  page.on('request', (r) => { if (r.postData()?.includes('getLatestLedger')) problems.push('asked for everything in the latest ledger'); });
   return problems;
 }
 
