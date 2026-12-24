@@ -5,8 +5,9 @@ import { Keypair, xdr } from '@stellar/stellar-sdk';
 import { meaningOf, toHex, tokenMeaning } from '@pledge/sdk';
 import { type Chain, type Submission, readCall, signerOf } from './chain.ts';
 
-/** `refused` means that the network ran the call and it failed, so sending it again unchanged is no use. */
-export type RelayResult = { success: true; hash: string; status: string } | { success: false; error: string; code?: number; refused?: true };
+/** `refused` means that the network ran the call and it failed, so sending it again unchanged is no use.
+ * `earlier` means that its approval had already been used: another relayer got it through and could not say so. */
+export type RelayResult = { success: true; hash: string; status: string } | { success: false; error: string; code?: number; refused?: true; earlier?: true };
 export type Relay = (call: Submission) => Promise<RelayResult>;
 
 export interface RelayPolicy {
@@ -98,10 +99,40 @@ export function withBackup(first: Relay, backup: Relay): Relay {
   };
 }
 
+/** Longer than any call that still runs: polling alone ends after a minute. */
+const TURN = 80_000;
+interface Turn { done: Promise<unknown>; until: number }
+
+/** Lets one piece of work run at a time. On a Worker, work can die with the request that began it and never
+ * end, so the next one waits for its turn, but not for ever. */
+export function inTurn<A, R>(work: (a: A) => Promise<R>, turn = TURN): (a: A) => Promise<R> {
+  let last: Turn = { done: Promise.resolve(), until: 0 };
+  return (a) => {
+    const before = last;
+    const mine: Turn = { done: Promise.resolve(), until: Math.max(before.until, Date.now()) + turn };
+    const run = async () => {
+      let ended = false;
+      const end = before.done.then(() => { ended = true; }, () => { ended = true; });
+      // The one before sets its own limit anew when it starts, so look again now and then. The timer must be this
+      // request's own, because a dead request's timers never ring.
+      while (!ended && Date.now() < before.until) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([end, new Promise((ring) => { timer = setTimeout(ring, 1_000); })]);
+        clearTimeout(timer);
+      }
+      mine.until = Date.now() + turn;
+      return work(a);
+    };
+    const result = run();
+    mine.done = result;
+    last = mine;
+    return result;
+  };
+}
+
 /** Pays from one local account. Calls wait for each other, so that their
  * sequence numbers stay in order. */
 export function sponsorRelay(chain: Chain, sponsor: Keypair): Relay {
-  let last: Promise<unknown> = Promise.resolve();
   const submit: Relay = async (call) => {
     try {
       const tx = await chain.server.prepareTransaction(chain.build(await chain.server.getAccount(sponsor.publicKey()), call));
@@ -120,14 +151,13 @@ export function sponsorRelay(chain: Chain, sponsor: Keypair): Relay {
       return failure(e instanceof Error ? e.message : String(e), call.func);
     }
   };
-  return (call) => {
-    const result = last.then(() => submit(call));
-    last = result;
-    return result;
-  };
+  return inTurn(submit);
 }
 
 const failure = (text: string, func: xdr.HostFunction): RelayResult => {
+  if (/Error\(Auth, ExistingValue\)/.test(text)) {
+    return { success: false, refused: true, earlier: true, error: 'This approval was used a moment ago, so the call most likely went through. Reload the page to see the result.' };
+  }
   const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1];
   if (code === undefined) return { success: false, error: text.split('\n')[0]!.trim().slice(0, 300), ...(/HostError|^FAILED/.test(text) && { refused: true }) };
   // The relayer's text does not say which contract refused, so a code that a token shares stays a number.

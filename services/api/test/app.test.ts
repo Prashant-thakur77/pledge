@@ -7,7 +7,7 @@ import { NoAnswer, address, invoke, readCall } from '../src/chain.ts';
 import type { Context } from '../src/context.ts';
 import { GIFTS_PER_DAY, demoInvoice, isMadeUp, testCnpj } from '../src/demo.ts';
 import { markLoadTests } from '../src/indexer.ts';
-import { type Relay, type RelayResult, channelsRelay, refusedBy, withBackup } from '../src/relay.ts';
+import { type Relay, type RelayResult, channelsRelay, inTurn, refusedBy, sponsorRelay, withBackup } from '../src/relay.ts';
 import { openSqlite } from '../src/sqlite.ts';
 import { signedBy } from './signed.ts';
 
@@ -65,6 +65,42 @@ describe('relay', () => {
     const refused = withBackup(answer('channels', { success: false, error: 'Another financier', code: 3 }), answer('own', ok));
     expect(await refused(call)).toMatchObject({ success: false, code: 3 });
     expect(tried).toEqual(['channels', 'own', 'channels']);
+  });
+  it('lets the next call go when one never ends, and runs live ones in order', async () => {
+    vi.useFakeTimers();
+    try {
+      const log: string[] = [];
+      const run = inTurn(async (name: string) => {
+        log.push(`${name} starts`);
+        // Work of a request that is gone: it neither ends nor fails.
+        if (name === 'dead') await new Promise(() => undefined);
+        if (name === 'fails') throw new Error('no');
+        await new Promise((done) => setTimeout(done, 5_000));
+        log.push(`${name} ends`);
+        return name;
+      }, 60_000);
+      const calls = ['a', 'dead', 'fails', 'b'].map((name) => run(name).catch((e: Error) => e.message));
+      await vi.advanceTimersByTimeAsync(5_100);
+      expect(log).toEqual(['a starts', 'a ends', 'dead starts']);
+      await vi.advanceTimersByTimeAsync(58_000);
+      expect(log).toHaveLength(3);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(log.slice(3)).toEqual(['fails starts', 'b starts', 'b ends']);
+      expect(await Promise.all([calls[0], calls[2], calls[3]])).toEqual(['a', 'no', 'b']);
+      // Later calls do not wait for the dead one again.
+      const next = run('c');
+      await vi.advanceTimersByTimeAsync(5_100);
+      expect(await next).toBe('c');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('knows an approval that was used before, and does not call it a failure of the call', async () => {
+    const used = 'HostError: Error(Auth, ExistingValue)\n\nEvent log: nonce already exists for address';
+    const chain = { build: () => ({}), server: { getAccount: async () => ({}), prepareTransaction: async () => { throw new Error(used); } } };
+    const own = sponsorRelay(chain as never, Keypair.random());
+    const late = withBackup(async () => { throw new Error('The operation was aborted due to timeout'); }, own);
+    expect(await late({ func: invoke(USDC, 'transfer'), auth: [] })).toMatchObject({ success: false, earlier: true, refused: true, error: expect.stringContaining('most likely went through') });
   });
   it('never acts as its own account', () => {
     const func = invoke(USDC, 'transfer');
@@ -254,6 +290,12 @@ describe('demo helpers', () => {
     ctx.chain.read = (async (f: xdr.HostFunction) => (scValToNative(readCall(f)!.args[0]!) === someone ? 1n : held)) as never;
     expect((await post('/api/demo/fund', { account: someone })).status).toBe(422);
     expect(sent).toHaveLength(1);
+  });
+  it('counts a gift that the first relayer paid without saying so', async () => {
+    const { post, ctx } = setup({ relay: async () => ({ success: false, error: 'used', refused: true, earlier: true }) });
+    expect((await post('/api/demo/fund', { account: someone })).body).toMatchObject({ success: true });
+    expect(await ctx.db.all('SELECT account FROM faucet')).toEqual([{ account: someone }]);
+    expect((await post('/api/demo/fund', { account: someone })).body).toMatchObject({ error: 'This account already received test money.' });
   });
   it('let an account try again when funding failed', async () => {
     const { post, ctx } = setup({ relay: async () => ({ success: false, error: 'busy' }) });

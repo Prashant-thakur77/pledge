@@ -160,6 +160,8 @@ export async function demoFund(ctx: Context, account: string, visitor = 'local')
   } catch (e) {
     result = { success: false, error: e instanceof Error ? e.message.split('\n')[0]! : String(e) };
   }
+  // The first relayer sent the money and could not say so. It must not be sent twice, and there is no transaction to name.
+  if (!result.success && result.earlier) return { success: true, hash: '', status: 'sent earlier' };
   if (note) await (result.success ? note.paid(result.hash) : note.undo()).catch((e) => console.error(e));
   return result;
 }

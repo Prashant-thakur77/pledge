@@ -90,6 +90,12 @@ function afterwards(c: HttpContext, work: Promise<unknown>) {
   }
 }
 
+/** Lets a payment finish when the visitor leaves before the answer, so that it neither stops halfway nor holds up the next one. */
+function outlive<T>(c: HttpContext, work: Promise<T>): Promise<T> {
+  afterwards(c, work.catch(() => undefined));
+  return work;
+}
+
 export function createApp(make: Make) {
   const app = new Hono();
   const visitor = (c: HttpContext) => network(c.req.header('cf-connecting-ip') ?? 'local');
@@ -482,7 +488,7 @@ export function createApp(make: Make) {
     const target = readCall(call.func);
     if (refused && target && NOTE_CALLS.has(target.fn) && call.auth.length && await isNote(target.contract)) refused = undefined;
     if (refused) return c.json({ success: false, error: refused }, 403);
-    const result = await relay(call);
+    const result = await outlive(c, relay(call));
     return c.json(result, result.success ? 200 : 422);
   });
 
@@ -499,7 +505,7 @@ export function createApp(make: Make) {
 
   app.post('/api/demo/bind', limited('demo'), async (c) => {
     const body = (await c.req.json()) as { identifier?: string };
-    const result = await demoBind(make(c), parseSubmission(body), String(body.identifier));
+    const result = await outlive(c, demoBind(make(c), parseSubmission(body), String(body.identifier)));
     return c.json({ mock: true, ...result }, result.success ? 200 : 422);
   });
 
@@ -521,7 +527,7 @@ export function createApp(make: Make) {
     if (!account || !(StrKey.isValidContract(account) || StrKey.isValidEd25519PublicKey(account))) {
       return c.json({ error: 'That is not an account.' }, 400);
     }
-    const result = await demoFund(make(c), account, visitor(c));
+    const result = await outlive(c, demoFund(make(c), account, visitor(c)));
     return c.json({ mock: true, ...result }, result.success ? 200 : 422);
   });
 

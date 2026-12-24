@@ -157,7 +157,7 @@ export async function giveTestMoney(s: Session, address: string): Promise<void> 
   const r = await fetch('/api/demo/fund', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: address }) });
   const body = (await r.json()) as { success?: boolean; error?: string; hash?: string };
   if (!body.success) throw new Error(body.error ?? 'The demo treasury did not answer.');
-  await s.net.server.pollTransaction(body.hash!, { attempts: 30 });
+  if (body.hash) await s.net.server.pollTransaction(body.hash, { attempts: 30 });
 }
 
 export async function connectBrowserWallet(s: Session): Promise<Wallet> {
