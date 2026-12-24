@@ -44,14 +44,15 @@ export function isMadeUp(jurisdiction: number, id: string): boolean {
   return false;
 }
 
+/** `twin` is a second genuine invoice for the same sale, which only a person can tell from two sales. */
 export function demoInvoice(country: 'IN' | 'BR', total: number, invoiceKey: string, sellerGstin = testGstin()) {
   if (country === 'IN') {
     const buyer = testGstin();
-    const qr = testQr({
+    const [document, twin] = [0, 1].map(() => testQr({
       sellerGstin, buyerGstin: buyer, number: `DEMO-${digits(6)}`, total,
       issued: new Date(Date.now() - 3 * 86_400_000),
-    }, invoiceKey);
-    return { country, document: qr, identifier: sellerGstin, buyer };
+    }, invoiceKey)) as [string, string];
+    return { country, document, twin, identifier: sellerGstin, buyer };
   }
   const issued = new Date(Date.now() - 3 * 86_400_000).toISOString();
   const identifier = testCnpj();

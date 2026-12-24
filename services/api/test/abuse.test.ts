@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Account, Keypair, SorobanDataBuilder, StrKey, xdr } from '@stellar/stellar-sdk';
 import { randomBytes } from 'node:crypto';
 import deployment from '../../../deployments/testnet.json' with { type: 'json' };
-import { createApp, network } from '../src/app.ts';
+import { REFUSALS_PER_DAY, createApp, network } from '../src/app.ts';
 import { Chain, address, i128, invoke, readCall } from '../src/chain.ts';
 import type { Context } from '../src/context.ts';
 import type { Db, Statement } from '../src/db.ts';
@@ -73,6 +73,18 @@ describe('the list of invoices', () => {
     const { records } = await (await a.request('/api/records?visitors=1&limit=100')).json() as { records: { seller: string }[] };
     expect(records).toHaveLength(20);
     expect(records.some((r) => load.includes(r.seller))).toBe(false);
+  });
+
+  it('reads the invoices of one account once, whatever states are asked for', async () => {
+    const { app: a, plans } = await app();
+    for (const path of ['owner=F', 'seller=S481', 'buyer=B', 'seller=S481&owner=F', 'visitors=1&owner=F']) {
+      plans.length = 0;
+      await a.request(`/api/records?${path}&status=0,1,2,3,4,5,6&before=2026-12-24T10:00:00Z&limit=100`);
+      expect(plans.filter((p) => /SEARCH|SCAN/.test(p) && p.includes('records')), path).toHaveLength(1);
+      expect(plans.join(), path).not.toMatch(/records_by_status|records_by_age|SCAN records/);
+    }
+    const { records } = await (await a.request('/api/records?seller=S481&status=3,4')).json() as { records: object[] };
+    expect(records).toHaveLength(1);
   });
 
   it('takes only a time to list from', async () => {
@@ -188,15 +200,38 @@ describe('the relay', () => {
 });
 
 describe('the public count of refusals', () => {
-  it('does not grow with calls made up about one invoice', async () => {
+  const refusing = () => {
     const db = openSqlite();
     const app = serve(context({ db, chain: { refusal: async () => 2 } }));
-    for (let i = 1; i <= 50; i++) {
-      const func = invoke(registry, 'pledge', address(Keypair.random().publicKey()), xdr.ScVal.scvBytes(Buffer.alloc(32, 7)), i128(BigInt(i)));
-      expect((await post(app, '/api/blocked', { func: func.toXdr('base64') })).status).toBe(200);
-    }
+    return {
+      db,
+      count: async () => (await db.all<{ n: number }>('SELECT count(*) AS n FROM blocked'))[0]!.n,
+      report: async (key: Buffer, amount: number) => {
+        const func = invoke(registry, 'pledge', address(Keypair.random().publicKey()), xdr.ScVal.scvBytes(key), i128(BigInt(amount)));
+        const answer = await post(app, '/api/blocked', { func: func.toXdr('base64') });
+        expect(answer.status).toBe(200);
+        expect(await answer.json()).toMatchObject({ blocked: true, name: 'AlreadyPledged' });
+      },
+    };
+  };
+  it('does not grow with calls made up about one invoice', async () => {
+    const { report, count, db } = refusing();
+    await db.batch(invoices(1, () => 'S'));
+    for (let i = 1; i <= 50; i++) await report(Buffer.alloc(32), i);
     // One a minute, and the test may cross into the next minute.
-    expect((await db.all<{ n: number }>('SELECT count(*) AS n FROM blocked'))[0]!.n).toBeLessThanOrEqual(2);
+    expect([1, 2]).toContain(await count());
+  });
+  it('does not take calls about invoices that do not exist', async () => {
+    const { report, count } = refusing();
+    for (let i = 1; i <= 50; i++) await report(randomBytes(32), i);
+    expect(await count()).toBe(0);
+  });
+  it('ends for the day at some point', async () => {
+    const { report, count, db } = refusing();
+    await db.batch(invoices(1, () => 'S'));
+    await db.batch(Array.from({ length: REFUSALS_PER_DAY }, (_, i): Statement => ['INSERT INTO blocked VALUES (?, ?, ?, 2, NULL)', String(i), new Date().toISOString(), 'pledge']));
+    await report(Buffer.alloc(32), 1);
+    expect(await count()).toBe(REFUSALS_PER_DAY);
   });
 });
 

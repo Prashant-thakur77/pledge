@@ -19,6 +19,8 @@ const PATIENCE_MS = 2_500;
 /** The public totals read the whole table, so they are counted again this often at most. */
 const COUNT_MS = 120_000;
 const KEY = /^[0-9a-f]{64}$/;
+/** The public log of refusals takes this many a day, whoever sends them. */
+export const REFUSALS_PER_DAY = 500;
 const OPEN = [Status.Pledged, Status.PartiallyPaid, Status.Disputed];
 
 /** The day of an invoice in India. Brazilian keys only tell the month, which is read as its first day. */
@@ -40,6 +42,12 @@ async function similar(db: Db, late: Late, r: DetailedRow) {
       return why ? [{ key: o.key, status: o.status, level: o.level, why }] : [];
     }).slice(0, 5);
 }
+
+/** What each state of an invoice means for someone who wants to finance it. */
+const STANDING: { [s in Status]: 'free' | 'taken' | 'disputed' | 'closed' } = {
+  [Status.Registered]: 'free', [Status.Pledged]: 'taken', [Status.PartiallyPaid]: 'taken', [Status.Disputed]: 'disputed',
+  [Status.Paid]: 'closed', [Status.Released]: 'closed', [Status.Cancelled]: 'closed',
+};
 
 type Make = (c: HttpContext) => Context;
 
@@ -85,8 +93,9 @@ function afterwards(c: HttpContext, work: Promise<unknown>) {
 export function createApp(make: Make) {
   const app = new Hono();
   const visitor = (c: HttpContext) => network(c.req.header('cf-connecting-ip') ?? 'local');
-  const limited = (kind: 'relay' | 'demo' | 'read') => async (c: HttpContext, next: () => Promise<void>) => {
-    if (!(await make(c).allow(kind, visitor(c)))) return c.json({ error: 'Too many requests. Wait a minute.' }, 429);
+  /** With `apart`, the calls are counted by themselves, so they do not use up what the visitor needs for others. */
+  const limited = (kind: 'relay' | 'demo' | 'read', apart = '') => async (c: HttpContext, next: () => Promise<void>) => {
+    if (!(await make(c).allow(kind, apart + visitor(c)))) return c.json({ error: 'Too many requests. Wait a minute.' }, 429);
     await next();
   };
 
@@ -240,8 +249,9 @@ export function createApp(make: Make) {
     const where: string[] = [];
     const args: Value[] = [];
     const match = (sql: string, ...values: Value[]) => { where.push(sql); args.push(...values); };
-    // A `+` keeps SQLite from choosing the index of that column. The visitors' invoices are the smaller part.
-    const only = visitors ? '+' : '';
+    // A `+` keeps SQLite from choosing the index of that column. The invoices of the visitors, or of one account, are the smaller part.
+    const one = Boolean(seller || owner || buyer);
+    const only = visitors || one ? '+' : '';
     if (visitors) match('load = 0');
     if (seller) match('seller = ?', seller);
     if (owner) match('owner = ?', owner);
@@ -251,11 +261,12 @@ export function createApp(make: Make) {
     const buyers = buyer ? [buyer_ref, ...(await db.all<{ id: string }>('SELECT id FROM bindings WHERE account = ?', buyer)).map((b) => b.id),
       ...late.events.filter((e) => e.type === 'bound' && e.data.account === buyer).map((e) => e.data.id as string)] : undefined;
     if (buyers) match('buyer_ref IN (SELECT value FROM json_each(?))', JSON.stringify(buyers));
-    // Each state has its own list, newest first, so no list is read further than it is shown.
-    const rows = (await Promise.all((statuses.length ? statuses : [undefined]).map((status) => {
-      const all = status === undefined ? where : [...where, `${only}status = ?`];
+    // Each state has its own list, newest first, so no list is read further than it is shown. One account's are read once.
+    const lists = !statuses.length ? [undefined] : one ? [statuses] : statuses.map((s) => [s]);
+    const rows = (await Promise.all(lists.map((states) => {
+      const all = states ? [...where, `${only}status IN (${states.map(() => '?').join()})`] : where;
       return db.all<DetailedRow>(`SELECT * FROM records ${all.length ? `WHERE ${all.join(' AND ')}` : ''} ORDER BY registered_at DESC LIMIT ?`,
-        ...args, ...(status === undefined ? [] : [status]), limit);
+        ...args, ...(states ?? []), limit);
     }))).flat();
     const wanted = (r: DetailedRow) => (!seller || r.seller === seller) && (!owner || r.owner === owner)
       && (!statuses.length || statuses.includes(r.status)) && (!offered || r.offered === 1)
@@ -376,7 +387,7 @@ export function createApp(make: Make) {
 
   // A refused call leaves no trace on the ledger. A visitor reports the call,
   // and it is only logged if the contract refuses it here too.
-  app.post('/api/blocked', limited('read'), async (c) => {
+  app.post('/api/blocked', limited('demo', 'refused '), async (c) => {
     const ctx = make(c);
     const { func } = parseSubmission({ ...((await c.req.json()) as object), auth: [] });
     const call = readCall(func);
@@ -385,10 +396,14 @@ export function createApp(make: Make) {
     if (code === undefined) return c.json({ blocked: false });
     const at = new Date().toISOString();
     const key = call.fn === 'register' || call.fn === 'bind' ? null : invoiceOf(call);
-    // Anyone can make up refused calls, so one about the same invoice and reason counts once a minute.
+    // Anyone can make up refused calls. So the invoice must exist, one about the same invoice and reason counts
+    // once a minute, and there is an end to it each day.
     const id = createHash('sha256').update([call.fn, code, key, at.slice(0, 16)].join()).digest('hex');
-    await ctx.db.batch([['INSERT OR IGNORE INTO blocked VALUES (?, ?, ?, ?, ?)', id, at, call.fn, code, key]])
-      .catch((e) => console.error(e)); // The visitor still gets the reason.
+    await fresh(c).then(({ late: { records } }) => ctx.db.batch([[
+      `INSERT OR IGNORE INTO blocked SELECT ?, ?, ?, ?, ? WHERE (? OR EXISTS (SELECT 1 FROM records WHERE key = ?))
+        AND (SELECT count(*) FROM (SELECT 1 FROM blocked WHERE at >= ? LIMIT ?)) < ?`,
+      id, at, call.fn, code, key, Number(key === null || records.has(key)), key, at.slice(0, 10), REFUSALS_PER_DAY, REFUSALS_PER_DAY,
+    ]])).catch((e) => console.error(e)); // The visitor still gets the reason.
     return c.json({ blocked: true, ...describeError(code) });
   });
 
@@ -398,8 +413,10 @@ export function createApp(make: Make) {
     const key = (c.req.param('key') ?? '').toLowerCase();
     if (!KEY.test(key)) return c.json({ error: 'An invoice key has 64 hexadecimal characters.' }, 400);
     const { chain, deployment } = make(c);
-    const free = await chain.read<boolean>(invoke(deployment.registry, 'is_free', xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))));
-    return c.json({ key, free });
+    const record = await chain.read<{ status: Status } | null | undefined>(invoke(deployment.registry, 'record', xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))));
+    // `free` alone would say the same about a sold invoice and one that nobody has registered yet.
+    const status = record ? STANDING[record.status] : 'not_registered';
+    return c.json({ key, status, free: status === 'free' });
   });
 
   // --- The paid check ---

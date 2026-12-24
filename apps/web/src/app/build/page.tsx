@@ -101,7 +101,7 @@ export default function Build() {
       <Reveal as="section" className="wrap pt-28" aria-labelledby="http">
         <SectionHead tag="Over HTTP" id="http" className="max-w-[16ch]">A check an agent pays for itself</SectionHead>
         <div className="sheet rows mt-10">
-          {[['GET /api/check/{key}', 'Is it free?', 'Nothing, with a rate limit'], ['GET /v1/check/{key}', 'Status, proof level, size and seller exposure as ranges', `${x402.price_usdc} USDC over x402`]].map(([req, what, price]) => (
+          {[['GET /api/check/{key}', 'Free, taken, disputed, closed, or not registered', 'Nothing, with a rate limit'], ['GET /v1/check/{key}', 'Status, proof level, size and seller exposure as ranges', `${x402.price_usdc} USDC over x402`]].map(([req, what, price]) => (
             <div key={req} className="grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[16rem_1fr_14rem]"><span className="mono">{req}</span><span>{what}</span><span className="figure text-ink-2">{price}</span></div>
           ))}
         </div>

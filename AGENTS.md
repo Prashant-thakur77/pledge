@@ -49,6 +49,6 @@ pnpm readme:numbers               # rewrite the numbers in the documents
 
 ## Use the live register without this repository
 
-- `GET https://pledge.prashantthakur.dev/api/check/{key}`: is this invoice free?
+- `GET https://pledge.prashantthakur.dev/api/check/{key}`: is this invoice `free`, `taken`, `disputed`, `closed` or `not_registered`?
 - `GET https://pledge.prashantthakur.dev/v1/check/{key}`: proof level, size and exposure, for 0.001 USDC over x402.
 - [Integration guide](docs/integrate.md) for contracts and JavaScript.

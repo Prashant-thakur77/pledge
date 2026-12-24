@@ -1,5 +1,5 @@
 import { Keypair, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
-import { Jurisdiction, fromHex, identifierHash, parseChave, parseIndiaQr } from '@pledge/sdk';
+import { Jurisdiction, Status, fromHex, identifierHash, parseChave, parseIndiaQr } from '@pledge/sdk';
 import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
@@ -146,10 +146,27 @@ describe('index', () => {
   });
 });
 
+describe('the free check', () => {
+  it('tells an invoice that nobody registered from one that is taken', async () => {
+    const at = async (status?: Status) => {
+      const { app } = setup({ chain: { read: async () => (status === undefined ? null : { status }) } } as unknown as Partial<Context>);
+      return (await app.request(`/api/check/${'a'.repeat(64)}`)).json();
+    };
+    expect(await at()).toEqual({ key: 'a'.repeat(64), status: 'not_registered', free: false });
+    expect(await at(Status.Registered)).toMatchObject({ status: 'free', free: true });
+    expect(await at(Status.Pledged)).toMatchObject({ status: 'taken', free: false });
+    expect(await at(Status.PartiallyPaid)).toMatchObject({ status: 'taken', free: false });
+    expect(await at(Status.Disputed)).toMatchObject({ status: 'disputed', free: false });
+    for (const over of [Status.Paid, Status.Released, Status.Cancelled]) expect(await at(over)).toMatchObject({ status: 'closed', free: false });
+  });
+});
+
 describe('blocked attempts', () => {
   const func = b64(invoke(REGISTRY, 'pledge', address(someone), xdr.ScVal.scvBytes(Buffer.alloc(32, 7))));
   it('logs a call once, after reproducing the refusal', async () => {
-    const { app, post } = setup();
+    const { app, post, ctx } = setup();
+    await ctx.db.batch([[`INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, token, advance, owed, paid,
+      external, registered_at, last_event, due) VALUES (?, 'S', 3, 0, '1', 'INR', 1, 2, 0, 'U', '8', '10', '0', 0, '2026-12-24T10:00:00Z', '1', 1)`, '07'.repeat(32)]]);
     expect((await post('/api/blocked', { func })).body).toMatchObject({ blocked: true, name: 'AlreadyPledged' });
     await post('/api/blocked', { func });
     const { blocked } = (await (await app.request('/api/blocked')).json()) as { blocked: object[] };
@@ -196,6 +213,9 @@ describe('demo helpers', () => {
     const india = demoInvoice('IN', 897.62, invoiceKey);
     expect(parseIndiaQr(india.document)).toMatchObject({ face: 89762n, sellerGstin: india.identifier, issuer: 'TEST' });
     expect(isMadeUp(Jurisdiction.India, india.identifier)).toBe(true);
+    const [one, two] = [india.document, india.twin!].map(parseIndiaQr) as [ReturnType<typeof parseIndiaQr>, ReturnType<typeof parseIndiaQr>];
+    expect([two.sellerGstin, two.buyerGstin, two.face]).toEqual([one.sellerGstin, one.buyerGstin, one.face]);
+    expect(two.documentNumber).not.toBe(one.documentNumber);
     for (let i = 0; i < 200; i++) expect(isMadeUp(Jurisdiction.Brazil, testCnpj())).toBe(true);
     const brazil = demoInvoice('BR', 100, invoiceKey);
     expect(parseChave(brazil.document).issuer).toBe(brazil.identifier);

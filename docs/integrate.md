@@ -70,7 +70,7 @@ if (await checkFree(registry, key)) { /* nobody has financed it */ }
 
 | Request | Answer | Price |
 |---|---|---|
-| `GET /api/check/{key}` | Is it free? | Nothing, with a rate limit |
+| `GET /api/check/{key}` | `free`, `taken`, `disputed`, `closed`, or `not_registered` if nobody has registered it | Nothing, with a rate limit |
 | `GET /v1/check/{key}` | Status, proof level, size and seller exposure as ranges | 0.001 USDC over x402 |
 
 The paid check answers `402` with its price. Any x402 client can pay it on `stellar:testnet`, and the network fee is
