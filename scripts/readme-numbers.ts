@@ -13,6 +13,7 @@ const [fraud, soak, latency, sample, costs, rs256, replay, x402, passkey, pool, 
   'contract_costs', 'private_register', 'price_guard',
 ].map(load);
 const wasm = load('wasm_match');
+const built = load('signed_build');
 /** Whether the code on the ledger is this repository's build; tokens and oracles are other people's contracts. */
 const codeOf = (id: string) => {
   const r = wasm.contracts.find((c: { contract: string }) => c.contract === id);
@@ -103,7 +104,9 @@ const blocks: Record<string, () => string> = {
     ['Payment passport', d.passport], ['Cover pool', d.cover], ['Price guard', d.price_guard],
   ].map(([name, id]) => [name, contract(id), codeOf(id)])) + `\n\n${wasm.same} of ${wasm.total} contracts this project deployed run exactly the Wasm that \`stellar contract build\` `
     + `makes from commit \`${wasm.commit.slice(0, 7)}\`: the hashes of the code fetched from the ledger and of the local build are the same `
-    + `(\`node scripts/verify-wasm.ts\`, ${minute(wasm.generated_at)}). CI rebuilds the register and the note and fails if their hashes differ from the deployed ones.`
+    + `(\`node scripts/verify-wasm.ts\`, ${minute(wasm.generated_at)}). CI rebuilds all of them and fails if a hash differs.`
+    + `\n\nGitHub signs what CI built. ${built.signed} of ${built.total} contracts on testnet run a file with such a signature (\`node scripts/signed-build.ts\`, ${minute(built.generated_at)}). To check one yourself:`
+    + `\n\n\`\`\`bash\nstellar contract fetch --network testnet --id ${d.cover} --out-file code.wasm\ngh attestation verify code.wasm --repo ${built.repository}\n\`\`\``
     + `\n\nRegistry Wasm SHA-256: \`${d.wasm_hash}\`\n\n${history()}`
     + `On the Stellar Registry the contract is [\`${d.stellar_registry.name}\`](https://testnet.rgstry.xyz/contracts/${d.stellar_registry.name}) (${tx(d.stellar_registry.name_tx)}) and its code is `
     + `[\`${d.stellar_registry.code}\`](https://testnet.rgstry.xyz/wasms/${d.stellar_registry.code}) ${d.stellar_registry.version} (${tx(d.stellar_registry.publish_tx)}).`,
@@ -168,6 +171,7 @@ const blocks: Record<string, () => string> = {
     ['The signature check alone fits in one transaction', `${rs256.networks.testnet.cost.verify.percent_of_limit}% of its instruction limit`, '`node eval/bench_rs256.ts testnet`'],
     ['So does a zero-knowledge proof', `${hidden.cost.by_proof_percent_of_limit}% of the limit`, '`node eval/private_check.ts testnet`'],
     ['The contracts on testnet are the code here', `${wasm.same} of ${wasm.total}${wasm.contracts.some((c: { proposed?: boolean }) => c.proposed) ? ', and the register once its waiting upgrade has run' : ''}`, '`node scripts/verify-wasm.ts`'],
+    ['GitHub built that code from this repository', `${built.signed} of ${built.total} run a file that GitHub signed`, '`node scripts/signed-build.ts`'],
   ]),
   main_contracts: () => table(['Contract', 'Address'], [
     ['Invoice register', d.registry], ['Invoice vault', d.vault], ['Notes, factory', d.notes], ['Payment passport', d.passport], ['Cover pool', d.cover],

@@ -21,7 +21,14 @@ comparison against Stellar's public servers.
 | Cover pool | [`CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX`](https://stellar.expert/explorer/testnet/contract/CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX) | same as `pledge_cover.wasm` built here |
 | Price guard | [`CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV`](https://stellar.expert/explorer/testnet/contract/CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV) | same as `price_guard.wasm` built here |
 
-10 of 11 contracts this project deployed run exactly the Wasm that `stellar contract build` makes from commit `38c5b6e`: the hashes of the code fetched from the ledger and of the local build are the same (`node scripts/verify-wasm.ts`, 2026-12-24 10:58 UTC). CI rebuilds the register and the note and fails if their hashes differ from the deployed ones.
+10 of 11 contracts this project deployed run exactly the Wasm that `stellar contract build` makes from commit `38c5b6e`: the hashes of the code fetched from the ledger and of the local build are the same (`node scripts/verify-wasm.ts`, 2026-12-24 10:58 UTC). CI rebuilds all of them and fails if a hash differs.
+
+GitHub signs what CI built. 10 of 11 contracts on testnet run a file with such a signature (`node scripts/signed-build.ts`, 2026-12-24 13:16 UTC). To check one yourself:
+
+```bash
+stellar contract fetch --network testnet --id CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX --out-file code.wasm
+gh attestation verify code.wasm --repo Prashant-thakur77/pledge
+```
 
 Registry Wasm SHA-256: `2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71`
 

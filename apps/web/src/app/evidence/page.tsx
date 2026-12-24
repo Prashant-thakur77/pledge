@@ -7,7 +7,7 @@ import { Fold, Run } from '@/components/run';
 import { PageHead } from '@/components/ui';
 import { count, day, trimIds } from '@/lib/format';
 import { KINDS, SYSTEMS, SYSTEM_NAMES, percent } from '@/lib/story';
-import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, priceGuard as guard, replay, notesVault as nv, rs256, sample, soak, wasmMatch, withdrawal, x402 } from '@/lib/results';
+import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, priceGuard as guard, replay, notesVault as nv, rs256, sample, signedBuild, soak, wasmMatch, withdrawal, x402 } from '@/lib/results';
 
 interface Change { propose_tx: string; ready_at: string; execute_tx?: string }
 const upgrades: Change[] = deployment.upgrades;
@@ -143,6 +143,7 @@ export default function Evidence() {
 
       <Section id="contracts" title="Contracts on testnet">
         <p className="mt-4 max-w-[64ch] text-lg">{ours.same} of the {ours.all} contracts we put on testnet run exactly the code this repository builds. {ours.same < ours.all && 'The other is the register: its next version is built here and waits its two days in public, as described below. '}<code className="mono text-[0.9em]">node scripts/verify-wasm.ts</code> compares them. The tokens, the Reflector rates and the Soroswap router belong to others.</p>
+        <p className="mt-4 max-w-[64ch] text-lg">GitHub built the code of {signedBuild.signed} of them from the public repository and <a className="link" href={`https://github.com/${signedBuild.repository}/attestations`}>signed the files</a>. <code className="mono text-[0.9em]">gh attestation verify</code> checks such a file, and <code className="mono text-[0.9em]">node scripts/signed-build.ts</code> fetches each one from the ledger and checks it.</p>
         <Addresses rows={[['Invoice registry', deployment.registry], ['USDC (Circle)', deployment.tokens.USDC]]} />
         <Fold title={`${OTHERS.length} more contracts`} className="mt-4"><Addresses rows={OTHERS} /></Fold>
         {vaultSeed && <p className="mt-4 max-w-[64ch] text-ink-2">The project put {vaultSeed.usdc} test USDC into the vault so that visitors&rsquo; invoices fit its rules, last in <Tx hash={vaultSeed.txs.at(-1)!} />. The depositors&rsquo; keys were not kept.</p>}

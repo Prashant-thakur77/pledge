@@ -12,6 +12,7 @@ import soak from '../../../../eval/results/soak.json';
 import sample from '../../../../eval/results/testnet_sample.json';
 import withdrawal from '../../../../eval/results/withdrawal.json';
 import x402 from '../../../../eval/results/x402.json';
+import signedBuild from '../../../../eval/results/signed_build.json';
 import wasmMatch from '../../../../eval/results/wasm_match.json';
 import accessKeys from '../../../../eval/results/access_keys.json';
 import localPay from '../../../../eval/results/local_pay.json';
@@ -23,4 +24,4 @@ import cover from '../../../../eval/results/cover.json';
 import privateRegister from '../../../../eval/results/private_register.json';
 import priceGuard from '../../../../eval/results/price_guard.json';
 
-export { accessKeys, accountsLocal, accountsTestnet, cover, localPay, noteMarket, notesVault, costs, dataset, fraud, indexer, latency, passkey, pool, priceGuard, privateRegister, replay, rs256, sample, soak, wasmMatch, withdrawal, x402 };
+export { accessKeys, accountsLocal, accountsTestnet, cover, localPay, noteMarket, notesVault, costs, dataset, fraud, indexer, latency, passkey, pool, priceGuard, privateRegister, replay, rs256, sample, signedBuild, soak, wasmMatch, withdrawal, x402 };
