@@ -1,9 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { readQr } from '@/lib/qr';
+import { NoReader, readQr } from '@/lib/qr';
 import { Notice } from './ui';
-
-const NO_READER = 'The QR reader did not load. Check your connection, or paste the text.';
 
 /** The text of a signed QR code: pasted, or read from a picture or camera. */
 export function QrInput({ value, onChange }: { value: string; onChange: (text: string) => void }) {
@@ -23,7 +21,7 @@ export function QrInput({ value, onChange }: { value: string; onChange: (text: s
       const text = await readQr(image, image.width, image.height);
       if (text) onChange(text); else setMessage('No QR code was found. Crop the picture to the code and try again.');
     } catch {
-      setMessage(NO_READER);
+      setMessage(new NoReader().message);
     } finally {
       image.close();
     }
@@ -54,7 +52,7 @@ export function QrInput({ value, onChange }: { value: string; onChange: (text: s
           await new Promise((r) => setTimeout(r, 250));
         }
       } catch {
-        giveUp(NO_READER);
+        giveUp(new NoReader().message);
       }
     })();
     return () => { stopped = true; off(); };

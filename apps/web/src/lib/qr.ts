@@ -1,9 +1,9 @@
-// Reads the text of a QR code from a picture or a camera frame. The signed code
+// Reads the QR codes in a picture or a camera frame. The signed code
 // of an e-invoice has more than a hundred squares on each side, so the reader
 // has to cope with small squares, a tilted hand and a shadow.
 
 interface Detector { detect(source: CanvasImageSource): Promise<{ rawValue: string }[]> }
-type Reader = (source: CanvasImageSource, width: number, height: number) => Promise<string | undefined>;
+type Reader = (source: CanvasImageSource, width: number, height: number) => Promise<string[]>;
 
 /** Larger pictures are made smaller first: phones refuse a canvas of the size their own camera takes. */
 const LONGEST = 3_000;
@@ -27,8 +27,8 @@ function ours(): Promise<Reader> {
       [canvas.width, canvas.height] = [Math.round(width * scale), Math.round(height * scale)];
       const draw = canvas.getContext('2d', { willReadFrequently: true })!;
       draw.drawImage(source, 0, 0, canvas.width, canvas.height);
-      const [found] = await readBarcodes(draw.getImageData(0, 0, canvas.width, canvas.height), { formats: ['QRCode'], maxNumberOfSymbols: 1 });
-      return found?.text || undefined;
+      const found = await readBarcodes(draw.getImageData(0, 0, canvas.width, canvas.height), { formats: ['QRCode'] });
+      return found.map((f) => f.text).filter(Boolean);
     };
   })();
   // A download that failed can be tried again.
@@ -36,7 +36,25 @@ function ours(): Promise<Reader> {
   return zxing;
 }
 
-export const readQr: Reader = async (source, width, height) => {
-  const [found] = await native()?.detect(source).catch(() => []) ?? [];
-  return found?.rawValue || (await ours())(source, width, height);
+/** The signed code of an e-invoice is three long parts with dots between them. */
+const SIGNED = /eyJ[\w-]{10,}\.[\w-]{40,}\.[\w-]{300,}/g;
+export const signedIn = (text: string): string[] => text.match(SIGNED) ?? [];
+
+/** The reader could not be fetched. The picture may be fine. */
+export class NoReader extends Error {
+  override message = 'The QR reader did not load. Check your connection, or paste the text.';
+}
+
+/** Every code in the picture. */
+export const readQrs: Reader = async (source, width, height) => {
+  const found = (await native()?.detect(source).catch(() => []) ?? []).map((f) => f.rawValue).filter(Boolean);
+  if (found.some((t) => signedIn(t).length)) return found;
+  const read = await ours().catch(() => { throw new NoReader(); });
+  return [...found, ...await read(source, width, height)];
 };
+
+/** The one that the government signed, or else the first. Many invoices also carry a code for paying them. */
+export async function readQr(source: CanvasImageSource, width: number, height: number): Promise<string | undefined> {
+  const found = await readQrs(source, width, height);
+  return found.find((t) => signedIn(t).length) ?? found[0];
+}

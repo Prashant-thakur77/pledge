@@ -14,7 +14,7 @@ const site = join(root, 'apps/web/out');
 const service = process.env.SERVICE_URL ?? 'https://pledge.prashantthakur.dev';
 const port = Number(process.env.PORT ?? 3000);
 const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm', '.mp4': 'video/mp4', '.webp': 'image/webp',
 };
 if (!existsSync(join(site, 'index.html'))) throw new Error('the site is not built: run pnpm start, or pnpm -r build first');

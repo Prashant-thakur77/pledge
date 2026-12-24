@@ -2,7 +2,7 @@
 // show itself, and nothing may throw.
 import { type Page, expect, test } from '@playwright/test';
 
-const PAGES = ['/', '/try', '/how', '/fraud', '/market', '/build', '/seller', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
+const PAGES = ['/', '/try', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
 
 const FAULTS: Record<string, (page: Page) => Promise<unknown>> = {
   'the browser blocks storage': (page) => page.addInitScript(() => {
@@ -48,7 +48,7 @@ test('silence is never shown as an answer', async ({ page }) => {
   await page.getByLabel('Invoice', { exact: true }).fill(KEY);
   await page.getByRole('button', { name: 'Look it up' }).click();
   await expect(page.getByText('The Stellar network did not answer.')).toBeVisible();
-  await expect(page.getByText('This invoice is not in the register.')).toHaveCount(0);
+  await expect(page.getByText('Nobody has registered this invoice here')).toHaveCount(0);
   await page.goto('/factor');
   await expect(page.getByText('No answer came back. Check your connection and try again.').first()).toBeVisible();
   await expect(page.getByText('Nothing at the moment.')).toHaveCount(0);
@@ -60,7 +60,7 @@ test('a "no" from the register is shown as one', async ({ page }) => {
   await page.goto('/explorer');
   await page.getByLabel('Invoice', { exact: true }).fill(KEY);
   await page.getByRole('button', { name: 'Look it up' }).click();
-  await expect(page.getByText('This invoice is not in the register.')).toBeVisible();
+  await expect(page.getByText('Nobody has registered this invoice here')).toBeVisible();
 });
 
 test('the demos on the home page do not call a dead network a refusal', async ({ page }) => {

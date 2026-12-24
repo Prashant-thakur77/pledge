@@ -6,9 +6,11 @@
 - [Evidence](/evidence): every measurement, with the command that repeats it and the list of simulated parts
 - [Source code](https://github.com/Prashant-thakur77/pledge)
 
+- [Check a pile](/check): check the signatures of many Indian e-invoices in the browser, find copies, and see which are taken
+
 ## API
 
-- GET /api/check/{key}: whether one invoice is free to finance
+- GET /api/check/{key}: whether one invoice is free, taken, disputed, closed or not_registered
 - GET /api/records: registered invoices, newest first
 - GET /api/records/{key}: one invoice with its history
 - GET /api/config: contract addresses in use

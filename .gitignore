@@ -7,6 +7,7 @@ dist/
 .wrangler/
 out/
 apps/web/public/prover/
+apps/web/public/pdf/
 *.tsbuildinfo
 
 # secrets and local config

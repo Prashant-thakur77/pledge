@@ -16,7 +16,7 @@ export function Mark({ className = 'size-7' }: { className?: string }) {
   );
 }
 
-const STORY = [['/how', 'How it works'], ['/fraud', 'Fraud'], ['/build', 'Build'], ['/evidence', 'Evidence']] as const;
+const STORY = [['/check', 'Check a pile'], ['/how', 'How it works'], ['/fraud', 'Fraud'], ['/build', 'Build'], ['/evidence', 'Evidence']] as const;
 const DESKS = [
   ['/seller', 'Seller', 'Register an invoice and offer it'],
   ['/factor', 'Financier', 'Take an invoice and pay for it'],
@@ -63,7 +63,7 @@ export function Header() {
   const deskHere = [...DESKS, ...MORE].some(([h]) => h === path);
   return (
     <header className="sticky top-0 z-30 border-b border-ink bg-paper/95 backdrop-blur-sm">
-      <p className="bg-night py-1 text-center font-mono text-[0.66rem] leading-5 tracking-[0.06em] text-paper uppercase">Testnet &middot; no real money<span className="hidden sm:inline"> &middot; invoices signed with TEST keys</span></p>
+      <p className="bg-night py-1 text-center font-mono text-[0.66rem] leading-5 tracking-[0.06em] text-paper uppercase">Testnet &middot; no real money<span className="hidden sm:inline"> &middot; invoices made here carry TEST keys</span></p>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-ink focus:px-4 focus:py-3 focus:text-paper">Skip to content</a>
       <div ref={box} className="wrap flex min-h-16 items-center justify-between gap-x-6">
         <Link href="/" className="logo flex min-h-11 items-center gap-2.5 font-display text-[1.45rem] font-bold tracking-[0.07em]" onClick={done}>
@@ -100,7 +100,7 @@ export function Header() {
         )}
         {open === 'menu' && (
           <div id="menu" className="slip-drop absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-b border-ink bg-sheet px-5 pt-4 pb-8 lg:hidden">
-            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/build', 'Build', 'Call it from your own contract'], ['/evidence', 'Evidence', 'Every transaction, every measurement']]} here={path} done={done} />
+            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/check', 'Check a pile', 'Many e-invoices at once, in your browser'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/build', 'Build', 'Call it from your own contract'], ['/evidence', 'Evidence', 'Every transaction, every measurement']]} here={path} done={done} />
             <div className="mt-6"><Group title="Desks" items={DESKS} here={path} done={done} /></div>
             <div className="mt-6"><Group title="More" items={MORE} here={path} done={done} /></div>
             <Link href="/try" className="btn mt-7 w-full" onClick={done}>Sell one invoice twice</Link>
