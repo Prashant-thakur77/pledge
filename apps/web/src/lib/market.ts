@@ -1,7 +1,7 @@
 // Calls to the contracts built on the registry: the vault, the notes factory, each note and the cover pool.
 import { Address, nativeToScVal, scValToNative, type xdr } from '@stellar/stellar-sdk';
-import { fromHex } from '@pledge/sdk';
-import { type Explainer, type Sent, type Wallet, hostCall, send, simulate } from '@pledge/wallet';
+import { fromHex, meaningOf } from '@pledge/sdk';
+import { type Meaning, type Sent, type Wallet, hostCall, send, simulate } from '@pledge/wallet';
 import { type Session, relay } from './session';
 
 export const address = (a: string) => Address.fromString(a).toScVal();
@@ -57,20 +57,15 @@ const COVER: Record<number, string> = {
   17: 'You do not hold that many shares.',
 };
 
-/** Reads a contract's refusal code with the meaning it has in that contract. Token errors keep their own wording. */
-const explainer = (labels: Record<number, string>): Explainer => (error) => {
-  if (/balance|trustline/i.test(error)) return undefined;
-  const code = Number(/Error\(Contract, #(\d+)\)/.exec(error)?.[1]);
-  return labels[code] ? { message: labels[code] } : undefined;
-};
-export const explainVault = explainer(VAULT);
-export const explainNotes = explainer(NOTES);
-export const explainNote = explainer(NOTE);
-export const explainCover = explainer(COVER);
+const meaning = (labels: Record<number, string>): Meaning => (code) => (labels[code] ? { message: labels[code] } : undefined);
+export const explainVault = meaning(VAULT);
+export const explainNotes = meaning(NOTES);
+export const explainNote = meaning(NOTE);
+export const explainCover = meaning(COVER);
 
-/** Has `wallet` approve a call on `contract`; the site pays the fee. */
-export const call = <T>(s: Session, wallet: Wallet, contract: string, fn: string, args: xdr.ScVal[], known: Explainer): Promise<Sent<T>> =>
-  send<T>(s.net, wallet, hostCall(contract, fn, args), relay, known);
+/** Has `wallet` approve a call on `contract`; the site pays the fee. The register behind it may refuse too, in its own words. */
+export const call = <T>(s: Session, wallet: Wallet, contract: string, fn: string, args: xdr.ScVal[], known: Meaning): Promise<Sent<T>> =>
+  send<T>(s.net, wallet, hostCall(contract, fn, args), relay, { [s.config.registry]: meaningOf, [contract]: known });
 
 /** A contract's answer to a question, without sending anything. */
 export async function read<T>(s: Session, contract: string, fn: string, args: xdr.ScVal[] = []): Promise<T> {

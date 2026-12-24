@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T08:32:20.939Z",
-  "commit": "ae3aeb11441acfaf08a28651a5beb649d43d6b39",
-  "uncommitted_changes": true,
+  "generated_at": "2026-12-24T08:36:41.329Z",
+  "commit": "80d371dc52c762ab38d22f231910238784538ae9",
+  "uncommitted_changes": false,
   "network": "testnet",
   "contract": "CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV",
   "link": "https://stellar.expert/explorer/testnet/contract/CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV",
@@ -16,64 +16,64 @@
         "name": "Reflector, exchange rates, EUR",
         "contract": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
         "counted": true,
-        "usd": 1.06809217339503,
-        "age_seconds": 116
+        "usd": 1.0678,
+        "age_seconds": 76
       },
       {
         "name": "Reflector, crypto exchanges, EURC",
         "contract": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
         "counted": true,
-        "usd": 1.06780100731055,
-        "age_seconds": 116
+        "usd": 1.0673658419694,
+        "age_seconds": 76
       },
       {
         "name": "Chainlink, EURC / USD",
         "contract": "CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4",
         "counted": true,
         "usd": 1.06821436773576,
-        "age_seconds": 75537
+        "age_seconds": 75797
       }
     ],
-    "spread_bps": 3.87,
-    "price": 1.06809217339503,
+    "spread_bps": 7.95,
+    "price": 1.0678,
     "instructions": 4192638
   },
   "with_a_lying_feed": {
-    "contract": "CC5INADNKCCYWQE5C7ACPHOWOKE7Z7PKK6CRIQHJE6ADZQSGVCFWDZVC",
-    "mock": "CAOV4V72RYMWUNCH553GYNRH4F4SUGSPRXT4X6AUH6ZYCEUGJQ76CI3W",
-    "mock_tx": "4a626e37ee6c7f82091d5d896ee17dd020e1e4e16ca68751e49bddb82cf21b47",
+    "contract": "CD6TMW2KPRJKKYJYCA2EZS5H4IFL754KYNTYETMXXJAZMFSOAUQ7N4KJ",
+    "mock": "CDIJTF5OROH3U463YRJQGZEJK6JVWFJPXIX3H2HRFONRIJLXTGIA5UXS",
+    "mock_tx": "9bc2639f97c2ddace4401d0648da17cba1ff667f91bbf5decd735cd0f1ff0e82",
     "sources": [
       {
         "name": "Reflector, exchange rates, EUR",
         "contract": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
         "counted": true,
-        "usd": 1.06809217339503,
-        "age_seconds": 141
+        "usd": 1.0678,
+        "age_seconds": 101
       },
       {
         "name": "Reflector, crypto exchanges, EURC",
         "contract": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
         "counted": true,
-        "usd": 1.06780100731055,
-        "age_seconds": 141
+        "usd": 1.0673658419694,
+        "age_seconds": 101
       },
       {
         "name": "Chainlink, EURC / USD",
         "contract": "CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4",
         "counted": true,
         "usd": 1.06821436773576,
-        "age_seconds": 75562
+        "age_seconds": 75822
       },
       {
         "name": "MOCK, set by hand to twice the price",
-        "contract": "CAOV4V72RYMWUNCH553GYNRH4F4SUGSPRXT4X6AUH6ZYCEUGJQ76CI3W",
+        "contract": "CDIJTF5OROH3U463YRJQGZEJK6JVWFJPXIX3H2HRFONRIJLXTGIA5UXS",
         "counted": true,
-        "usd": 2.136184,
-        "age_seconds": 141
+        "usd": 2.1356,
+        "age_seconds": 101
       }
     ],
-    "spread_bps": 10005.45,
+    "spread_bps": 10008.14,
     "price": null,
-    "instructions": 4704091
+    "instructions": 4703207
   }
 }

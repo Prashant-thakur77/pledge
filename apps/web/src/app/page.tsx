@@ -7,45 +7,30 @@ import { Seal } from '@/components/seal';
 import { Tamper } from '@/components/tamper';
 import { count } from '@/lib/format';
 import { LADDER } from '@/lib/story';
-import { accessKeys, accountsLocal, accountsTestnet, costs, cover, indexer, notesVault, replay, rs256 } from '@/lib/results';
+import { costs, fraud, replay } from '@/lib/results';
 
 const src = (href: string, text: string) => <a className="link" href={href}>{text}</a>;
 
 export default function Home() {
   const sample = readFileSync(`${process.cwd()}/../../fixtures/in/nic_published_sample.jwt`, 'utf8').trim();
   const { register_india, pledge } = costs.operations;
+  const feb = fraud.months['202402'];
+  const caught = (kind: keyof typeof feb.systems.pledge_signed.by_kind) => `${Number(feb.systems.pledge_signed.by_kind[kind].percent.toFixed(1))}%`;
   const step = (outcome: string) => replay.steps.find((s) => s.outcome === outcome);
   const usdc = (outcome: string) => step(outcome)?.step.match(/([\d.]+) USDC/)?.[1];
-  const pqAck = accountsTestnet.steps.find((s) => s.outcome === 'ACKNOWLEDGED')!;
-  const agentRefused = accountsTestnet.steps.slice(accountsTestnet.steps.findIndex((s) => s.step.startsWith('Deploy agent_account'))).filter((s) => s.outcome.startsWith('REFUSED')).length;
-  const share = (v: string) => Number(v).toFixed(4);
-  const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 1 : 0)}%`;
-  const STANDS = [
-    ['/market#notes', 'Receivable notes', 'A held invoice splits into notes. When the buyer pays, every holder redeems their share.',
-      Object.values(notesVault.notes.payouts).map((h) => h.paid_usdc).join(' + ') + ' USDC', `paid out to ${Object.keys(notesVault.notes.payouts).length} holders`],
-    ['/market#vault', 'A vault anyone can fund', 'Depositors share the returns. The contract finances only invoices that meet its rules.',
-      `${share(notesVault.vault.before.usdc_per_share)} → ${share(notesVault.vault.after_payment.usdc_per_share)}`, 'USDC per share, once the buyer paid'],
-    ['/market#cover', 'Cover priced by a payment record', 'A passport counts whether each buyer paid by the due date. A pool insures invoices at a rate set by that count, and takes the invoice over when it pays a claim.',
-      `${pct(cover.cover.rate_bps)} vs ${pct(cover.cover.new_buyer_rate_bps)}`, 'for a buyer who paid on time, against a new buyer'],
-    ['/build#agent', 'An agent with a spending limit', 'A program pays for checks over x402 from a contract account. Its own key may only pay listed payees, up to a daily limit.',
-      `${agentRefused} refused`, `calls outside its rules; the paid check returned HTTP ${accountsTestnet.x402.status}`],
-    ['/build#pq', 'A post-quantum buyer', 'A buyer confirms what it owes with an ML-DSA-44 signature, checked by the network.',
-      `${((pqAck.instructions! / accountsLocal.tx_instruction_limit_testnet) * 100).toFixed(1)}%`, 'of a transaction’s instruction limit'],
-  ] as const;
   return (
     <>
       <div className="wrap grid items-start gap-x-16 gap-y-12 overflow-x-clip pt-12 pb-20 lg:grid-cols-[1fr_1.05fr] lg:pt-20">
         <div>
           <p className="tag">Invoice register &middot; Stellar testnet</p>
           <h1 className="display mt-5">One invoice. One financier.</h1>
-          <p className="lead mt-7 max-w-[38ch]">
-            Some sellers raise money by selling the same invoice to two financiers. PLEDGE is a shared register on Stellar:
-            its contract checks the tax authority&rsquo;s signature, lets one financier take the invoice and pay for it in the same
-            transaction, and refuses the next one.
+          <p className="lead mt-7 max-w-[40ch]">
+            For lenders who pay USDC against invoices. Ask PLEDGE before you pay: it checks the tax authority&rsquo;s signature,
+            pays the seller and locks the invoice to you in one transaction. The next lender is refused.
           </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link className="btn" href="/factor">Finance a test invoice</Link>
-            <Link className="btn btn-line" href="/seller">Register one</Link>
+          <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Link className="btn" href="/try">Try to sell it twice</Link>
+            <a className="link min-h-11 content-center" href="https://youtu.be/7NRyAEa7Tw8" target="_blank" rel="noreferrer">Watch the film, five minutes</a>
           </div>
         </div>
         <Counterfoil id={replay.invoice} face={`${usdc('PAID')} USDC`} advance={`${usdc('PLEDGED')} USDC`}
@@ -61,7 +46,8 @@ export default function Home() {
           <div className="grid content-start gap-5 text-lg leading-relaxed">
             <p>First Brands filed for bankruptcy on 28 September 2025 with about <strong className="font-bold text-khata-ink">$2.3 billion</strong> in {src('https://www.willkie.com/publications/2026/01/first-brands-how-to-avoid-being-two-timed-by-your-collateral', 'factoring liabilities')}.</p>
             <p>US prosecutors describe an invoice for <strong className="font-bold text-khata-ink">$8,976.24</strong>. It was sold to one factor as $17,826.26 and three days later to another as {src('https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands', '$463,734.92')}. These are allegations.</p>
-            <p>A factor who is handed an invoice has no shared place to ask two questions: is it real, and has someone already bought it?</p>
+            <p>A lender who is handed an invoice has no shared place to ask two questions: is it real, and has someone already bought it?</p>
+            <p>No government signs invoices in the US. There, the buyer&rsquo;s own confirmation of the debt would have to stop this. In India, the tax authority&rsquo;s signature does.</p>
             <p><Link className="link font-semibold" href="/fraud">What the register catches, and what it does not</Link></p>
           </div>
         </div>
@@ -110,30 +96,15 @@ export default function Home() {
         <pre tabIndex={0} className="on-night self-start overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{CODE}</code></pre>
       </Reveal>
 
-      <Reveal as="section" className="wrap pt-28" aria-labelledby="stands">
-        <SectionHead tag="Running on testnet" id="stands" className="max-w-[20ch]">New markets that stand on the register</SectionHead>
-        <p className="lead mt-5 max-w-[56ch] text-ink-2">Once an invoice can only be taken once, it can be passed on, pooled, insured and paid for by programs. Each of these is a separate contract that calls the register.</p>
-        <ul className="mt-10 border-t-2 border-ink">
-          {STANDS.map(([href, title, line, figure, note]) => (
-            <li key={href} className="rise border-b border-rule">
-              <Link href={href} className="group grid gap-x-10 gap-y-2 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_15rem] md:items-baseline">
-                <span className="font-display text-[1.7rem] leading-tight group-hover:underline">{title}</span>
-                <span className="text-ink-2">{line}</span>
-                <span><span className="figure block text-[1.5rem] leading-tight font-semibold">{figure}</span><span className="text-[0.92rem] text-ink-2">{note}</span></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Reveal>
-
       <Reveal as="section" className="wrap pt-28" aria-labelledby="measured">
-        <SectionHead tag="Measured" id="measured">Measured on testnet</SectionHead>
+        <SectionHead tag="Measured" id="measured" className="max-w-[22ch]">Tested on {count(feb.honest)} real invoices</SectionHead>
+        <p className="lead mt-5 max-w-[56ch] text-ink-2">Brazil publishes the invoices its government receives. We replayed a month of them, added {count(fraud.frauds_per_kind)} frauds of each kind, and counted what the contract let through.</p>
         <dl className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            [`${rs256.networks.testnet.cost.verify.percent_of_limit}%`, 'of a transaction’s instruction limit to check one RSA-2048 signature on testnet'],
-            [`${register_india.fee_xlm.toFixed(3)} XLM`, `to register a signed invoice, and ${pledge.fee_xlm.toFixed(3)} XLM to finance one`],
-            [count(accessKeys.keys_checked), `real Brazilian access keys run through the parser, with ${accessKeys.mismatches} wrong answers`],
-            [count(indexer.operations), `random operations, after which the explorer’s index had ${indexer.differences} differences from the chain`],
+            [caught('sold_twice'), 'of invoices sold a second time were refused'],
+            [caught('raised_and_resold'), 'of invoices resold with a raised amount were refused, when the document is signed'],
+            [count(feb.systems.pledge_signed.false_blocks), 'honest requests were stopped'],
+            [caught('reissued'), 'of second genuine invoices for one sale were caught. A register cannot see those'],
           ].map(([value, label]) => (
             <div key={label} className="rise border-t-2 border-ink pt-4">
               <dt className="sr-only">{label}</dt>
@@ -141,11 +112,11 @@ export default function Home() {
             </div>
           ))}
         </dl>
-        <p className="mt-10"><Link className="link" href="/evidence">All measurements and how to repeat them</Link></p>
+        <p className="mt-10 max-w-[64ch] text-ink-2">On testnet, registering a signed invoice costs {register_india.fee_xlm.toFixed(3)} XLM and financing it costs {pledge.fee_xlm.toFixed(3)} XLM. <Link className="link text-ink" href="/fraud">Every kind of fraud, with its result</Link>, and <Link className="link text-ink" href="/evidence">all measurements</Link>.</p>
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="rules">
-        <SectionHead tag="Regulators" id="rules" className="max-w-[20ch]">Regulators are already asking for this register</SectionHead>
+        <SectionHead tag="Regulators" id="rules" className="max-w-[20ch]">Regulators now require registers like this</SectionHead>
         <div className="mt-10 grid gap-10 text-lg md:grid-cols-2">
           <div className="rise">
             <h3>India</h3>
@@ -174,7 +145,7 @@ export default function Home() {
 const NEXT = [
   ['/how', 'How it works', 'The life of one record', 'text-teal-ink'],
   ['/fraud', 'Fraud', 'What it catches, and what it does not', 'text-khata'],
-  ['/market', 'Market', 'Notes, a vault and cover on top of it', 'text-taken'],
+  ['/market', 'Market', 'Notes, a vault and cover that call the register', 'text-taken'],
   ['/build', 'Build', 'Call it from your own contract', 'text-hundi'],
 ] as const;
 
@@ -183,6 +154,7 @@ let me = env.current_contract_address();
 
 // Fails if the invoice is taken, unknown, disputed,
 // too weakly proven or worth less than the advance.
-register.lock(&me, &key, &owner, &advance, &usdc, &3); // 3: government signed
+// 3 asks for a government signature.
+register.lock(&me, &key, &owner, &advance, &usdc, &3);
 
 token.transfer(&owner, &seller_on_record, &advance);`;

@@ -18,9 +18,9 @@ const recorded = (outcome: string) => replay.steps.find((s) => s.outcome === out
 
 const ROWS: Row[] = [
   { who: 'Seller', what: 'Registers a signed test invoice', ok: true, tx: recorded('REGISTERED') },
-  { who: 'Factor A', what: 'Asks to finance it at twice the signed amount', ok: false, tx: recorded('AmountExceedsSigned') },
-  { who: 'Factor A', what: 'Finances the signed amount', ok: true, tx: recorded('PLEDGED') },
-  { who: 'Factor B', what: 'Tries to finance an invoice Factor A holds', ok: false, tx: recorded('AlreadyPledged') },
+  { who: 'Financier A', what: 'Asks to finance it at twice the signed amount', ok: false, tx: recorded('AmountExceedsSigned') },
+  { who: 'Financier A', what: 'Finances the signed amount', ok: true, tx: recorded('PLEDGED') },
+  { who: 'Financier B', what: 'Tries to finance an invoice Financier A holds', ok: false, tx: recorded('AlreadyPledged') },
   { who: 'Buyer', what: 'Pays that invoice', ok: true, tx: recorded('PAID') },
 ];
 
@@ -58,7 +58,7 @@ async function answer(s: Session, row: number): Promise<Answer> {
     }
     default: {
       const paid = await ask<bigint>(s, 'pay', { payer: show.factor_b, key: taken, amount: 1_000n * 10_000_000n, token });
-      return { ok: true, title: 'Paid to Factor A', detail: `${amount(paid)} USDC, the amount owed and no more` };
+      return { ok: true, title: 'Paid to Financier A', detail: `${amount(paid)} USDC, the amount owed and no more` };
     }
   }
 }
@@ -105,13 +105,13 @@ export function Replay() {
           const now = running && i === answers.length;
           const held = a?.ok && i === 2;
           return (
-            <li key={row.what} className={`grid gap-x-6 gap-y-1 px-5 py-4 md:grid-cols-[6rem_1fr_1.25fr_6.5rem] md:items-start ${held ? 'bg-taken-wash' : ''}`}>
+            <li key={row.what} className={`grid gap-x-6 gap-y-1 px-5 py-4 md:grid-cols-[7rem_1fr_1.25fr_6.5rem] md:items-start ${held ? 'bg-taken-wash' : ''}`}>
               <span className="font-bold">{row.who}</span>
               <span>{row.what}</span>
               <span className="min-h-12" aria-live="polite">
                 {a ? (
                   <span className="write block">
-                    {held ? <span className="chip stamp border-taken bg-taken text-night"><Lock className="size-3" />{a.title}</span> : <Verdict ok={a.ok}>{a.title}</Verdict>}
+                    {held ? <span className="chip stamp border-taken bg-taken text-paper"><Lock className="size-3" />{a.title}</span> : <Verdict ok={a.ok}>{a.title}</Verdict>}
                     <span className="mt-1 block text-[0.95rem] text-ink-2">{a.detail}</span>
                   </span>
                 ) : now ? <span className="flex items-center gap-2 text-ink-2"><Spinner />Asking the contract</span> : null}

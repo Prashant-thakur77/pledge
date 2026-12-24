@@ -3,12 +3,15 @@ import type { ReactNode } from 'react';
 import deployment from '../../../../../deployments/testnet.json';
 import { Audit, TxLink as Tx } from '@/components/audit';
 import { DemoStatus } from '@/components/demo-status';
+import { Fold, Run } from '@/components/run';
 import { PageHead } from '@/components/ui';
-import { count, trimIds } from '@/lib/format';
+import { count, day, trimIds } from '@/lib/format';
 import { KINDS, SYSTEMS, percent } from '@/lib/story';
-import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, replay, notesVault as nv, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
+import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, priceGuard as guard, replay, notesVault as nv, rs256, sample, soak, withdrawal, x402 } from '@/lib/results';
 
-const upgrade: { propose_tx: string; ready_at: string; execute_tx?: string } = deployment.upgrade;
+interface Change { propose_tx: string; ready_at: string; execute_tx?: string }
+const upgrade: Change = deployment.upgrade;
+const feed: Change = deployment.feed_change;
 
 export const metadata: Metadata = { title: 'Evidence', description: 'Contracts, transactions, measurements and everything that is simulated.' };
 
@@ -27,6 +30,7 @@ function Table({ label, head, rows }: { label: string; head: string[]; rows: Rea
     </div>
   );
 }
+const age = (seconds: number) => (seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${Math.round(seconds / 3600)} h`);
 const Section = ({ id, title, command, children }: { id: string; title: string; command?: string; children: ReactNode }) => (
   <section id={id} aria-labelledby={`${id}-title`} className="wrap pt-20">
     <h2 id={`${id}-title`}>{title}</h2>
@@ -35,21 +39,40 @@ const Section = ({ id, title, command, children }: { id: string; title: string; 
   </section>
 );
 
+const OTHERS: [string, string | null][] = [
+  ['EURC (Circle)', deployment.tokens.EURC], ['Exchange rates (Reflector)', deployment.reflector_fx], ['Rupee rate (MOCK)', deployment.mock_oracle], ['Price guard', deployment.price_guard],
+  ['Receivable notes, factory', deployment.notes], ['Invoice vault', deployment.vault], ['Payment passport', deployment.passport], ['Cover pool', deployment.cover],
+  ['Local-currency payment', lp.contracts.local_pay], ['Rupee token (MOCK)', lp.contracts.local_token], ['Exchange router (Soroswap)', nm.soroswap.router],
+  ['Agent account', acc.contracts.agent_account], ['Post-quantum account', acc.contracts.pq_account],
+];
+const Addresses = ({ rows }: { rows: [string, string | null][] }) => (
+  <dl className="sheet rows mt-4">
+    {rows.map(([name, id]) => (
+      <div key={name} className="grid gap-x-8 px-5 py-3 md:grid-cols-[16rem_1fr]"><dt>{name}</dt><dd><Out href={explorer('contract', id!)}><span className="mono">{id}</span></Out></dd></div>
+    ))}
+  </dl>
+);
+
+const In = ({ to, children }: { to: string; children: ReactNode }) => <a className="link" href={to}>{children}</a>;
+/** The claims a reader would doubt first, and the quickest way to test each one. */
+const CHECKS: [string, ReactNode][] = [
+  ['A financed invoice cannot be sold twice', <>Play every part yourself on <In to="/try">one page</In>, or open the refused transaction in <In to="#replay">the recorded run</In>.</>],
+  ['The contract checks the government’s signature itself', <>Change one digit of a signed invoice on <In to="/#tamper">the home page</In>. The contract on testnet answers.</>],
+  ['It reads real invoices, not only ours', <><In to="#real-data">Access keys from open government data</In>, read by the contract’s own parser.</>],
+  ['Most double sales are caught, and some are not', <>The <In to="#fraud">fraud table</In> has the misses in the same rows as the catches.</>],
+  ['Other contracts can rely on the lock', <>A <In to="#pool">lending pool</In>, <In to="#market">notes, a vault</In> and <In to="#cover">a cover pool</In> take it before they pay.</>],
+  ['The code at each address is this code', <><In to="#contracts">Addresses and hashes</In>, and the command that rebuilds and compares them.</>],
+];
+
 const OPERATIONS: Record<string, string> = {
   register_india: 'Register a government-signed invoice', register_brazil: 'Register a Brazilian NF-e', ack: 'Buyer confirms a debt', ask: 'Offer an invoice',
   pledge: 'Take an invoice and pay the advance', pay_part: 'Pay part of an invoice', pay_rest: 'Pay the rest', bump: 'Pay 120 days of storage',
 };
 
-/** Every other outcome is the name of the error with which the contract refused. */
-const ACCEPTED = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
-const COVER_ACCEPTED = new Set(['DEPOSITED', 'PLEDGED', 'PAID', 'OBSERVED', 'COVERED', 'CLAIMED', 'REDEEMED']);
-const NOTES_ACCEPTED = new Set(['DEPOSITED', 'FINANCED', 'PAID', 'SETTLED', 'REDEEMED', 'PLEDGED', 'ISSUED', 'TRANSFERRED', 'POOL OPENED', 'BOUGHT', 'POOL CLOSED']);
-
 const INDEX = [
-  ['contracts', 'Contracts'], ['demo', 'Demo money now'], ['mock', 'What is simulated'], ['replay', 'One invoice, three offers'], ['fraud', 'Fraud caught'], ['load', 'Testnet repeat'],
-  ['time', 'Time to money'], ['pool', 'Example pool'], ['market', 'Notes and vault'], ['exchange', 'Exchange and local money'], ['cover', 'Payment record and cover'], ['accounts', 'Contract accounts'], ['signature', 'Signature cost'],
-  ['costs', 'Operation costs'], ['passkey', 'Passkeys'], ['agent', 'Paying agent'], ['withdrawal', 'Anchor'], ['real-data', 'Real invoices'],
-  ['index', 'Explorer index'], ['limits', 'Limits'],
+  ['replay', 'One invoice, three offers'], ['fraud', 'Fraud caught'], ['load', 'Testnet repeat'], ['real-data', 'Real invoices'], ['contracts', 'Contracts'], ['price', 'Exchange rate'],
+  ['mock', 'What is simulated'], ['limits', 'Limits'], ['demo', 'Demo money now'], ['time', 'Time to money'], ['signature', 'Signature cost'], ['costs', 'Operation costs'],
+  ['pool', 'Example pool'], ['market', 'Notes and vault'], ['exchange', 'Exchange and local money'], ['cover', 'Payment record and cover'], ['accounts', 'Contract accounts'], ['passkey', 'Passkeys'], ['agent', 'Paying agent'], ['withdrawal', 'Anchor'], ['index', 'Explorer index'],
 ] as const;
 
 export default function Evidence() {
@@ -61,6 +84,12 @@ export default function Evidence() {
     <>
       <PageHead title="Check it yourself"><p>Every number here comes from a result file in the repository, written by the script named beside it.</p></PageHead>
       <Audit registry={deployment.registry} wasmHash={deployment.wasm_hash} />
+      <section aria-labelledby="checks-title" className="wrap pt-12">
+        <h2 id="checks-title">What to check, and where</h2>
+        <dl className="sheet rows mt-6">
+          {CHECKS.map(([claim, where]) => <div key={claim} className="grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[22rem_1fr]"><dt className="font-medium">{claim}</dt><dd className="max-w-[60ch]">{where}</dd></div>)}
+        </dl>
+      </section>
       <nav aria-label="On this page" className="wrap pt-12">
         <p className="tag">On this page</p>
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[0.95rem]">
@@ -68,48 +97,8 @@ export default function Evidence() {
         </ul>
       </nav>
 
-      <Section id="contracts" title="Contracts on testnet">
-        <dl className="sheet rows mt-6">
-          {[['Invoice registry', deployment.registry], ['USDC (Circle)', deployment.tokens.USDC], ['EURC (Circle)', deployment.tokens.EURC],
-            ['Exchange rates (Reflector)', deployment.reflector_fx], ['Rupee rate (MOCK)', deployment.mock_oracle],
-            ['Receivable notes, factory', deployment.notes], ['Invoice vault', deployment.vault],
-            ['Payment passport', deployment.passport], ['Cover pool', deployment.cover],
-            ['Local-currency payment', lp.contracts.local_pay], ['Rupee token (MOCK)', lp.contracts.local_token], ['Exchange router (Soroswap)', nm.soroswap.router],
-            ['Agent account', acc.contracts.agent_account], ['Post-quantum account', acc.contracts.pq_account]].map(([name, id]) => (
-            <div key={name} className="grid gap-x-8 px-5 py-3 md:grid-cols-[16rem_1fr]"><dt>{name}</dt><dd><Out href={explorer('contract', id!)}><span className="mono">{id}</span></Out></dd></div>
-          ))}
-        </dl>
-        {deployment.vault_seed && <p className="mt-4 max-w-[64ch] text-ink-2">The project put {deployment.vault_seed.usdc} test USDC into the vault so that visitors&rsquo; invoices fit its rules: <Tx hash={deployment.vault_seed.tx} />. That depositor&rsquo;s key was not kept.</p>}
-        {deployment.cover_seed && <p className="mt-4 max-w-[64ch] text-ink-2">It put {deployment.cover_seed.usdc} test USDC into the cover pool so that visitors can insure invoices: <Tx hash={deployment.cover_seed.tx} />. That depositor&rsquo;s key was not kept either.</p>}
-        <p className="mt-4 text-ink-2">Registry Wasm SHA-256: <span className="mono break-all text-ink">{deployment.wasm_hash}</span></p>
-        <p className="mt-4 max-w-[64ch] text-ink-2">{upgrade.execute_tx
-          ? <>This is version 2. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />, and <Tx hash={upgrade.execute_tx} /> carried it out after two days in public. The address and the invoices stayed the same.</>
-          : <>Version 2 is on its way. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />. The contract makes every change wait two days in public, so it can take effect from {upgrade.ready_at.slice(0, 10)}.</>}</p>
-      </Section>
-
-      <Section id="demo" title="Demo money right now">
-        <p className="mt-3 max-w-[62ch] text-ink-2">Visitors try the site with test USDC from a demo treasury, and the cover pool and the vault
-          lend from their own capital. These figures are read from the contracts when you open the page, not from a result file.
-          If one runs low, a visitor&rsquo;s step can fail for that reason alone.</p>
-        <DemoStatus />
-      </Section>
-
-      <Section id="mock" title="What is simulated">
-        <ul className="sheet rows mt-6">
-          {[
-            ['Tax number links', 'On testnet a demo key approves the link between an account and a tax number. It only accepts numbers that cannot exist. A real register needs a verification provider here.'],
-            ['Invoices made on this site', 'They are synthetic and signed with a TEST key. The contract marks every such record.'],
-            ['Rupee exchange rate', 'A fixed rate from a MOCK oracle, because the testnet oracle has no rupee price. Real and euro rates are live.'],
-            ['The demo seller', 'Offers invoices on the financier page so that you can try it alone.'],
-            ['Bank withdrawals', 'They go to a public test anchor. No bank is contacted.'],
-            ['The vault', 'Its rules accept invoices signed with TEST keys, which only a testnet vault should do.'],
-            ['Money', 'USDC here is Circle’s testnet token and has no value.'],
-          ].map(([name, text]) => <li key={name} className="grid gap-x-8 px-5 py-4 md:grid-cols-[16rem_1fr]"><h3>{name}</h3><p className="max-w-[64ch]">{text}</p></li>)}
-        </ul>
-      </Section>
-
       <Section id="replay" title="One invoice, offered three times" command="pnpm replay">
-        <Table label="Recorded run" head={['Step', 'Result', 'Transaction']} rows={replay.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!ACCEPTED.has(s.outcome)} />])} />
+        <Run name="Recorded run" steps={replay.steps} open />
       </Section>
 
       <Section id="fraud" title="Fraud caught, and honest sellers stopped" command="eval/fraud/run.sh">
@@ -137,55 +126,71 @@ export default function Evidence() {
         </p>
       </Section>
 
+      <Section id="real-data" title="Real invoices" command="pnpm test:keys">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          The contract&rsquo;s parser read {count(accessKeys.keys_checked)} access keys from Brazil&rsquo;s open government data for January 2024.
+          {' '}{count(accessKeys.damaged_on_purpose)} were damaged on purpose. Wrong answers: {accessKeys.mismatches}.
+          Those invoices come from {count(jan.issuers)} companies. Tax numbers are pseudonymised before they enter the repository.
+        </p>
+      </Section>
+
+      <Section id="contracts" title="Contracts on testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">Each address runs the code this repository builds. <code className="mono text-[0.9em]">node scripts/verify-wasm.ts</code> compares the two for every contract.</p>
+        <Addresses rows={[['Invoice registry', deployment.registry], ['USDC (Circle)', deployment.tokens.USDC]]} />
+        <Fold title={`${OTHERS.length} more contracts`} className="mt-4"><Addresses rows={OTHERS} /></Fold>
+        {deployment.vault_seed && <p className="mt-4 max-w-[64ch] text-ink-2">The project put {deployment.vault_seed.usdc} test USDC into the vault so that visitors&rsquo; invoices fit its rules: <Tx hash={deployment.vault_seed.tx} />. That depositor&rsquo;s key was not kept.</p>}
+        {deployment.cover_seed && <p className="mt-4 max-w-[64ch] text-ink-2">It put {deployment.cover_seed.usdc} test USDC into the cover pool so that visitors can insure invoices: <Tx hash={deployment.cover_seed.tx} />. That depositor&rsquo;s key was not kept either.</p>}
+        <p className="mt-4 text-ink-2">Registry Wasm SHA-256: <span className="mono break-all text-ink">{deployment.wasm_hash}</span></p>
+        <p className="mt-4 max-w-[64ch] text-ink-2">{upgrade.execute_tx
+          ? <>This is version 2. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />, and <Tx hash={upgrade.execute_tx} /> carried it out after two days in public. The address and the invoices stayed the same.</>
+          : <>Version 2 is on its way. Two of three keys proposed it in <Tx hash={upgrade.propose_tx} />. The contract makes every change wait two days in public, so it can take effect from {upgrade.ready_at.slice(0, 10)}.</>}</p>
+      </Section>
+
+      <Section id="price" title="An exchange rate that one feed cannot move" command="node eval/price_guard_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          The register caps an advance at the invoice&rsquo;s value in dollars, so a wrong rate would let a seller borrow too much. The price guard takes the middle of {guard.real.sources.length} euro
+          prices from two providers, which were {(guard.real.spread_bps / 100).toFixed(2)}% apart. With a MOCK feed added that answers double, it refuses to give a price at all.
+        </p>
+        <Table label="Euro prices the guard read" head={['Feed', 'Dollars for one euro', 'Age']} rows={guard.real.sources.map((x) => [x.name, x.usd.toFixed(4), age(x.age_seconds)])} />
+        <p className="mt-4 max-w-[64ch] text-ink-2">{feed.execute_tx
+          ? <>The register reads euro prices from the guard. Two of three keys proposed the change in <Tx hash={feed.propose_tx} />, and <Tx hash={feed.execute_tx} /> carried it out after two days in public.</>
+          : <>The register does not use it yet. Two of three keys proposed the change in <Tx hash={feed.propose_tx} />, and every change waits two days in public: this one until {day(Date.parse(feed.ready_at) / 1000)}. Until then euro prices come from Reflector alone.</>}</p>
+      </Section>
+
+      <Section id="mock" title="What is simulated">
+        <ul className="sheet rows mt-6">
+          {[
+            ['Tax number links', 'On testnet a demo key approves the link between an account and a tax number. It only accepts numbers that cannot exist. A real register needs a verification provider here.'],
+            ['Invoices made on this site', 'They are synthetic and signed with a TEST key. The contract marks every such record.'],
+            ['Rupee exchange rate', 'A fixed rate from a MOCK oracle, because the testnet oracle has no rupee price. Real and euro rates are live.'],
+            ['The demo seller', 'Offers invoices on the financier page so that you can try it alone.'],
+            ['Bank withdrawals', 'They go to a public test anchor. No bank is contacted.'],
+            ['The vault', 'Its rules accept invoices signed with TEST keys, which only a testnet vault should do.'],
+            ['Money', 'USDC here is Circle’s testnet token and has no value.'],
+          ].map(([name, text]) => <li key={name} className="grid gap-x-8 px-5 py-4 md:grid-cols-[16rem_1fr]"><h3>{name}</h3><p className="max-w-[64ch]">{text}</p></li>)}
+        </ul>
+      </Section>
+
+      <Section id="limits" title="What it cannot do">
+        <ul className="mt-6 grid max-w-[68ch] list-disc gap-3 pl-5 text-lg">
+          <li>A signed QR code stays valid after the invoice is cancelled with the tax office. The contract cannot see that, so it waits 24 hours, the time in which India allows a cancellation.</li>
+          <li>It stops a second sale only among financiers who check this register.</li>
+          <li>It cannot tell whether goods were delivered. Two companies that collude can still obtain a signed invoice.</li>
+          <li>Checking a signature on-chain publishes the invoice&rsquo;s contents. Use test invoices here.</li>
+        </ul>
+      </Section>
+
+      <Section id="demo" title="Demo money right now">
+        <p className="mt-3 max-w-[62ch] text-ink-2">Visitors try the site with test USDC from a demo treasury, and the cover pool and the vault
+          lend from their own capital. These figures are read from the contracts when you open the page, not from a result file.
+          If one runs low, a visitor&rsquo;s step can fail for that reason alone.</p>
+        <DemoStatus />
+      </Section>
+
       <Section id="time" title="From a signed document to money" command="node eval/latency.ts local 20">
         <Table label="Seconds for each step" head={['Step', 'Half of the runs within', '95% within']} rows={([['register', 'Register the invoice'], ['offer', 'Offer it'], ['finance', 'Finance it'], ['total', 'All three']] as const)
           .map(([k, name]) => [name, `${latency[k].p50} s`, `${latency[k].p95} s`])} />
         <p className="mt-4 text-ink-2">{count(latency.runs)} runs on testnet with sponsored fees. Each step waits for its own ledger.</p>
-      </Section>
-
-      <Section id="pool" title="Another contract uses the register" command="node eval/pool_check.ts testnet">
-        <p className="mt-4 max-w-[64ch] text-lg">
-          A separate lending pool, <Out href={explorer('contract', pool.pool)}><span className="mono">{pool.pool.slice(0, 10)}</span></Out>, takes the register&rsquo;s lock before it pays.
-          It is an example written for this project. The refused calls moved none of its money.
-        </p>
-        <Table label="Example pool" head={['Step', 'Result', 'Transaction']} rows={pool.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!ACCEPTED.has(s.outcome)} />])} />
-      </Section>
-
-      <Section id="market" title="Notes and a vault that call the register" command="node eval/notes_vault_check.ts testnet">
-        <p className="mt-4 max-w-[64ch] text-lg">
-          A factory turns a financed invoice into notes that holders redeem pro rata, and a vault that anyone funds finances only invoices that meet its rules.
-          Both take the register&rsquo;s lock in the same transaction. Refusals that moved money: {nv.refusals_moved_money}.
-        </p>
-        <Table label="Notes and vault run" head={['Step', 'Result', 'Transaction']} rows={nv.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!NOTES_ACCEPTED.has(s.outcome)} />])} />
-      </Section>
-
-      <Section id="exchange" title="Notes on an exchange, and paying in local money" command="node eval/soroswap_check.ts testnet">
-        <p className="mt-4 max-w-[64ch] text-lg">
-          A note/USDC pool on Soroswap priced a note at {nm.trade.price_usdc_per_note} USDC, {nm.invoice.days_to_due_at_trade} days before the invoice was due. We opened that pool and set its
-          starting price. A second contract swaps a buyer&rsquo;s MOCK rupee tokens for exactly what is owed and pays the register in one transaction.
-          Refusals that moved money: {lp.refusals_moved_money}.
-        </p>
-        <Table label="Note trade run" head={['Step', 'Result', 'Transaction']} rows={nm.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!NOTES_ACCEPTED.has(s.outcome)} />])} />
-        <Table label="Local-currency payment run" head={['Step', 'Result', 'Transaction']} rows={lp.steps.map((s) => [s.step, s.outcome, <Tx key="t" hash={s.hash} refused={!NOTES_ACCEPTED.has(s.outcome)} />])} />
-      </Section>
-
-      <Section id="cover" title="A payment record, and cover priced from it" command="node eval/cover_check.ts testnet">
-        <p className="mt-4 max-w-[64ch] text-lg">
-          A passport contract counts, for each buyer and seller, the financed invoices paid by their date, seen overdue, paid late or disputed. A cover pool prices insurance
-          from that count: {(cv.cover.rate_bps / 100).toFixed(2)}% for a buyer who had paid on time, against {(cv.cover.new_buyer_rate_bps / 100).toFixed(2)}% for a new one.
-          When the buyer was late, the claim paid the financier and moved the invoice to the pool in one transaction, and the late payment then went to the pool.
-        </p>
-        <Table label="Cover run" head={['Step', 'Result', 'Transaction']} rows={cv.steps.map((s) => [s.step, s.outcome,
-          s.hash ? <Tx key="t" hash={s.hash} refused={!COVER_ACCEPTED.has(s.outcome)} /> : <span key="t" className="text-ink-2">refused in simulation, not sent</span>])} />
-      </Section>
-
-      <Section id="accounts" title="Two contract accounts" command="node eval/accounts_check.ts testnet">
-        <p className="mt-4 max-w-[64ch] text-lg">
-          A buyer account checks an ML-DSA-44 signature, added to the network in protocol {acc.protocol_version}, before it confirms an invoice.
-          An agent account lets its key pay only listed payees, up to {acc.agent_account_policy.daily_limit_usdc} USDC a day, and it paid for one check over x402.
-        </p>
-        <Table label="Contract accounts run" head={['Step', 'Result', 'Transaction']} rows={acc.steps.map((s) => [trimIds(s.step), s.outcome,
-          s.hash ? <Tx key="t" hash={s.hash} refused={s.outcome.startsWith('REFUSED')} /> : 'None. Stopped in simulation'])} />
       </Section>
 
       <Section id="signature" title="Cost of checking a signature" command="node eval/bench_rs256.ts testnet">
@@ -196,13 +201,60 @@ export default function Evidence() {
       </Section>
 
       <Section id="costs" title="Cost of each operation" command="node eval/costs.ts local">
-        <Table label="Cost of each operation" head={['Operation', 'Share of the limit', 'Fee', 'Transaction']} rows={Object.entries(costs.operations).map(([k, v]) => [
-          OPERATIONS[k] ?? k, `${v.percent_of_limit}%`, `${v.fee_xlm.toFixed(4)} XLM`, <Tx key="t" hash={v.tx} />])} />
+        <Fold title={`${Object.keys(costs.operations).length} operations`}>
+          <Table label="Cost of each operation" head={['Operation', 'Share of the limit', 'Fee', 'Transaction']} rows={Object.entries(costs.operations).map(([k, v]) => [
+            OPERATIONS[k] ?? k, `${v.percent_of_limit}%`, `${v.fee_xlm.toFixed(4)} XLM`, <Tx key="t" hash={v.tx} />])} />
+        </Fold>
+      </Section>
+
+      <Section id="pool" title="Another contract uses the register" command="node eval/pool_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          A separate lending pool, <Out href={explorer('contract', pool.pool)}><span className="mono">{pool.pool.slice(0, 10)}</span></Out>, takes the register&rsquo;s lock before it pays.
+          It is an example written for this project. The refused calls moved none of its money.
+        </p>
+        <Run name="The recorded run" steps={pool.steps} />
+      </Section>
+
+      <Section id="market" title="Notes and a vault that call the register" command="node eval/notes_vault_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          A factory turns a financed invoice into notes that holders redeem pro rata, and a vault that anyone funds finances only invoices that meet its rules.
+          Both take the register&rsquo;s lock in the same transaction. Refusals that moved money: {nv.refusals_moved_money}.
+        </p>
+        <Run name="The recorded run" steps={nv.steps} />
+      </Section>
+
+      <Section id="exchange" title="Notes on an exchange, and paying in local money" command="node eval/soroswap_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          A note/USDC pool on Soroswap priced a note at {nm.trade.price_usdc_per_note} USDC, {nm.invoice.days_to_due_at_trade} days before the invoice was due. We opened that pool and set its
+          starting price. A second contract swaps a buyer&rsquo;s MOCK rupee tokens for exactly what is owed and pays the register in one transaction.
+          Refusals that moved money: {lp.refusals_moved_money}.
+        </p>
+        <Run name="The note trade" steps={nm.steps} />
+        <Run name="The local-currency payment" steps={lp.steps} />
+      </Section>
+
+      <Section id="cover" title="A payment record, and cover priced from it" command="node eval/cover_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          A passport contract counts, for each buyer and seller, the financed invoices paid by their date, seen overdue, paid late or disputed. A cover pool prices insurance
+          from that count: {(cv.cover.rate_bps / 100).toFixed(2)}% for a buyer who had paid on time, against {(cv.cover.new_buyer_rate_bps / 100).toFixed(2)}% for a new one.
+          When the buyer was late, the claim paid the financier and moved the invoice to the pool in one transaction, and the late payment then went to the pool.
+        </p>
+        <Run name="The recorded run" steps={cv.steps} />
+      </Section>
+
+      <Section id="accounts" title="Two contract accounts" command="node eval/accounts_check.ts testnet">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          A buyer account checks an ML-DSA-44 signature, added to the network in protocol {acc.protocol_version}, before it confirms an invoice.
+          An agent account lets its key pay only listed payees, up to {acc.agent_account_policy.daily_limit_usdc} USDC a day, and it paid for one check over x402.
+        </p>
+        <Run name="The recorded run" steps={acc.steps.map((s) => ({ ...s, step: trimIds(s.step) }))} />
       </Section>
 
       <Section id="passkey" title="Two visitors with passkeys and no money for fees" command="node eval/passkey_check.ts testnet">
         <p className="mt-4 max-w-[64ch] text-lg">Neither account ever held XLM. {passkey.relayer} paid every fee. The passkey devices were {passkey.device}.</p>
-        <Table label="Passkey run" head={['Step', 'Seconds', 'Transaction']} rows={passkey.steps.map((s) => [s.step, s.seconds.toFixed(1), <Tx key="t" hash={s.hash} />])} />
+        <Fold title={`The recorded run: ${passkey.steps.length} steps`}>
+          <Table label="Passkey run" head={['Step', 'Seconds', 'Transaction']} rows={passkey.steps.map((s) => [s.step, s.seconds.toFixed(1), <Tx key="t" hash={s.hash} />])} />
+        </Fold>
       </Section>
 
       <Section id="agent" title="An agent that pays for its own checks" command="node eval/x402_check.ts">
@@ -211,36 +263,20 @@ export default function Evidence() {
           The ledger confirmed {x402.confirmed_on_ledger} of {x402.payments} payments, half of them within {x402.seconds.p50} seconds. It stopped when its budget was used up.
           The decisions follow fixed rules, not a language model.
         </p>
-        <Table label="Decisions of the underwriting program" head={['Application', 'Decision', 'Reason', 'Payment']} rows={x402.applications.map((a) => [
-          a.name, a.accepted ? 'Accept' : 'Decline', a.reason, a.payment ? <Tx key="t" hash={a.payment} /> : 'None needed'])} />
+        <Fold title={`${x402.applications.length} decisions, with the reason and the payment`}>
+          <Table label="Decisions of the underwriting program" head={['Application', 'Decision', 'Reason', 'Payment']} rows={x402.applications.map((a) => [
+            a.name, a.accepted ? 'Accept' : 'Decline', a.reason, a.payment ? <Tx key="t" hash={a.payment} /> : 'None needed'])} />
+        </Fold>
       </Section>
 
       <Section id="withdrawal" title="From USDC to an anchor" command="node eval/withdraw_check.ts">
         <p className="mt-4 max-w-[64ch] text-lg">A passkey account signed in with {withdrawal.sign_in} and withdrew {withdrawal.amount_usdc} USDC with {withdrawal.transfer}. Status: {withdrawal.status}. {withdrawal.label}. <Tx hash={withdrawal.payment} /></p>
       </Section>
 
-      <Section id="real-data" title="Real invoices" command="pnpm test:keys">
-        <p className="mt-4 max-w-[64ch] text-lg">
-          The contract&rsquo;s parser read {count(accessKeys.keys_checked)} access keys from Brazil&rsquo;s open government data for January 2024.
-          {' '}{count(accessKeys.damaged_on_purpose)} were damaged on purpose. Wrong answers: {accessKeys.mismatches}.
-          Those invoices come from {count(jan.issuers)} companies. Tax numbers are pseudonymised before they enter the repository.
-        </p>
-      </Section>
-
       <Section id="index" title="The explorer matches the chain" command="node eval/indexer_check.ts local 500">
         <p className="mt-4 max-w-[64ch] text-lg">
           After {count(indexer.operations)} random operations on a local network, {count(indexer.invoices_compared)} invoices were compared field by field with the contract. Differences: {indexer.differences}.
         </p>
-      </Section>
-
-
-      <Section id="limits" title="What it cannot do">
-        <ul className="mt-6 grid max-w-[68ch] list-disc gap-3 pl-5 text-lg">
-          <li>A signed QR code stays valid after the invoice is cancelled with the tax office. The contract cannot see that, so it waits 24 hours, the time in which India allows a cancellation.</li>
-          <li>It stops a second sale only among financiers who check this register.</li>
-          <li>It cannot tell whether goods were delivered. Two companies that collude can still obtain a signed invoice.</li>
-          <li>Checking a signature on-chain publishes the invoice&rsquo;s contents. Use test invoices here.</li>
-        </ul>
       </Section>
     </>
   );

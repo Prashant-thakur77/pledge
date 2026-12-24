@@ -49,7 +49,9 @@
     font-variant-numeric: lining-nums;
   }
   @media (min-width: 64rem) { body { font-size: 1.0625rem; } }
-  h1, h2 { font-family: var(--font-display); font-weight: 500; font-variation-settings: 'opsz' 96; text-wrap: balance; }
+  /* Bodoni's thin strokes vanish on screens when its largest cut is used below about 90 px. */
+  h1, h2 { font-family: var(--font-display); font-weight: 500; font-variation-settings: 'opsz' 28; text-wrap: balance; }
+  h2 { font-variation-settings: 'opsz' 18; }
   h1 { font-size: clamp(2.7rem, 6.4vw, 6.5rem); line-height: 0.95; }
   h2 { font-size: clamp(2rem, 4.2vw, 4rem); line-height: 1; }
   @media (max-width: 40rem) { h2 { font-weight: 600; } .lead { text-wrap: wrap; } }
@@ -116,6 +118,15 @@
   /* The register sheet: ruled rows under a heavy top rule. */
   .sheet { background: var(--color-sheet); border: 1px solid var(--color-rule); border-top: 2px solid var(--color-ink); }
   .rows > * + * { border-top: 1px solid var(--color-rule); }
+  /* A closed list that opens in place. Its line stays one row of the register. */
+  .fold { border-top: 1px solid var(--color-rule); border-bottom: 1px solid var(--color-rule); }
+  .fold + .fold { border-top: 0; }
+  .fold > summary { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; font-weight: 620; list-style: none; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-right: 2px solid; border-bottom: 2px solid; rotate: -45deg; transition: rotate 140ms var(--ease-ink); }
+  .fold[open] > summary::before { rotate: 45deg; }
+  .fold > summary:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .fold[open] { padding-bottom: 1.5rem; }
   .margin-line { border-left: 3px double color-mix(in srgb, var(--color-red) 50%, transparent); }
 
   .chip {

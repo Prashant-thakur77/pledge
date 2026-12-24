@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const result = (name: string) => JSON.parse(readFileSync(new URL(`../../../eval/results/${name}.json`, import.meta.url), 'utf8'));
 
-const PAGES = ['/', '/how', '/fraud', '/market', '/build', '/seller', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
+const PAGES = ['/', '/try', '/how', '/fraud', '/market', '/build', '/seller', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
 
 test('the contract refuses a signature after one character changes', async ({ page }) => {
   await page.goto('/');
@@ -21,7 +21,7 @@ test('the live replay gives the five expected answers', async ({ page }) => {
   await page.mouse.wheel(0, 400);
   await expect(page.getByText(/The contract answered all five in/)).toBeVisible();
   const rows = page.locator('section[aria-labelledby=replay] li');
-  for (const [i, text] of ['Registered', 'Refused', 'Locked and advanced', 'Refused', 'Paid to Factor A'].entries()) {
+  for (const [i, text] of ['Registered', 'Refused', 'Locked and advanced', 'Refused', 'Paid to Financier A'].entries()) {
     await expect(rows.nth(i)).toContainText(text);
   }
   await expect(rows.nth(1)).toContainText('larger than the invoice itself');

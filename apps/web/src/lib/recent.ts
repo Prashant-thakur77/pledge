@@ -1,6 +1,6 @@
 'use client';
 import { fromHex, toHex } from '@pledge/sdk';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Row } from './records';
 import type { Session } from './session';
 
@@ -37,4 +37,14 @@ export function useRecent(s: Session) {
     return rows || recent.length ? [...recent, ...(rows ?? []).filter((r) => !own.has(r.key))] : undefined;
   };
   return { refresh, merge };
+}
+
+/** The invoice named in the address bar, so that one desk can hand it to the next. It is read from the contract. */
+export function useNamed(refresh: (key: string) => Promise<void>): string | undefined {
+  const [key, setKey] = useState<string>();
+  useEffect(() => {
+    const named = new URLSearchParams(location.search).get('key');
+    if (named && /^[0-9a-f]{64}$/.test(named)) { setKey(named); void refresh(named); }
+  }, [refresh]);
+  return key;
 }

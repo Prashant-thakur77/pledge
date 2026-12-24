@@ -6,8 +6,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
-import { Mock, Notice, TaskButton, useTask } from '@/components/ui';
+import { Done, Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { LEVELS, amount, money, parseAmount, short } from '@/lib/format';
+import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
 import { type Session, act, useSession } from '@/lib/session';
 import { address, bytes32, call, explainCover, explainNote, explainNotes, i128, read } from '@/lib/market';
@@ -59,14 +60,16 @@ function Preview({ s }: { s: Session }) {
 
 function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: bigint; refresh: () => void }) {
   const [level, setLevel] = useState<number>(Level.GovSigned);
-  const [message, setMessage] = useState<string>();
+  const [won, setWon] = useState<{ row: Row; text: string; hash: string }>();
   const [covered, setCovered] = useState<string>();
   const task = useTask();
   const [all, setAll] = useState(false);
   const queue = useOffers(s);
   const taken = useApi<{ records: Row[] }>('/api/records?status=1,2&visitors=1&limit=8', 15);
   const mine = useApi<{ records: Row[] }>(`/api/records?owner=${wallet.address}&limit=50`, 8);
-  const offers = queue.offers?.filter((r) => r.level >= level);
+  const recent = useRecent(s);
+  const named = useNamed(recent.refresh);
+  const offers = recent.merge(queue.offers)?.filter((r) => r.status === Status.Registered && r.offered > 0 && r.level >= level && r.key !== won?.row.key);
   const others = taken.data?.records.filter((r) => r.owner !== wallet.address);
   const reload = () => { void queue.reload(); void taken.reload(); void mine.reload(); refresh(); };
 
@@ -80,7 +83,12 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
               {[3, 2, 1, 0].map((l) => <option key={l} value={l}>L{l} {LEVELS[l]!.name}</option>)}
             </select></label>
         </div>
-        {message && <div className="mt-5"><Notice tone="good">{message}</Notice></div>}
+        {won && (
+          <div className="mt-5 grid gap-3">
+            <Done hash={won.hash} next={{ href: `/buyer?key=${won.row.key}`, text: 'Next: pay it as the buyer' }}>{won.text}</Done>
+            <div className="sheet px-5 py-4"><p className="mb-3">Now let the seller try to sell it to someone else.</p><Again s={s} wallet={wallet} row={won.row} text="Finance it as a second financier" /></div>
+          </div>
+        )}
         <div className="sheet rows mt-6">
           {offers?.length === 0 && (
             <div className="px-5 py-6">
@@ -98,8 +106,8 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
             </div>
           )}
           {offers?.slice(0, all ? undefined : FIRST).map((r) => (
-            <InvoiceLine key={r.key} row={r}>
-              <Take s={s} wallet={wallet} row={r} usdc={usdc} minLevel={level} done={(m) => { setMessage(m); reload(); }} />
+            <InvoiceLine key={r.key} row={r} named={r.key === named}>
+              <Take s={s} wallet={wallet} row={r} usdc={usdc} minLevel={level} done={(text, hash, advance) => { setWon({ row: { ...r, advance, token: s.config.tokens.USDC }, text, hash }); reload(); }} />
             </InvoiceLine>
           ))}
         </div>
@@ -142,7 +150,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   );
 }
 
-function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wallet; row: Row; usdc: bigint; minLevel: number; done: (message: string) => void }) {
+function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wallet; row: Row; usdc: bigint; minLevel: number; done: (text: string, hash: string, advance: string) => void }) {
   const task = useTask();
   const [quote, setQuote] = useState<bigint>();
   const [text, setText] = useState('');
@@ -160,9 +168,9 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
     get<{ similar: Similar[] }>(`/api/records/${row.key}`).then((d) => setSimilar(d.similar ?? []), () => undefined);
   }, [s, row.key, row.seller, token]);
   const advance = parseAmount(text, 7);
-  const take = async () => {
-    const { value } = await act<Receipt>(s, wallet, 'pledge', { factor: wallet.address, key: fromHex(row.key), advance, token, min_level: minLevel });
-    done(`Yours. ${amount(value.advance)} USDC went to the seller, and the buyer now owes you ${amount(value.owed)} USDC.`);
+  const take = (units: bigint | undefined) => async () => {
+    const { value, hash } = await act<Receipt>(s, wallet, 'pledge', { factor: wallet.address, key: fromHex(row.key), advance: units, token, min_level: minLevel });
+    done(`Yours. ${amount(value.advance)} USDC went to the seller, and the buyer now owes you ${amount(value.owed)} USDC.`, hash, String(value.advance));
   };
   return (
     <div className="grid gap-3">
@@ -170,22 +178,22 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
       <p className="text-[0.95rem]">Seller&rsquo;s other unproven debts: <strong>{exposure ?? '…'}</strong>. Largest advance today: <strong className="figure">{quote ? `${amount(quote)} USDC` : '…'}</strong>.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="field"><span>Advance in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
-        <TaskButton task={task} name="take" busyText="Taking it…" disabled={!advance || usdc === 0n} onRun={take}>Take it and pay</TaskButton>
-        <button type="button" className="link min-h-11" onClick={() => quote && setText(amount(quote * 2n, 7, 7).replace(/,/g, ''))}>Try twice the amount</button>
+        <TaskButton task={task} name="take" busyText="Taking it…" disabled={!advance || usdc === 0n} onRun={take(advance)}>Take it and pay</TaskButton>
+        <TaskButton task={task} name="twice" busyText="Asking the contract…" className="link flex min-h-11 items-center gap-2" disabled={!quote} onRun={take(quote && quote * 2n)}>Try twice the amount</TaskButton>
       </div>
-      {usdc === 0n && <p className="text-[0.95rem] text-ink-2">Get test USDC at the top of the page first.</p>}
-      {task.error && <p role="alert" className="text-red">{task.error}</p>}
+      {usdc === 0n && <p className="text-[0.95rem] text-ink-2">Your test USDC is on its way. If it does not come, ask for it at the top of the page.</p>}
+      {task.error && <p role="alert" className="text-red">Refused. {task.error}</p>}
     </div>
   );
 }
 
-function Again({ s, wallet, row }: { s: Session; wallet: Wallet; row: Row }) {
+function Again({ s, wallet, row, text = 'Finance it anyway' }: { s: Session; wallet: Wallet; row: Row; text?: string }) {
   const task = useTask();
   return (
     <div className="flex flex-wrap items-center gap-4">
       <TaskButton task={task} name="again" busyText="Asking the contract…" className="btn btn-line btn-small" onRun={async () => {
         await act(s, wallet, 'pledge', { factor: wallet.address, key: fromHex(row.key), advance: BigInt(row.advance), token: row.token, min_level: 0 });
-      }}>Finance it anyway</TaskButton>
+      }}>{text}</TaskButton>
       {task.error && <span role="alert" className="font-medium text-red">Refused. {task.error}</span>}
     </div>
   );

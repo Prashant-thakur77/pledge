@@ -138,12 +138,21 @@ async function prepareClassic(s: Session, { address, signTx }: Wallet) {
   await net.server.pollTransaction(sent.hash, { attempts: 30 });
 }
 
-export async function createTestKey(s: Session, desk: Desk): Promise<Wallet> {
+/** A key that lives only in this browser. With a desk, the browser remembers it for that page. */
+export async function createTestKey(s: Session, desk?: Desk): Promise<Wallet> {
   const key = Keypair.random();
   const wallet = keyWallet(key, s.net.server, s.net.passphrase);
   await prepareClassic(s, wallet);
-  localStorage.setItem(`${slot(s.config.registry, desk)}.test`, key.secret());
+  if (desk) localStorage.setItem(`${slot(s.config.registry, desk)}.test`, key.secret());
   return wallet;
+}
+
+/** Test USDC from the demo treasury, once for each account. */
+export async function giveTestMoney(s: Session, address: string): Promise<void> {
+  const r = await fetch('/api/demo/fund', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: address }) });
+  const body = (await r.json()) as { success?: boolean; error?: string; hash?: string };
+  if (!body.success) throw new Error(body.error ?? 'The demo treasury did not answer.');
+  await s.net.server.pollTransaction(body.hash!, { attempts: 30 });
 }
 
 export async function connectBrowserWallet(s: Session): Promise<Wallet> {
