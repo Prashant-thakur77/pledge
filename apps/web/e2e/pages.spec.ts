@@ -16,6 +16,26 @@ test('the contract refuses a signature after one character changes', async ({ pa
   await expect(page.getByText('Signature valid')).toBeVisible();
 });
 
+test('the published e-invoice has a real key, and visitors can check one of their own', async ({ page, request }) => {
+  const { document } = await (await request.post('/api/demo/invoice', { data: { country: 'IN', total: 123.45 } })).json();
+  await page.goto('/');
+  const box = page.locator('section[aria-labelledby=tamper]');
+  await expect(box.getByText('The key is a real one')).toBeVisible();
+  await box.getByText('Check an e-invoice of your own').click();
+  const own = box.getByLabel('Text of the signed QR code');
+  await own.fill(document);
+  await expect(box.getByRole('heading', { name: 'Your e-invoice' })).toBeVisible();
+  await expect(box.getByText('The key is a TEST key')).toBeVisible();
+  await expect(box.getByText('123.45')).toBeVisible();
+  for (const odd of ['not an invoice', 'a.b.c', 'x'.repeat(5_000), '😀'.repeat(50)]) {
+    await own.fill(odd);
+    await expect(box.getByText('Refused')).toBeVisible();
+    await expect(box.getByRole('button', { name: 'Change one character' })).toBeDisabled();
+  }
+  await box.getByRole('button', { name: 'Back to the published one' }).click();
+  await expect(box.getByText('The key is a real one')).toBeVisible();
+});
+
 test('the live replay gives the five expected answers', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('heading', { name: 'Try to sell it twice here' }).scrollIntoViewIfNeeded();

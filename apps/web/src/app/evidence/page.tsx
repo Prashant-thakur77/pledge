@@ -64,7 +64,7 @@ const ours = { all: wasmMatch.contracts.length, same: wasmMatch.contracts.filter
 /** The claims a reader would doubt first, and the quickest way to test each one. */
 const CHECKS: [string, ReactNode][] = [
   ['A financed invoice cannot be sold twice', <>Play every part yourself on <In to="/try">one page</In>, or open the refused transaction in <In to="#replay">the recorded run</In>.</>],
-  ['The contract checks the government’s signature itself', <>Change one digit of a signed invoice on <In to="/#tamper">the home page</In>. The contract on testnet answers.</>],
+  ['The contract checks the government’s signature itself', <>Change one character of an e-invoice that India&rsquo;s tax portal signed with its real key, or check one of your own, on <In to="/#tamper">the home page</In>. The contract on testnet answers.</>],
   ['It reads real invoices, not only ours', <><In to="#real-data">Access keys from open government data</In>, read by the contract’s own parser.</>],
   ['Most double sales are caught, and some are not', <>The <In to="#fraud">fraud table</In> has the misses in the same rows as the catches.</>],
   ['Other contracts can rely on the lock', <>A <In to="#pool">lending pool</In>, <In to="#market">notes, a vault</In> and <In to="#cover">a cover pool</In> take it before they pay.</>],
@@ -171,7 +171,7 @@ export default function Evidence() {
         <ul className="sheet rows mt-6">
           {[
             ['Tax number links', 'On testnet a demo key approves the link between an account and a tax number. It only accepts numbers that cannot exist. A real register needs a verification provider here.'],
-            ['Invoices made on this site', 'They are synthetic and signed with a TEST key. The contract marks every such record.'],
+            ['Invoices made on this site', 'They are synthetic and signed with a TEST key. The contract marks every such record. The keys it holds for India’s tax portals are the real, published ones.'],
             ['Rupee exchange rate', 'A fixed rate from a MOCK oracle, because the testnet oracle has no rupee price. Real and euro rates are live.'],
             ['The demo seller', 'Offers invoices on the financier page so that you can try it alone.'],
             ['Bank withdrawals', 'They go to a public test anchor. No bank is contacted.'],

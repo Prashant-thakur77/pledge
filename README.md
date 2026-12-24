@@ -100,6 +100,12 @@ Not every country signs its invoices, so each record says how much the contract 
 | 1, buyer confirmed | The buyer signs for the debt | Any country |
 | 0, unverified | The seller's word. It counts towards the seller's public total | Last resort |
 
+The government keys are the real ones. The contract on testnet holds the public keys that India's two government portals have
+signed with since September 2024, [as they publish them](https://einvoice1.gst.gov.in/Others/Publickeys), the current ones
+included. So it accepts the e-invoice that the portal publishes as a sample: a real key signed it. On the
+[home page](https://pledge.prashantthakur.dev/#tamper) you can change one character of it, or check an Indian e-invoice of your
+own. Nothing is stored.
+
 <details>
 <summary>Every state of a record, and the call that leads to it</summary>
 
@@ -249,7 +255,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 
 | Page | What it is for | What you can do there |
 | --- | --- | --- |
-| [Home](https://pledge.prashantthakur.dev) | The problem and the answer, in one scroll | Watch testnet answer the replay, and change one character of a signed invoice to see the check fail |
+| [Home](https://pledge.prashantthakur.dev) | The problem and the answer, in one scroll | Watch testnet answer the replay, change one character of an invoice that India's tax portal signed, or check one of your own |
 | [Try it](https://pledge.prashantthakur.dev/try) | The whole story in about a minute | Play the seller, two financiers and the buyer with one button each, and see the second sale refused |
 | [How it works](https://pledge.prashantthakur.dev/how) | The life of one record | Follow the steps from a signed document to money, and the four levels of proof |
 | [Fraud](https://pledge.prashantthakur.dev/fraud) | What the register catches, and what it cannot | Read the fraud test per kind of fraud, against four other checks, with the honest requests that were stopped and the misses |
@@ -302,8 +308,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 | Example pool | EXAMPLE, written for this project |
 | Money | Circle's testnet USDC, without value |
 
-The signature check itself is real. The contract holds the public keys that India's e-invoice portal publishes, and the
-sample invoice on the home page was signed with one of them.
+The signature check is not simulated, and neither are the [government's keys](#how-it-works).
 
 ## Limits
 

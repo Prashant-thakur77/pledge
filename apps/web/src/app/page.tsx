@@ -62,7 +62,7 @@ export default function Home() {
       <Reveal as="section" className="wrap grid gap-x-16 gap-y-10 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="tamper-head">
         <div>
           <SectionHead tag="Signature" id="tamper-head" className="max-w-[12ch]">Change one character</SectionHead>
-          <p className="lead mt-5 max-w-[36ch] text-ink-2">India&rsquo;s National Informatics Centre publishes this signed sample. Change any character and the contract refuses it, and its seal is no longer the same.</p>
+          <p className="lead mt-5 max-w-[36ch] text-ink-2">India&rsquo;s National Informatics Centre publishes this sample, signed with the key it really used. Change any character and the contract refuses it, and its seal is no longer the same.</p>
           <div className="mt-8 flex items-center gap-5"><Seal id={sample} size={112} engrave label="The seal drawn from the unchanged sample" /><p className="max-w-[22ch] text-[0.95rem] text-ink-2">The seal of the unchanged sample, drawn from every character.</p></div>
         </div>
         <Tamper sample={sample} />
