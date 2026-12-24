@@ -417,7 +417,7 @@ impl Registry {
     }
 
     pub fn version() -> u32 {
-        2
+        3
     }
 }
 

@@ -63,7 +63,7 @@ pub struct Record {
     /// Face value in `token`, fixed when the invoice was pledged.
     pub owed: i128,
     pub paid: i128,
-    /// SHA-256 of the document that was checked.
+    /// SHA-256 of the document or the proof that was checked.
     pub evidence: BytesN<32>,
     /// Signed by a key marked as a test key.
     pub test_key: bool,
@@ -84,6 +84,8 @@ pub struct Ask {
 }
 
 /// What a seller submits to register an invoice.
+// A contract type cannot hold a `Box`, and only one of these exists at a time.
+#[allow(clippy::large_enum_variant)]
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Evidence {
@@ -91,6 +93,8 @@ pub enum Evidence {
     IndiaQr(Bytes),
     BrazilNfe(NfeClaim),
     Unverified(PlainClaim),
+    /// The same QR code, proven without showing it.
+    IndiaProof(ProofClaim),
 }
 
 #[contracttype]
@@ -110,6 +114,25 @@ pub struct PlainClaim {
     pub buyer_ref: BytesN<32>,
     pub face: i128,
     pub currency: Symbol,
+}
+
+/// What a seller shows of an e-invoice that stays private, with a proof that a
+/// QR code signed by the government says so.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProofClaim {
+    /// Identifier of the government key that signed the QR code.
+    pub kid: Bytes,
+    /// The key that the QR code itself would give the invoice.
+    pub key: BytesN<32>,
+    /// `sha256(salt || tax identifier)`. The seller's must be bound to its
+    /// account. The buyer's salt can be a secret of the seller and the buyer.
+    pub seller_ref: BytesN<32>,
+    pub buyer_ref: BytesN<32>,
+    /// `TotInvVal` and `IrnDt` as the QR code writes them.
+    pub total: Bytes,
+    pub issued: Bytes,
+    pub proof: Bytes,
 }
 
 /// The debt a buyer signs for.

@@ -146,7 +146,7 @@ export interface Record {
    */
   due: bigint;
   /**
-   * SHA-256 of the document that was checked.
+   * SHA-256 of the document or the proof that was checked.
    */
   evidence: Uint8Array;
   /**
@@ -266,7 +266,11 @@ export interface AckClaim {
    */
   { tag: "IndiaQr"; values: readonly [Uint8Array] } |
   { tag: "BrazilNfe"; values: readonly [NfeClaim] } |
-  { tag: "Unverified"; values: readonly [PlainClaim] };
+  { tag: "Unverified"; values: readonly [PlainClaim] } |
+  /**
+   * The same QR code, proven without showing it.
+   */
+  { tag: "IndiaProof"; values: readonly [ProofClaim] };
 
 /**
  * Struct: NfeClaim
@@ -313,6 +317,33 @@ export interface PlainClaim {
   commitment: Uint8Array;
   currency: string;
   face: bigint;
+}
+
+/**
+ * What a seller shows of an e-invoice that stays private, with a proof that a
+ * QR code signed by the government says so.
+ */
+export interface ProofClaim {
+  buyer_ref: Uint8Array;
+  issued: Uint8Array;
+  /**
+   * The key that the QR code itself would give the invoice.
+   */
+  key: Uint8Array;
+  /**
+   * Identifier of the government key that signed the QR code.
+   */
+  kid: Uint8Array;
+  proof: Uint8Array;
+  /**
+   * `sha256(salt || tax identifier)`. The seller's must be bound to its
+   * account. The buyer's salt can be a secret of the seller and the buyer.
+   */
+  seller_ref: Uint8Array;
+  /**
+   * `TotInvVal` and `IrnDt` as the QR code writes them.
+   */
+  total: Uint8Array;
 }
 
 /**
@@ -429,7 +460,11 @@ export const Error = {
   /**
    * The buyer's one dispute of this invoice is over.
    */
-  30 : { message: "AlreadyDecided" }
+  30 : { message: "AlreadyDecided" },
+  /**
+   * The proof does not show what the claim says, under this key.
+   */
+  31 : { message: "BadProof" }
 }
 
 /**

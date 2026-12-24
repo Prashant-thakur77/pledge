@@ -1,7 +1,7 @@
 [package]
 name = "pledge-registry"
 description = "One invoice, one financier: a shared invoice registry for Stellar"
-version = "2.0.0"
+version = "3.0.0"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
@@ -16,6 +16,7 @@ testutils = ["soroban-sdk/testutils"]
 [dependencies]
 soroban-sdk = { workspace = true }
 pledge-crypto = { workspace = true }
+ultrahonk_soroban_verifier = "=0.2.0-beta.1"
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }

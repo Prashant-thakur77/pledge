@@ -4,7 +4,7 @@ use super::{digits, id_hash, tagged_hash, unix_date};
 use crate::{
     errors::Error,
     storage,
-    types::{Config, Derived, Jurisdiction, Level},
+    types::{Config, Derived, GovKey, Jurisdiction, Level},
 };
 use pledge_crypto::{
     b64url,
@@ -86,13 +86,7 @@ pub fn derive(env: &Env, config: &Config, token: &Bytes) -> Result<Derived, Erro
     if irn.len() != 64 || !irn.iter().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')) {
         return Err(Error::BadDocument);
     }
-    let issued = parse_time(irn_date.plain_str()?).ok_or(Error::BadDocument)?;
-    if issued < key.not_before || issued > key.not_after {
-        return Err(Error::KeyExpired);
-    }
-    if env.ledger().timestamp() < issued + CANCEL_WINDOW {
-        return Err(Error::InCancelWindow);
-    }
+    let issued = issued_at(env, &key, irn_date.plain_str()?)?;
 
     Ok(Derived {
         key: tagged_hash(env, b"IN:", &[&Bytes::from_slice(env, irn)]),
@@ -106,6 +100,18 @@ pub fn derive(env: &Env, config: &Config, token: &Bytes) -> Result<Derived, Erro
         evidence: env.crypto().sha256(token).into(),
         test_key: key.test,
     })
+}
+
+/// Reads `IrnDt` and holds it against the key's period and the cancel window.
+pub(super) fn issued_at(env: &Env, key: &GovKey, text: &[u8]) -> Result<u64, Error> {
+    let issued = parse_time(text).ok_or(Error::BadDocument)?;
+    if issued < key.not_before || issued > key.not_after {
+        return Err(Error::KeyExpired);
+    }
+    if env.ledger().timestamp() < issued + CANCEL_WINDOW {
+        return Err(Error::InCancelWindow);
+    }
+    Ok(issued)
 }
 
 /// Parses `yyyy-MM-dd HH:mm:ss` in Indian time.

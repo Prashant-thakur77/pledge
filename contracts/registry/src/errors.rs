@@ -56,4 +56,6 @@ pub enum Error {
     NotDisputed = 29,
     /// The buyer's one dispute of this invoice is over.
     AlreadyDecided = 30,
+    /// The proof does not show what the claim says, under this key.
+    BadProof = 31,
 }

@@ -2,6 +2,7 @@
 pub mod br_nfe;
 pub mod buyer_ack;
 pub mod in_irn;
+pub mod in_proof;
 pub mod unverified;
 
 use crate::{
@@ -20,6 +21,7 @@ pub fn derive(
         Evidence::IndiaQr(jws) => in_irn::derive(env, config, jws),
         Evidence::BrazilNfe(claim) => br_nfe::derive(env, config, claim),
         Evidence::Unverified(claim) => Ok(unverified::derive(env, seller, claim)),
+        Evidence::IndiaProof(claim) => in_proof::derive(env, claim),
     }
 }
 

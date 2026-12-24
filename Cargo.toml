@@ -39,6 +39,11 @@ panic = "abort"
 codegen-units = 1
 lto = true
 
+# Checking a proof is mostly host calls. Built for speed, this crate alone
+# would push the register over the network's 128 KiB limit.
+[profile.release.package.ultrahonk_soroban_verifier]
+opt-level = "s"
+
 # RSA key generation and big-integer tests are unusably slow unoptimised.
 [profile.dev.package."*"]
 opt-level = 2
