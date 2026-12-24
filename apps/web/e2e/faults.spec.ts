@@ -92,3 +92,14 @@ test('a page that breaks says so, and the rest of the site stays', async ({ page
   await page.getByRole('button', { name: 'Load it again' }).click();
   await expect(page.getByRole('heading', { name: 'The register now' })).toBeVisible();
 });
+
+test('a trial page that has nothing left to give today does not tell the visitor to press again', async ({ page }) => {
+  const why = 'Your network address has had its share of test money for today. Try again tomorrow.';
+  await page.route('**/api/demo/invoice', (r) => r.fulfill({ status: 422, json: { error: why } }));
+  for (const [path, button] of [['/twice', 'Get an invoice'], ['/try', 'Make and register an invoice']] as const) {
+    await page.goto(path);
+    await page.getByRole('button', { name: button }).click();
+    await expect(page.getByText(why)).toContainText('Until then, the recorded runs show the rest.');
+    await expect(page.getByText('You can press the button again.')).toHaveCount(0);
+  }
+});

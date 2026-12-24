@@ -119,6 +119,12 @@ export function useTask() {
   return { busy, error, refused, run, clear: () => setError(undefined) };
 }
 
+/** Why a step of a trial page failed, and what to do about it. */
+export function Failed({ task }: { task: ReturnType<typeof useTask> }) {
+  if (!task.error) return null;
+  return <Notice tone="bad">{task.error} {/today|tomorrow/.test(task.error) ? <>Until then, the <a className="link" href="/evidence">recorded runs</a> show the rest.</> : 'You can press the button again.'}</Notice>;
+}
+
 export function TaskButton({ task, name, busyText, onRun, className = 'btn', disabled, children }: {
   task: ReturnType<typeof useTask>; name: string; busyText: string; onRun: () => Promise<void>;
   className?: string; disabled?: boolean; children: ReactNode;

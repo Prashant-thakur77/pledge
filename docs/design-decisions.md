@@ -314,3 +314,9 @@ invoice's own currency and gives the holder's bank details, which never leave th
 prints it. A buyer who scans its code sees the invoice and its holder before we ask for anything, and is told to call the seller first, because
 a forged letter with new bank details is a common fraud. Our desk sells no cover on such a deal. The pool's contract cannot tell, and
 [its limits](cover.md#limits) say so.
+
+**80. The host may not add a script to our pages.** Our host puts a visitor counter of its own into every page it serves. The content policy
+refused it, as it should, but each visitor then had an error in the console. The build now marks every page `no-transform`, so the host sends
+it as we wrote it. In return the host no longer compresses the page itself, only its scripts and styles. That costs a little
+speed, and the scores in [`evaluation.md`](evaluation.md) were measured after the change. The same check showed that our long policy had pushed the page's character set too far down for browsers to
+find it at once, so it now comes first.

@@ -6,7 +6,7 @@ import { CallError, type Wallet, postTo, send } from '@pledge/wallet';
 import Link from 'next/link';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Seal } from '@/components/seal';
-import { Id, Mock, Notice, Spinner, TaskButton, Verdict, useTask } from '@/components/ui';
+import { Failed, Id, Mock, Notice, Spinner, TaskButton, Verdict, useTask } from '@/components/ui';
 import { amount, money } from '@/lib/format';
 import { address, bytes32, call, explainLender, i128, read } from '@/lib/market';
 import { patiently, pause, player } from '@/lib/play';
@@ -25,16 +25,15 @@ const TASKS = ['The invoice is signed with a TEST key', 'A throwaway account is 
 export function Rounds(props: { recordedRefusal?: string; terms: { fee_percent_for_30_days: number } }) {
   const { session, error } = useSession();
   if (error) return <div className="wrap"><Notice tone="bad">{error} The recorded run is below.</Notice></div>;
-  if (!session) return <div className="wrap flex items-center gap-2 text-ink-2"><Spinner />Connecting to the test network…</div>;
-  if (!session.config.lenders) return <div className="wrap"><Notice>The two lending apps are not on this network. The recorded run is below.</Notice></div>;
-  return <Game s={session} apps={session.config.lenders} {...props} />;
+  if (session && !session.config.lenders) return <div className="wrap"><Notice>The two lending apps are not on this network. The recorded run is below.</Notice></div>;
+  return <Game session={session} {...props} />;
 }
 
-function Game({ s, apps, recordedRefusal, terms }: {
-  s: Session; apps: NonNullable<Session['config']['lenders']>; recordedRefusal?: string; terms: { fee_percent_for_30_days: number };
-}) {
+/** The page shows its steps before the network answers. Only the first button waits for the session. */
+function Game({ session, recordedRefusal, terms }: { session?: Session; recordedRefusal?: string; terms: { fee_percent_for_30_days: number } }) {
+  const s = session!;
+  const apps = s?.config.lenders!;
   const task = useTask();
-  const { USDC } = s.config.tokens;
   const [papers, setPapers] = useState<Paper[]>([]);
   /** How many of the four things that make an invoice ready are done. */
   const [ready, setReady] = useState(0);
@@ -49,12 +48,13 @@ function Game({ s, apps, recordedRefusal, terms }: {
 
   const appOf = (spot: Spot) => apps[spot.slice(0, -2) as Round][Number(spot.slice(-1))]!;
   const look = useCallback(async () => {
-    const found = await Promise.all(SPOTS.map((spot) => balanceOf(s, USDC, appOf(spot)).then((n) => [spot, n] as const, () => undefined)));
+    if (!s) return;
+    const found = await Promise.all(SPOTS.map((spot) => balanceOf(s, s.config.tokens.USDC, appOf(spot)).then((n) => [spot, n] as const, () => undefined)));
     setTills((t) => ({ ...t, ...Object.fromEntries(found.filter((f) => f !== undefined)) }));
     // In every round one, App B is the app that pays second.
-    await read<{ deals: number; advanced: bigint }>(s, apps.alone[1], 'book').then(setLost, () => undefined);
+    await read<{ deals: number; advanced: bigint }>(s, apps.alone[1], 'book').then(setLost, () => setLost((l) => l ?? { deals: 0, advanced: 0n }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s, apps, USDC]);
+  }, [s, apps]);
   useEffect(() => { void look(); }, [look]);
 
   const register = async (me: Wallet, { document }: Paper) => patiently([18], () => send(s.net, me, registryCall(s, 'register', {
@@ -152,7 +152,7 @@ function Game({ s, apps, recordedRefusal, terms }: {
               <p className="mt-1 text-[0.92rem] text-ink-2">Its payment belongs to the same transaction, so its money stays.{recordedRefusal && <> A refusal that was forced onto the ledger is <a className="link" href={recordedRefusal} target="_blank" rel="noreferrer">recorded here</a>.</>}</p></div>
           )}
           {spot === next && <TaskButton task={task} name={spot} busyText="Selling…" onRun={sell(spot)}>{i ? `Sell it to ${NAMES[i]} too` : `Sell it to ${NAMES[i]}`}</TaskButton>}
-          {spot === next && task.error && <div className="mt-3"><Notice tone="bad">{task.error} You can press the button again.</Notice></div>}
+          {spot === next && task.error && <div className="mt-3"><Failed task={task} /></div>}
         </div>
       </div>
     );
@@ -181,8 +181,8 @@ function Game({ s, apps, recordedRefusal, terms }: {
                 ))}
               </ul>
             )}
-            {ready < 4 && <div className="mt-5"><TaskButton task={task} name="prepare" busyText="Making it ready…" onRun={prepare}>Get an invoice</TaskButton></div>}
-            {ready < 4 && task.error && <div className="mt-4"><Notice tone="bad">{task.error} You can press the button again.</Notice></div>}
+            {ready < 4 && <div className="mt-5"><TaskButton task={task} name="prepare" busyText="Making it ready…" disabled={!session} onRun={prepare}>{session ? 'Get an invoice' : <><Spinner />Connecting…</>}</TaskButton></div>}
+            {ready < 4 && task.error && <div className="mt-4"><Failed task={task} /></div>}
           </>
         ))}
         {part(2, 'Round one: each app keeps its own list', 'Both apps make sure that a government signed the invoice, and that it is not on their own list. That is all an app on its own can do. Each pays the largest advance that the register allows, at a MOCK rate for the rupee.', next?.startsWith('alone') ?? false, ready === 4 && (
@@ -207,7 +207,7 @@ function Game({ s, apps, recordedRefusal, terms }: {
         {part(4, 'The buyer pays', <>App A&rsquo;s price is {terms.fee_percent_for_30_days}% of the advance for 30 days. When the buyer pays, the contract gives the app its advance and its fee, and you the rest.</>, !next && ready === 4 && !share, sales['shared-1'] && (
           <>
             {!share && <div className="mt-5"><TaskButton task={task} name="pay" busyText="Paying…" onRun={pay}>Pay it as the buyer</TaskButton></div>}
-            {!share && task.error && <div className="mt-4"><Notice tone="bad">{task.error} You can press the button again.</Notice></div>}
+            {!share && task.error && <div className="mt-4"><Failed task={task} /></div>}
             {share && (
               <>
                 <dl className="mt-5 grid max-w-[30rem] grid-cols-[1fr_auto] gap-x-6 gap-y-1.5" aria-live="polite">
@@ -248,9 +248,9 @@ function Game({ s, apps, recordedRefusal, terms }: {
           </ul>
           <p className="mt-3 flex justify-between gap-4 border-t border-rule pt-3 font-semibold"><span>In all</span><span className="figure">{amount(got)} USDC</span></p>
           <p className="mt-3 text-[0.9rem] text-ink-2">Test USDC. The network fees are paid for you.</p>
-          {lost && lost.deals > 0 && (
+          {lost?.deals !== 0 && (
             <p className="mt-3 border-t border-rule pt-3 text-[0.9rem] text-ink-2">
-              So far App B of round one has paid <span className="figure">{amount(lost.advanced)}</span> test USDC for <span className="figure">{lost.deals}</span> {lost.deals === 1 ? 'invoice that App A had' : 'invoices that App A had'} already bought. Our own tests are in that count.
+              So far App B of round one has paid <span className="figure">{lost ? amount(lost.advanced) : '…'}</span> test USDC for <span className="figure">{lost?.deals ?? '…'}</span> {lost?.deals === 1 ? 'invoice that App A had' : 'invoices that App A had'} already bought. Our own tests are in that count.
             </p>
           )}
         </div>

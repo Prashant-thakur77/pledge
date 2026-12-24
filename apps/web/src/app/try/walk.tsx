@@ -7,7 +7,7 @@ import { Keypair } from '@stellar/stellar-sdk';
 import Link from 'next/link';
 import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { Seal } from '@/components/seal';
-import { Id, LevelChip, Mock, Notice, Spinner, StatusChip, TaskButton, Verdict, useTask } from '@/components/ui';
+import { Failed, Id, LevelChip, Mock, Notice, Spinner, StatusChip, TaskButton, Verdict, useTask } from '@/components/ui';
 import type { InvoiceRecord, Receipt } from '@/lib/contract';
 import { amount, money } from '@/lib/format';
 import { patiently, pause, player } from '@/lib/play';
@@ -24,11 +24,12 @@ const call = <T,>(s: Session, wallet: Wallet, fn: string, args: object, late: Er
 export function Walk({ recordedRefusal }: { recordedRefusal?: string }) {
   const { session, error } = useSession();
   if (error) return <div className="wrap"><Notice tone="bad">{error}</Notice></div>;
-  if (!session) return <div className="wrap flex items-center gap-2 text-ink-2"><Spinner />Connecting to the test network…</div>;
-  return <Steps s={session} recordedRefusal={recordedRefusal} />;
+  return <Steps session={session} recordedRefusal={recordedRefusal} />;
 }
 
-function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string }) {
+/** The page shows its steps before the network answers. Only the first button waits for the session. */
+function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusal?: string }) {
+  const s = session!;
   const task = useTask();
   const [done, setDone] = useState<Part[]>([]);
   const [lines, setLines] = useState<Partial<Record<Part, Line[]>>>({});
@@ -212,8 +213,8 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
                       </p>
                     </div>
                   )}
-                  {open && <div className="mt-5"><TaskButton task={task} name={part} busyText={busy} onRun={run}>{button}</TaskButton></div>}
-                  {open && task.error && <div className="mt-4"><Notice tone="bad">{task.error} You can press the button again.</Notice></div>}
+                  {open && <div className="mt-5"><TaskButton task={task} name={part} busyText={busy} disabled={!session} onRun={run}>{session ? button : <><Spinner />Connecting…</>}</TaskButton></div>}
+                  {open && task.error && <div className="mt-4"><Failed task={task} /></div>}
                 </div>
               </li>
             );
