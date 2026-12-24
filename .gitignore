@@ -6,6 +6,7 @@ dist/
 .open-next/
 .wrangler/
 out/
+apps/web/public/prover/
 *.tsbuildinfo
 
 # secrets and local config

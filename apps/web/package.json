@@ -5,8 +5,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/prover.ts && next dev",
+    "build": "node scripts/prover.ts && next build",
     "typecheck": "next typegen && tsc -p .",
     "test": "vitest run",
     "e2e": "playwright test"
@@ -16,6 +16,7 @@
     "@fontsource-variable/archivo": "^5",
     "@fontsource-variable/bodoni-moda": "5.3.1",
     "@fontsource-variable/martian-mono": "^5",
+    "@pledge/prover": "workspace:*",
     "@pledge/sdk": "workspace:*",
     "@pledge/wallet": "workspace:*",
     "@stellar/stellar-sdk": "17.5.0",

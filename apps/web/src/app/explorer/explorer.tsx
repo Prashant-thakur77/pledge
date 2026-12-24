@@ -3,12 +3,14 @@ import { Seal } from '@/components/seal';
 import { Level, Status, indiaKey, parseChave, parseIndiaQr, toHex } from '@pledge/sdk';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { HiddenBuyer } from '@/components/hidden-buyer';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
 import { PartyLookup, PaymentRecord } from '@/components/standing';
 import { Id, Notice, Spinner, Verdict } from '@/components/ui';
 import { amount, count, moment, short } from '@/lib/format';
 import { type Blocked, type Row, type Similar, type TimelineEvent, get, useApi, inOrder } from '@/lib/records';
+import { isHidden } from '@/lib/private';
 import { useSession } from '@/lib/session';
 
 interface Stats {
@@ -99,6 +101,7 @@ function Detail({ id }: { id: string }) {
         </ol>
       </div>
       {blocked.length > 0 && <p className="mt-4">The contract refused {count(blocked.length)} attempt{blocked.length > 1 ? 's' : ''} on this invoice.</p>}
+      {isHidden(r.buyer_ref) && <HiddenBuyer buyerRef={r.buyer_ref} />}
       {r.owner && <PaymentRecord id={id} token={r.token} />}
     </section>
   );

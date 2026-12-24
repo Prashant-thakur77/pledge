@@ -4,13 +4,16 @@ import { type Wallet, postTo } from '@pledge/wallet';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { WithAccount } from '@/components/account';
+import { ShareBuyer } from '@/components/hidden-buyer';
 import { InvoiceLine } from '@/components/invoice-line';
 import { QrInput } from '@/components/qr-input';
 import { Done, LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { bytes32, call, explainVault } from '@/lib/market';
 import { amount, day, money, parseAmount, short } from '@/lib/format';
+import { PROOF_VERSION, keepBuyer, provePrivately } from '@/lib/private';
 import { useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
+import { privateRegister } from '@/lib/results';
 import { type Session, act, useSession } from '@/lib/session';
 
 type Kind = 'IN' | 'BR' | 'ACK' | 'NONE';
@@ -80,12 +83,18 @@ function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
         {paid && <div className="mt-4"><Notice tone="good">The vault paid you {paid.usdc} USDC for invoice <span className="mono">{paid.key.slice(0, 8)}</span>. It now holds the invoice, and the buyer&rsquo;s payment will go to its depositors.</Notice></div>}
         <div className="sheet rows mt-6">
           {invoices?.length === 0 && <p className="px-5 py-6">Nothing here yet. Register an invoice above, and offer it from this list.</p>}
-          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}>{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} financed={(usdc) => setPaid({ key: r.key, usdc })} />}</InvoiceLine>)}
+          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}><ShareBuyer id={r.key} />{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} financed={(usdc) => setPaid({ key: r.key, usdc })} />}</InvoiceLine>)}
         </div>
       </section>
     </>
   );
 }
+
+/** What a proof keeps back of the facts shown beside the form. */
+const PRIVATE = new Set(['Buyer', 'Number']);
+const { first, download_bytes: download } = privateRegister.browser.one_thread;
+const megabytes = Math.round((download.prover + download.public_setup) / 1e6);
+const seconds = Math.round(first.total_ms / 1000);
 
 function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s: Session; wallet: Wallet; done: (key: string) => Promise<void> }) {
   const task = useTask();
@@ -94,13 +103,19 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
   const [made, setMade] = useState<string>();
   const [result, setResult] = useState<{ key: string; hash: string }>();
   const currency = { IN: 'INR', BR: 'BRL', NONE: 'USD' }[kind];
+  const [canHide, setCanHide] = useState(false);
+  const [hide, setHide] = useState(false);
+  const [step, setStep] = useState<string>();
+  useEffect(() => {
+    if (kind === 'IN') s.registry.version().then((t) => setCanHide(t.result >= PROOF_VERSION), () => undefined);
+  }, [kind, s]);
 
   const preview = useMemo(() => {
     if (!text.trim()) return undefined;
     try {
       if (kind === 'IN') {
         const i = parseIndiaQr(text);
-        return { id: i.sellerGstin, face: i.face, key: i.key, facts: [['Seller', i.sellerGstin], ['Buyer', i.buyerGstin], ['Number', i.documentNumber], ['Issued', day(i.issued)], ['Amount', money(i.face, 'INR')], ['Signed by', i.issuer === 'TEST' ? 'TEST key, not a government' : i.issuer]] };
+        return { id: i.sellerGstin, buyer: i.buyerGstin, face: i.face, key: i.key, facts: [['Seller', i.sellerGstin], ['Buyer', i.buyerGstin], ['Number', i.documentNumber], ['Issued', day(i.issued)], ['Amount', money(i.face, 'INR')], ['Signed by', i.issuer === 'TEST' ? 'TEST key, not a government' : i.issuer]] };
       }
       if (kind === 'BR') {
         const c = parseChave(text);
@@ -124,6 +139,8 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
   const register = async () => {
     if (!good?.face) return;
     setResult(undefined);
+    const secret = crypto.getRandomValues(new Uint8Array(32));
+    const proof = hide && good.buyer ? await provePrivately(s, text, secret, setStep).finally(() => setStep(undefined)) : undefined;
     if (good.id) {
       const jurisdiction = kind === 'IN' ? Jurisdiction.India : Jurisdiction.Brazil;
       const id = identifierHash(fromHex(s.config.id_salt), good.id);
@@ -132,12 +149,12 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
         await act(s, wallet, 'bind', { account: wallet.address, jurisdiction, id }, postTo('/api/demo/bind', { identifier: good.id }));
       }
     }
-    const secret = crypto.getRandomValues(new Uint8Array(32));
-    const evidence: Evidence = kind === 'IN' ? { tag: 'IndiaQr', values: [utf8(text.trim())] }
+    const evidence: Evidence = proof ? proof : kind === 'IN' ? { tag: 'IndiaQr', values: [utf8(text.trim())] }
       : kind === 'BR' ? { tag: 'BrazilNfe', values: [{ chave: utf8(text.replace(/\s/g, '')), buyer_ref: crypto.getRandomValues(new Uint8Array(32)), face: good.face }] }
         : { tag: 'Unverified', values: [{ commitment: sha256(secret, utf8(text.trim())), buyer_ref: crypto.getRandomValues(new Uint8Array(32)), face: good.face, currency }] };
     const { value, hash } = await act<Uint8Array>(s, wallet, 'register', { seller: wallet.address, evidence, due: inDays(60) });
     const key = toHex(new Uint8Array(value));
+    if (proof) keepBuyer(key, { id: good.buyer!, secret: toHex(secret) });
     await done(key);
     setResult({ key, hash });
     setText('');
@@ -150,8 +167,14 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
         {kind === 'BR' && <label className="field"><span>44-digit access key</span><input className="input mono text-[0.9rem]!" inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} /></label>}
         {kind === 'NONE' && <label className="field"><span>Your description</span><input className="input" value={text} onChange={(e) => setText(e.target.value)} /><small className="text-ink-2">Only a salted hash is stored.</small></label>}
         {kind !== 'IN' && <label className="field max-w-60"><span>Amount in {currency}</span><input className="input figure" inputMode="decimal" value={face} onChange={(e) => setFace(e.target.value)} /></label>}
+        {kind === 'IN' && canHide && (
+          <label className="flex max-w-[60ch] items-start gap-3">
+            <input type="checkbox" className="mt-1 size-5 shrink-0 accent-ink" checked={hide} disabled={task.busy !== undefined} onChange={(e) => setHide(e.target.checked)} />
+            <span><strong>Hide my buyer.</strong> <span className="text-ink-2">Your browser proves that the government signed the invoice, and publishes the proof in place of the QR code. The first proof downloads {megabytes} MB and took {seconds} seconds on our laptop.</span></span>
+          </label>
+        )}
         <div className="flex flex-wrap gap-3">
-          <TaskButton task={task} name="register" busyText={good?.id ? 'Linking and registering…' : 'Registering…'} disabled={!good?.face} onRun={register}>Register invoice</TaskButton>
+          <TaskButton task={task} name="register" busyText={step ?? (good?.id ? 'Linking and registering…' : 'Registering…')} disabled={!good?.face} onRun={register}>Register invoice</TaskButton>
           <TaskButton task={task} name="example" busyText="Making one…" className="btn btn-line" onRun={example}>Make a test invoice</TaskButton>
         </div>
         {task.error && <Notice tone="bad">{task.error}</Notice>}
@@ -163,14 +186,16 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
         {good && (
           <>
             <LevelChip level={{ IN: 3, BR: 2, NONE: 0 }[kind]} />
-            <dl className="mt-4 grid grid-cols-[6rem_1fr] gap-y-1.5">
-              {good.facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-ink-2">{k}</dt><dd className="break-all font-medium">{v}</dd></div>)}
+            <dl className="mt-4 grid grid-cols-[6.75rem_1fr] gap-y-1.5">
+              {good.facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-ink-2">{k}</dt><dd className="break-all font-medium">{v}{hide && PRIVATE.has(k!) && <span className="font-normal text-ok"> stays in this browser</span>}</dd></div>)}
               {good.key && <div className="contents"><dt className="text-ink-2">Register key</dt><dd className="mono self-center">{short(toHex(good.key), 12)}</dd></div>}
             </dl>
             {good.id && (made === good.id
               ? <p className="mt-4 text-[0.95rem] text-ink-2"><Mock /> This tax number is made up. The demo links it to your account when you register.</p>
               : <p className="mt-4 text-[0.95rem] text-ink-2">Registering links this tax number to your account. The demo only does that for made-up numbers.</p>)}
-            {kind !== 'NONE' && <p className="mt-2 text-[0.95rem] text-ink-2">The document is public once registered. Use test invoices here.</p>}
+            {kind !== 'NONE' && <p className="mt-2 text-[0.95rem] text-ink-2">{hide
+              ? 'The amount, the time of signing and a hash of your tax number become public. A hidden buyer has no payment record and cannot dispute the invoice here, so tell your financier who it is: you get a link for that.'
+              : 'The document is public once registered. Use test invoices here.'}</p>}
           </>
         )}
       </div>

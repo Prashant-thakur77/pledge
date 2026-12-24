@@ -3,6 +3,7 @@ import { Status } from '@pledge/sdk';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { COUNTRIES, amount, day, money, short } from '@/lib/format';
+import { isHidden } from '@/lib/private';
 import type { Row } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { LevelChip, Mock, StatusChip } from './ui';
@@ -21,6 +22,7 @@ export function InvoiceLine({ row: r, named, children }: { row: Row; named?: boo
         {late && <span className="chip border-red/30 bg-red-wash text-red">Overdue</span>}
         <LevelChip level={r.level} test={r.test_key === 1} />
         {r.test_key === 1 && <Mock>TEST key</Mock>}
+        {isHidden(r.buyer_ref) && <span className="chip border-ink/25 bg-sheet" title="The seller hid the buyer, or the buyer is abroad. The record page can check a name you were given.">Buyer not named</span>}
         <Link className="link ml-auto" href={`/explorer?key=${r.key}`}><span className="mono">{short(r.key, 8)}</span><span className="sr-only">, open the record</span></Link>
       </div>
       <p className="mt-1.5 text-[0.95rem] text-ink-2">
