@@ -1,7 +1,7 @@
 import { type GovKey, type InvoiceRecord, Status, fromHex, toHex, utf8 } from '@pledge/sdk';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { type Register, type Row, answer, check, compare, remembering, toCsv } from '../src/lib/pile';
+import { PAGES, type Register, type Row, answer, check, compare, pagesText, remembering, rowsOf, toCsv } from '../src/lib/pile';
 import { signedIn } from '../src/lib/qr';
 
 const { key, cases } = JSON.parse(readFileSync(new URL('../../../fixtures/checks.json', import.meta.url), 'utf8'));
@@ -62,8 +62,34 @@ it('finds copies, and sales that look the same under another number', async () =
   const twin = { ...rows[1]!, checked: { ...changed, invoice: { ...changed.invoice, key: new Uint8Array(32) } } };
   const pile = [rows[0]!, twin, rows[2]!, rows[3]!];
   const others = compare(pile);
-  expect(pile.map((r) => answer(r, others.get(r.id))?.title)).toEqual(['Signed, not registered', 'Looks like another', 'Twice in this pile', 'Altered']);
+  expect(pile.map((r) => answer(r, others.get(r.id))?.title)).toEqual(['More than once here', 'Looks like another', 'Twice in this pile', 'Altered']);
   expect(answer(pile[2]!, others.get(3))!.text).toContain('file-1.pdf');
+  // Whoever reads only the first of a pair must see it too.
+  expect(answer(rows[0]!, compare([rows[0]!, twin]).get(1))).toMatchObject({ tone: 'look', title: 'Looks like another' });
+  expect(answer(rows[0]!, compare([rows[0]!, rows[2]!]).get(1))!.text).toContain('the same invoice is also in file-3.pdf');
+  // What the register says comes first.
+  expect(answer({ ...rows[0]!, record: { status: Status.Pledged } as InvoiceRecord }, others.get(1))!.title).toBe('Already financed');
+});
+
+it('marks the genuine invoice when an altered version of it is in the pile', async () => {
+  const [head, body, signature] = good.split('.') as [string, string, string];
+  const altered = [head, Buffer.from(Buffer.from(body, 'base64url').toString().replace('118000.5', '918000.5')).toString('base64url'), signature].join('.');
+  const pile = await Promise.all([altered, good].map((t, i) => check(row(i + 1, t), holding(Status.Registered))));
+  const others = compare(pile);
+  expect(pile.map((r) => answer(r, others.get(r.id)))).toMatchObject([
+    { tone: 'stop', title: 'Altered' }, { tone: 'look', text: expect.stringMatching(/signed and free\. But an altered version of it is in file-1\.pdf\./) },
+  ]);
+});
+
+it('says what it left out of a file', () => {
+  expect(rowsOf('a.pdf', { codes: ['x'], pages: 2 })).toEqual([{ source: 'a.pdf', token: 'x' }]);
+  expect(rowsOf('a.pdf', { codes: ['x', 'y'], pages: PAGES + 5 })).toEqual([
+    { source: 'a.pdf (1)', token: 'x' }, { source: 'a.pdf (2)', token: 'y' },
+    { source: `a.pdf, from page ${PAGES + 1}`, unread: expect.stringContaining(`first ${PAGES} of its ${PAGES + 5} pages`) },
+  ]);
+  expect(rowsOf('a.pdf', { codes: [], pages: 3 })).toEqual([{ source: 'a.pdf', unread: expect.stringContaining('No signed QR code') }]);
+  expect(pagesText([2, 5, 6, 7, 9])).toBe('pages 2, 5–7, 9');
+  expect(toCsv([], [{ source: 'a.pdf', pages: [2, 3] }]).split('\r\n')[1]).toContain('"No signed code was found on pages 2–3."');
 });
 
 it('writes a spreadsheet that cannot run a file name', async () => {

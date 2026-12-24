@@ -1,8 +1,10 @@
 'use client';
-import { useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Mock, Notice, Spinner } from '@/components/ui';
 import { count, day, money } from '@/lib/format';
-import { type Answer, type Register, type Row, type Tone, answer, check, codesIn, compare, remembering, toCsv, unread } from '@/lib/pile';
+import { type Answer, type Gap, type Register, type Row, type Tone, answer, check, codesIn, compare, pagesText, remembering, rowsOf, toCsv, unread } from '@/lib/pile';
+import { toHex } from '@pledge/sdk';
 import { signedIn } from '@/lib/qr';
 import { type Session, useSession } from '@/lib/session';
 
@@ -23,7 +25,8 @@ const registerOf = (s: Session): Register => remembering({
 export function Desk({ sample }: { sample: string }) {
   const { session, error } = useSession();
   const [rows, setRows] = useState<Row[]>([]);
-  const [reading, setReading] = useState<{ done: number; of: number }>();
+  const [gaps, setGaps] = useState<Gap[]>([]);
+  const [reading, setReading] = useState<{ done: number; of: number; page?: number; pages?: number }>();
   const [message, setMessage] = useState<string>();
   const [only, setOnly] = useState<Tone>();
   const [over, setOver] = useState(false);
@@ -34,6 +37,8 @@ export function Desk({ sample }: { sample: string }) {
   // A pile that was cleared must not fill up again from work still under way.
   const turn = useRef(0);
   const register = useMemo(() => session && registerOf(session), [session]);
+  // Files can be dropped before the register is known. A ref, so that work already under way finds it too.
+  const known = useRef(register);
 
   const others = useMemo(() => compare(rows), [rows]);
   const answers = rows.map((row) => ({ row, a: answer(row, others.get(row.id)) }));
@@ -43,16 +48,23 @@ export function Desk({ sample }: { sample: string }) {
 
   /** Checks rows a few at a time and shows each answer as it comes. */
   const ask = async (these: Row[]) => {
-    if (!register) return;
+    const from = known.current;
+    if (!from) return;
     const mine = turn.current;
-    const queue = [...these];
+    const queue = these.filter((r) => r.token);
     await Promise.all(Array.from({ length: AT_ONCE }, async () => {
       for (let row = queue.shift(); row && mine === turn.current; row = queue.shift()) {
-        const done = await check(row, register);
+        const done = await check(row, from);
         if (mine === turn.current) setRows((r) => r.map((x) => (x.id === done.id ? done : x)));
       }
     }));
   };
+
+  useEffect(() => {
+    known.current = register;
+    if (register) void ask(rows.filter((r) => !r.checked && !r.silent));
+    // Once, for the rows that waited for the register.
+  }, [register]);
 
   const put = (fresh: Omit<Row, 'id'>[]) => {
     const added = fresh.map((r) => ({ ...r, id: ++ids.current }));
@@ -75,11 +87,13 @@ export function Desk({ sample }: { sample: string }) {
     for (const [i, file] of files.entries()) {
       if (mine !== turn.current) return;
       setReading({ done: i, of: files.length });
-      const found = await codesIn(file).then((codes): Omit<Row, 'id'>[] => (codes.length
-        ? codes.map((token, n) => ({ source: codes.length > 1 ? `${file.name} (${n + 1})` : file.name, token }))
-        : [{ source: file.name, unread: unread() }]), (e: unknown) => [{ source: file.name, unread: unread(e) }]);
+      const onPage = (page: number, pages: number) => { if (mine === turn.current) setReading({ done: i, of: files.length, page, pages }); };
+      const { fresh, bare }: { fresh: Omit<Row, 'id'>[]; bare: number[] } = await codesIn(file, onPage).then(
+        (found) => ({ fresh: rowsOf(file.name, found), bare: (found.codes.length && found.bare) || [] }),
+        (e: unknown) => ({ fresh: [{ source: file.name, unread: unread(e) }], bare: [] }));
       if (mine !== turn.current) return;
-      checks.push(put(found));
+      if (bare.length) setGaps((g) => [...g, { source: file.name, pages: bare }]);
+      checks.push(put(fresh));
     }
     setReading(undefined);
     await Promise.all(checks);
@@ -112,10 +126,10 @@ export function Desk({ sample }: { sample: string }) {
     ]);
   };
 
-  const clear = () => { turn.current++; setRows([]); setReading(undefined); setMessage(undefined); setOnly(undefined); setAll(false); setIsSample(false); };
+  const clear = () => { turn.current++; setRows([]); setGaps([]); setReading(undefined); setMessage(undefined); setOnly(undefined); setAll(false); setIsSample(false); };
 
   const download = () => {
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([`\ufeff${toCsv(rows)}`], { type: 'text/csv' })), download: 'invoice-check.csv' });
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([`\ufeff${toCsv(rows, gaps)}`], { type: 'text/csv' })), download: 'invoice-check.csv' });
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
   };
@@ -152,7 +166,7 @@ export function Desk({ sample }: { sample: string }) {
         <div className="mt-10">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h2 aria-live="polite" className="flex items-center gap-3 text-[1.7rem]!">
-              {reading ? <><Spinner />Reading file {reading.done + 1} of {reading.of}</> : waiting ? <><Spinner />Checking, {waiting} to go</> : `${count(rows.length)} ${rows.length === 1 ? 'invoice' : 'invoices'} checked`}
+              {reading ? <><Spinner />Reading file {reading.done + 1} of {reading.of}{(reading.pages ?? 0) > 1 && `, page ${reading.page} of ${reading.pages}`}</> : waiting ? <><Spinner />Checking, {waiting} to go</> : headline(rows)}
             </h2>
             <div className="flex flex-wrap gap-3">
               {!waiting && rows.some((r) => r.silent) && <button type="button" className="btn btn-small" onClick={again}>Ask again</button>}
@@ -161,6 +175,12 @@ export function Desk({ sample }: { sample: string }) {
             </div>
           </div>
           {isSample && <p className="mt-3 max-w-[70ch] text-[0.95rem] text-ink-2"><Mock /> The file names are made up. One invoice is the government&rsquo;s published sample. The others carry a TEST key, and the register answers about them for real.</p>}
+          {gaps.length > 0 && !reading && (
+            <div className="mt-5"><Notice>
+              <strong>Pages without a signed code:</strong> {gaps.slice(0, 20).map((g) => `${g.source}, ${pagesText(g.pages)}`).join('; ')}{gaps.length > 20 && `; and ${gaps.length - 20} more files, listed in the spreadsheet`}.
+              {' '}They can be second pages. If one of them is an invoice, it was not checked: add a sharper picture of it.
+            </Notice></div>
+          )}
           <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Show only">
             {(['stop', 'look', 'fine'] as const).map((tone) => (
               <button key={tone} type="button" aria-pressed={only === tone} onClick={() => setOnly(only === tone ? undefined : tone)}
@@ -180,6 +200,13 @@ export function Desk({ sample }: { sample: string }) {
   );
 }
 
+/** Files without an invoice are not counted as invoices. */
+function headline(rows: Row[]): string {
+  const read = rows.filter((r) => r.token).length;
+  const not = rows.length - read;
+  return `${count(read)} ${read === 1 ? 'invoice' : 'invoices'} checked${not ? `, ${count(not)} not read` : ''}`;
+}
+
 function Line({ row, a }: { row: Row; a: Answer | undefined }) {
   const invoice = row.checked?.ok ? row.checked.invoice : row.checked?.claims;
   return (
@@ -194,7 +221,7 @@ function Line({ row, a }: { row: Row; a: Answer | undefined }) {
         {invoice && <><p className="figure">{money(invoice.face, 'INR')}</p><p className="text-[0.9rem] text-ink-2">{day(invoice.issued)}</p></>}
       </div>
       <div>
-        {a ? <><span className={`chip ${TONES[a.tone].look}`}>{a.title}</span>{row.checked?.ok && row.checked.test && <span className="chip ml-2 border-dashed border-ink/50">TEST key</span>}<p className="mt-1.5 text-[0.95rem]">{a.text}</p></>
+        {a ? <><span className={`chip ${TONES[a.tone].look}`}>{a.title}</span>{row.checked?.ok && row.checked.test && <span className="chip ml-2 border-dashed border-ink/50">TEST key</span>}<p className="mt-1.5 text-[0.95rem]">{a.text}{row.record && row.checked?.ok && <> <Link className="link" href={`/explorer?key=${toHex(row.checked.invoice.key)}`}>See its record</Link></>}</p></>
           : <p className="flex items-center gap-2 text-ink-2"><Spinner />Asking the register</p>}
       </div>
     </li>

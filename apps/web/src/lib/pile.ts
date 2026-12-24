@@ -21,19 +21,39 @@ export interface Row {
 export type Tone = 'stop' | 'look' | 'fine';
 export interface Answer { tone: Tone; title: string; text: string }
 
-const PAGES = 60;
+/** Longer files are read up to here, and a row says so. */
+export const PAGES = 300;
 const PDF_SIDE = 2_600;
 
+/** What a file held. A PDF also tells how many pages it has, and which of the pages that were read showed no signed code. */
+export interface Found { codes: string[]; pages?: number; bare?: number[] }
+
 /** The signed codes in a file, each once: a PDF often holds the original, the duplicate and the triplicate. */
-export async function codesIn(file: File): Promise<string[]> {
+export async function codesIn(file: File, onPage?: (page: number, of: number) => void): Promise<Found> {
   const kind = file.type || file.name.toLowerCase();
-  if (/pdf$/.test(kind)) return [...new Set(await codesInPdf(file))];
+  if (/pdf$/.test(kind)) return codesInPdf(file, onPage);
   if (/^image\/|\.(png|jpe?g|webp|heic)$/.test(kind)) {
     const image = await createImageBitmap(file);
-    try { return [...new Set((await readQrs(image, image.width, image.height)).flatMap(signedIn))]; } finally { image.close(); }
+    try { return { codes: [...new Set((await readQrs(image, image.width, image.height)).flatMap(signedIn))] }; } finally { image.close(); }
   }
-  return [...new Set(signedIn(await file.text()))];
+  return { codes: [...new Set(signedIn(await file.text()))] };
 }
+
+/** The rows for what was found in a file. Whatever was left out gets a row of its own. */
+export function rowsOf(name: string, { codes, pages = 0 }: Found): Omit<Row, 'id'>[] {
+  const rows: Omit<Row, 'id'>[] = codes.map((token, n) => ({ source: codes.length > 1 ? `${name} (${n + 1})` : name, token }));
+  if (pages > PAGES) rows.push({ source: `${name}, from page ${PAGES + 1}`, unread: `Only the first ${PAGES} of its ${pages} pages were read. Split the file and add the rest.` });
+  return rows.length ? rows : [{ source: name, unread: unread() }];
+}
+
+/** Pages of a file on which no signed code was found. They can be second pages, or invoices whose code could not be read. */
+export interface Gap { source: string; pages: number[] }
+/** page 3, or pages 2, 5–7 */
+export const pagesText = (pages: number[]): string => (pages.length > 1 ? 'pages ' : 'page ') + pages.reduce<[number, number][]>((runs, p) => {
+  const last = runs.at(-1);
+  if (last && p === last[1] + 1) last[1] = p; else runs.push([p, p]);
+  return runs;
+}, []).map(([from, to]) => (from === to ? `${from}` : `${from}\u2013${to}`)).join(', ');
 
 /** Why a file gave nothing. */
 export const unread = (e?: unknown): string => {
@@ -42,27 +62,32 @@ export const unread = (e?: unknown): string => {
     : 'No signed QR code was found in it. Send a sharper picture, or the PDF from the seller’s software.';
 };
 
-async function codesInPdf(file: File): Promise<string[]> {
+async function codesInPdf(file: File, onPage?: (page: number, of: number) => void): Promise<Found> {
   const pdf = await import('pdfjs-dist/legacy/build/pdf.min.mjs');
   pdf.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).href;
   const task = pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()), wasmUrl: '/pdf/' });
   const canvas = document.createElement('canvas');
-  const found: string[] = [];
+  const found = new Set<string>();
+  const bare: number[] = [];
   try {
     const document = await task.promise;
-    for (let n = 1; n <= Math.min(document.numPages, PAGES); n++) {
+    const pages = document.numPages;
+    for (let n = 1; n <= Math.min(pages, PAGES); n++) {
+      onPage?.(n, Math.min(pages, PAGES));
       const page = await document.getPage(n);
       const { width, height } = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({ scale: PDF_SIDE / Math.max(width, height) });
       [canvas.width, canvas.height] = [Math.round(viewport.width), Math.round(viewport.height)];
       await page.render({ canvas, viewport }).promise;
-      found.push(...(await readQrs(canvas, canvas.width, canvas.height)).flatMap(signedIn));
+      const codes = (await readQrs(canvas, canvas.width, canvas.height)).flatMap(signedIn);
+      codes.forEach((code) => found.add(code));
+      if (!codes.length) bare.push(n);
       page.cleanup();
     }
+    return { codes: [...found], pages, bare };
   } finally {
     await task.destroy();
   }
-  return found;
 }
 
 /** What the check needs from the network. Both throw when nobody answers. */
@@ -109,18 +134,36 @@ const invoiceOf = (row: Row): IndiaInvoice | undefined => (row.checked?.ok ? row
 /** Two invoices with these in common may stand for one sale. */
 const sale = (i: IndiaInvoice) => [i.sellerGstin, i.buyerGstin, i.face, Math.floor((i.issued + 19_800) / 86_400)].join(' ');
 
-/** For each row, an earlier one with the same invoice, or one with another number that looks like the same sale. */
-export function compare(rows: Row[]): Map<number, { copy?: Row; like?: Row }> {
+/** What the other rows of a pile say about one. */
+export interface Others {
+  /** An earlier row with the same invoice. */
+  copy?: Row;
+  /** A later row with the same invoice. */
+  again?: Row;
+  /** A row that says something else than the government signed for this invoice. */
+  altered?: Row;
+  /** A row with another number that looks like the same sale. */
+  like?: Row;
+}
+
+/** Compares the rows of a pile. Every invoice of a suspicious group is marked, not only the later ones. */
+export function compare(rows: Row[]): Map<number, Others> {
   const [byKey, bySale] = [new Map<string, Row>(), new Map<string, Row>()];
-  const out = new Map<number, { copy?: Row; like?: Row }>();
+  const out = new Map<number, Others>();
+  const note = (row: Row, more: Others) => out.set(row.id, { ...more, ...out.get(row.id) });
   for (const row of rows) {
     const invoice = invoiceOf(row);
     if (!invoice) continue;
     const [copy, like] = [byKey.get(toHex(invoice.key)), bySale.get(sale(invoice))];
-    if (copy) { out.set(row.id, { copy }); continue; }
-    if (like) out.set(row.id, { like });
+    if (copy) { note(row, { copy }); note(copy, { again: row }); continue; }
+    if (like) { note(row, { like }); note(like, { like: row }); }
     byKey.set(toHex(invoice.key), row);
     if (!like) bySale.set(sale(invoice), row);
+  }
+  for (const row of rows) {
+    if (row.checked?.ok !== false || row.checked.code !== 3 || !row.checked.claims) continue;
+    const genuine = byKey.get(toHex(row.checked.claims.key));
+    if (genuine) note(genuine, { altered: row });
   }
   return out;
 }
@@ -133,7 +176,7 @@ const REFUSED: Partial<Record<ErrorCode, (claims?: IndiaInvoice) => Answer>> = {
   19: () => ({ tone: 'stop', title: 'Nothing to finance', text: 'It is a credit or debit note, or its seller has no Indian tax number.' }),
 };
 
-export function answer(row: Row, other: { copy?: Row; like?: Row } = {}): Answer | undefined {
+export function answer(row: Row, other: Others = {}): Answer | undefined {
   if (row.unread) return { tone: 'look', title: 'Not read', text: row.unread };
   if (row.checked && !row.checked.ok) {
     const { code, claims } = row.checked;
@@ -143,11 +186,16 @@ export function answer(row: Row, other: { copy?: Row; like?: Row } = {}): Answer
   if (row.silent) return { tone: 'look', title: 'No answer', text: row.checked ? 'The signature is good. The register did not answer, so nobody can say now whether it is free.' : 'The register did not answer. Check it again in a minute.' };
   if (row.record === undefined) return undefined;
   const status = row.record?.status;
-  if (status === Status.Pledged || status === Status.PartiallyPaid) return { tone: 'stop', title: 'Already financed', text: 'Another financier holds it in the register.' };
+  if (status === Status.Pledged || status === Status.PartiallyPaid) return { tone: 'stop', title: 'Already financed', text: 'A financier holds it in the register.' };
   if (status === Status.Disputed) return { tone: 'stop', title: 'Disputed', text: 'The buyer disputes it.' };
   if (status === Status.Paid || status === Status.Released || status === Status.Cancelled) return { tone: 'stop', title: 'Closed', text: 'It was paid, closed or cancelled in the register.' };
+  const free = status === Status.Registered;
+  if (other.altered || other.again) {
+    const why = [other.altered && `an altered version of it is in ${other.altered.source}`, other.again && `the same invoice is also in ${other.again.source}`].filter(Boolean);
+    return { tone: 'look', title: 'More than once here', text: `This one is signed${free ? ' and free' : ', and the register does not have it'}. But ${why.join(', and ')}. Ask who sent them before you pay, and pay once.` };
+  }
   if (other.like) return { tone: 'look', title: 'Looks like another', text: `Seller, buyer, amount and day are the same as in ${other.like.source}, under another number. Ask the buyer whether these are two sales.` };
-  return status === Status.Registered
+  return free
     ? { tone: 'fine', title: 'Signed and free', text: 'It is in the register, and nobody has financed it.' }
     : { tone: 'fine', title: 'Signed, not registered', text: 'Nobody has put it in this register. A lender who does not use the register may still hold it.' };
 }
@@ -155,7 +203,7 @@ export function answer(row: Row, other: { copy?: Row; like?: Row } = {}): Answer
 /** A spreadsheet runs a cell that starts with one of these. */
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
 
-export function toCsv(rows: Row[]): string {
+export function toCsv(rows: Row[], gaps: Gap[] = []): string {
   const others = compare(rows);
   const lines = rows.map((row) => {
     const a = answer(row, others.get(row.id));
@@ -166,6 +214,7 @@ export function toCsv(rows: Row[]): string {
       row.checked?.ok && row.checked.test ? 'TEST key' : '', i ? toHex(i.key) : '',
     ];
   });
-  return [['File', 'Invoice', 'Seller', 'Buyer', 'Amount in INR', 'Issued', 'Answer', 'Finding', 'Reason', 'Key', 'Fingerprint'], ...lines]
+  const missing = gaps.map((g) => [g.source, '', '', '', '', '', 'Look', 'Pages without a code', `No signed code was found on ${pagesText(g.pages)}.`, '', '']);
+  return [['File', 'Invoice', 'Seller', 'Buyer', 'Amount in INR', 'Issued', 'Answer', 'Finding', 'Reason', 'Key', 'Fingerprint'], ...lines, ...missing]
     .map((l) => l.map(cell).join(',')).join('\r\n');
 }
