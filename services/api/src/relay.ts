@@ -20,7 +20,7 @@ export interface RelayPolicy {
 }
 
 const REGISTRY_CALLS = new Set([
-  'register', 'ack', 'bind', 'ask', 'pledge', 'pay', 'transfer_pledge', 'release', 'cancel', 'dispute',
+  'register', 'ack', 'bind', 'ask', 'pledge', 'lock', 'pay', 'transfer_pledge', 'release', 'cancel', 'dispute',
 ]);
 /** Calls on the vault and the notes factory. */
 export const VAULT_CALLS = ['deposit', 'redeem', 'finance', 'settle'] as const;

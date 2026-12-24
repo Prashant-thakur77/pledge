@@ -60,6 +60,11 @@ advance in a stablecoin, and we have not asked a lawyer. The careful way is that
 which pays the seller in rupees. The register allows it: the account that sells can belong to such a company, and the
 [withdraw page](https://pledge.prashantthakur.dev/withdraw) shows the step from USDC to a bank with a test anchor.
 
+There is also a way in which the seller never touches a stablecoin. It names the fund in the offer, the fund takes the invoice in the
+register, and the money goes by bank. The [financier desk](https://pledge.prashantthakur.dev/factor) has this route, and on testnet it
+works today. The register then knows that the invoice is taken, and not whether the fund paid, so the seller has to
+[trust the fund it names](threat-model.md#what-remains).
+
 After that:
 
 | User | What they do today | What changes |

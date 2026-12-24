@@ -9,6 +9,7 @@ import { SimilarInvoices } from '@/components/similar';
 import { Done, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
 import { LEVELS, amount, atMost, cost, day, moment, money, parseAmount, short } from '@/lib/format';
 import { useOpenOffers } from '@/lib/offers';
+import { ByBank } from './bank';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
 import { type Session, act, explain, useSession } from '@/lib/session';
@@ -73,7 +74,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   const recent = useRecent(s);
   const named = useNamed(recent.refresh);
   const listed = recent.merge(queue.offers)?.filter((r) => r.status === Status.Registered && r.offered > 0 && r.level >= level && r.key !== won?.row.key);
-  const { rows: offers, more, closed } = useOpenOffers(s, listed, all ? 50 : FIRST, wallet.address);
+  const { rows: offers, named: forMe, more, closed } = useOpenOffers(s, listed, all ? 50 : FIRST, wallet.address);
   const others = taken.data?.records.filter((r) => r.owner !== wallet.address);
   const reload = () => { void queue.reload(); void taken.reload(); void mine.reload(); refresh(); };
 
@@ -113,7 +114,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
           {queue.offers && !offers && <p className="px-5 py-6 text-ink-2" role="status">Asking the contract who each offer is for…</p>}
           {offers?.map((r) => (
             <InvoiceLine key={r.key} row={r} named={r.key === named}>
-              <Take s={s} wallet={wallet} row={r} usdc={usdc} minLevel={level} done={(text, hash, advance) => { setWon({ row: { ...r, advance, token: s.config.tokens.USDC }, text, hash }); reload(); }} />
+              <Take s={s} wallet={wallet} row={r} usdc={usdc} minLevel={level} named={forMe.has(r.key)} reload={queue.reload} done={(text, hash, advance) => { setWon({ row: { ...r, advance, token: s.config.tokens.USDC }, text, hash }); reload(); }} />
             </InvoiceLine>
           ))}
         </div>
@@ -159,7 +160,9 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
 
 const percentOver = (more: bigint, less: bigint) => `${(Number(more - less) / Number(less) * 100).toFixed(1)}%`;
 
-function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wallet; row: Row; usdc: bigint; minLevel: number; done: (text: string, hash: string, advance: string) => void }) {
+function Take({ s, wallet, row, usdc, minLevel, named, reload, done }: {
+  s: Session; wallet: Wallet; row: Row; usdc: bigint; minLevel: number; named: boolean; reload: () => Promise<void>; done: (text: string, hash: string, advance: string) => void;
+}) {
   const task = useTask();
   const [quote, setQuote] = useState<bigint>();
   /** What the buyer will owe whoever takes the invoice now. */
@@ -200,7 +203,7 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
       </div>
       {advance && owed && advance <= owed && (
         <p className="text-[0.95rem]">You pay <strong className="figure">{amount(advance)} USDC</strong>, and the buyer owes you <strong className="figure">{amount(owed)} USDC</strong>
-          {days > 0 && row.due ? <> on {day(row.due)}: {percentOver(owed, advance)} more, in {days} {days === 1 ? 'day' : 'days'}</> : `: ${percentOver(owed, advance)} more`}. A real lender would give most of that difference back to the seller.</p>
+          {days > 0 && row.due ? <> on {day(row.due)}: {percentOver(owed, advance)} more, in {days} {days === 1 ? 'day' : 'days'}</> : `: ${percentOver(owed, advance)} more`}. A real lender would give most of that difference back to the seller, <Link className="link" href="/twice">as this example app does</Link>.</p>
       )}
       <details>
         <summary className="link min-h-11 w-fit cursor-pointer content-center">Before you pay: what the contract cannot tell you</summary>
@@ -210,6 +213,7 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
           <li>Whether this buyer pays on time. See <Link className="link" href={`/explorer?key=${row.key}#payment-record`}>what the ledger has seen of this buyer</Link>.</li>
         </ul>
       </details>
+      <ByBank s={s} wallet={wallet} row={row} named={named} advance={advance} owed={owed} minLevel={minLevel} reload={reload} done={done} />
       {usdc === 0n && <p className="text-[0.95rem] text-ink-2">Your test USDC is on its way. If it does not come, ask for it at the top of the page.</p>}
       {task.error && <p role="alert" className="text-red">{task.refused && 'Refused. '}{task.error}</p>}
     </div>

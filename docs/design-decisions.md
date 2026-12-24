@@ -287,3 +287,8 @@ The register holds no names, so the holder types them, and they stay in the brow
 lenders can both be told "free" inside it. We did not make the answer faster. The payment itself takes the invoice, in one transaction, so
 the gap has no effect. The race tests this with 20 accounts that all got a "free" answer before any of them paid. We checked the
 balances and not only the refusals, because a refusal that still cost the lender its money would be worth nothing.
+
+**74. A lender can pay by bank.** Many lenders cannot pay in USDC, and many sellers cannot take it. They can still sell an invoice only
+once. So a financier whom the seller names in the offer may take the invoice and pay outside the ledger. The register cannot see that
+money, and it says so everywhere: on the seller desk before the offer is signed, on the financier desk, and in the public record. An offer to
+everyone cannot be taken this way.

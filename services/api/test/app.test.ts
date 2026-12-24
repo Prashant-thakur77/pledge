@@ -46,6 +46,8 @@ describe('relay', () => {
   it('pays only for the registry, its tokens and passkey accounts', () => {
     const check = (contract: string, fn: string) => refusedBy(policy, { func: invoke(contract, fn), auth: [signedBy(someone, invoke(contract, fn))] });
     expect(check(REGISTRY, 'pledge')).toBeUndefined();
+    // For a financier who pays the seller by bank.
+    expect(check(REGISTRY, 'lock')).toBeUndefined();
     expect(check(USDC, 'transfer')).toBeUndefined();
     expect(check(REGISTRY, 'propose')).toBeDefined();
     // Needs no signature and always succeeds, so anyone could repeat it at the relay's cost.
@@ -314,6 +316,10 @@ describe('demo seller', () => {
     const now = Date.now() / 1000;
     expect((await post('/api/demo/offer', {})).body).toMatchObject({ mock: true, success: true });
     expect((await post('/api/demo/offer', { soon: true })).body).toMatchObject({ mock: true, success: true });
+    expect((await post('/api/demo/offer', { only: someone })).body).toMatchObject({ mock: true, success: true });
+    expect((await post('/api/demo/offer', { only: 'me' })).status).toBe(400);
+    const financier = (i: number) => (scValToNative(readCall((sent[i] as { func: xdr.HostFunction }).func)!.args[2]!) as { financier: unknown }).financier;
+    expect([financier(1), financier(5)]).toEqual([null, someone]);
     // Each offer is two calls: register, then ask.
     const due = (i: number) => Number(scValToNative(readCall((sent[i] as { func: xdr.HostFunction }).func)!.args[2]!)) - now;
     expect(due(0)).toBeGreaterThan(59 * 86_400);

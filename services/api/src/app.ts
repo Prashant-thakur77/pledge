@@ -532,8 +532,11 @@ export function createApp(make: Make) {
   });
 
   app.post('/api/demo/offer', limited('demo'), async (c) => {
-    const { soon } = (await c.req.json().catch(() => ({}))) as { soon?: unknown };
-    const result = await demoOffer(make(c), soon === true);
+    const { soon, only } = (await c.req.json().catch(() => ({}))) as { soon?: unknown; only?: unknown };
+    if (only !== undefined && !(typeof only === 'string' && (StrKey.isValidEd25519PublicKey(only) || StrKey.isValidContract(only)))) {
+      return c.json({ error: 'That is not an account.' }, 400);
+    }
+    const result = await demoOffer(make(c), { soon: soon === true, only: only as string | undefined });
     return c.json({ mock: true, ...result }, result.success ? 200 : 422);
   });
 

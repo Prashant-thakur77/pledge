@@ -120,6 +120,37 @@ fn lock_needs_the_sellers_named_consent() {
     assert_eq!(lock(&w.other), Err(Ok(Error::AlreadyPledged)));
 }
 
+/// The price of letting contracts and banks pay: whoever the seller names can
+/// take the invoice, and the register does not ask for the money.
+#[test]
+fn a_named_account_can_take_an_invoice_and_pay_outside_the_ledger() {
+    let w = World::new();
+    let key = w.offered();
+    let named = Ask {
+        financier: Some(w.factor.clone()),
+        ..w.terms(1).unwrap()
+    };
+    w.reg.ask(&w.seller, &key, &Some(named));
+    let (lender, seller) = (w.balance(&w.factor), w.balance(&w.seller));
+    w.reg.lock(
+        &w.factor,
+        &key,
+        &w.factor,
+        &(800 * UNIT),
+        &w.usdc,
+        &Level::Unverified,
+    );
+    assert_eq!(w.balance(&w.factor), lender);
+    assert_eq!(w.balance(&w.seller), seller);
+    assert_eq!(w.reg.owner_of(&key), Some(w.factor.clone()));
+    // It is taken for everyone else, and stays used once the buyer has paid by bank too.
+    w.reg.release(&w.factor, &key);
+    assert_eq!(
+        w.reg.try_ask(&w.seller, &key, &w.terms(1)),
+        Err(Ok(Error::Closed))
+    );
+}
+
 #[test]
 fn a_dust_advance_cannot_capture_an_invoice() {
     let w = World::new();

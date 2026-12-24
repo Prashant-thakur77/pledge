@@ -288,7 +288,8 @@ function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet;
               <input className="input mono text-[0.85rem]!" value={one} onChange={(e) => setOne(e.target.value.trim())} spellCheck={false} autoComplete="off" placeholder="G… or C…" /></label>
             <TaskButton task={task} name="one" busyText="Offering…" className="btn btn-line btn-small" disabled={!quote || !isAddress(one)} onRun={ask(true, one)}>Offer it to this one</TaskButton>
           </form>
-          <p className="mt-2 text-[0.92rem] text-ink-2">Only that address can then take it. <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md#from-a-soroban-contract">How a contract takes an invoice</a></p>
+          <p className="mt-2 max-w-[68ch] text-[0.92rem] text-ink-2">Only that address can then take it. It can also take it <strong className="text-ink">without paying you here</strong>, for example to pay you by
+            bank, and the register does not see whether it did. So name only a financier you have an agreement with, or a contract whose code pays you. <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md#from-a-soroban-contract">How a contract takes an invoice</a></p>
         </Fold>
       </>}
       {row.offered > 0 && !toVault && offered && (

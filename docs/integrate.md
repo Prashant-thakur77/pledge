@@ -107,7 +107,8 @@ To try your contract on testnet: deploy it with the register's address above, re
 Seven things to get right:
 
 1. **The seller must name your contract.** The seller calls `ask` with `financier` set to your contract's address.
-   Without that, anyone could mark someone else's invoice as financed.
+   Without that, anyone could mark someone else's invoice as financed. The seller trusts you with it: the register does not check
+   that you paid. So pay in the same transaction, and publish your code.
 2. **Pay the seller in the record.** Read `record(key).seller`. Do not pay an address that a caller gives you.
 3. **`owner` receives the buyer's payment.** Set it to your contract for a pool, or to the person who funds the loan.
 4. **If the buyer pays you some other way, call `release`.** The owner closes the invoice with it. It cannot be

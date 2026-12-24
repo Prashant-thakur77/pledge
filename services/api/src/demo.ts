@@ -91,8 +91,8 @@ export async function demoBind(ctx: Context, call: Submission, identifier: strin
 /** Seconds until an invoice offered with `soon` falls due: long enough to finance and insure it, short enough to see a cover claim. */
 export const SOON = 180;
 
-/** Has the demo seller register an invoice and offer it to anyone. With `soon`, it falls due in minutes instead of 60 days. */
-export async function demoOffer(ctx: Context, soon = false): Promise<RelayResult & { key?: string; seller?: string; document?: string; due?: number }> {
+/** Has the demo seller register an invoice and offer it to anyone, or to `only` one account. With `soon`, it falls due in minutes instead of 60 days. */
+export async function demoOffer(ctx: Context, { soon = false, only }: { soon?: boolean; only?: string } = {}): Promise<RelayResult & { key?: string; seller?: string; document?: string; due?: number }> {
   const { demo, chain, deployment, relay } = ctx;
   const gstin = deployment.showcase?.seller_gstin;
   if (!demo || !gstin) return { success: false, error: 'The demo seller is not available.' };
@@ -110,7 +110,7 @@ export async function demoOffer(ctx: Context, soon = false): Promise<RelayResult
   await chain.server.pollTransaction(registered.hash, { attempts: 20 });
   const key = parseIndiaQr(document).key;
   const ask = xdr.ScVal.scvMap([
-    ['expires', days(30)], ['financier', xdr.ScVal.scvVoid()], ['min_advance', i128(1n)], ['token', address(deployment.tokens.USDC)],
+    ['expires', days(30)], ['financier', only ? address(only) : xdr.ScVal.scvVoid()], ['min_advance', i128(1n)], ['token', address(deployment.tokens.USDC)],
   ].map(([name, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name as string), val: val as xdr.ScVal })));
   const offered = await relay(await chain.signed(
     invoke(deployment.registry, 'ask', seller, xdr.ScVal.scvBytes(Buffer.from(key)), ask), demo.seller));

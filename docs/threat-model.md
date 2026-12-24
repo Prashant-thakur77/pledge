@@ -45,6 +45,12 @@ real register would give the steward keys to different institutions, and the bin
 
 ## What remains
 
+- **Trust in the financier that a seller names.** An offer to everyone can only be taken with `pledge`, which pays the seller in the
+  same transaction. An offer to one address can also be taken with `lock`, and then the register does not see any money. A lending
+  contract needs that, because it pays from its own funds, and so does a lender who pays by bank. But a dishonest one could take the
+  invoice and pay nothing, and the seller could not offer it again. So a seller should name only a contract whose code pays, or a
+  lender it has an agreement with. The seller desk says so. The ledger does show who took the invoice and when
+  (`a_named_account_can_take_an_invoice_and_pay_outside_the_ledger`).
 - **Trust in the steward.** New code can change every rule. The two-day wait gives users time to leave, nothing more. It does not help
   someone whose money is lent out at that moment, or who holds a financed invoice: they have to wait for the buyer.
 - **Trust in the binder.** A careless one could link a tax number to the wrong person, who could then offer invoices that

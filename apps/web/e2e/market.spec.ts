@@ -65,6 +65,30 @@ test('a seller offers an invoice to one contract only, as a developer trying a c
   await expect(queue.locator(`a[href="${record}"]`)).toHaveCount(0);
 });
 
+test('a financier takes an invoice that was offered to them alone, and pays the seller by bank', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('/factor');
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+  const queue = page.locator('section[aria-labelledby=queue]');
+  const ask = queue.getByRole('button', { name: 'Ask the demo seller for one' });
+  if (await ask.isVisible()) await ask.click();
+  const first = queue.getByRole('article').first();
+  await first.getByText('Pay the seller by bank instead').click();
+  await first.getByRole('button', { name: 'Have the demo seller offer you one' }).click();
+  const mine = queue.getByRole('article').filter({ has: page.getByRole('button', { name: 'Take it, and pay by bank' }) });
+  await expect(mine).toBeVisible();
+  const record = (await mine.getByRole('link', { name: /open the record$/ }).getAttribute('href'))!;
+  await mine.getByRole('button', { name: 'Take it, and pay by bank' }).click();
+  await expect(queue.getByText(/^Yours, and nobody else can take it\. No money moved here/)).toBeVisible();
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+  await queue.getByRole('button', { name: 'Try to finance it again' }).click();
+  await expect(queue.getByText(/^Refused\. /)).toBeVisible();
+  await page.goto(record);
+  await expect(page.getByText('The financier, not through this register')).toBeVisible();
+  expect(problems.filter((p) => !p.includes('422'))).toEqual([]);
+});
+
 test('a financier splits a held invoice into notes, is refused early and redeems all of them once the buyer pays', async ({ page, browser }) => {
   await page.goto('/factor');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();

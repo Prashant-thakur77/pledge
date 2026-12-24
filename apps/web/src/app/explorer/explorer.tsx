@@ -67,7 +67,7 @@ function describe(e: TimelineEvent): string {
   switch (e.type) {
     case 'registered': return `Registered at level ${d.level}`;
     case 'asked': return d.open ? 'Offered to financiers' : 'Offer withdrawn';
-    case 'pledged': return `Financed for ${amount(String(d.advance))}. The buyer owes ${amount(String(d.owed))}`;
+    case 'pledged': return `${d.external ? 'Taken by a financier that pays the seller itself' : 'Financed'}, for ${amount(String(d.advance))}. The buyer owes ${amount(String(d.owed))}`;
     case 'paid': return `Buyer paid ${amount(String(d.amount))}, ${amount(String(d.total_paid))} in total`;
     case 'transferred': return 'Sold to another financier';
     case 'contested': return `Disputed by the buyer: ${d.reason}`;
@@ -95,7 +95,7 @@ function Detail({ id }: { id: string }) {
         <dl className="grid gap-x-8 gap-y-3 border-t border-rule px-5 py-4 sm:grid-cols-3">
           <div><dt className="head">Seller</dt><dd><Id value={r.seller} kind={r.seller.startsWith('C') ? 'contract' : 'account'} /></dd></div>
           <div><dt className="head">Owner</dt><dd>{r.owner ? <Id value={r.owner} kind={r.owner.startsWith('C') ? 'contract' : 'account'} /> : 'Nobody'}</dd></div>
-          <div><dt className="head">Advance paid by</dt><dd>{!r.owner ? 'Nobody' : r.external ? 'Another contract' : 'This register, in one transaction'}</dd></div>
+          <div><dt className="head">Advance paid by</dt><dd>{!r.owner ? 'Nobody' : r.external ? 'The financier, not through this register' : 'This register, in one transaction'}</dd></div>
         </dl>
         <ol className="rows border-t border-rule">
           {inOrder(events).map((e) => (
