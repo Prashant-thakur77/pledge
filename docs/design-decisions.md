@@ -277,3 +277,8 @@ the apps.
 **71. The guide's code is run, not only printed.** The two programs in the integration guide are files in `examples`. A test sells
 an invoice to the contract, and a script copies both files into the guide, so what a reader copies is what was tested. The first draft
 paid an address that the register's answer does not contain, and the test found it.
+
+**72. The buyer can check the letter.** A financed invoice is worth little if its buyer still pays the seller. So the holder can print a
+notice of assignment. A stranger's letter that says "pay us now" is also how invoice fraud works, so ours does not ask to be believed: it
+gives the public record, the account that holds the invoice, and a code that opens the payment page, where the contract picks the receiver.
+The register holds no names, so the holder types them, and they stay in the browser.

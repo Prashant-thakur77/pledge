@@ -287,7 +287,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 | [Market](https://pledge.prashantthakur.dev/market) | What a financed invoice can become | Put test USDC in the vault, see who got what when an invoice was split, and [work out a cover premium](https://pledge.prashantthakur.dev/market#price) |
 | [Build](https://pledge.prashantthakur.dev/build) | For developers | Copy the one call that another contract makes before it pays, the client library and the paid check |
 | [Seller](https://pledge.prashantthakur.dev/seller) | Get paid for an invoice | Paste a signed QR code or make a test invoice, register it, and offer it to financiers or to the vault |
-| [Financier](https://pledge.prashantthakur.dev/factor) | Check, take and pay once | Take an invoice, be refused one that is held, split one into notes, insure one and claim |
+| [Financier](https://pledge.prashantthakur.dev/factor) | Check, take and pay once | Take an invoice, be refused one that is held, print a letter that tells the buyer who to pay, split an invoice into notes, insure one and claim |
 | [Buyer](https://pledge.prashantthakur.dev/buyer) | Pay the right person | Confirm a debt, pay whoever owns the invoice now, and see your own payment record |
 | [Explorer](https://pledge.prashantthakur.dev/explorer) | Is this invoice taken? | Look up any invoice by its number, signed QR text or key, and see the attempts refused on this site |
 | [Evidence](https://pledge.prashantthakur.dev/evidence) | Check it yourself | Every contract, transaction and measurement, and a button that compares each transaction with Stellar's own servers |

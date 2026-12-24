@@ -5,7 +5,7 @@ import { exact, price } from '../src/lib/cover-math';
 
 const result = (name: string) => JSON.parse(readFileSync(new URL(`../../../eval/results/${name}.json`, import.meta.url), 'utf8'));
 
-const PAGES = ['/', '/try', '/twice', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
+const PAGES = ['/', '/try', '/twice', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw', '/notice'];
 
 test('the contract refuses a signature after one character changes', async ({ page }) => {
   await page.goto('/');

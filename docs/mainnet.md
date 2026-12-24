@@ -80,4 +80,6 @@ bring it back, and until then nobody can finance the invoice again.
 ## 6. The law
 
 A record here shows who claimed an invoice first. Whether a court accepts it as notice of the assignment differs from
-country to country, and has to be settled in the agreement between the lenders who use it.
+country to country, and has to be settled in the agreement between the lenders who use it. For any invoice you hold, the site
+drafts [a letter to the buyer](https://pledge.prashantthakur.dev/notice) that names the new holder and says where to check it. A lawyer
+in the buyer's country has to approve such a letter before anybody relies on it.

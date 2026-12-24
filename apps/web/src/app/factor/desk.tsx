@@ -128,6 +128,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
           {mine.data?.records.map((r) => (
             <InvoiceLine key={r.key} row={r}>
               {(r.status === Status.Pledged || r.status === Status.PartiallyPaid) && <>
+                <p><Link className="link inline-flex min-h-11 items-center" href={`/notice?key=${r.key}`}>Write to the buyer: who to pay now</Link></p>
                 {s.config.cover && r.token === s.config.tokens.USDC && <CoverActions s={s} wallet={wallet} row={r} done={(m) => { setCovered(m); reload(); }} />}
                 <Holding s={s} wallet={wallet} row={r} done={reload} />
               </>}

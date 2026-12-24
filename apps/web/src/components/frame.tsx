@@ -62,7 +62,7 @@ export function Header() {
   const done = () => setOpen(undefined);
   const deskHere = [...DESKS, ...MORE].some(([h]) => h === path);
   return (
-    <header className="sticky top-0 z-30 border-b border-ink bg-paper/95 backdrop-blur-sm">
+    <header className="print:hidden sticky top-0 z-30 border-b border-ink bg-paper/95 backdrop-blur-sm">
       <p className="bg-night py-1 text-center font-mono text-[0.66rem] leading-5 tracking-[0.06em] text-paper uppercase">Testnet &middot; no real money<span className="hidden sm:inline"> &middot; invoices made here carry TEST keys</span></p>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-ink focus:px-4 focus:py-3 focus:text-paper">Skip to content</a>
       <div ref={box} className="wrap flex min-h-16 items-center justify-between gap-x-6">
@@ -121,7 +121,7 @@ export function Footer() {
     </div>
   );
   return (
-    <footer className="on-night mt-28 bg-night text-paper">
+    <footer className="print:hidden on-night mt-28 bg-night text-paper">
       <div className="perf-x [--perf:var(--color-paper)]" aria-hidden="true" />
       <div className="wrap pt-16 pb-10">
         <p className="max-w-[30ch] font-display text-[clamp(1.6rem,3.2vw,2.6rem)] leading-[1.15] [font-variation-settings:'opsz'_28]">
