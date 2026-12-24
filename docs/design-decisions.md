@@ -238,3 +238,14 @@ say. It uses no key, so a reader can run it before trusting anything else here.
 on. When the contract cannot be reached, the service answers 503 and says that it does not know, the site shows that sentence
 and never an empty list or a zero, the paid check takes no payment, and the agent declines. `apps/web/e2e/faults.spec.ts` breaks
 the storage, the service and the network one at a time and opens every page.
+
+**64. One visitor cannot use the service up.** The free database allows a set number of reads and writes a day, the test money is
+finite, and the relay pays fees from our key. So a list is found by an index and reads only what it shows, words in the address
+that the service does not know change nothing, and totals are counted every two minutes at most. Requests and gifts are counted
+for each network address, where a whole IPv6 block is one visitor. While the database is down, gifts go only to empty accounts and
+stop while the treasury still has money. The relay takes a call without a signature only where the contract asks for none, and it
+never signs as the payer. `services/api/test/abuse.test.ts` tries each of these.
+
+**65. The demo treasury plays the buyers (MOCK).** The vault and the cover pool refuse small invoices once half of their 64 places
+are taken, and nobody comes back in 60 days to pay a made-up invoice. After some thirty visitors the demo would have stopped. The
+contracts are right to refuse, so the service pays the oldest demo invoices instead. The money goes back to the pools.

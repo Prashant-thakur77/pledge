@@ -82,7 +82,7 @@ A seller offers an invoice to the vault by calling the register's `ask` with `fi
 4. The invoice has a government signature, and not one from a test key unless the policy allows it.
 5. The invoice is not yet due, and falls due within `max_term_days`.
 6. The advance is at least `min_advance`. Once 32 positions are open, it is also at least 1/64 of total assets, so that
-   nobody can fill the vault with crumbs.
+   nobody can fill the whole vault with crumbs. They can fill half of it, and then small invoices have to wait.
 7. The vault has the advance in cash.
 8. What this seller's invoices cost the vault, with this one, stays within `max_seller_bps` of total assets and within
    `max_seller`. Invoices that were written off or cancelled keep counting.
@@ -165,6 +165,8 @@ Note and vault shares also emit the standard SEP-41 `transfer`, `approve`, `mint
   the price of a good invoice, if cash allows. Note holders who redeem after the grace period miss any later payment.
 - **One seller can cost the vault its limit.** The limit belongs to the seller's account in the register. If the stewards
   bind a company to a new account, the vault sees a new seller.
+- **It does not ask the passport.** The vault looks at the invoice and the seller, not at whether the buyer pays on time.
+- **It cannot release an invoice.** If the buyer paid outside the ledger, the position stays open until it is written off.
 - **Redemptions need cash.** Money lent out cannot be redeemed until buyers repay.
 - **Exchange rates in the tests are MOCK.** The INR invoices in the tests convert at a fixed rate set by hand.
 - **Testnet records are signed with test keys.** A vault for real money should set `allow_test_keys` to false.
@@ -217,7 +219,8 @@ holder's payout, the fee of each call and the caveats are in
 On the site, anyone can deposit test USDC in the vault, offer an invoice to it from the seller desk, and split a held
 invoice into notes from the financier desk. The vault lends one seller at most a quarter of what it holds, so the project
 put test USDC into it with `node scripts/seed-market.ts testnet vault <usdc>`. The transactions are in
-`deployments/testnet.json` under `vault_seed`. The depositors' keys were not kept, so the money stays in the vault.
+`deployments/testnet.json` under `vault_seed`. The depositors' keys were not kept, so the money stays in the vault. Nobody pays a
+made-up invoice, so when more than eight are open the demo treasury plays the buyer (MOCK) and pays the oldest ones.
 
 The first call that creates a contract's storage pays rent for it, so the first fees of a new vault or note are far
 above the later ones. The caveats in the result file say which calls those were.

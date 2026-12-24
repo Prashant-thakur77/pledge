@@ -40,11 +40,13 @@ real register would give the steward keys to different institutions, and the bin
 | Prove an invoice that the government did not sign | The register checks the proof against the key it stores and the values shown beside it | [`india_proof.rs`](../contracts/registry/tests/india_proof.rs), [`circuit.test.ts`](../packages/prover/test/circuit.test.ts) |
 | Register one invoice in private and again with its QR code | Both give the same key | `india_proof.rs` |
 | Let the storage rent run out | An archived record is restored before use, not forgotten | [Rent](invariants.md#rent) |
-| Make the relay pay for something else | It pays only for the registry, its tokens and passkey accounts | [`app.test.ts`](../services/api/test/app.test.ts) |
+| Make the relay pay for something else | It pays only for signed calls to our contracts and their tokens, for notes that our factory made, and for new passkey accounts | [`app.test.ts`](../services/api/test/app.test.ts), [`abuse.test.ts`](../services/api/test/abuse.test.ts) |
+| Use up the service for everyone | Requests and gifts are counted for each network address. The public lists read only the invoices they show | `abuse.test.ts` |
 
 ## What remains
 
-- **Trust in the steward.** New code can change every rule. The two-day wait gives users time to leave, nothing more.
+- **Trust in the steward.** New code can change every rule. The two-day wait gives users time to leave, nothing more. It does not help
+  someone whose money is lent out at that moment, or who holds a financed invoice: they have to wait for the buyer.
 - **Trust in the binder.** A careless one could link a tax number to the wrong person, who could then offer invoices that
   belong to someone else.
 - **One sale, several kinds of proof.** The register keys an invoice by its document. The same sale can be registered as a

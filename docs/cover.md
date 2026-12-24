@@ -70,9 +70,9 @@ calls `observe` after each payment and on each due date keeps "time unknown" nea
 | A buyer with an overdue invoice that nobody has seen paid | It is failing to pay right now |
 | An invoice that is due, or due too soon | Bad news travels faster than the ledger |
 | An advance far below what is owed | The pool counts the debt once it has paid, so the two must be close |
-| More on one buyer or one seller than a set amount | One cheat can take only that much, once: an unpaid claim counts for good |
+| More on one buyer or one seller than a set amount | One cheat can take only that much, once for each tax number: an unpaid claim counts for good |
 | More on all foreign and hidden buyers together than two buyers' worth | They have no record to lose, and cannot dispute in the register. They also pay the ceiling |
-| Crumbs, once half of its 64 places are taken | Nobody can fill the pool with tiny covers |
+| Crumbs, once half of its 64 places are taken | Nobody can fill the whole pool with tiny covers. They can fill half of it, and then small invoices have to wait |
 
 ### What a share is worth
 
@@ -160,6 +160,9 @@ after each one.
 
 ## On the live site
 
+- **The project plays the buyers (MOCK).** No visitor comes back in 60 days to pay a made-up invoice. When a pool holds more than
+  eight, the demo treasury pays the oldest ones, so small invoices always find a place. It pays only invoices signed with a TEST
+  key, and also those the pool has paid a claim on, a day later.
 - **The passport is kept up to date.** After each sync of the explorer, the service asks the passport to read the
   financed invoices whose state changed or whose due date has passed, and pays those fees from its testnet key. Load-test
   invoices are left out. Anyone else may make the same calls.
@@ -184,7 +187,17 @@ after each one.
   signed invoices of its own. With real government keys each of those is a tax declaration. With TEST keys it costs
   nothing, and the passport says how many there were.
 - **One company can still cheat once.** It can finance its own invoice from a second account and claim when its buyer does
-  not pay. That costs the pool at most the limit for one party, and the company can never do it again.
+  not pay. That costs the pool at most the limit for one party, and that account can never do it again. In India a company
+  has a tax number for each state it works in, so whoever links tax numbers to accounts should link all numbers of one company
+  to one account. The first ten characters after the state code show that they belong together.
+- **A claim counts for good, also against a buyer who was right.** If a buyer wins its dispute after the pool has paid a claim, the
+  passport takes back the late mark, but the pool goes on counting the claim against that buyer's limit.
+- **A payment can be made to fail.** `pay` sends the money to whoever holds the invoice. A holder that passes it to an account which
+  cannot receive the token makes the buyer's payment fail, and the buyer then looks late. The buyer's answer is a dispute, which
+  needs a tax number linked to its account.
+- **No payment during a dispute.** The register takes none until the dispute is over. If that is after the due date, the buyer is
+  late from that moment, and the cover can already be past its claim window. A real pool needs a window longer than the longest
+  dispute, which is 30 days.
 - **The record covers only invoices financed through the register.** A buyer's payments elsewhere do not count. A seller who
   was paid elsewhere can leave the invoice open here until it counts as overdue. The buyer's answer is a dispute.
 - **The testnet pool waits one minute** after the due date before a claim, and sells cover until one minute before it, so

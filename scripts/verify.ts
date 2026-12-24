@@ -56,10 +56,15 @@ const invoice = (key: string) => bytes(Buffer.from(key, 'hex'));
 
 // 1. The code on the ledger.
 const deployed: { name: string; contract: string; on_chain: string }[] = json('eval/results/wasm_match.json').contracts;
-const codes = await each(deployed, async (c) =>
-  createHash('sha256').update(await patiently(() => server.getContractWasmByContractId(c.contract))).digest('hex') === c.on_chain);
+// Once its waiting period is over, anyone can carry out an announced change of the register's code.
+const next: { wasm_hash: string; ready_at: string } | undefined = d.upgrades?.at(-1);
+const announced = next && Date.now() >= Date.parse(next.ready_at) ? next.wasm_hash : undefined;
+const codes = await each(deployed, async (c) => {
+  const code = createHash('sha256').update(await patiently(() => server.getContractWasmByContractId(c.contract))).digest('hex');
+  return code === c.on_chain || (c.contract === d.registry && code === announced);
+});
 say(codes.every(Boolean), 'Every contract runs the code whose hash is recorded here',
-  `${codes.filter(Boolean).length} of ${codes.length} contracts match eval/results/wasm_match.json`);
+  `${codes.filter(Boolean).length} of ${codes.length} contracts match eval/results/wasm_match.json${announced ? ', or the change of the register that was announced' : ''}`);
 
 // 2. The signature check, on the invoice that India's portal publishes as a sample.
 const sample = text('fixtures/in/nic_published_sample.jwt').trim();
