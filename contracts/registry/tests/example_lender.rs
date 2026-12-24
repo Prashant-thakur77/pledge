@@ -2,13 +2,13 @@
 //! without the shared list.
 mod common;
 use common::*;
-use example_lender::{Error as AppError, Lender, LenderClient, Terms};
+use example_lender::{Closed, Error as AppError, Lender, LenderClient, Terms};
 use pledge_registry::{Error, Status};
 use soroban_sdk::{
     symbol_short,
-    testutils::{AuthorizedFunction, Ledger, MockAuth, MockAuthInvoke},
+    testutils::{AuthorizedFunction, Events, Ledger, MockAuth, MockAuthInvoke},
     token::StellarAssetClient,
-    BytesN, IntoVal,
+    BytesN, Event, IntoVal,
 };
 
 /// What the buyer owes on `Qr::default()`: 100,000 rupees at 0.012 dollars, and
@@ -43,6 +43,22 @@ fn invoice(w: &World) -> BytesN<32> {
 
 fn after(w: &World, days: u64) {
     w.env.ledger().with_mut(|l| l.timestamp = NOW + days * DAY);
+}
+
+/// What the app announced when the last call closed a deal, and how many
+/// payments that call made.
+fn closed(w: &World, a: &LenderClient, key: &BytesN<32>, fee: i128, rest: i128) -> usize {
+    let all = w.env.events().all();
+    let closed = Closed {
+        key: key.clone(),
+        fee,
+        rest,
+    };
+    assert_eq!(
+        all.filter_by_contract(&a.address).events().last(),
+        Some(&closed.to_xdr(&w.env, &a.address))
+    );
+    all.filter_by_contract(&w.usdc).events().len()
 }
 
 #[test]
@@ -147,6 +163,8 @@ fn a_very_late_payment_leaves_the_seller_nothing_and_costs_it_nothing() {
     after(&w, 30 * 40);
     assert!(a.fee_now(&key) > FACE - ADVANCE);
     assert_eq!(a.pay(&w.buyer, &key), 0);
+    // The buyer's payment is the only one: the app does not send nothing.
+    assert_eq!(closed(&w, &a, &key, FACE - ADVANCE, 0), 1);
     assert_eq!(w.balance(&w.seller), ADVANCE);
     assert_eq!(w.balance(&a.address), CASH + FACE - ADVANCE);
 }
@@ -161,7 +179,9 @@ fn the_seller_can_buy_the_invoice_back() {
     after(&w, 89);
     let price = ADVANCE + 3 * FEE_30_DAYS;
     assert_eq!(a.buy_back(&key), price);
-    let (who, call) = &w.env.auths()[0];
+    let who_signed = w.env.auths();
+    assert_eq!(closed(&w, &a, &key, 3 * FEE_30_DAYS, 0), 1);
+    let (who, call) = &who_signed[0];
     assert_eq!(who, &w.seller);
     assert!(
         matches!(&call.function, AuthorizedFunction::Contract((id, name, _)) if *id == a.address && *name == symbol_short!("buy_back"))
@@ -186,6 +206,7 @@ fn what_the_buyer_paid_counts_towards_buying_back() {
     w.reg
         .pay(&w.buyer, &key, &(ADVANCE + fee + 7 * UNIT), &w.usdc);
     assert_eq!(a.buy_back(&key), -7 * UNIT);
+    assert_eq!(closed(&w, &a, &key, fee, 7 * UNIT), 1);
     assert_eq!(w.balance(&a.address), CASH + fee);
     assert_eq!(w.balance(&w.seller), ADVANCE + 7 * UNIT);
 
@@ -202,6 +223,7 @@ fn what_the_buyer_paid_counts_towards_buying_back() {
     w.reg.pay(&w.buyer, &second, &(ADVANCE + fee), &w.usdc);
     let held = w.balance(&a.address);
     assert_eq!(a.buy_back(&second), 0);
+    assert_eq!(closed(&w, &a, &second, fee, 0), 0);
     assert_eq!(w.balance(&a.address), held);
     assert_eq!(w.reg.owner_of(&second), Some(w.seller.clone()));
 }
