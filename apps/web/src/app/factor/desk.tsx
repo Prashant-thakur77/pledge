@@ -8,6 +8,7 @@ import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
 import { Done, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
 import { LEVELS, amount, atMost, cost, day, moment, money, parseAmount, short } from '@/lib/format';
+import { useOpenOffers } from '@/lib/offers';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
 import { type Session, act, explain, useSession } from '@/lib/session';
@@ -37,7 +38,8 @@ function useOffers(s: Session) {
 
 /** What is on offer, for visitors without an account. */
 function Preview({ s }: { s: Session }) {
-  const { list, offers } = useOffers(s);
+  const queue = useOffers(s);
+  const { rows: offers } = useOpenOffers(s, queue.offers, 4);
   const taken = useApi<{ records: Row[] }>('/api/records?status=1,2&visitors=1&limit=4', 15);
   return (
     <>
@@ -45,9 +47,9 @@ function Preview({ s }: { s: Session }) {
         <h2 id="preview">On offer now</h2>
         <p className="mt-3 max-w-[62ch] text-ink-2">Open an account above to finance one.</p>
         <div className="sheet rows mt-6">
-          <Unread of={list} />
+          <Unread of={queue.list} />
           {offers?.length === 0 && <p className="px-5 py-6">Nothing at the moment. With an account you can ask the demo seller for one.</p>}
-          {offers?.slice(0, 4).map((r) => <InvoiceLine key={r.key} row={r} />)}
+          {offers?.map((r) => <InvoiceLine key={r.key} row={r} />)}
         </div>
       </section>
       <section className="wrap mt-16" aria-labelledby="preview-taken">
@@ -70,7 +72,8 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   const mine = useApi<{ records: Row[] }>(`/api/records?owner=${wallet.address}&limit=50`, 8);
   const recent = useRecent(s);
   const named = useNamed(recent.refresh);
-  const offers = recent.merge(queue.offers)?.filter((r) => r.status === Status.Registered && r.offered > 0 && r.level >= level && r.key !== won?.row.key);
+  const listed = recent.merge(queue.offers)?.filter((r) => r.status === Status.Registered && r.offered > 0 && r.level >= level && r.key !== won?.row.key);
+  const { rows: offers, more, closed } = useOpenOffers(s, listed, all ? 50 : FIRST, wallet.address);
   const others = taken.data?.records.filter((r) => r.owner !== wallet.address);
   const reload = () => { void queue.reload(); void taken.reload(); void mine.reload(); refresh(); };
 
@@ -107,15 +110,15 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
               {task.error && <p role="alert" className="mt-3 text-red">{task.error}</p>}
             </div>
           )}
-          {offers?.slice(0, all ? undefined : FIRST).map((r) => (
+          {queue.offers && !offers && <p className="px-5 py-6 text-ink-2" role="status">Asking the contract who each offer is for…</p>}
+          {offers?.map((r) => (
             <InvoiceLine key={r.key} row={r} named={r.key === named}>
               <Take s={s} wallet={wallet} row={r} usdc={usdc} minLevel={level} done={(text, hash, advance) => { setWon({ row: { ...r, advance, token: s.config.tokens.USDC }, text, hash }); reload(); }} />
             </InvoiceLine>
           ))}
         </div>
-        {!all && offers && offers.length > FIRST && (
-          <button type="button" className="btn btn-line mt-5" onClick={() => setAll(true)}>Show {offers.length - FIRST} more</button>
-        )}
+        {!all && more > 0 && <button type="button" className="btn btn-line mt-5" onClick={() => setAll(true)}>Show {more} more</button>}
+        {closed > 0 && <p className="mt-4 text-[0.95rem] text-ink-2">Not listed: {closed === 1 ? 'one offer that is' : `${closed} offers that are`} for another financier only, or too old.</p>}
       </section>
 
       <section className="wrap mt-16" aria-labelledby="held">

@@ -56,6 +56,13 @@ test('a seller offers an invoice to one contract only, as a developer trying a c
   // It is still so for the next visit, when only the ledger knows.
   await page.reload();
   await expect(line.getByText(/^On offer to .* only\.$/)).toBeVisible();
+  // Nobody else could take it, so a financier does not see it among the offers.
+  const record = (await line.getByRole('link', { name: /open the record$/ }).getAttribute('href'))!;
+  await page.goto(record.replace('/explorer', '/factor'));
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  const queue = page.locator('section[aria-labelledby=queue]');
+  await expect(queue.getByText(/^Not listed: /)).toBeVisible();
+  await expect(queue.locator(`a[href="${record}"]`)).toHaveCount(0);
 });
 
 test('a financier splits a held invoice into notes, is refused early and redeems all of them once the buyer pays', async ({ page, browser }) => {
