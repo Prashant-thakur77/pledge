@@ -2,7 +2,7 @@
 // pays for, but not what a user signs: every call carries the user's own
 // authorization, which the relay cannot change.
 import { Keypair, xdr } from '@stellar/stellar-sdk';
-import { registryError, toHex } from '@pledge/sdk';
+import { meaningOf, toHex, tokenMeaning } from '@pledge/sdk';
 import { type Chain, type Submission, readCall, signerOf } from './chain.ts';
 
 export type RelayResult = { success: true; hash: string; status: string } | { success: false; error: string; code?: number };
@@ -18,13 +18,14 @@ export interface RelayPolicy {
 }
 
 const REGISTRY_CALLS = new Set([
-  'register', 'ack', 'bind', 'ask', 'pledge', 'pay', 'transfer_pledge', 'release', 'cancel', 'dispute', 'bump',
+  'register', 'ack', 'bind', 'ask', 'pledge', 'pay', 'transfer_pledge', 'release', 'cancel', 'dispute',
 ]);
 /** Calls on the vault and the notes factory. */
 export const VAULT_CALLS = ['deposit', 'redeem', 'finance', 'settle'] as const;
 export const NOTES_CALLS = ['issue'] as const;
-/** Calls on the cover pool. The passport's `observe` is not paid for: it needs no signature, so anyone could repeat it
- * at the relay's cost, and the service already makes these calls itself. */
+/** Calls on the cover pool. Some calls here need no signature (`finance`, `settle`, `end`), but each succeeds once per
+ * invoice. The registry's `bump` and the passport's `observe` are not paid for: anyone could repeat them forever at the
+ * relay's cost. The service makes the passport's readings itself. */
 export const COVER_CALLS = ['buy', 'claim', 'end', 'deposit', 'redeem'] as const;
 /** Calls on a note, which the factory deploys for each invoice, so only its code identifies it. */
 export const NOTE_CALLS = new Set(['transfer', 'redeem']);
@@ -74,7 +75,7 @@ export function channelsRelay(url: string, apiKey: string): Relay {
     if (answer?.success && answer.data?.hash) {
       return { success: true, hash: answer.data.hash, status: answer.data.status ?? 'submitted' };
     }
-    return failure(`${answer?.error ?? `relayer answered ${response.status}`} ${JSON.stringify(answer?.data ?? '')}`);
+    return failure(`${answer?.error ?? `relayer answered ${response.status}`} ${JSON.stringify(answer?.data ?? '')}`, func);
   };
 }
 
@@ -99,13 +100,13 @@ export function sponsorRelay(chain: Chain, sponsor: Keypair): Relay {
       const tx = await chain.server.prepareTransaction(chain.build(await chain.server.getAccount(sponsor.publicKey()), call));
       tx.sign(sponsor);
       const sent = await chain.server.sendTransaction(tx);
-      if (sent.status !== 'PENDING') return failure(`not accepted: ${sent.status}`);
+      if (sent.status !== 'PENDING') return failure(`not accepted: ${sent.status}`, call.func);
       const done = await chain.server.pollTransaction(sent.hash, { attempts: 60 });
       return done.status === 'SUCCESS'
         ? { success: true, hash: sent.hash, status: 'confirmed' }
-        : failure(`${done.status}: ${sent.hash}`);
+        : failure(`${done.status}: ${sent.hash}`, call.func);
     } catch (e) {
-      return failure(e instanceof Error ? e.message : String(e));
+      return failure(e instanceof Error ? e.message : String(e), call.func);
     }
   };
   return (call) => {
@@ -115,9 +116,13 @@ export function sponsorRelay(chain: Chain, sponsor: Keypair): Relay {
   };
 }
 
-function failure(text: string): RelayResult {
-  const known = registryError(text);
+const failure = (text: string, func: xdr.HostFunction): RelayResult => {
+  const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1];
+  if (code === undefined) return { success: false, error: text.split('\n')[0]!.trim().slice(0, 300) };
+  // The relayer's text does not say which contract refused, so a code that a token shares stays a number.
+  // Before anyone signs, a simulation has already given the exact reason.
+  const known = REGISTRY_CALLS.has(readCall(func)?.fn ?? '') && !tokenMeaning(Number(code)) ? meaningOf(Number(code)) : undefined;
   return known
     ? { success: false, error: known.message, code: known.code }
-    : { success: false, error: text.split('\n')[0]!.trim().slice(0, 300) };
-}
+    : { success: false, error: `The contract refused this call with its error ${code}.` };
+};

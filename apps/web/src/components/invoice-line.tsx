@@ -8,21 +8,23 @@ import { useSession } from '@/lib/session';
 import { LevelChip, Mock, StatusChip } from './ui';
 
 /** One invoice in a ledger sheet. */
-export function InvoiceLine({ row: r, children }: { row: Row; children?: ReactNode }) {
+export function InvoiceLine({ row: r, named, children }: { row: Row; named?: boolean; children?: ReactNode }) {
   const { session } = useSession();
   const held = r.status === Status.Pledged || r.status === Status.PartiallyPaid;
+  const late = held && !!r.due && r.due * 1000 < Date.now();
   const symbol = r.token === session?.config.tokens.EURC ? 'EURC' : 'USDC';
   return (
-    <article className={`px-5 py-4 ${held ? 'bg-taken-wash/60' : ''}`}>
+    <article className={`px-5 py-4 ${held ? 'bg-taken-wash/60' : ''} ${named ? 'outline-2 -outline-offset-2 outline-ink' : ''}`}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <h3 className="figure min-w-36 text-xl">{money(r.face, r.currency)}</h3>
         <StatusChip status={r.status} animate={held} />
+        {late && <span className="chip border-red/30 bg-red-wash text-red">Overdue</span>}
         <LevelChip level={r.level} test={r.test_key === 1} />
         {r.test_key === 1 && <Mock>TEST key</Mock>}
         <Link className="link ml-auto" href={`/explorer?key=${r.key}`}><span className="mono">{short(r.key, 8)}</span><span className="sr-only">, open the record</span></Link>
       </div>
       <p className="mt-1.5 text-[0.95rem] text-ink-2">
-        {COUNTRIES[r.jurisdiction]}. {r.due ? `Due ${day(r.due)}.` : 'No due date stated.'}
+        {COUNTRIES[r.jurisdiction]}. {r.due ? `${late ? 'Was due' : 'Due'} ${day(r.due)}.` : 'No due date stated.'}
         {r.owner && ` Advance ${amount(r.advance)} ${symbol}, owed ${amount(r.owed)}, paid ${amount(r.paid)}.`}
       </p>
       {children && <div className="mt-3">{children}</div>}

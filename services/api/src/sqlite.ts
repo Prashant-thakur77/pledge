@@ -19,7 +19,8 @@ export function openSqlite(path = ':memory:'): Db {
         for (const [sql, ...args] of statements) db.prepare(sql).run(...args);
         db.exec('COMMIT');
       } catch (e) {
-        db.exec('ROLLBACK');
+        // SQLite ends the transaction itself after some errors, and then this fails too. The first error is the one to report.
+        try { db.exec('ROLLBACK'); } catch { /* already ended */ }
         throw e;
       }
     },

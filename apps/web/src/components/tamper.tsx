@@ -3,7 +3,8 @@
 // character makes the contract refuse it.
 import { type Derived, registryError, native, utf8 } from '@/lib/contract';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { count, day, money } from '@/lib/format';
+import { day, money } from '@/lib/format';
+import { accountsLocal } from '@/lib/results';
 import { registryCall, useSession } from '@/lib/session';
 import { Seal } from './seal';
 import { Id, Spinner, Verdict } from './ui';
@@ -79,7 +80,7 @@ export function Tamper({ sample }: { sample: string }) {
           : answer?.ok ? (
             <div className={checking ? 'opacity-50' : ''}>
               <Verdict ok>Signature valid</Verdict>
-              <p className="mt-2">The contract read {answer.face}, issued {answer.issued}. It used {count(answer.instructions)} instructions to check the RSA signature and read the invoice.</p>
+              <p className="mt-2">The contract read {answer.face}, issued {answer.issued}. Checking the RSA signature and reading the invoice took {((answer.instructions / accountsLocal.tx_instruction_limit_testnet) * 100).toFixed(1)}% of what one transaction may use.</p>
             </div>
           ) : answer ? (
             <div className={checking ? 'opacity-50' : ''}>

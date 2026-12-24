@@ -1,6 +1,6 @@
 import { Account, Address, Keypair, Networks, SorobanDataBuilder, rpc, xdr } from '@stellar/stellar-sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { CallError, type Network, type Submit, keyWallet, rulesFor, send, signerOf } from '../src/index.ts';
+import { CallError, type Meanings, type Network, type Submit, keyWallet, rulesFor, send, signerOf } from '../src/index.ts';
 
 const CONTRACT = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
 const [me, binder] = [Keypair.random(), Keypair.random()];
@@ -52,6 +52,29 @@ describe('send', () => {
     expect(error).toMatchObject({ code: 2, message: 'Another financier already owns this invoice.' });
     expect(approve).not.toHaveBeenCalled();
     expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('explains a refusal in the words of the contract that made it', async () => {
+    const TOKEN = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
+    const said = (contract: string, code: number) => ({
+      error: `HostError: Error(Contract, #${code})`,
+      events: [new xdr.DiagnosticEvent({ inSuccessfulContractCall: false, event: new xdr.ContractEvent({
+        ext: xdr.ExtensionPoint.v0(), type: xdr.ContractEventType.diagnostic, contractId: (Address.fromString(contract).toScAddress() as xdr.ScAddressContract).contractId,
+        body: xdr.ContractEventBody.v0(new xdr.ContractEventV0({ topics: [xdr.ScVal.scvSymbol('error')], data: xdr.ScVal.scvVoid() })),
+      }) })],
+    });
+    const refused = (answer: object, meanings?: Meanings) => {
+      const net = network(answer);
+      return send(net, keyWallet(me, net.server, net.passphrase), func, accepts(), meanings).catch((e) => e);
+    };
+    // Error 10 is NotOwner in the registry. From a token it says nothing about the invoice.
+    expect(await refused(said(CONTRACT, 10))).toMatchObject({ code: 10, message: 'Only the invoice owner can do this.' });
+    expect(await refused(said(TOKEN, 10))).toMatchObject({ code: undefined, message: 'There is not enough money in this account.' });
+    expect(await refused(said(TOKEN, 13))).toMatchObject({ code: undefined, message: 'This account cannot hold the token yet.' });
+    // A vault passes on what the registry refused.
+    const vault = { [TOKEN]: () => ({ message: 'The vault says no.' }) };
+    expect(await refused(said(TOKEN, 2), vault)).toMatchObject({ message: 'The vault says no.' });
+    expect(await refused(said(CONTRACT, 2), vault)).toMatchObject({ message: 'The contract refused this call with its error 2.' });
   });
 
   it('passes on what the relay says when it refuses', async () => {

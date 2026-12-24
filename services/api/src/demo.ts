@@ -12,7 +12,7 @@ import type { RelayResult } from './relay.ts';
 
 /** Enough for several demo invoices, which are worth about 10 USDC each. */
 export const GIFT = 25_0000000n;
-export const GIFTS_PER_DAY = 100;
+export const GIFTS_PER_DAY = 200;
 
 const digits = (n: number) => Array.from({ length: n }, () => randomInt(10)).join('');
 

@@ -20,7 +20,6 @@ test('a financier insures an invoice, the buyer is late, and the claim pays; an 
 
   await page.goto('/factor');
   await page.getByRole('button', { name: 'Create a passkey account' }).click();
-  await page.getByRole('button', { name: 'Get 25 test USDC' }).click();
   await expect(page.getByText('25.00 USDC')).toBeVisible();
   await page.getByRole('button', { name: 'Get an invoice due in 3 minutes, to try a claim' }).click();
   const made = page.getByRole('status').filter({ hasText: 'is on offer above' });

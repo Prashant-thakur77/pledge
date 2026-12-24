@@ -1,12 +1,12 @@
 import { Keypair, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { Jurisdiction, fromHex, identifierHash, parseChave, parseIndiaQr } from '@pledge/sdk';
 import { generateKeyPairSync } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { address, invoke, readCall } from '../src/chain.ts';
 import type { Context } from '../src/context.ts';
-import { demoInvoice, isMadeUp, testCnpj } from '../src/demo.ts';
-import { type Relay, type RelayResult, refusedBy, withBackup } from '../src/relay.ts';
+import { GIFTS_PER_DAY, demoInvoice, isMadeUp, testCnpj } from '../src/demo.ts';
+import { type Relay, type RelayResult, channelsRelay, refusedBy, withBackup } from '../src/relay.ts';
 import { openSqlite } from '../src/sqlite.ts';
 
 const REGISTRY = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
@@ -46,6 +46,8 @@ describe('relay', () => {
     expect(check(REGISTRY, 'pledge')).toBeUndefined();
     expect(check(USDC, 'transfer')).toBeUndefined();
     expect(check(REGISTRY, 'propose')).toBeDefined();
+    // Needs no signature and always succeeds, so anyone could repeat it at the relay's cost.
+    expect(check(REGISTRY, 'bump')).toBeDefined();
     expect(check(USDC, 'approve')).toBeDefined();
     expect(check(OTHER, 'pledge')).toBeDefined();
     const upload = xdr.HostFunction.hostFunctionTypeUploadContractWasm(Buffer.from('00', 'hex'));
@@ -111,8 +113,22 @@ describe('relay', () => {
     expect(sent).toHaveLength(10);
   });
   it('stops visitors who ask too often', async () => {
-    const { post } = setup({ allow: async () => false });
+    const { app, post } = setup({ allow: async () => false });
     expect((await post('/api/relay', {})).status).toBe(429);
+    for (const path of ['records', `records/${'a'.repeat(64)}`, 'stats', 'blocked', 'passport', 'ack-requests', `seller/${someone}/exposure`]) {
+      expect((await app.request(`/api/${path}`)).status, path).toBe(429);
+    }
+  });
+  it('never gives a token\'s refusal the registry\'s words', async () => {
+    const refusedWith = async (contract: string, fn: string, code: number) => {
+      const down = channelsRelay('https://relayer.invalid', 'key');
+      vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ success: false, error: `HostError: Error(Contract, #${code})` }), { status: 400 }));
+      try { return await down({ func: invoke(contract, fn), auth: [] }); } finally { vi.unstubAllGlobals(); }
+    };
+    expect(await refusedWith(REGISTRY, 'pledge', 2)).toMatchObject({ code: 2, error: 'Another financier already owns this invoice.' });
+    // Error 10 is NotOwner in the registry and "not enough money" in a token.
+    expect(await refusedWith(REGISTRY, 'pay', 10)).toEqual({ success: false, error: 'The contract refused this call with its error 10.' });
+    expect(await refusedWith(OTHER, 'deposit', 4)).toEqual({ success: false, error: 'The contract refused this call with its error 4.' });
   });
 });
 
@@ -235,6 +251,14 @@ describe('demo seller', () => {
 });
 
 describe('reading', () => {
+  it('gives one to a hundred invoices, whatever the reader asks for', async () => {
+    const { app, ctx } = setup();
+    const limits: unknown[] = [];
+    const all = ctx.db.all;
+    ctx.db.all = (sql, ...args) => { if (/FROM records .*LIMIT/.test(sql)) limits.push(args.at(-1)); return all(sql, ...args); };
+    for (const limit of ['-1', '0', '2.7', '1e9', 'x', '']) await app.request(`/api/records?limit=${limit}`);
+    expect(limits).toEqual([1, 25, 2, 100, 25, 25]);
+  });
   it('answers while the network is down', async () => {
     const { app } = setup();
     expect(await (await app.request('/api/stats')).json()).toMatchObject({ invoices: 0, blocked: [] });
@@ -407,7 +431,7 @@ describe('status', () => {
     await ctx.db.batch([["INSERT INTO faucet VALUES ('G1', ?, 'h')", new Date().toISOString()]]);
     const body = await (await app.request('/api/status')).json();
     expect(body).toMatchObject({
-      treasury_usdc: '40000000000', gift_usdc: '250000000', gifts_today: 1, gifts_per_day: 100,
+      treasury_usdc: '40000000000', gift_usdc: '250000000', gifts_today: 1, gifts_per_day: GIFTS_PER_DAY,
       cover_assets: '4680000000', cover_reserved: '50000000', vault_assets: null,
     });
   });

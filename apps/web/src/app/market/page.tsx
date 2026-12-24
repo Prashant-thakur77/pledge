@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { TxLink as Tx } from '@/components/audit';
 import { Reveal, SectionHead } from '@/components/reveal';
+import { Fold, Run } from '@/components/run';
 import { StoryHead } from '@/components/story';
 import { KeeperLive } from '@/components/keeper-live';
 import { PremiumMath } from '@/components/premium-math';
@@ -11,23 +11,8 @@ import { cover as cv, localPay as lp, noteMarket as nm, notesVault as nv } from 
 
 export const metadata: Metadata = { title: 'Market', description: 'Financed invoices split into notes that holders redeem pro rata, a vault anyone can fund that finances only invoices meeting its rules, and cover priced from each buyer\'s payment record.' };
 
-const ACCEPTED = new Set(['DEPOSITED', 'FINANCED', 'PAID', 'SETTLED', 'REDEEMED', 'PLEDGED', 'ISSUED', 'TRANSFERRED', 'POOL OPENED', 'BOUGHT', 'POOL CLOSED', 'OBSERVED', 'COVERED', 'CLAIMED']);
 const explorer = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 const pct = (bps: number) => `${bps / 100}%`;
-
-function Steps({ steps }: { steps: readonly { step: string; outcome: string; hash?: string }[] }) {
-  return (
-    <ol className="sheet rows mt-10">
-      {steps.map((s) => (
-        <li key={s.step} className="grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[1fr_11rem_8rem] md:items-baseline">
-          <span>{s.step}</span>
-          <span className={`mono ${!ACCEPTED.has(s.outcome) ? 'text-red' : ['FINANCED', 'PLEDGED', 'ISSUED', 'COVERED'].includes(s.outcome) ? 'text-taken' : ''}`}>{s.outcome}</span>
-          {s.hash ? <Tx hash={s.hash} refused={!ACCEPTED.has(s.outcome)} /> : <span className="text-[0.85rem] text-ink-2">refused in simulation, not sent</span>}
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 export default function Market() {
   const split = nv.steps.findIndex((s) => s.outcome === 'PLEDGED');
@@ -64,7 +49,7 @@ export default function Market() {
           <p className="mt-4 text-[0.95rem] text-ink-2">Each holder redeemed alone, in any order. Each got the share their notes stand for.</p>
         </div>
       </Reveal>
-      <div className="wrap"><Steps steps={nv.steps.slice(split)} /></div>
+      <div className="wrap"><Run className="mt-10" name="The notes run on testnet" steps={nv.steps.slice(split)} /></div>
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.85fr_1.15fr]" aria-labelledby="vault">
         <div>
@@ -94,7 +79,7 @@ export default function Market() {
           <p className="mt-4 text-[0.95rem] text-ink-2">The vault advanced {v.advance_usdc} USDC on an invoice owed {v.owed_usdc}. When the buyer paid, the depositor&rsquo;s {v.deposit_usdc} USDC became {v.redeemed_usdc}.</p>
         </div>
       </Reveal>
-      <div className="wrap"><Steps steps={nv.steps.slice(0, split)} /></div>
+      <div className="wrap"><Run className="mt-10" name="The vault run on testnet" steps={nv.steps.slice(0, split)} /></div>
       <VaultDesk />
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.85fr_1.15fr]" aria-labelledby="trade">
@@ -125,7 +110,7 @@ export default function Market() {
           <p className="mt-4 text-[0.95rem] text-ink-2">The pool was small. Buying half of it would have cost {nm.quote_for_half_the_pool.price_usdc_per_note.toFixed(2)} USDC a note, so this shows the plumbing, not a market.</p>
         </div>
       </Reveal>
-      <div className="wrap"><Steps steps={nm.steps} /></div>
+      <div className="wrap"><Run className="mt-10" name="The trade on testnet" steps={nm.steps} /></div>
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.85fr_1.15fr]" aria-labelledby="local">
         <div>
@@ -152,7 +137,7 @@ export default function Market() {
           <p className="mt-4 text-[0.95rem] text-ink-2">Most of that cost is the small pool we seeded. {lp.refusals.length === 2 ? "Two" : lp.refusals.length} refused payments moved {lp.refusals_moved_money} tokens.</p>
         </div>
       </Reveal>
-      <div className="wrap"><Steps steps={lp.steps} /></div>
+      <div className="wrap"><Run className="mt-10" name="The payment on testnet" steps={lp.steps} /></div>
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.85fr_1.15fr]" aria-labelledby="cover">
         <div className="min-w-0">
@@ -205,10 +190,12 @@ export default function Market() {
         </div>
       </Reveal>
       <div className="wrap">
-        <Steps steps={cv.steps} />
-        <ul className="mt-8 grid max-w-[70ch] gap-3 text-ink-2">
-          {cv.caveats.map((c) => <li key={c} className="border-l-2 border-rule pl-4">{c}</li>)}
-        </ul>
+        <Run className="mt-10" name="The cover run on testnet" steps={cv.steps} />
+        <Fold className="" title="What to know about this run">
+          <ul className="mt-4 grid max-w-[70ch] gap-3 text-ink-2">
+            {cv.caveats.map((c) => <li key={c} className="border-l-2 border-rule pl-4">{c}</li>)}
+          </ul>
+        </Fold>
         <h3 id="price" className="mt-16 text-[1.6rem] font-semibold">Work out a premium</h3>
         <p className="mt-3 max-w-[60ch] text-ink-2">
           The same sums the pool runs when it quotes, in whole units of 0.0000001 USDC. Change the record and watch the rate move. The recorded run above
@@ -219,19 +206,23 @@ export default function Market() {
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="cost">
         <SectionHead tag="Cost on testnet" id="cost" className="max-w-[16ch]">What each call cost</SectionHead>
-        <div className="sheet scrolls mt-10 overflow-x-auto" tabIndex={0} role="region" aria-label="Cost of each call">
-          <table className="w-full min-w-md text-left">
-            <thead><tr>{['Call', 'Instructions', 'Fee'].map((h) => <th key={h} scope="col" className="head border-b border-rule px-4 py-3">{h}</th>)}</tr></thead>
-            <tbody className="rows">
-              {Object.entries({ ...nv.costs, ...cv.costs }).map(([call, c]) => (
-                <tr key={call}><th scope="row" className="mono px-4 py-3 font-normal">{call}</th><td className="figure px-4 py-3">{count(c.instructions)}</td><td className="figure px-4 py-3">{c.fee_xlm < 1 ? c.fee_xlm.toFixed(4) : c.fee_xlm.toFixed(2)} XLM</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <ul className="mt-8 grid max-w-[70ch] gap-3 text-ink-2">
-          {nv.caveats.map((c) => <li key={c} className="border-l-2 border-rule pl-4">{c}</li>)}
-        </ul>
+        <Fold title={`All ${Object.keys({ ...nv.costs, ...cv.costs }).length} calls`}>
+          <div className="sheet scrolls mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Cost of each call">
+            <table className="w-full min-w-md text-left">
+              <thead><tr>{['Call', 'Instructions', 'Fee'].map((h) => <th key={h} scope="col" className="head border-b border-rule px-4 py-3">{h}</th>)}</tr></thead>
+              <tbody className="rows">
+                {Object.entries({ ...nv.costs, ...cv.costs }).map(([call, c]) => (
+                  <tr key={call}><th scope="row" className="mono px-4 py-3 font-normal">{call}</th><td className="figure px-4 py-3">{count(c.instructions)}</td><td className="figure px-4 py-3">{c.fee_xlm < 1 ? c.fee_xlm.toFixed(4) : c.fee_xlm.toFixed(2)} XLM</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Fold>
+        <Fold className="" title="What to know about these runs">
+          <ul className="mt-4 grid max-w-[70ch] gap-3 text-ink-2">
+            {nv.caveats.map((c) => <li key={c} className="border-l-2 border-rule pl-4">{c}</li>)}
+          </ul>
+        </Fold>
         <p className="mt-8 flex flex-wrap gap-x-8 gap-y-2">
           <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/notes-and-vault.md">How the notes and the vault work</a>
           <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/soroswap.md">Trading notes and paying in local money</a>

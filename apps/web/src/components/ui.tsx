@@ -1,6 +1,6 @@
 'use client';
 import { Status } from '@pledge/sdk';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { LEVELS, STATUSES, short } from '@/lib/format';
 import { explain, useSession } from '@/lib/session';
 
@@ -70,6 +70,19 @@ export function Id({ value, kind, n = 6 }: { value: string; kind?: 'tx' | 'contr
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'bad' | 'good'; children: ReactNode }) {
   const look = { info: 'border-ink/30 bg-sheet', bad: 'border-red bg-red-wash text-red', good: 'border-ok bg-ok-wash text-ok' }[tone];
   return <div role={tone === 'bad' ? 'alert' : 'status'} className={`border-l-4 px-4 py-3 text-[0.95rem] ${look}`}>{children}</div>;
+}
+
+/** What a finished step did, its transaction, and the page where the invoice goes next. */
+export function Done({ hash, next, children }: { hash?: string; next?: { href: string; text: string }; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  // The list above it may have just lost a row, which would leave the message off screen.
+  useEffect(() => box.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), [hash]);
+  return (
+    <div ref={box}><Notice tone="good">
+      <span className="text-ink">{children}{hash && <> Transaction <Id value={hash} kind="tx" />.</>}</span>
+      {next && <a className="link mt-2 flex min-h-9 items-center font-semibold text-ink" href={next.href}>{next.text}</a>}
+    </Notice></div>
+  );
 }
 
 export const Mock = ({ children = 'MOCK' }: { children?: ReactNode }) => (

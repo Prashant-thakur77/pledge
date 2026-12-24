@@ -21,6 +21,7 @@ fn policy(w: &World) -> Policy {
         registry: w.id.clone(),
         asset: w.usdc.clone(),
         min_level: 3,
+        min_advance: UNIT,
         max_advance_bps: 8_000,
         max_seller_bps: 2_500,
         max_term_days: 120,
@@ -133,6 +134,10 @@ fn a_policy_out_of_range_is_refused() {
         },
         Policy {
             max_term_days: 0,
+            ..base.clone()
+        },
+        Policy {
+            min_advance: 0,
             ..base.clone()
         },
     ];
@@ -560,6 +565,8 @@ fn an_upheld_dispute_is_a_loss_and_the_position_settles() {
     v.settle(&key);
     assert_eq!(v.positions().len(), 0);
     assert_eq!(v.total_assets(), POOL - 900 * UNIT);
+    // The seller's limit still counts it.
+    assert_eq!(v.exposure(&w.seller), 900 * UNIT);
 }
 
 #[test]
@@ -596,4 +603,88 @@ fn only_closed_positions_settle() {
     v.settle(&key);
     assert_eq!(v.try_settle(&key), Err(Ok(Error::UnknownPosition)));
     assert_eq!(v.try_value_of(&key), Err(Ok(Error::UnknownPosition)));
+}
+
+/// Tiny invoices that nobody ever pays would otherwise keep the vault full.
+#[test]
+fn a_dead_position_is_written_off_and_its_place_is_free_again() {
+    let w = World::new();
+    w.env.cost_estimate().budget().reset_unlimited();
+    let v = funded(&w, &policy(&w));
+    let crumb = offered(&w, &v, 500, UNIT - 1);
+    assert_eq!(v.try_finance(&crumb), Err(Ok(Error::AdvanceTooSmall)));
+    let keys: Vec<_> = (1..=MAX_POSITIONS)
+        .map(|n| {
+            let key = offered(&w, &v, n, UNIT);
+            v.finance(&key);
+            key
+        })
+        .collect();
+    let next = offered(&w, &v, 100, UNIT);
+    assert_eq!(v.try_finance(&next), Err(Ok(Error::Full)));
+
+    let late = NOW + 90 * DAY + 1;
+    w.env.ledger().with_mut(|l| l.timestamp = late - 1);
+    assert_eq!(v.try_settle(&keys[0]), Err(Ok(Error::NotClosed)));
+    w.env.ledger().with_mut(|l| l.timestamp = late);
+    let worth = v.total_assets();
+    w.env.set_auths(&[]);
+    v.settle(&keys[0]);
+    w.env.mock_all_auths();
+    assert_eq!(v.positions().len(), MAX_POSITIONS - 1);
+    assert_eq!(v.total_assets(), worth, "it already counted as nothing");
+    // The seller is not free of it until the buyer pays.
+    let owed = MAX_POSITIONS as i128 * UNIT;
+    assert_eq!(v.exposure(&w.seller), owed);
+    assert_eq!(v.try_settle(&keys[0]), Err(Ok(Error::NotClosed)));
+    w.reg.pay(&w.buyer, &keys[0], &OWED, &w.usdc);
+    v.settle(&keys[0]);
+    assert_eq!(v.exposure(&w.seller), owed - UNIT);
+    assert_eq!(v.total_assets(), worth + OWED);
+    assert_eq!(v.try_settle(&keys[0]), Err(Ok(Error::UnknownPosition)));
+}
+
+// --- People who try to take the depositors' money ---
+
+/// A visitor who deposits as much as the pool holds, and leaves again.
+fn visit(w: &World, v: &VaultClient, event: impl Fn()) -> i128 {
+    let visitor = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &w.usdc).mint(&visitor, &POOL);
+    let shares = v.deposit(&visitor, &POOL, &visitor);
+    event();
+    let out = shares.min(v.max_redeem(&visitor));
+    v.redeem(&out, &visitor, &visitor);
+    assert_eq!(v.balance(&visitor), 0);
+    usdc(w, &visitor) - POOL
+}
+
+#[test]
+fn arriving_just_before_a_payment_earns_nothing() {
+    let w = World::new();
+    let v = funded(&w, &policy(&w));
+    let key = offered(&w, &v, 1, 900 * UNIT);
+    v.finance(&key);
+    let gain = visit(&w, &v, || {
+        w.reg.pay(&w.buyer, &key, &OWED, &w.usdc);
+    });
+    assert!((-1..=0).contains(&gain), "{gain}");
+    // The whole discount went to the depositor who carried the risk.
+    let all = v.balance(&w.other);
+    let got = v.redeem(&all, &w.other, &w.other);
+    assert!(POOL + 300 * UNIT - got <= 2);
+}
+
+#[test]
+fn arriving_just_before_a_dispute_ends_earns_nothing() {
+    let w = World::new();
+    let v = funded(&w, &policy(&w));
+    let key = offered(&w, &v, 1, 900 * UNIT);
+    v.finance(&key);
+    bind_buyer(&w);
+    w.reg.dispute(&w.buyer, &key, &symbol_short!("broken"));
+    w.env.ledger().with_mut(|l| l.timestamp = NOW + 30 * DAY);
+    let gain = visit(&w, &v, || w.reg.lapse(&key));
+    assert!(gain <= 0, "{gain}");
+    let all = v.balance(&w.other);
+    assert!(v.convert_to_assets(&all) >= POOL - 1);
 }

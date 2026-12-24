@@ -68,7 +68,7 @@ describe('sync', () => {
   it('still shows new invoices while the database takes no writes', async () => {
     await sync(db, fakeRpc(10), 'C', 5);
     const full = { ...db, batch: async () => { throw new Error('D1_ERROR: daily row write limit'); } };
-    const ctx = { db: full, rpc: fakeRpc(14), deployment: { registry: 'C', ledger: 5 } };
+    const ctx = { db: full, rpc: fakeRpc(14), deployment: { registry: 'C', ledger: 5 }, allow: async () => true };
     await db.batch([["UPDATE meta SET v = '0' WHERE k = 'synced_at'"]]);
     const app = createApp(() => ctx as unknown as Context);
     const get = async (path: string) => (await app.request(path)).json() as Promise<{ [k: string]: unknown }>;

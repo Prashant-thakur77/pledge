@@ -19,7 +19,7 @@ export function Counterfoil({ id, face, advance, pledged, refused }: {
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; id: number }>(undefined);
-  const grouped = id.slice(0, 12).toUpperCase().match(/.{4}/g)!.join(' ');
+  const groups = id.slice(0, 12).toUpperCase().match(/.{4}/g)!;
   const shortId = `${id.slice(0, 8)}…${id.slice(-4)}`;
 
   const down = (e: PointerEvent) => {
@@ -48,7 +48,7 @@ export function Counterfoil({ id, face, advance, pledged, refused }: {
           <div className="h-3 sm:h-5" />
           <p className="tag text-[0.62rem]! sm:text-[0.7rem]!">Stub</p>
           <p className="mt-1 text-[0.8rem] text-ink-2 sm:text-[0.9rem]">Stays in the register</p>
-          <a href={`/explorer?key=${id}`} className="mono link relative z-20 mt-3 block text-[0.64rem]! whitespace-nowrap sm:text-[0.78rem]!" title="Look this record up in the explorer">{grouped}<span className="sr-only">, look this invoice up</span></a>
+          <a href={`/explorer?key=${id}`} className="mono link relative z-20 mt-3 block text-[0.64rem]! whitespace-nowrap sm:text-[0.78rem]!" title="Look this record up in the explorer">{groups[0]} {groups[1]}<span className="hidden sm:inline"> {groups[2]}</span><span className="sr-only">, look this invoice up</span></a>
           <div className="mt-6 hidden sm:block"><Seal id={id} size={84} /></div>
           <div className="mt-4 sm:hidden"><Seal id={id} size={44} /></div>
           {torn && (
@@ -71,16 +71,16 @@ export function Counterfoil({ id, face, advance, pledged, refused }: {
             clipPath: torn ? RAGGED : undefined,
             transition: dragging ? 'none' : 'transform 260ms cubic-bezier(0.2, 0, 0, 1)',
           }}
-          className={`relative z-10 grid touch-pan-y content-start gap-3 border border-l-0 border-rule bg-sheet pt-2 pr-4 pb-4 pl-7 select-none sm:gap-5 sm:pr-7 sm:pb-7 sm:pl-10 ${stage === 'whole' ? 'nudge cursor-grab active:cursor-grabbing' : ''} ${torn ? 'shadow-[6px_8px_0_-2px_var(--color-rule)]' : ''}`}>
+          className={`relative z-10 grid touch-pan-y grid-cols-[minmax(0,1fr)] content-start gap-3 border border-l-0 border-rule bg-sheet pt-2 pr-4 pb-4 pl-7 select-none sm:gap-5 sm:pr-7 sm:pb-7 sm:pl-10 ${stage === 'whole' ? 'nudge cursor-grab active:cursor-grabbing' : ''} ${torn ? 'shadow-[6px_8px_0_-2px_var(--color-rule)]' : ''}`}>
           {stage === 'whole' && <span aria-hidden="true" className="absolute top-1/2 left-1.5 -translate-y-1/2 rotate-180 font-mono text-[0.6rem] tracking-[0.08em] text-ink-2 uppercase [writing-mode:vertical-rl] sm:left-3">Tear here</span>}
           <Strip id={id} from={0.3} to={1} />
           <div className="flex items-start justify-between gap-3 pt-1 sm:pt-3">
             <div>
               <p className="tag text-[0.62rem]! sm:text-[0.7rem]!">Invoice owed &middot; <span className="text-ink">TEST key</span></p>
-              <p className="figure mt-2 text-[1.7rem] leading-none font-semibold whitespace-nowrap [font-stretch:110%] sm:text-[2.8rem]">{face}</p>
+              <p className="figure mt-2 text-[1.7rem] leading-none font-semibold whitespace-nowrap [font-stretch:110%] sm:text-[2.4rem]">{face}</p>
               <p className="mt-2 text-[0.85rem] text-ink-2 sm:text-[0.95rem]">Tax-authority signature checked by the contract</p>
             </div>
-            <div className="hidden sm:block"><Seal id={id} size={128} engrave /></div>
+            <div className="hidden shrink-0 sm:block"><Seal id={id} size={92} engrave /></div>
           </div>
           <p className="mono block text-[0.7rem]! text-ink-2 sm:text-[0.78rem]!" title={id}>{shortId}</p>
           {torn && <p className="text-[0.85rem] font-semibold text-taken sm:text-[0.95rem]">With Financier A &middot; {advance} advanced</p>}
@@ -89,7 +89,7 @@ export function Counterfoil({ id, face, advance, pledged, refused }: {
 
       <figcaption id="counterfoil-caption" className="mt-10 grid gap-3" aria-live="polite">
         {stage === 'whole' && <>
-          <p className="max-w-[46ch] text-ink-2">This is a real invoice from the recorded run on testnet. Financing it tears the slip off; the stub stays in the register.</p>
+          <p className="max-w-[46ch] text-ink-2">This test invoice comes from a recorded run on testnet. Financing it tears the slip off; the stub stays in the register.</p>
           <div><button type="button" className="btn" onClick={() => setStage('torn')}>Financier A finances it</button></div>
         </>}
         {stage === 'torn' && <>

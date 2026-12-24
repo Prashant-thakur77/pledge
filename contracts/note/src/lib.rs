@@ -9,6 +9,10 @@
 //! released or cancelled in the register, or it is more than 30 days past
 //! due. Each redemption pays `amount * cash / supply` from the money on hand,
 //! which gives every holder the same share whatever order they redeem in.
+//!
+//! While a late invoice is still open, a redemption gives up what the buyer
+//! may pay later, so the last note cannot be redeemed: without it, that money
+//! would belong to nobody. A redemption that would pay nothing is refused.
 #![no_std]
 
 use pledge_kit::{
@@ -30,11 +34,14 @@ const DECIMALS: u32 = 7;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum Error {
-    /// The invoice is still open and not 30 days past due.
+    /// The invoice is still open and not 30 days past due, or this is the last
+    /// note of an open invoice.
     NotRedeemable = 1,
     /// Zero or negative.
     BadAmount = 2,
     InsufficientBalance = 3,
+    /// There is no money to pay out.
+    NothingToPay = 4,
 }
 
 #[contracttype]
@@ -107,11 +114,15 @@ impl Note {
         }
         let cash = cash(&env);
         let supply = ledger::supply(&env);
-        let paid = amount.checked_mul(cash).expect("overflow") / supply;
-        ledger::burn_unchecked(&env, &holder, amount);
-        if paid > 0 {
-            token(&env).transfer(&env.current_contract_address(), &holder, &paid);
+        if amount == supply && !r.status.is_closed() {
+            return Err(Error::NotRedeemable);
         }
+        let paid = amount.checked_mul(cash).expect("overflow") / supply;
+        if paid == 0 {
+            return Err(Error::NothingToPay);
+        }
+        ledger::burn_unchecked(&env, &holder, amount);
+        token(&env).transfer(&env.current_contract_address(), &holder, &paid);
         Redeemed {
             holder,
             amount,

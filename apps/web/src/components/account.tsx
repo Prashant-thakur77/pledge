@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { amount } from '@/lib/format';
-import { type Desk, type Session, balanceOf, connectBrowserWallet, createPasskey, createTestKey, openPasskey, useSession } from '@/lib/session';
+import { type Desk, type Session, balanceOf, connectBrowserWallet, createPasskey, createTestKey, giveTestMoney, openPasskey, useSession } from '@/lib/session';
 import type { Wallet } from '@pledge/wallet';
 import { Seal } from './seal';
 import { Id, Notice, Spinner, TaskButton, useTask } from './ui';
@@ -27,8 +27,18 @@ export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
   if (error) return <div className="wrap"><Notice tone="bad">{error}</Notice></div>;
   if (!session) return <div className="wrap flex items-center gap-2 text-ink-2"><Spinner />Connecting to the test network…</div>;
 
+  const fund = (address: string) => async () => {
+    await giveTestMoney(session, address);
+    setUsdc(await balanceOf(session, session.config.tokens.USDC, address));
+  };
   if (!wallet) {
-    const open = (work: () => Promise<Wallet | undefined>) => async () => { const w = await work(); if (w) session.setWallet(desk, w); };
+    const open = (work: () => Promise<Wallet | undefined>, isNew = true) => async () => {
+      const w = await work();
+      if (!w) return;
+      session.setWallet(desk, w);
+      // A new account is of no use here without money. If this fails, the button below stays.
+      if (wantsMoney && isNew) setTimeout(() => void task.run('fund', fund(w.address)), 0);
+    };
     return (
       <section className="wrap grid gap-10 lg:grid-cols-[minmax(0,46rem)_1fr] lg:items-start" aria-labelledby="open-account">
         <div className="sheet p-6 md:p-8">
@@ -38,13 +48,13 @@ export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
             <TaskButton task={task} name="create" busyText="Creating your account…" onRun={open(() => createPasskey(session, desk))}>Create a passkey account</TaskButton>
             <TaskButton task={task} name="test" busyText="Creating a test key…" className="btn btn-line" onRun={open(() => createTestKey(session, desk))}>Use a throwaway test key</TaskButton>
             {desk === 'factor' && (
-              <TaskButton task={task} name="extension" busyText="Waiting for your wallet…" className="btn btn-line" onRun={open(() => connectBrowserWallet(session))}>Connect a Stellar wallet</TaskButton>
+              <TaskButton task={task} name="extension" busyText="Waiting for your wallet…" className="btn btn-line" onRun={open(() => connectBrowserWallet(session), false)}>Connect a Stellar wallet</TaskButton>
             )}
           </div>
           <p className="mt-5 max-w-[60ch] text-[0.95rem] text-ink-2">
             A passkey uses your fingerprint, face or device PIN. A test key needs nothing, and lives only in this browser.
           </p>
-          <TaskButton task={task} name="open" busyText="Waiting for your passkey…" className="link mt-3 min-h-11" onRun={open(() => openPasskey(session, desk))}>I already have a passkey here</TaskButton>
+          <TaskButton task={task} name="open" busyText="Waiting for your passkey…" className="link mt-3 min-h-11" onRun={open(() => openPasskey(session, desk), false)}>I already have a passkey here</TaskButton>
           {task.error && <div className="mt-4"><Notice tone="bad">{task.error}</Notice></div>}
         </div>
         {steps && (
@@ -62,15 +72,6 @@ export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
     );
   }
 
-  const fund = async () => {
-    const r = await fetch('/api/demo/fund', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: wallet.address }),
-    });
-    const body = (await r.json()) as { success?: boolean; error?: string; hash?: string };
-    if (!body.success) throw new Error(body.error);
-    await session.net.server.pollTransaction(body.hash!, { attempts: 30 });
-    refresh();
-  };
   return (
     <>
       <div className="wrap">
@@ -78,7 +79,7 @@ export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
           <p><span className="head block">{KINDS[wallet.kind]}</span><Id value={wallet.address} kind={wallet.address.startsWith('C') ? 'contract' : 'account'} /></p>
           <p><span className="head block">Balance</span><span className="figure font-bold">{amount(usdc)} USDC</span></p>
           {wantsMoney && usdc < 100_000_000n && (
-            <TaskButton task={task} name="fund" busyText="Sending…" className="btn btn-small" onRun={fund}>Get 25 test USDC</TaskButton>
+            <TaskButton task={task} name="fund" busyText="Sending 25 test USDC…" className="btn btn-small" onRun={fund(wallet.address)}>Get 25 test USDC</TaskButton>
           )}
           <button type="button" className="link ml-auto min-h-11" onClick={() => { void session.passkeys(desk).close().catch(() => undefined); session.setWallet(desk, undefined); }}>Use another account</button>
         </div>

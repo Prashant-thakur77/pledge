@@ -44,20 +44,25 @@ test.describe.serial('one invoice', () => {
     key = new URL((await line.getByRole('link').getAttribute('href'))!, 'http://x').searchParams.get('key')!;
     await line.getByRole('button', { name: 'Offer it', exact: true }).click();
     await expect(line.getByText('On offer to every financier.')).toBeVisible();
+    // A zero from the index once showed up as text here.
+    await expect(line).not.toContainText('00Worth');
+    await expect(line.getByRole('link', { name: 'Next: finance it as a financier' })).toHaveAttribute('href', `/factor?key=${key}`);
   });
 
   test('a financier cannot inflate it, then takes it', async () => {
-    await page.goto('/factor');
+    await page.goto(`/factor?key=${key}`);
     await page.getByRole('button', { name: 'Create a passkey account' }).click();
-    await page.getByRole('button', { name: 'Get 25 test USDC' }).click();
+    // The test money comes without asking.
     await expect(page.getByText('25.00 USDC')).toBeVisible();
     const line = page.getByRole('article').filter({ has: page.locator(`a[href$="${key}"]`) });
+    const amount = await line.getByLabel('Advance in USDC').inputValue();
     await line.getByRole('button', { name: 'Try twice the amount' }).click();
-    await line.getByRole('button', { name: 'Take it and pay' }).click();
     await expect(line.getByRole('alert')).toHaveText(/larger than the invoice itself|above the share/);
-    await page.reload();
+    await expect(line.getByLabel('Advance in USDC')).toHaveValue(amount);
     await line.getByRole('button', { name: 'Take it and pay' }).click();
-    await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeVisible();
+    await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeInViewport();
+    await page.getByRole('button', { name: 'Finance it as a second financier' }).click();
+    await expect(page.getByText('Refused. Another financier already owns this invoice.')).toBeVisible();
     await expect(line.getByText('Financed', { exact: true })).toBeVisible();
   });
 
@@ -73,20 +78,20 @@ test.describe.serial('one invoice', () => {
   });
 
   test('the buyer pays the owner, and the explorer shows it all', async () => {
-    await page.goto('/buyer');
+    await page.goto(`/buyer?key=${key}`);
     await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
-    await page.getByRole('button', { name: 'Get 25 test USDC' }).click();
     await expect(page.getByText('25.00 USDC')).toBeVisible();
     const line = page.getByRole('article').filter({ has: page.locator(`a[href$="${key}"]`) });
     await line.getByRole('button', { name: 'Pay the owner' }).click();
-    await expect(page.getByText(/^Paid .* USDC to the owner/)).toBeVisible();
+    await expect(page.getByText(/^Paid .* USDC to the owner/)).toBeInViewport();
+    await expect(line).toHaveCount(0);
 
     await page.goto('/explorer');
     await page.getByLabel('Invoice', { exact: true }).fill(key);
     await page.getByRole('button', { name: 'Look it up' }).click();
     await expect(page.getByRole('heading', { name: 'This invoice is closed' })).toBeVisible();
     await expect(page.getByText('Paid in full')).toBeVisible();
-    await expect(page.getByText(/^The contract refused [12] attempt/)).toBeVisible();
+    await expect(page.getByText(/^The contract refused \d+ attempts? on this invoice/)).toBeVisible();
     expect(problems).toEqual([]);
   });
 

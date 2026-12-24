@@ -75,6 +75,7 @@ pub struct Qr {
     pub header: std::string::String,
     pub issuer: &'static str,
     pub seller: &'static str,
+    pub buyer: &'static str,
     pub kind: &'static str,
     pub total: std::string::String,
     pub number: u32,
@@ -87,6 +88,7 @@ impl Default for Qr {
             header: format!(r#"{{"alg":"RS256","kid":"{TEST_KID}","typ":"JWT"}}"#),
             issuer: "TEST",
             seller: SELLER_ID,
+            buyer: BUYER_ID,
             kind: "INV",
             total: "100000.00".into(),
             number: 1,
@@ -105,8 +107,9 @@ impl Qr {
 
     pub fn document(&self) -> std::string::String {
         format!(
-            r#"{{"SellerGstin":"{}","BuyerGstin":"{BUYER_ID}","DocNo":"INV/{}","DocTyp":"{}","DocDt":"10/12/2026","TotInvVal":{},"ItemCnt":1,"MainHsnCode":"9983","Irn":"{}","IrnDt":"{}"}}"#,
+            r#"{{"SellerGstin":"{}","BuyerGstin":"{}","DocNo":"INV/{}","DocTyp":"{}","DocDt":"10/12/2026","TotInvVal":{},"ItemCnt":1,"MainHsnCode":"9983","Irn":"{}","IrnDt":"{}"}}"#,
             self.seller,
+            self.buyer,
             self.number,
             self.kind,
             self.total,
@@ -127,6 +130,20 @@ impl Qr {
         )
     }
 }
+
+/// Appends the check digit, computed the long way round as a cross-check.
+pub fn chave(body: &str) -> std::string::String {
+    let weights = "4329876543298765432987654329876543298765432";
+    let sum: u32 = body
+        .chars()
+        .zip(weights.chars())
+        .map(|(c, w)| (c as u32 - 48) * w.to_digit(10).unwrap())
+        .sum();
+    let r = sum % 11;
+    format!("{body}{}", if r < 2 { 0 } else { 11 - r })
+}
+
+pub const BODY: &str = "3524011111111100019155001000000123100000042"; // 43 digits
 
 pub struct World {
     pub env: Env,
@@ -307,6 +324,34 @@ impl World {
             &self.usdc,
             &Level::BuyerAcked,
         );
+        key
+    }
+
+    /// An invoice that rests on nobody's word but `seller`'s, "owed" by
+    /// `buyer_ref` and financed by `factor` for one stroop.
+    pub fn self_dealt(
+        &self,
+        seller: &Address,
+        factor: &Address,
+        n: u8,
+        buyer_ref: &BytesN<32>,
+        usd: i128,
+        due: u64,
+    ) -> BytesN<32> {
+        let claim = PlainClaim {
+            commitment: BytesN::from_array(&self.env, &[n; 32]),
+            buyer_ref: buyer_ref.clone(),
+            face: usd * 100,
+            currency: symbol_short!("USD"),
+        };
+        let key = self
+            .reg
+            .register(seller, &Evidence::Unverified(claim), &due);
+        let mut ask = self.terms(1).unwrap();
+        ask.expires = self.env.ledger().timestamp() + DAY;
+        self.reg.ask(seller, &key, &Some(ask));
+        self.reg
+            .pledge(factor, &key, &1, &self.usdc, &Level::Unverified);
         key
     }
 

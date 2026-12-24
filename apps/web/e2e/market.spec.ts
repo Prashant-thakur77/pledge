@@ -14,7 +14,6 @@ test('a depositor puts test USDC into the vault and takes it out', async ({ page
   const panel = page.locator('section[aria-labelledby=try-vault]');
   await expect(panel.getByRole('definition').filter({ hasText: 'USDC that one share is worth now' })).toBeVisible();
   await panel.getByRole('button', { name: 'Use a throwaway test key' }).click();
-  await panel.getByRole('button', { name: 'Get 25 test USDC' }).click();
   await expect(panel.getByText('25.00 USDC')).toBeVisible();
   await panel.getByLabel('USDC to put in').fill('5');
   await panel.getByRole('button', { name: 'Deposit' }).click();
@@ -42,7 +41,6 @@ test('a seller offers an invoice to the vault, and the vault finances it', async
 test('a financier splits a held invoice into notes, is refused early and redeems all of them once the buyer pays', async ({ page, browser }) => {
   await page.goto('/factor');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
-  await page.getByRole('button', { name: 'Get 25 test USDC' }).click();
   await expect(page.getByText('25.00 USDC')).toBeVisible();
   const queue = page.locator('section[aria-labelledby=queue]');
   const ask = queue.getByRole('button', { name: 'Ask the demo seller for one' });
@@ -61,9 +59,8 @@ test('a financier splits a held invoice into notes, is refused early and redeems
 
   const key = new URL((await note.getByRole('link').first().getAttribute('href'))!, 'http://x').searchParams.get('key')!;
   const buyer = await (await browser.newContext()).newPage();
-  await buyer.goto('/buyer');
+  await buyer.goto(`/buyer?key=${key}`);
   await buyer.getByRole('button', { name: 'Use a throwaway test key' }).click();
-  await buyer.getByRole('button', { name: 'Get 25 test USDC' }).click();
   await expect(buyer.getByText('25.00 USDC')).toBeVisible();
   await buyer.getByRole('article').filter({ has: buyer.locator(`a[href$="${key}"]`) }).getByRole('button', { name: 'Pay the owner' }).click();
   await expect(buyer.getByText(/^Paid .* USDC to the owner/)).toBeVisible();

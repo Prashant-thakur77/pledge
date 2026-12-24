@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { QrInput } from '@/components/qr-input';
-import { LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
+import { Done, LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { bytes32, call, explainVault } from '@/lib/market';
 import { amount, day, money, parseAmount, short } from '@/lib/format';
 import { useRecent } from '@/lib/recent';
@@ -92,7 +92,7 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
   const [text, setText] = useState('');
   const [face, setFace] = useState('');
   const [made, setMade] = useState<string>();
-  const [result, setResult] = useState<string>();
+  const [result, setResult] = useState<{ key: string; hash: string }>();
   const currency = { IN: 'INR', BR: 'BRL', NONE: 'USD' }[kind];
 
   const preview = useMemo(() => {
@@ -136,10 +136,10 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
     const evidence: Evidence = kind === 'IN' ? { tag: 'IndiaQr', values: [utf8(text.trim())] }
       : kind === 'BR' ? { tag: 'BrazilNfe', values: [{ chave: utf8(text.replace(/\s/g, '')), buyer_ref: crypto.getRandomValues(new Uint8Array(32)), face: good.face }] }
         : { tag: 'Unverified', values: [{ commitment: sha256(secret, utf8(text.trim())), buyer_ref: crypto.getRandomValues(new Uint8Array(32)), face: good.face, currency }] };
-    const { value } = await act<Uint8Array>(s, wallet, 'register', { seller: wallet.address, evidence, due: inDays(60) });
+    const { value, hash } = await act<Uint8Array>(s, wallet, 'register', { seller: wallet.address, evidence, due: inDays(60) });
     const key = toHex(new Uint8Array(value));
     await done(key);
-    setResult(key);
+    setResult({ key, hash });
     setText('');
   };
 
@@ -155,7 +155,7 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
           <TaskButton task={task} name="example" busyText="Making one…" className="btn btn-line" onRun={example}>Make a test invoice</TaskButton>
         </div>
         {task.error && <Notice tone="bad">{task.error}</Notice>}
-        {result && <Notice tone="good">Registered. The invoice is in your list below, ready to offer.</Notice>}
+        {result && <Done hash={result.hash}>Registered. The invoice is in your list below, ready to offer.</Done>}
       </div>
       <div className="margin-line pl-5" aria-live="polite">
         {!preview && <p className="text-ink-2">{{ IN: 'Paste the text of a signed QR code, read it from a picture, or make a test invoice.', BR: 'Type the access key printed on the invoice, or make a test invoice.', NONE: 'Use this when nobody can confirm the invoice. Financiers see that nothing was proven.' }[kind]}</p>}
@@ -219,16 +219,18 @@ function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet;
   useEffect(() => {
     s.registry.quote_max_advance({ key: fromHex(row.key), token: s.config.tokens.USDC })
       .then((t) => setQuote(t.result.isOk() ? t.result.unwrap() : undefined), () => undefined);
-    if (row.offered && vault) {
+    if (row.offered > 0 && vault) {
       s.registry.offer({ key: fromHex(row.key) }).then((t) => setToVault(t.result?.financier === vault), () => undefined);
     }
   }, [s, row.key, row.offered, vault]);
+  const [offered, setOffered] = useState<string>();
   const ask = (open: boolean, financier?: string) => async () => {
-    await act(s, wallet, 'ask', {
+    const { hash } = await act(s, wallet, 'ask', {
       seller: wallet.address, key: fromHex(row.key),
       // Half a percent of room, because the exchange rate moves between now and the sale.
       ask: open ? { token: s.config.tokens.USDC, min_advance: ((quote ?? 1n) * 995n) / 1000n, expires: inDays(30), financier } : undefined,
     });
+    setOffered(open && !financier ? hash : undefined);
     await done();
   };
   const finance = async () => {
@@ -238,17 +240,20 @@ function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet;
   };
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      {row.offered && toVault && <>
+      {row.offered > 0 && toVault && <>
         <span>On offer to the vault only.</span>
         <TaskButton task={task} name="finance" busyText="The vault is checking its rules…" className="btn btn-small" onRun={finance}>Have the vault finance it</TaskButton>
         <TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton>
       </>}
-      {row.offered && !toVault && <><span>On offer to every financier.</span><TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton></>}
+      {row.offered > 0 && !toVault && <><span>On offer to every financier.</span><TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton></>}
       {!row.offered && <>
         <span>{quote ? `Worth up to ${amount(quote)} USDC today.` : 'Reading the exchange rate…'}</span>
         <TaskButton task={task} name="ask" busyText="Offering…" className="btn btn-small" disabled={!quote} onRun={ask(true)}>Offer it</TaskButton>
         {vault && <TaskButton task={task} name="vault" busyText="Offering…" className="btn btn-line btn-small" disabled={!quote} onRun={ask(true, vault)}>Offer it to the vault</TaskButton>}
       </>}
+      {row.offered > 0 && !toVault && offered && (
+        <div className="basis-full"><Done hash={offered} next={{ href: `/factor?key=${row.key}`, text: 'Next: finance it as a financier' }}>Offered.</Done></div>
+      )}
       {task.error && <span role="alert" className="basis-full text-red">{task.error}</span>}
     </div>
   );

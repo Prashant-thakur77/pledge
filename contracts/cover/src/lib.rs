@@ -12,19 +12,39 @@
 //!
 //! If the invoice is still unpaid `wait` seconds after its due date, the
 //! holder can [`claim`](CoverPool::claim). In the same transaction the pool
-//! pays the covered share of what is still owed and takes the invoice over in
-//! the register, so anything the buyer pays later comes to the pool. A
-//! disputed invoice cannot be claimed: a dispute is about the goods, not about
-//! the buyer's ability to pay.
+//! pays the covered share of the advance that has not come back and takes the
+//! invoice over in the register, so anything the buyer pays later comes to the
+//! pool. A disputed invoice cannot be claimed: a dispute is about the goods,
+//! not about the buyer's ability to pay. Its cover waits for the decision.
 //!
-//! Underwriters can take out only money not set aside for open cover.
+//! # What keeps a cheat from emptying the pool
+//!
+//! - The pool covers money that was advanced, never the amount written on the
+//!   invoice.
+//! - It takes only invoices at or above `min_level`, so somebody other than
+//!   the seller has to say that the buyer owes the money.
+//! - One buyer and one seller can cost the pool at most `max_party_bps` of its
+//!   money. Claims it has paid count until the buyer pays them back.
+//!
+//! A seller, a buyer and a financier who all work together can still take that
+//! much. With real government keys they leave a signed tax declaration behind.
+//!
+//! # Underwriters
+//!
+//! They can take out only money not set aside for open cover. A share is worth
+//! less to someone leaving than it costs someone arriving: arriving pays for
+//! premiums not yet earned, and leaving gives up premiums on open cover and
+//! the whole of any cover past its due date. So nobody gains by arriving just
+//! before good news or leaving just before bad news.
 #![no_std]
 
-use pledge_kit::{register::RegisterClient, token as ledger};
+use pledge_kit::{
+    register::{self, Invoice, RegisterClient, Status},
+    token as ledger,
+};
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
-    token::TokenClient, token::TokenInterface, Address, BytesN, Env, Map, MuxedAddress, String,
-    Symbol, TryFromVal, Val,
+    token::TokenClient, token::TokenInterface, Address, BytesN, Env, MuxedAddress, String, Vec,
 };
 
 const DAY: u64 = 86_400;
@@ -39,9 +59,8 @@ const LEDGER_DAY: u32 = 17_280;
 const BUMP: u32 = 120 * LEDGER_DAY;
 const THRESHOLD: u32 = BUMP - LEDGER_DAY;
 
-// The register's status numbers.
-const PLEDGED: u32 = 1;
-const PARTIALLY_PAID: u32 = 2;
+/// The pool reads every open cover to price a share, so there is a limit.
+pub const MAX_OPEN: u32 = 64;
 
 #[contracterror]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -79,6 +98,18 @@ pub enum Error {
     /// The deposit is too small to buy one share unit.
     ZeroShares = 16,
     InsufficientBalance = 17,
+    /// The proof behind the invoice is weaker than the rules ask for.
+    LevelTooLow = 18,
+    /// The invoice was checked with a demonstration key.
+    TestKey = 19,
+    /// This buyer or this seller would cost the pool more than the rules allow.
+    PartyLimit = 20,
+    /// The pool has as many open covers as it can price.
+    Full = 21,
+    /// The advance has already come back.
+    NothingLost = 22,
+    /// The cover would be smaller than the rules allow.
+    TooSmall = 23,
 }
 
 /// Fixed when the pool is made.
@@ -90,7 +121,11 @@ pub struct Rules {
     /// The asset underwriters bring, premiums are paid in and claims are paid
     /// in.
     pub asset: Address,
-    /// Share of what is still owed that a claim pays, in basis points.
+    /// Weakest proof accepted; 3 is a government signature.
+    pub min_level: u32,
+    /// Accept invoices signed with demonstration keys, as on testnet.
+    pub allow_test_keys: bool,
+    /// Share of the outstanding advance that a claim pays, in basis points.
     pub cover_bps: u32,
     /// Premium for a buyer with no history, in basis points of the cover.
     pub base_rate_bps: u32,
@@ -98,14 +133,22 @@ pub struct Rules {
     pub max_rate_bps: u32,
     /// Taken off the rate for each invoice the buyer paid by its due date.
     pub on_time_credit_bps: u32,
-    /// Added for each invoice seen overdue or disputed.
+    /// Added for each invoice seen overdue.
     pub late_charge_bps: u32,
     /// Seconds after the due date before a claim is allowed.
     pub wait: u64,
+    /// Seconds after that before anyone may end cover nobody claimed. A
+    /// dispute can last 30 days, so it should be well over that.
+    pub claim_window: u64,
     /// Latest due date accepted, in days from buying cover.
     pub max_term_days: u32,
     /// Most of the pool that can be set aside for open cover, in basis points.
     pub max_reserve_bps: u32,
+    /// Most of the pool that one buyer, or one seller, can cost it, in basis
+    /// points.
+    pub max_party_bps: u32,
+    /// Smallest cover sold, so that nobody can fill the pool with crumbs.
+    pub min_cover: i128,
 }
 
 #[contracttype]
@@ -115,8 +158,10 @@ pub enum State {
     Open = 0,
     /// Paid out; the pool now holds the invoice.
     Claimed = 1,
-    /// The invoice was paid or closed, or the holder sold it.
+    /// The invoice was paid or closed, the holder sold it, or nobody claimed.
     Ended = 2,
+    /// The buyer paid the pool after the claim.
+    Recovered = 3,
 }
 
 /// Cover on one invoice.
@@ -125,6 +170,8 @@ pub enum State {
 pub struct Cover {
     pub key: BytesN<32>,
     pub holder: Address,
+    pub buyer_ref: BytesN<32>,
+    pub seller: Address,
     /// Most a claim can pay.
     pub covered: i128,
     pub premium: i128,
@@ -134,6 +181,16 @@ pub struct Cover {
     pub state: State,
     /// What the claim paid.
     pub paid_out: i128,
+}
+
+/// What the pool may still have to pay on one invoice.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Promise {
+    pub key: BytesN<32>,
+    pub due: u64,
+    pub covered: i128,
+    pub premium: i128,
 }
 
 /// The price of cover on one invoice, and the history behind it.
@@ -182,9 +239,11 @@ pub trait PassportReader {
 enum Key {
     Rules,
     Decimals,
-    /// Money set aside for open cover.
-    Reserved,
+    /// Every open cover.
+    Open,
     Cover(BytesN<32>),
+    /// What a buyer or a seller could cost the pool, or has cost it.
+    Exposure(Subject),
 }
 
 #[contractevent]
@@ -231,17 +290,7 @@ pub struct Claimed {
 pub struct Ended {
     #[topic]
     pub key: BytesN<32>,
-}
-
-/// The fields of a register record this pool uses.
-struct Invoice {
-    status: u32,
-    owner: Option<Address>,
-    token: Option<Address>,
-    owed: i128,
-    paid: i128,
-    due: u64,
-    buyer_ref: BytesN<32>,
+    pub state: State,
 }
 
 #[contract]
@@ -255,6 +304,9 @@ impl CoverPool {
             && rules.base_rate_bps <= rules.max_rate_bps
             && rules.max_rate_bps <= MAX_BPS
             && (1..=MAX_BPS).contains(&rules.max_reserve_bps)
+            && (1..=MAX_BPS).contains(&rules.max_party_bps)
+            && rules.min_level <= register::GOV_SIGNED
+            && rules.min_cover > 0
             && rules.max_term_days > 0;
         if !ok {
             return Err(Error::BadRules);
@@ -263,7 +315,7 @@ impl CoverPool {
         let store = env.storage().instance();
         store.set(&Key::Rules, &rules);
         store.set(&Key::Decimals, &decimals);
-        store.set(&Key::Reserved, &0i128);
+        store.set(&Key::Open, &Vec::<Promise>::new(&env));
         Ok(())
     }
 
@@ -275,10 +327,8 @@ impl CoverPool {
     pub fn quote(env: Env, key: BytesN<32>) -> Result<Quote, Error> {
         let r = rules(&env);
         let inv = invoice(&env, &r.registry, &key)?;
-        if !matches!(inv.status, PLEDGED | PARTIALLY_PAID) {
-            return Err(Error::NotOpen);
-        }
-        Ok(price(&env, &r, &inv))
+        accept(&r, &inv)?;
+        price(&env, &r, &inv)
     }
 
     /// Buys cover for the holder of a financed invoice. The holder pays the
@@ -291,13 +341,12 @@ impl CoverPool {
     ) -> Result<Cover, Error> {
         holder.require_auth();
         let r = rules(&env);
-        if Self::cover(env.clone(), key.clone()).is_some() {
+        let before = Self::cover(env.clone(), key.clone());
+        if before.is_some_and(|c| c.state != State::Ended) {
             return Err(Error::AlreadyCovered);
         }
         let inv = invoice(&env, &r.registry, &key)?;
-        if !matches!(inv.status, PLEDGED | PARTIALLY_PAID) {
-            return Err(Error::NotOpen);
-        }
+        accept(&r, &inv)?;
         if inv.owner.as_ref() != Some(&holder) {
             return Err(Error::NotHolder);
         }
@@ -311,23 +360,43 @@ impl CoverPool {
         if inv.due - now > r.max_term_days as u64 * DAY {
             return Err(Error::TermTooLong);
         }
-        let q = price(&env, &r, &inv);
-        if q.premium <= 0 || q.covered <= 0 {
-            return Err(Error::BadAmount);
+        let q = price(&env, &r, &inv)?;
+        if q.covered < r.min_cover {
+            return Err(Error::TooSmall);
         }
         if q.premium > max_premium {
             return Err(Error::PriceMoved);
         }
-        let reserved = reserved(&env) + q.covered;
+        let mut open = open(&env);
+        if open.len() >= MAX_OPEN {
+            return Err(Error::Full);
+        }
         let cash_after = cash(&env) + q.premium;
-        if reserved > cash_after * r.max_reserve_bps as i128 / MAX_BPS as i128 {
+        if reserved(&open) + q.covered > share(cash_after, r.max_reserve_bps) {
             return Err(Error::PoolFull);
         }
+        let most = share(cash_after, r.max_party_bps);
+        for party in [
+            Subject::Buyer(inv.buyer_ref.clone()),
+            Subject::Seller(inv.seller.clone()),
+        ] {
+            if add_exposure(&env, &party, q.covered) > most {
+                return Err(Error::PartyLimit);
+            }
+        }
         asset(&env).transfer(&holder, env.current_contract_address(), &q.premium);
-        env.storage().instance().set(&Key::Reserved, &reserved);
+        open.push_back(Promise {
+            key: key.clone(),
+            due: inv.due,
+            covered: q.covered,
+            premium: q.premium,
+        });
+        env.storage().instance().set(&Key::Open, &open);
         let cover = Cover {
             key: key.clone(),
             holder: holder.clone(),
+            buyer_ref: inv.buyer_ref,
+            seller: inv.seller,
             covered: q.covered,
             premium: q.premium,
             rate_bps: q.rate_bps,
@@ -358,7 +427,7 @@ impl CoverPool {
             return Err(Error::NotHolder);
         }
         let inv = invoice(&env, &r.registry, &key)?;
-        if !matches!(inv.status, PLEDGED | PARTIALLY_PAID) {
+        if !inv.status.is_open() {
             return Err(Error::NotOpen);
         }
         if inv.owner.as_ref() != Some(&holder) {
@@ -368,12 +437,14 @@ impl CoverPool {
             return Err(Error::TooEarly);
         }
         let me = env.current_contract_address();
-        let payout =
-            ((inv.owed - inv.paid) * r.cover_bps as i128 / MAX_BPS as i128).min(cover.covered);
+        let payout = share(inv.advance - inv.paid, r.cover_bps).min(cover.covered);
+        if payout <= 0 {
+            return Err(Error::NothingLost);
+        }
         RegisterClient::new(&env, &r.registry).transfer_pledge(&holder, &key, &me);
-        env.storage()
-            .instance()
-            .set(&Key::Reserved, &(reserved(&env) - cover.covered));
+        close(&env, &key);
+        // What was paid out stays on both parties until the buyer pays it back.
+        free_parties(&env, &cover, cover.covered - payout);
         cover.state = State::Claimed;
         cover.paid_out = payout;
         save(&env, &cover);
@@ -388,24 +459,44 @@ impl CoverPool {
         Ok(payout)
     }
 
-    /// Ends open cover once the invoice is paid, closed or disputed, or the
-    /// holder no longer holds it, and frees the money set aside. Anyone may
-    /// call it.
+    /// Ends cover that is no longer needed: the invoice is paid or closed, the
+    /// holder no longer holds it, or nobody claimed in time. After a claim, it
+    /// records that the buyer has paid the pool. Anyone may call it.
     pub fn end(env: Env, key: BytesN<32>) -> Result<(), Error> {
         let r = rules(&env);
-        let mut cover = open_cover(&env, &key)?;
+        let mut cover = Self::cover(env.clone(), key.clone()).ok_or(Error::NoCover)?;
         let inv = invoice(&env, &r.registry, &key)?;
-        let open = matches!(inv.status, PLEDGED | PARTIALLY_PAID);
-        if open && inv.owner.as_ref() == Some(&cover.holder) {
-            return Err(Error::StillOpen);
+        match cover.state {
+            State::Open => {
+                let last = cover
+                    .due
+                    .saturating_add(r.wait)
+                    .saturating_add(r.claim_window);
+                let unclaimed = inv.status.is_open() && env.ledger().timestamp() > last;
+                let held = !inv.status.is_closed() && inv.owner.as_ref() == Some(&cover.holder);
+                if held && !unclaimed {
+                    return Err(Error::StillOpen);
+                }
+                close(&env, &key);
+                free_parties(&env, &cover, cover.covered);
+                cover.state = State::Ended;
+            }
+            State::Claimed => {
+                if inv.status != Status::Paid {
+                    return Err(Error::StillOpen);
+                }
+                free_parties(&env, &cover, cover.paid_out);
+                cover.state = State::Recovered;
+            }
+            State::Ended | State::Recovered => return Err(Error::NoCover),
         }
-        env.storage()
-            .instance()
-            .set(&Key::Reserved, &(reserved(&env) - cover.covered));
-        cover.state = State::Ended;
         save(&env, &cover);
         ledger::bump_instance(&env);
-        Ended { key }.publish(&env);
+        Ended {
+            key,
+            state: cover.state,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -420,7 +511,18 @@ impl CoverPool {
 
     /// Money set aside for open cover.
     pub fn reserved(env: Env) -> i128 {
-        reserved(&env)
+        reserved(&open(&env))
+    }
+
+    /// Every open cover.
+    pub fn promises(env: Env) -> Vec<Promise> {
+        open(&env)
+    }
+
+    /// What a buyer or a seller could cost the pool, or has cost it and not
+    /// paid back.
+    pub fn exposure(env: Env, party: Subject) -> i128 {
+        exposure(&env, &party)
     }
 
     // --- Underwriters, in the shape of SEP-56 ---
@@ -430,8 +532,15 @@ impl CoverPool {
     }
 
     /// Money on hand. Claimed invoices count as nothing until the buyer pays.
+    /// This is what a deposit is priced at.
     pub fn total_assets(env: Env) -> i128 {
         cash(&env)
+    }
+
+    /// Money on hand, less premiums on open cover and less the whole of any
+    /// cover past its due date. This is what a redemption is priced at.
+    pub fn earned_assets(env: Env) -> i128 {
+        earned(&env, &open(&env), cash(&env))
     }
 
     pub fn convert_to_shares(env: Env, assets: i128) -> i128 {
@@ -439,13 +548,22 @@ impl CoverPool {
     }
 
     pub fn convert_to_assets(env: Env, shares: i128) -> i128 {
-        to_assets(&env, shares, cash(&env))
+        to_assets(&env, shares, Self::earned_assets(env.clone()))
+    }
+
+    pub fn preview_deposit(env: Env, assets: i128) -> i128 {
+        Self::convert_to_shares(env, assets)
+    }
+
+    pub fn preview_redeem(env: Env, shares: i128) -> i128 {
+        Self::convert_to_assets(env, shares)
     }
 
     /// The owner's shares, or as many as the money not set aside can pay.
     pub fn max_redeem(env: Env, owner: Address) -> i128 {
-        let free = (cash(&env) - reserved(&env)).max(0);
-        ledger::balance(&env, &owner).min(to_shares(&env, free, cash(&env)))
+        let (open, cash) = (open(&env), cash(&env));
+        let free = (cash - reserved(&open)).max(0);
+        ledger::balance(&env, &owner).min(to_shares(&env, free, earned(&env, &open, cash)))
     }
 
     pub fn deposit(
@@ -490,9 +608,9 @@ impl CoverPool {
         if ledger::balance(&env, &owner) < shares {
             return Err(Error::InsufficientBalance);
         }
-        let cash = cash(&env);
-        let assets = to_assets(&env, shares, cash);
-        if assets > cash - reserved(&env) {
+        let (open, cash) = (open(&env), cash(&env));
+        let assets = to_assets(&env, shares, earned(&env, &open, cash));
+        if assets > cash - reserved(&open) {
             return Err(Error::NotEnoughFree);
         }
         ledger::burn_unchecked(&env, &owner, shares);
@@ -559,8 +677,50 @@ fn rules(env: &Env) -> Rules {
     env.storage().instance().get(&Key::Rules).unwrap()
 }
 
-fn reserved(env: &Env) -> i128 {
-    env.storage().instance().get(&Key::Reserved).unwrap_or(0)
+fn open(env: &Env) -> Vec<Promise> {
+    env.storage().instance().get(&Key::Open).unwrap()
+}
+
+/// Takes an invoice off the list of open cover.
+fn close(env: &Env, key: &BytesN<32>) {
+    let mut open = open(env);
+    if let Some(i) = open.iter().position(|p| p.key == *key) {
+        open.remove(i as u32);
+    }
+    env.storage().instance().set(&Key::Open, &open);
+}
+
+fn reserved(open: &Vec<Promise>) -> i128 {
+    open.iter().map(|p| p.covered).sum()
+}
+
+fn earned(env: &Env, open: &Vec<Promise>, cash: i128) -> i128 {
+    let now = env.ledger().timestamp();
+    let held = |p: Promise| if now > p.due { p.covered } else { p.premium };
+    (cash - open.iter().map(held).sum::<i128>()).max(0)
+}
+
+fn share(of: i128, bps: u32) -> i128 {
+    of * bps as i128 / MAX_BPS as i128
+}
+
+fn exposure(env: &Env, party: &Subject) -> i128 {
+    let k = Key::Exposure(party.clone());
+    env.storage().persistent().get(&k).unwrap_or(0)
+}
+
+/// Returns the new total.
+fn add_exposure(env: &Env, party: &Subject, amount: i128) -> i128 {
+    let k = Key::Exposure(party.clone());
+    let total = exposure(env, party) + amount;
+    env.storage().persistent().set(&k, &total);
+    env.storage().persistent().extend_ttl(&k, THRESHOLD, BUMP);
+    total
+}
+
+fn free_parties(env: &Env, cover: &Cover, amount: i128) {
+    add_exposure(env, &Subject::Buyer(cover.buyer_ref.clone()), -amount);
+    add_exposure(env, &Subject::Seller(cover.seller.clone()), -amount);
 }
 
 fn asset(env: &Env) -> TokenClient<'_> {
@@ -585,47 +745,49 @@ fn open_cover(env: &Env, key: &BytesN<32>) -> Result<Cover, Error> {
 }
 
 /// The rate falls by the credit for each invoice paid by its due date and
-/// rises by the charge for each one seen overdue or disputed, within the
-/// floor and the ceiling.
+/// rises by the charge for each one seen overdue, within the floor and the
+/// ceiling. Disputes do not count: the pool pays nothing on them.
 pub fn rate_bps(r: &Rules, h: &History) -> u32 {
-    let up = (h.overdue + h.disputed) as i64 * r.late_charge_bps as i64;
+    let up = h.overdue as i64 * r.late_charge_bps as i64;
     let down = h.paid_by_due as i64 * r.on_time_credit_bps as i64;
     (r.base_rate_bps as i64 + up - down).clamp(r.min_rate_bps as i64, r.max_rate_bps as i64) as u32
 }
 
-fn price(env: &Env, r: &Rules, inv: &Invoice) -> Quote {
+/// Whether the pool covers this kind of invoice at all.
+fn accept(r: &Rules, inv: &Invoice) -> Result<(), Error> {
+    if !inv.status.is_open() {
+        return Err(Error::NotOpen);
+    }
+    if inv.level < r.min_level {
+        return Err(Error::LevelTooLow);
+    }
+    if inv.test_key && !r.allow_test_keys {
+        return Err(Error::TestKey);
+    }
+    Ok(())
+}
+
+fn price(env: &Env, r: &Rules, inv: &Invoice) -> Result<Quote, Error> {
     let history =
         PassportClient::new(env, &r.passport).history(&Subject::Buyer(inv.buyer_ref.clone()));
     let rate = rate_bps(r, &history);
-    let covered = (inv.owed - inv.paid) * r.cover_bps as i128 / MAX_BPS as i128;
+    // The money the financier has out, not the amount written on the invoice.
+    let covered = share(inv.advance - inv.paid, r.cover_bps);
+    if covered <= 0 {
+        return Err(Error::NothingLost);
+    }
     // Rounded up, so the pool never undercharges.
     let premium = (covered * rate as i128 + MAX_BPS as i128 - 1) / MAX_BPS as i128;
-    Quote {
+    Ok(Quote {
         covered,
         premium,
         rate_bps: rate,
         history,
-    }
-}
-
-fn field<T: TryFromVal<Env, Val>>(env: &Env, m: &Map<Symbol, Val>, name: &str) -> T {
-    let v = m.get(Symbol::new(env, name)).expect("missing field");
-    T::try_from_val(env, &v).unwrap_or_else(|_| panic!("bad field"))
+    })
 }
 
 fn invoice(env: &Env, registry: &Address, key: &BytesN<32>) -> Result<Invoice, Error> {
-    let m = RegisterClient::new(env, registry)
-        .record(key)
-        .ok_or(Error::NotFound)?;
-    Ok(Invoice {
-        status: field(env, &m, "status"),
-        owner: field(env, &m, "owner"),
-        token: field(env, &m, "token"),
-        owed: field(env, &m, "owed"),
-        paid: field(env, &m, "paid"),
-        due: field(env, &m, "due"),
-        buyer_ref: field(env, &m, "buyer_ref"),
-    })
+    register::invoice(env, registry, key).ok_or(Error::NotFound)
 }
 
 fn to_shares(env: &Env, assets: i128, total: i128) -> i128 {

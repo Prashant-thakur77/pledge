@@ -80,12 +80,12 @@ export function Header() {
             <li>
               <button type="button" aria-expanded={open === 'desks'} aria-controls="desks" onClick={() => setOpen(open === 'desks' ? undefined : 'desks')}
                 className={`flex min-h-11 items-center gap-1.5 px-3 font-medium underline-offset-8 hover:underline ${deskHere ? 'underline decoration-2' : ''}`}>
-                Try it
+                Desks
                 <svg viewBox="0 0 10 6" className={`w-2.5 transition-transform ${open === 'desks' ? 'rotate-180' : ''}`} aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
               </button>
             </li>
           </ul>
-          <Link href="/factor" className="btn btn-small ml-2 hidden sm:inline-flex" onClick={done}>Finance a test invoice</Link>
+          <Link href="/try" className="btn btn-small ml-2" onClick={done}>Try it</Link>
           <button type="button" className="btn btn-line btn-small ml-2 lg:hidden" aria-expanded={open === 'menu'} aria-controls="menu" onClick={() => setOpen(open === 'menu' ? undefined : 'menu')}>
             {open === 'menu' ? 'Close' : 'Menu'}
           </button>
@@ -100,10 +100,10 @@ export function Header() {
         )}
         {open === 'menu' && (
           <div id="menu" className="slip-drop absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-b border-ink bg-sheet px-5 pt-4 pb-8 lg:hidden">
-            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/market', 'Market', 'Notes and a vault on top of the register'], ['/build', 'Build', 'Call it from your own contract']]} here={path} done={done} />
+            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/market', 'Market', 'What can stand on the register'], ['/build', 'Build', 'Call it from your own contract']]} here={path} done={done} />
             <div className="mt-6"><Group title="Desks" items={DESKS} here={path} done={done} /></div>
             <div className="mt-6"><Group title="Proof" items={PROOF} here={path} done={done} /></div>
-            <Link href="/factor" className="btn mt-7 w-full" onClick={done}>Finance a test invoice</Link>
+            <Link href="/try" className="btn mt-7 w-full" onClick={done}>Sell one invoice twice</Link>
             <div className="perf-x mt-8" aria-hidden="true" />
           </div>
         )}
@@ -124,18 +124,18 @@ export function Footer() {
     <footer className="on-night mt-28 bg-night text-paper">
       <div className="perf-x [--perf:var(--color-paper)]" aria-hidden="true" />
       <div className="wrap pt-16 pb-10">
-        <p className="max-w-[30ch] font-display text-[clamp(1.6rem,3.2vw,2.6rem)] leading-[1.15] [font-variation-settings:'opsz'_72]">
+        <p className="max-w-[30ch] font-display text-[clamp(1.6rem,3.2vw,2.6rem)] leading-[1.15] [font-variation-settings:'opsz'_28]">
           A financier handed an invoice needs one shared place to ask two questions: is it real, and has someone already bought it?
         </p>
         <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1.4fr]">
           {col('Story', [['/', 'Home'], ...STORY])}
-          {col('Desks', DESKS)}
+          {col('Try it', [['/try', 'The whole story'], ...DESKS])}
           {col('Proof', [...PROOF, ['https://github.com/Prashant-thakur77/pledge', 'Source code']])}
           <div className="text-[0.95rem] text-[#e4dbcf]">
-            <p className="tag">Colophon</p>
+            <p className="tag">About</p>
             <p className="mt-3 text-paper">Testnet only. No real money moves here.</p>
             <p className="mt-2">Invoices you make here are synthetic and signed with a TEST key. The <Link className="link" href="/evidence#mock">evidence page</Link> lists everything that is simulated.</p>
-            <p className="mt-2">Set in Bodoni Moda, Archivo and Martian Mono. Each seal is drawn from its record&rsquo;s key.</p>
+            <p className="mt-2">Each seal is drawn from its record&rsquo;s key.</p>
             {error && <p className="mt-3 text-paper">{error}</p>}
             <p className="mt-4">Registry contract</p>
             {session ? <Id value={session.config.registry} kind="contract" n={10} /> : '…'}
