@@ -8,7 +8,7 @@ import { Fold, Run } from '@/components/run';
 import { PageHead } from '@/components/ui';
 import { count, day, trimIds } from '@/lib/format';
 import { KINDS, SYSTEMS, SYSTEM_NAMES, percent } from '@/lib/story';
-import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, priceGuard as guard, replay, notesVault as nv, rs256, sample, signedBuild, soak, twoLenders, wasmMatch, withdrawal, x402 } from '@/lib/results';
+import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, priceGuard as guard, race, replay, notesVault as nv, rs256, sample, signedBuild, soak, twoLenders, wasmMatch, withdrawal, x402 } from '@/lib/results';
 
 interface Change { propose_tx: string; ready_at: string; execute_tx?: string }
 const upgrades: Change[] = deployment.upgrades;
@@ -78,7 +78,7 @@ const OPERATIONS: Record<string, string> = {
 };
 
 const INDEX = [
-  ['replay', 'One invoice, three offers'], ['fraud', 'Fraud caught'], ['load', 'Testnet repeat'], ['real-data', 'Real invoices'], ['contracts', 'Contracts'], ['price', 'Exchange rate'],
+  ['replay', 'One invoice, three offers'], ['race', 'All at once'], ['fraud', 'Fraud caught'], ['load', 'Testnet repeat'], ['real-data', 'Real invoices'], ['contracts', 'Contracts'], ['price', 'Exchange rate'],
   ['mock', 'What is simulated'], ['limits', 'Limits'], ['demo', 'Demo money now'], ['time', 'Time to money'], ['signature', 'Signature cost'], ['costs', 'Operation costs'],
   ['lenders', 'Two lending apps'], ['market', 'Notes and vault'], ['exchange', 'Exchange and local money'], ['cover', 'Payment record and cover'], ['accounts', 'Contract accounts'], ['passkey', 'Passkeys'], ['agent', 'Paying agent'], ['withdrawal', 'Anchor'], ['index', 'Explorer index'],
 ] as const;
@@ -107,6 +107,17 @@ export default function Evidence() {
 
       <Section id="replay" title="One invoice, offered three times" command="pnpm replay">
         <Run name="Recorded run" steps={replay.steps} open />
+      </Section>
+
+      <Section id="race" title={`${race.lenders} payments for one invoice, at the same moment`} command="node eval/race.ts local">
+        <p className="mt-4 max-w-[64ch] text-lg">
+          Each of {race.lenders} accounts asked the register first, and each was told that the invoice was free. Then all of them paid.
+          In {race.races} races {race.paid} payments were accepted and {race.refused} refused. The balances before and after showed that no refused lender had lost its money.
+        </p>
+        <Table label="Races on testnet" head={['Race', 'Sent within', 'Ledgers', 'Accepted', 'Refused', 'The payment that won']} rows={race.runs.map((r, i) => [
+          i + 1, `${(r.sent_within_ms / 1000).toFixed(1)} s`, r.ledgers.map(count).join(' and '), r.paid, r.refused, <Tx key="t" hash={r.entries.find((e) => e.outcome === 'PLEDGED')!.hash} />,
+        ])} />
+        <p className="mt-4"><Link className="link" href="/twice#race">Every payment of one race, in the order in which the ledger took them</Link></p>
       </Section>
 
       <Section id="fraud" title="Fraud caught, and honest sellers stopped" command="eval/fraud/run.sh">

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { readFileSync } from 'node:fs';
 import Link from 'next/link';
+import { Race } from '@/components/race';
 import { Reveal, SectionHead } from '@/components/reveal';
 import { Run } from '@/components/run';
 import { PageHead } from '@/components/ui';
-import { twoLenders } from '@/lib/results';
+import { race, twoLenders } from '@/lib/results';
 import { Rounds } from './rounds';
 
 export const metadata: Metadata = {
@@ -38,6 +39,19 @@ export default function Page() {
           </p>
         </div>
         <pre tabIndex={0} aria-label="Rust" className="on-night self-start overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{difference()}</code></pre>
+      </Reveal>
+
+      <Reveal as="section" className="wrap pt-28" aria-labelledby="race">
+        <SectionHead tag="All at once" id="race" className="max-w-[18ch]">What if {race.lenders} lenders pay at the same moment?</SectionHead>
+        <p className="lead mt-5 max-w-[60ch] text-ink-2">
+          A list that only answers questions would tell all {race.lenders} of them that the invoice is free. So did ours. But here the payment itself takes the invoice:
+          the ledger puts the payments in a row, the first one wins, and the money of the others never leaves their accounts.
+        </p>
+        <div className="mt-9"><Race /></div>
+        <p className="mt-5 max-w-[68ch]">
+          We held {race.races} such races: {race.paid} payments were accepted and {race.refused} were refused. Together the lenders offered {race.offered_usdc.toFixed(2)} USDC, and
+          the seller got {race.moved_usdc.toFixed(2)}. <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/evaluation.md#twenty-lenders-at-once">All of them, and how to repeat it</a>
+        </p>
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="recorded">

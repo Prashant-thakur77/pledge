@@ -165,6 +165,7 @@
 .slip-drop { animation: drop 260ms var(--ease-ink) both; }
 @keyframes slip-in { from { transform: translate(6px, -4px) rotate(14deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .stamp { animation: stamp 200ms both; }
+.reveal .race-stamp { animation: stamp 200ms both; }
 .shackle { animation: shackle 420ms 120ms cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 .write { animation: write 420ms ease-out both; }
 .spin { animation: spin 900ms linear infinite; }
