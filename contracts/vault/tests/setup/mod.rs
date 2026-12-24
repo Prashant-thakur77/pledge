@@ -1,5 +1,5 @@
 //! A vault on the real register.
-#![allow(dead_code)]
+#![allow(dead_code, unused_imports)]
 #[path = "../../../registry/tests/common/mod.rs"]
 mod common;
 pub use common::*;
