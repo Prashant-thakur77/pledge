@@ -256,7 +256,7 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
           </section>
         )}
         <p className="mt-6 max-w-[64ch] text-[0.95rem] text-ink-2">
-          Do you finance invoices? <a className="link" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">Tell us how you check one today</a>. It is five questions, on a public page.
+          Do you finance invoices? <Link className="link" href="/#your-own">Check a real Indian e-invoice of your own</Link>, and <a className="link" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">tell us how you check one today</a>. It is five questions, on a public page.
         </p>
         <p className="mt-3 max-w-[64ch] text-[0.95rem] text-ink-2">
           The accounts are keys made in this browser. To play one part at length, with a passkey or your own wallet, use the <Link className="link" href="/seller">seller</Link>, <Link className="link" href="/factor">financier</Link> or <Link className="link" href="/buyer">buyer</Link> desk.

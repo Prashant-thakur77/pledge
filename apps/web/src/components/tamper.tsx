@@ -26,6 +26,7 @@ export function Tamper({ sample }: { sample: string }) {
   const [answer, setAnswer] = useState<Answer>();
   const [checking, setChecking] = useState(true);
   const latest = useRef(0);
+  const box = useRef<HTMLDetailsElement>(null);
 
   const check = useCallback(async (token: string) => {
     if (!session) return;
@@ -63,6 +64,18 @@ export function Tamper({ sample }: { sample: string }) {
     const wait = setTimeout(() => void check(original), original === sample ? 0 : 400);
     return () => clearTimeout(wait);
   }, [check, original, sample]);
+
+  // A link to /#your-own opens the box, on this page or from another.
+  useEffect(() => {
+    const open = () => {
+      if (window.location.hash !== '#your-own' || !box.current) return;
+      box.current.open = true;
+      box.current.scrollIntoView({ block: 'center' });
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
 
   // Letters, and not the units a string counts in: anything can be pasted here.
   const [letters, first] = [[...text], [...original]];
@@ -111,9 +124,9 @@ export function Tamper({ sample }: { sample: string }) {
           ) : null}
         {session && !(answer && !answer.ok && answer.silent) && <p className="mt-1 text-sm text-ink-2">Answered just now by contract <Id value={session.config.registry} kind="contract" /> on {session.config.network}. Nothing is stored.</p>}
       </div>
-      <details className="border-t border-rule px-5 py-2">
+      <details ref={box} className="border-t border-rule px-5 py-2">
         <summary className="link min-h-11 w-fit cursor-pointer content-center">Check an e-invoice of your own</summary>
-        <div className="grid gap-4 pt-2 pb-4">
+        <div id="your-own" className="grid gap-4 pt-2 pb-4">
           <p className="max-w-[58ch] text-[0.95rem] text-ink-2">An Indian e-invoice carries a signed QR code. This contract holds the keys that the government&rsquo;s two portals have used since September 2024. Your browser asks Stellar&rsquo;s public test server directly. Nothing is written to the ledger, and our server does not see it.</p>
           <QrInput value={own} onChange={take} />
           {own.trim() && <button type="button" className="link min-h-11 w-fit" onClick={() => take('')}>Back to the published one</button>}

@@ -36,6 +36,17 @@ test('the published e-invoice has a real key, and visitors can check one of thei
   await expect(box.getByText('The key is a real one')).toBeVisible();
 });
 
+test('a lender on another page gets straight to the box for their own e-invoice', async ({ page }) => {
+  const own = page.getByLabel('Text of the signed QR code');
+  await page.goto('/try');
+  await page.getByRole('link', { name: 'Check a real Indian e-invoice of your own' }).click();
+  await expect(own).toBeInViewport();
+  await page.getByText('Check an e-invoice of your own').click();
+  await expect(own).toBeHidden();
+  await page.getByRole('link', { name: 'check an Indian e-invoice of your own' }).click();
+  await expect(own).toBeInViewport();
+});
+
 test('the live replay gives the five expected answers', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('heading', { name: 'Try to sell it twice here' }).scrollIntoViewIfNeeded();
