@@ -3,20 +3,6 @@ use common::*;
 use pledge_registry::*;
 use soroban_sdk::{symbol_short, BytesN};
 
-/// Appends the check digit, computed the long way round as a cross-check.
-fn chave(body: &str) -> String {
-    let weights = "4329876543298765432987654329876543298765432";
-    let sum: u32 = body
-        .chars()
-        .zip(weights.chars())
-        .map(|(c, w)| (c as u32 - 48) * w.to_digit(10).unwrap())
-        .sum();
-    let r = sum % 11;
-    format!("{body}{}", if r < 2 { 0 } else { 11 - r })
-}
-
-const BODY: &str = "3524011111111100019155001000000123100000042"; // 43 digits
-
 fn claim(w: &World, chave: &str, face: i128) -> Evidence {
     Evidence::BrazilNfe(NfeClaim {
         chave: w.bytes(chave),

@@ -3,14 +3,22 @@
 mod common;
 use common::*;
 use pledge_passport::{Error, History, Passport, PassportClient, Seen, Subject};
-use pledge_registry::Level;
-use soroban_sdk::{testutils::Ledger, BytesN};
+use pledge_registry::{Evidence, Jurisdiction, Level, NfeClaim};
+use soroban_sdk::{
+    testutils::{Address as _, Ledger},
+    Address, BytesN,
+};
 
 /// What the buyer owes on a 100,000 INR invoice at the mock rate.
 const OWED: i128 = 1_200 * UNIT;
 
+/// What an e-invoice carries in place of an export buyer's tax number.
+const NO_TAX_NUMBER: &str = "URP";
+const MIN_TERM: u64 = 15 * DAY;
+
 fn passport(w: &World) -> PassportClient<'static> {
-    PassportClient::new(&w.env, &w.env.register(Passport, (&w.id,)))
+    let arguments = (&w.id, w.hash_id(NO_TAX_NUMBER), MIN_TERM);
+    PassportClient::new(&w.env, &w.env.register(Passport, arguments))
 }
 
 /// A government-signed test invoice, due in `days`, financed by `w.factor`.
@@ -134,11 +142,8 @@ fn a_payment_first_seen_after_the_due_date_has_no_known_time() {
 fn disputes_and_releases_are_counted_once() {
     let w = World::new();
     let p = passport(&w);
-    w.reg.bind(
-        &w.buyer,
-        &pledge_registry::Jurisdiction::India,
-        &w.hash_id(BUYER_ID),
-    );
+    w.reg
+        .bind(&w.buyer, &Jurisdiction::India, &w.hash_id(BUYER_ID));
     let disputed = financed(&w, 1, 30);
     let released = financed(&w, 2, 60);
     w.reg
@@ -180,7 +185,89 @@ fn each_buyer_and_seller_has_its_own_history() {
 }
 
 #[test]
-fn the_passport_names_its_register() {
+fn a_stranger_cannot_touch_a_buyers_history() {
     let w = World::new();
-    assert_eq!(passport(&w).registry(), w.id);
+    let p = passport(&w);
+    let honest = financed(&w, 1, 60);
+    p.observe(&honest);
+    let victim = w.hash_id(BUYER_ID);
+    let before = buyer(&w, &p, &honest);
+    // The salt is public, so anyone can write down any company's reference.
+    let (alias, stranger) = (Address::generate(&w.env), Address::generate(&w.env));
+    soroban_sdk::token::StellarAssetClient::new(&w.env, &w.usdc).mint(&stranger, &100);
+    for n in 0..3 {
+        let key = w.self_dealt(&alias, &stranger, n, &victim, 1, 1);
+        assert_eq!(p.try_observe(&key), Err(Ok(Error::NotProven)));
+    }
+    assert_eq!(buyer(&w, &p, &honest), before);
+    assert_eq!(p.history(&Subject::Seller(alias)), History::default());
+}
+
+#[test]
+fn a_document_number_counts_for_its_seller_only() {
+    let w = World::new();
+    let p = passport(&w);
+    let number = chave(BODY);
+    w.reg
+        .bind(&w.seller, &Jurisdiction::Brazil, &w.hash_id(&number[6..20]));
+    let claim = NfeClaim {
+        chave: w.bytes(&number),
+        buyer_ref: w.hash_id(BUYER_ID),
+        face: 1_000_000,
+    };
+    let key = w
+        .reg
+        .register(&w.seller, &Evidence::BrazilNfe(claim), &(NOW + 30 * DAY));
+    w.reg.ask(&w.seller, &key, &w.terms(1));
+    w.reg
+        .pledge(&w.factor, &key, &1, &w.usdc, &Level::IssuerSigned);
+    p.observe(&key);
+    assert_eq!(seller(&w, &p).financed, 1);
+    assert_eq!(buyer(&w, &p, &key), History::default());
+}
+
+#[test]
+fn an_export_buyer_without_a_tax_number_is_nobody() {
+    let w = World::new();
+    let p = passport(&w);
+    let qr = Qr {
+        buyer: NO_TAX_NUMBER,
+        ..Qr::default()
+    };
+    let key = w.reg.register(&w.seller, &w.qr(&qr), &(NOW + 30 * DAY));
+    w.reg.ask(&w.seller, &key, &w.terms(UNIT));
+    w.reg
+        .pledge(&w.factor, &key, &(800 * UNIT), &w.usdc, &Level::GovSigned);
+    at(&w, 31);
+    assert!(p.observe(&key).overdue);
+    assert_eq!(buyer(&w, &p, &key), History::default());
+    assert_eq!(seller(&w, &p).overdue, 1);
+}
+
+#[test]
+fn a_due_date_nobody_could_have_agreed_to_makes_no_one_late() {
+    let w = World::new();
+    let p = passport(&w);
+    // Issued a week ago and "due" in two days: under the 15 days this passport asks for.
+    let key = financed(&w, 1, 2);
+    let acked = w.pledged();
+    at(&w, 10);
+    assert!(!p.observe(&key).overdue);
+    w.reg.pay(&w.buyer, &key, &OWED, &w.usdc);
+    p.observe(&key);
+    let h = buyer(&w, &p, &key);
+    assert_eq!(
+        (h.financed, h.overdue, h.paid_by_due, h.paid_time_unknown),
+        (1, 0, 0, 1)
+    );
+    // A buyer that signed for the date itself is held to it.
+    at(&w, 61);
+    assert!(p.observe(&acked).overdue);
+}
+
+#[test]
+fn the_passport_names_its_register_and_its_shortest_term() {
+    let w = World::new();
+    let p = passport(&w);
+    assert_eq!((p.registry(), p.min_term()), (w.id, MIN_TERM));
 }

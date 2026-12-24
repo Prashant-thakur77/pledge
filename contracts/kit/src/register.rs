@@ -29,6 +29,15 @@ pub trait Register {
     fn transfer_pledge(env: Env, owner: Address, key: BytesN<32>, new_owner: Address);
 }
 
+/// The register's proof levels.
+pub const UNVERIFIED: u32 = 0;
+/// The buyer signed for the debt and its due date with its own account.
+pub const BUYER_ACKED: u32 = 1;
+/// The document number belongs to the seller. The buyer is the seller's word.
+pub const ISSUER_SIGNED: u32 = 2;
+/// A government signature covers the seller, the buyer and the amount.
+pub const GOV_SIGNED: u32 = 3;
+
 /// Where an invoice stands in the register. Same numbers as the register's.
 #[contracttype]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +59,11 @@ impl Status {
         matches!(self, Status::Paid | Status::Released | Status::Cancelled)
     }
 
+    /// Financed, not disputed, and not yet paid in full.
+    pub fn is_open(self) -> bool {
+        matches!(self, Status::Pledged | Status::PartiallyPaid)
+    }
+
     fn from_u32(n: u32) -> Status {
         match n {
             0 => Status::Registered,
@@ -68,14 +82,21 @@ impl Status {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Invoice {
     pub seller: Address,
+    /// The buyer's hashed tax number, or its hashed account when the buyer
+    /// signed for the debt.
+    pub buyer_ref: BytesN<32>,
     pub level: u32,
     pub status: Status,
     pub owner: Option<Address>,
     pub token: Option<Address>,
+    /// What the financier paid the seller, in `token`.
+    pub advance: i128,
     /// What the buyer owes, in `token`. Zero until the invoice is financed.
     pub owed: i128,
     pub paid: i128,
-    /// Unix seconds.
+    /// When the document was issued or the buyer signed, in Unix seconds.
+    pub issued: u64,
+    /// When it falls due: the seller's word, except at `BUYER_ACKED`.
     pub due: u64,
     /// Signed with a key made for demonstrations.
     pub test_key: bool,
@@ -99,12 +120,15 @@ pub fn invoice(env: &Env, register: &Address, key: &BytesN<32>) -> Option<Invoic
     let m = RegisterClient::new(env, register).record(key)?;
     Some(Invoice {
         seller: field(env, &m, "seller"),
+        buyer_ref: field(env, &m, "buyer_ref"),
         level: field(env, &m, "level"),
         status: Status::from_u32(field(env, &m, "status")),
         owner: field(env, &m, "owner"),
         token: field(env, &m, "token"),
+        advance: field(env, &m, "advance"),
         owed: field(env, &m, "owed"),
         paid: field(env, &m, "paid"),
+        issued: field(env, &m, "issued"),
         due: field(env, &m, "due"),
         test_key: field(env, &m, "test_key"),
     })
