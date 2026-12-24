@@ -267,3 +267,43 @@ fn revoking_a_key_stops_new_registrations_only() {
     );
     assert!(w.reg.is_free(&key));
 }
+
+/// The portal writes "URP" for every buyer without an Indian tax number, which
+/// is every foreign buyer. They must not all share one reference.
+#[test]
+fn foreign_buyers_are_not_all_the_same_buyer() {
+    let w = World::new();
+    let export = |number| Qr {
+        buyer: "URP",
+        number,
+        ..Qr::default()
+    };
+    let refs = [1, 2].map(|n| w.reg.inspect(&w.seller, &w.qr(&export(n))).buyer_ref);
+    assert_ne!(refs[0], refs[1]);
+    // Anyone with the document can work the reference out, and anyone without
+    // it can see that it names nobody.
+    let mut expected: [u8; 32] = w
+        .hash_id(&std::format!("URP:{}", export(1).irn()))
+        .to_array();
+    expected[..8].fill(0);
+    assert_eq!(refs[0].to_array(), expected);
+
+    // Nobody can become the buyer of every export invoice.
+    w.reg
+        .bind(&w.buyer, &Jurisdiction::India, &w.hash_id("URP"));
+    let key = w.reg.register(&w.seller, &w.qr(&export(3)), &0);
+    assert_eq!(
+        w.reg.try_dispute(&w.buyer, &key, &symbol_short!("FAKE")),
+        Err(Ok(Error::NotBuyer))
+    );
+
+    // A buyer with a tax number keeps one reference across invoices.
+    for number in [4, 5] {
+        let known = w.qr(&Qr {
+            number,
+            ..Qr::default()
+        });
+        let d = w.reg.inspect(&w.seller, &known);
+        assert_eq!(d.buyer_ref, w.hash_id(BUYER_ID));
+    }
+}

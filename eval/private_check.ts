@@ -14,7 +14,7 @@ import { cpus } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { Address, Asset, Keypair, Operation, type rpc, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import {
-  type Config, type Evidence, Jurisdiction, Level, Status, explorerLink, fromHex, identifierHash, parseIndiaQr, toHex, utf8,
+  type Config, type Evidence, Jurisdiction, Level, Status, explorerLink, fromHex, hiddenBuyerRef, identifierHash, parseIndiaQr, toHex, utf8,
 } from '@pledge/sdk';
 import { gates } from '../packages/prover/dist/index.js';
 import { TEST_KID, testGstin, testQr } from '../scripts/lib/invoices.ts';
@@ -97,7 +97,7 @@ async function inPage(browser: Browser, threads: number, tokens: string[]) {
       }
     });
     await page.goto(url);
-    const made: { proof: Proof; run: Run }[] = [];
+    const made: { blind: Uint8Array; proof: Proof; run: Run }[] = [];
     for (const token of tokens) {
       const blind = toHex(new Uint8Array(randomBytes(32)));
       const out = await page.evaluate(async (a) => {
@@ -120,7 +120,7 @@ async function inPage(browser: Browser, threads: number, tokens: string[]) {
       if (out.isolated !== threads > 1) throw new Error('the page has the wrong isolation');
       const run = Object.fromEntries(Object.entries(out.run).map(([k, v]) => [k, Math.round(v)])) as unknown as Run;
       console.log(`${threads} thread(s):`, JSON.stringify(run));
-      made.push({ proof: Object.fromEntries(out.claim.map(([k, v]) => [k, fromHex(v!)])) as unknown as Proof, run });
+      made.push({ blind: fromHex(blind), proof: Object.fromEntries(out.claim.map(([k, v]) => [k, fromHex(v!)])) as unknown as Proof, run });
     }
     const session = await browser.newBrowserCDPSession();
     const { processInfo } = await session.send('SystemInfo.getProcessInfo');
@@ -266,6 +266,7 @@ await net.submitRefused(other, net.callOp(as(other), 'pledge', pledge(other)), s
 await send(as(buyer).pay({ payer: buyer.publicKey(), key, amount: 2_000n * USDC, token })).then((r) => log('Pay it in full', 'PAID', r.hash));
 const record = (await reg.record({ key })).result!;
 if (record.status !== Status.Paid || record.owner !== factor.publicKey()) throw new Error('the invoice is not paid');
+if (toHex(record.buyer_ref) !== toHex(hiddenBuyerRef(single.made[0]!.blind, buyerGstin))) throw new Error('the buyer is not recorded as hidden');
 
 const [byProof, byQr] = [await cost(registered), await cost(opened)];
 const limit = await net.instructionLimit();

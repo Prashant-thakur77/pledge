@@ -148,3 +148,18 @@ export const accountRef = (account: string): Uint8Array =>
 /** The stored form of a tax identifier. */
 export const identifierHash = (salt: Uint8Array, id: string): Uint8Array =>
   sha256(concat(salt, utf8(id)));
+
+/**
+ * False if a `buyer_ref` belongs to a buyer that nobody can look up: a foreign
+ * one, or one that a private registration hides. Such a reference starts with
+ * eight zero bytes and is different for every invoice.
+ */
+export const namesBuyer = (ref: Uint8Array): boolean => ref.subarray(0, 8).some((b) => b !== 0);
+
+/**
+ * The `buyer_ref` of a private registration. With the secret, the seller can
+ * show a financier who the buyer is, and the financier can check it here.
+ */
+export function hiddenBuyerRef(secret: Uint8Array, id: string): Uint8Array {
+  return identifierHash(secret, id).fill(0, 0, 8);
+}

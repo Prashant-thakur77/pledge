@@ -29,6 +29,83 @@ fn withdrawn_proposals_cannot_run() {
 }
 
 #[test]
+fn a_revoked_key_does_not_come_back_through_an_older_proposal() {
+    let w = World::new();
+    let kid = w.bytes(TEST_KID);
+    let old = w.reg.propose(&Change::AddKey(World::key(&w.env)));
+    w.env.ledger().set_timestamp(NOW + 3 * DAY);
+    w.reg.revoke_key(&kid);
+    assert_eq!(w.reg.try_execute(&old), Err(Ok(Error::Superseded)));
+    assert_eq!(w.reg.gov_key(&kid), None);
+
+    // Proposed again after the revocation, it waits its two days and works.
+    let new = w.reg.propose(&Change::AddKey(World::key(&w.env)));
+    w.env.ledger().set_timestamp(NOW + 5 * DAY);
+    w.reg.execute(&new);
+    assert_eq!(w.reg.gov_key(&kid), Some(World::key(&w.env)));
+    assert_eq!(w.reg.try_execute(&old), Err(Ok(Error::Superseded)));
+}
+
+/// A key can be revoked before it is ever active.
+#[test]
+fn revoking_a_key_also_stops_the_proposal_that_would_add_it() {
+    let w = World::new();
+    let k = GovKey {
+        kid: w.bytes("NEW-KEY"),
+        ..World::key(&w.env)
+    };
+    let id = w.reg.propose(&Change::AddKey(k.clone()));
+    // The proposal of another key is not affected.
+    let other = GovKey {
+        kid: w.bytes("OTHER-KEY"),
+        ..k.clone()
+    };
+    let kept = w.reg.propose(&Change::AddKey(other.clone()));
+    w.reg.revoke_key(&k.kid);
+    w.env.ledger().set_timestamp(NOW + 2 * DAY);
+    assert_eq!(w.reg.try_execute(&id), Err(Ok(Error::Superseded)));
+    w.reg.execute(&kept);
+    assert_eq!(w.reg.gov_key(&k.kid), None);
+    assert_eq!(w.reg.gov_key(&other.kid), Some(other));
+}
+
+#[test]
+fn an_older_proposal_cannot_undo_a_newer_one() {
+    let w = World::new();
+    let settings = |bps| {
+        Change::SetConfig(Config {
+            advance_bps: bps,
+            ..w.config.clone()
+        })
+    };
+    let older = w.reg.propose(&settings(5_000));
+    let newer = w.reg.propose(&settings(6_000));
+    let key = w.reg.propose(&Change::AddKey(World::key(&w.env)));
+    w.env.ledger().set_timestamp(NOW + 2 * DAY);
+    w.reg.execute(&newer);
+    assert_eq!(w.reg.try_execute(&older), Err(Ok(Error::Superseded)));
+    assert_eq!(w.reg.config().advance_bps, 6_000);
+    // A change of another kind is not affected, whatever its number.
+    w.reg.execute(&key);
+}
+
+#[test]
+fn a_proposal_nobody_carried_out_runs_out() {
+    let w = World::new();
+    let id = w.reg.propose(&Change::SetConfig(Config {
+        advance_bps: 5_000,
+        ..w.config.clone()
+    }));
+    let last = NOW + 2 * DAY + 14 * DAY;
+    w.env.ledger().set_timestamp(last + 1);
+    assert_eq!(w.reg.try_execute(&id), Err(Ok(Error::Superseded)));
+    assert_eq!(w.reg.config(), w.config);
+    w.env.ledger().set_timestamp(last);
+    w.reg.execute(&id);
+    assert_eq!(w.reg.config().advance_bps, 5_000);
+}
+
+#[test]
 fn settings_change_after_the_timelock() {
     let w = World::new();
     let next = Config {

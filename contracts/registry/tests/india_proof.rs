@@ -14,7 +14,13 @@ fn a_proof_gives_what_the_qr_code_gives() {
     let shown = w.reg.inspect(&w.seller, &public(&w));
     let proven = w.reg.inspect(&w.seller, &private(&w, "invoice"));
     // Only the buyer's reference differs, and the hash of what was submitted.
-    assert_ne!(proven.buyer_ref, shown.buyer_ref);
+    // Its zeros say that nobody can look this buyer up.
+    let blinded: [u8; 32] = claim(&w, "invoice").buyer_ref.to_array();
+    let recorded: [u8; 32] = proven.buyer_ref.to_array();
+    assert_eq!(
+        (&recorded[..8], &recorded[8..]),
+        (&[0; 8][..], &blinded[8..])
+    );
     assert_ne!(proven.evidence, shown.evidence);
     assert_eq!(
         Derived {

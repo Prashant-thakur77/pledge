@@ -337,7 +337,8 @@ export interface ProofClaim {
   proof: Uint8Array;
   /**
    * `sha256(salt || tax identifier)`. The seller's must be bound to its
-   * account. The buyer's salt can be a secret of the seller and the buyer.
+   * account. The buyer's salt is a secret of the seller, so the register
+   * records it as a buyer that nobody can look up.
    */
   seller_ref: Uint8Array;
   /**
@@ -464,7 +465,11 @@ export const Error = {
   /**
    * The proof does not show what the claim says, under this key.
    */
-  31 : { message: "BadProof" }
+  31 : { message: "BadProof" },
+  /**
+   * The proposal ran out, or a later decision replaced it.
+   */
+  32 : { message: "Superseded" }
 }
 
 /**

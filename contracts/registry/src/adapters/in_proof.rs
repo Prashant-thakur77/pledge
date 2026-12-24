@@ -4,7 +4,7 @@
 //! The proof stands for the checks that [`super::in_irn`] makes itself: the
 //! government's signature, the document type and where each value comes from.
 //! The rules about dates and amounts stay here, on the values it shows.
-use super::in_irn;
+use super::{in_irn, unnamed};
 use crate::{
     errors::Error,
     storage,
@@ -46,7 +46,7 @@ pub fn derive(env: &Env, claim: &ProofClaim) -> Result<Derived, Error> {
         level: Level::GovSigned,
         jurisdiction: Jurisdiction::India,
         seller_ref: Some(claim.seller_ref.clone()),
-        buyer_ref: claim.buyer_ref.clone(),
+        buyer_ref: unnamed(env, claim.buyer_ref.clone()),
         face,
         currency: symbol_short!("INR"),
         issued: issued_at,

@@ -1,6 +1,6 @@
 //! India: the QR code that the Invoice Registration Portal signs for every
 //! registered e-invoice.
-use super::{digits, id_hash, tagged_hash, unix_date};
+use super::{digits, id_hash, tagged_hash, unix_date, unnamed};
 use crate::{
     errors::Error,
     storage,
@@ -87,13 +87,24 @@ pub fn derive(env: &Env, config: &Config, token: &Bytes) -> Result<Derived, Erro
         return Err(Error::BadDocument);
     }
     let issued = issued_at(env, &key, irn_date.plain_str()?)?;
+    // "URP" stands for every buyer without an Indian tax number, which is
+    // every foreign one. Each invoice gets a reference of its own instead.
+    let buyer_ref = match buyer.plain_str()? {
+        b"URP" => {
+            let mut id = [0u8; 4 + 64];
+            id[..4].copy_from_slice(b"URP:");
+            id[4..].copy_from_slice(irn);
+            unnamed(env, id_hash(env, config, &id))
+        }
+        buyer => id_hash(env, config, buyer),
+    };
 
     Ok(Derived {
         key: tagged_hash(env, b"IN:", &[&Bytes::from_slice(env, irn)]),
         level: Level::GovSigned,
         jurisdiction: Jurisdiction::India,
         seller_ref: Some(id_hash(env, config, seller)),
-        buyer_ref: id_hash(env, config, buyer.plain_str()?),
+        buyer_ref,
         face: json_min::minor_units(total)?,
         currency: symbol_short!("INR"),
         issued,

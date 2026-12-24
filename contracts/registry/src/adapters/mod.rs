@@ -33,6 +33,15 @@ pub fn id_hash(env: &Env, config: &Config, id: &[u8]) -> BytesN<32> {
     env.crypto().sha256(&b).into()
 }
 
+/// Marks the reference of a buyer that nobody can look up, by eight zero bytes
+/// in front. A hash starts like that once in 2^64, so contracts and people can
+/// tell such a buyer from one that merely has no record yet.
+fn unnamed(env: &Env, hash: BytesN<32>) -> BytesN<32> {
+    let mut hash: [u8; 32] = hash.to_array();
+    hash[..8].fill(0);
+    BytesN::from_array(env, &hash)
+}
+
 fn tagged_hash(env: &Env, tag: &[u8], parts: &[&Bytes]) -> BytesN<32> {
     let mut b = Bytes::from_slice(env, tag);
     for p in parts {

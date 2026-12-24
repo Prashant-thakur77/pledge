@@ -156,3 +156,40 @@ proptest! {
         let _ = jws::split(&b);
     }
 }
+
+/// The published attack signatures for RSA with SHA-256: padding that hides
+/// other bytes, wrong hashes, odd encodings, signatures out of range.
+#[test]
+fn published_attack_signatures_are_refused() {
+    use wycheproof::{
+        rsa_pkcs1_verify::{TestName, TestSet},
+        TestResult,
+    };
+    let set = TestSet::load(TestName::Rsa2048Sha256).unwrap();
+    let (mut accepted, mut refused) = (0, 0);
+    for group in set.test_groups {
+        // Government keys all have the exponent 65537, and the contract knows
+        // no other: signatures that are only right for 3 do not count.
+        let known = group.key.e.as_ref() == [1, 0, 1];
+        let n = group.key.n.as_ref();
+        let n: [u8; 256] = n[n.len() - 256..].try_into().unwrap();
+        for t in group.tests {
+            // The contract takes signatures of exactly 256 bytes.
+            let ok =
+                <[u8; 256]>::try_from(t.sig.as_ref()).is_ok_and(|s| both(&n, &s, &sha(&t.msg)));
+            match t.result {
+                TestResult::Valid => assert_eq!(ok, known, "{}: {}", t.tc_id, t.comment),
+                TestResult::Invalid => assert!(!ok, "{}: {}", t.tc_id, t.comment),
+                // A padding without its NULL, which some libraries let pass.
+                TestResult::Acceptable => assert!(!ok, "{}: {}", t.tc_id, t.comment),
+            }
+            if ok {
+                accepted += 1
+            } else {
+                refused += 1
+            }
+        }
+    }
+    println!("{accepted} accepted, {refused} refused");
+    assert!(accepted > 0 && refused > 200);
+}

@@ -23,6 +23,18 @@ pub enum Slot {
     /// Marks a level 2 invoice that was added to the exposure. Version 1 did
     /// not add them, and those must not be subtracted.
     Counted(BytesN<32>),
+    /// The lowest number that a proposal of this kind may still have.
+    From(Kind),
+}
+
+/// What a proposal decides. A later decision on the same thing replaces the
+/// earlier ones.
+#[contracttype]
+#[derive(Clone)]
+pub enum Kind {
+    Key(Bytes),
+    Config,
+    Upgrade,
 }
 
 fn get<V: TryFromVal<Env, Val>>(env: &Env, key: &Slot) -> Option<V> {
@@ -138,10 +150,23 @@ pub fn take_counted(env: &Env, key: &BytesN<32>) -> bool {
     marked
 }
 
-pub fn add_proposal(env: &Env, p: &Proposal) -> u32 {
+/// Every proposal of this kind made before number `id` can no longer run.
+pub fn set_from(env: &Env, kind: Kind, id: u32) {
+    set(env, &Slot::From(kind), &id);
+}
+
+pub fn from(env: &Env, kind: Kind) -> u32 {
+    get(env, &Slot::From(kind)).unwrap_or(0)
+}
+
+pub fn next_proposal(env: &Env) -> u32 {
     let s = env.storage().instance();
-    let id: u32 = s.get(&Slot::NextProposal).unwrap_or(0);
-    s.set(&Slot::NextProposal, &(id + 1));
+    s.get(&Slot::NextProposal).unwrap_or(0)
+}
+
+pub fn add_proposal(env: &Env, p: &Proposal) -> u32 {
+    let id = next_proposal(env);
+    env.storage().instance().set(&Slot::NextProposal, &(id + 1));
     set(env, &Slot::Proposal(id), p);
     id
 }

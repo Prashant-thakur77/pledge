@@ -44,6 +44,7 @@ export const ERRORS = {
   29: ['NotDisputed', 'This invoice is not disputed.'],
   30: ['AlreadyDecided', 'A dispute about this invoice is already over.'],
   31: ['BadProof', 'The proof does not match the values shown with it.'],
+  32: ['Superseded', 'This proposal ran out, or a later decision replaced it.'],
 } as const satisfies { [code: number]: readonly [string, string] };
 
 export type ErrorCode = keyof typeof ERRORS;

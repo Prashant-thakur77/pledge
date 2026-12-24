@@ -27,6 +27,7 @@ use soroban_sdk::{
     contract, contractimpl, token::TokenClient, Address, Bytes, BytesN, ContractExecutable, Env,
     Symbol, Vec,
 };
+use storage::Kind;
 
 const MAX_BPS: u32 = 10_000;
 const MAX_TOKEN_DECIMALS: u32 = 18;
@@ -35,6 +36,8 @@ const DAY: u64 = 86_400;
 const MIN_TIMELOCK: u64 = 2 * DAY;
 /// How long the arbiter has to decide a dispute.
 const DISPUTE_PERIOD: u64 = 30 * DAY;
+/// A proposal that nobody carries out in this time after its wait runs out.
+const PROPOSAL_LIFE: u64 = 14 * DAY;
 
 #[contract]
 pub struct Registry;
@@ -354,7 +357,11 @@ impl Registry {
         storage::bump(&env, &key)
     }
 
-    // --- Governance: no function here can touch an invoice or a balance ---
+    // --- Governance ---
+    //
+    // No function here touches an invoice or a balance. An upgrade replaces the
+    // code, so it can change anything, but only two days after everyone could
+    // see it.
 
     pub fn propose(env: Env, change: Change) -> Result<u32, Error> {
         let config = storage::config(&env);
@@ -370,12 +377,23 @@ impl Registry {
         Ok(id)
     }
 
-    /// Anyone can carry out a proposal once its waiting period is over.
+    /// Anyone can carry out a proposal once its waiting period is over, for 14
+    /// days. One that a later decision on the same thing replaced cannot run.
     pub fn execute(env: Env, id: u32) -> Result<(), Error> {
         let p = storage::proposal(&env, id).ok_or(Error::NotFound)?;
-        if env.ledger().timestamp() < p.ready_at {
+        let now = env.ledger().timestamp();
+        if now < p.ready_at {
             return Err(Error::TimelockActive);
         }
+        let kind = match &p.change {
+            Change::AddKey(k) => Kind::Key(k.kid.clone()),
+            Change::SetConfig(_) => Kind::Config,
+            Change::Upgrade(_) => Kind::Upgrade,
+        };
+        if now > p.ready_at + PROPOSAL_LIFE || id < storage::from(&env, kind.clone()) {
+            return Err(Error::Superseded);
+        }
+        storage::set_from(&env, kind, id + 1);
         storage::remove_proposal(&env, id);
         match p.change {
             Change::AddKey(k) => storage::set_gov_key(&env, &k),
@@ -393,9 +411,11 @@ impl Registry {
         storage::remove_proposal(&env, id);
     }
 
-    /// Takes effect at once. Invoices registered under the key stay valid.
+    /// Takes effect at once, also on proposals to add the key that are still
+    /// waiting. Invoices registered under the key stay valid.
     pub fn revoke_key(env: Env, kid: Bytes) {
         storage::config(&env).steward.require_auth();
+        storage::set_from(&env, Kind::Key(kid.clone()), storage::next_proposal(&env));
         storage::remove_gov_key(&env, &kid);
         events::KeyRevoked { kid }.publish(&env);
     }

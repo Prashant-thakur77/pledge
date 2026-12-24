@@ -1,8 +1,8 @@
 # Invariants
 
 Each invariant names the tests that check it. `props.rs` applies random sequences of every operation, with
-random callers and amounts, and checks I1, I2, I5, I7, I8 and I9 after each step. `upgrade.rs` upgrades the first version through governance
-while invoices are open, and checks that nothing about them changes.
+random callers and amounts, and checks I1, I2, I5, I7, I8 and I9 after each step. `upgrade.rs` upgrades both earlier versions through
+governance while invoices are open, and checks that nothing about them changes.
 
 | | Invariant | Tests |
 |---|---|---|
@@ -11,11 +11,13 @@ while invoices are open, and checks that nothing about them changes.
 | I3 | If any check or the token transfer fails, nothing changes. | `adversarial.rs` |
 | I4 | A `GovSigned` record was signed by a key that was active at registration and in use on the invoice's date. | `india.rs` |
 | I5 | At the time of the pledge, the advance is within the haircut of the converted face value, and the seller agreed to it. | `props.rs`, `fx.rs` |
-| I6 | No governance function can move funds or change an invoice. The registry never holds a balance. | `governance.rs`, `props.rs` |
+| I6 | Adding a key, revoking one and changing the settings cannot move funds or change an invoice, and the registry never holds a balance. An upgrade replaces the code, so it could change anything. It takes two of three steward keys and waits two days in public. | `governance.rs`, `props.rs` |
 | I7 | `Paid`, `Released` and `Cancelled` are final, and a used key can never be registered again. | `props.rs`, `lifecycle.rs` |
 | I8 | `exposure(seller, currency)` equals the sum of the seller's financed, unsettled invoices below level 3. Version 1 left out level 2, and invoices financed under it stay uncounted. | `props.rs` |
 | I9 | Tokens are neither created nor lost: what payers and financiers give is what owners and sellers get. | `props.rs` |
 | I10 | A buyer can dispute an invoice once, and a dispute that nobody decides ends after 30 days. | `lifecycle.rs` |
+| I11 | A proposal runs within 14 days after its wait or never, and never after a later decision on the same key, on the settings or on the code. | `governance.rs` |
+| I12 | A buyer that nobody can look up is recorded as such: its reference starts with eight zero bytes and is different for every invoice. | `india.rs`, `india_proof.rs` |
 
 ## What the registry does not guarantee
 

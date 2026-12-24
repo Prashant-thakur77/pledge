@@ -126,7 +126,8 @@ pub struct ProofClaim {
     /// The key that the QR code itself would give the invoice.
     pub key: BytesN<32>,
     /// `sha256(salt || tax identifier)`. The seller's must be bound to its
-    /// account. The buyer's salt can be a secret of the seller and the buyer.
+    /// account. The buyer's salt is a secret of the seller, so the register
+    /// records it as a buyer that nobody can look up.
     pub seller_ref: BytesN<32>,
     pub buyer_ref: BytesN<32>,
     /// `TotInvVal` and `IrnDt` as the QR code writes them.

@@ -58,4 +58,6 @@ pub enum Error {
     AlreadyDecided = 30,
     /// The proof does not show what the claim says, under this key.
     BadProof = 31,
+    /// The proposal ran out, or a later decision replaced it.
+    Superseded = 32,
 }

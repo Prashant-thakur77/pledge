@@ -2,8 +2,8 @@ import { rpc, xdr } from '@stellar/stellar-sdk';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  ERRORS, accountRef, ackKey, checkDigit, fromBase64Url, fromHex, identifierHash, parseChave, parseIndiaQr,
-  refusalOf, registryError, toHex, tokenMeaning, unverifiedKey,
+  ERRORS, accountRef, ackKey, checkDigit, fromBase64Url, fromHex, hiddenBuyerRef, identifierHash, namesBuyer, parseChave,
+  parseIndiaQr, refusalOf, registryError, toHex, tokenMeaning, unverifiedKey,
 } from '../src/index.ts';
 import refusals from './refusals.json' with { type: 'json' };
 
@@ -18,6 +18,16 @@ const invoice = {
   SellerGstin: '29AAAAA0000A1ZT', BuyerGstin: '27BBBBB0000B1ZT', DocNo: '1', DocTyp: 'INV',
   TotInvVal: 10.5, Irn: 'ab'.repeat(32), IrnDt: '2026-01-01 05:30:00',
 };
+
+describe('buyers', () => {
+  it('tells a hidden buyer from one with a tax number', () => {
+    const secret = new Uint8Array(32).fill(7);
+    const [open, hidden] = [identifierHash(secret, invoice.BuyerGstin), hiddenBuyerRef(secret, invoice.BuyerGstin)];
+    expect([namesBuyer(open), namesBuyer(hidden)]).toEqual([true, false]);
+    expect(hidden.subarray(8)).toEqual(open.subarray(8));
+    expect(namesBuyer(new Uint8Array(32).fill(1, 7, 8))).toBe(true);
+  });
+});
 
 describe('Indian QR codes', () => {
   it('reads the published government sample', () => {
