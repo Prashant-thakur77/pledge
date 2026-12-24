@@ -3,17 +3,18 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
-import { fileURLToPath } from 'node:url';
 import {
   Address, Asset, BASE_FEE, Contract, Keypair, Networks, Operation, SorobanDataBuilder, TransactionBuilder, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
 import { type AssembledTransaction, basicNodeSigner } from '@stellar/stellar-sdk/contract';
 import { type Registry, connect } from '@pledge/sdk';
+import { root } from './root.ts';
+
+export { root };
 
 // Node gives up on an address after 250 ms, which a busy machine exceeds.
 setDefaultAutoSelectFamilyAttemptTimeout(5_000);
 
-export const root = fileURLToPath(new URL('../../', import.meta.url));
 export const read = (path: string) => readFileSync(root + path);
 export const wasm = (name: string) => read(`target/wasm32v1-none/release/${name}.wasm`);
 export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));

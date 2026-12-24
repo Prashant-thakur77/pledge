@@ -14,6 +14,7 @@
     "typecheck": "pnpm -r build && tsc -p . && pnpm -r typecheck",
     "agent": "pnpm --filter @pledge/sdk --filter @pledge/wallet build >&2 && node agents/underwriter/src/main.ts",
     "replay": "pnpm --filter @pledge/sdk --filter @pledge/wallet build >&2 && node eval/replay.ts testnet",
+    "verify": "node scripts/verify.ts",
     "test": "pnpm -r test",
     "test:pq": "node --test scripts/pq-sign.test.ts",
     "deploy:local": "node scripts/deploy.ts local",
