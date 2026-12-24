@@ -245,7 +245,7 @@ transaction exists with the outcome we wrote down, and that every number in thes
 [Invariants](docs/invariants.md) · [Threat model](docs/threat-model.md) · [Design decisions](docs/design-decisions.md)
 
 <!-- numbers:checks -->
-246 contract tests, 146 tests of the packages and services, and 45 browser tests. 96.8% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 10,385 runs of contract operations, 11,434 of whole documents and 2,324,389 of the parsers alone. We also broke the contracts on purpose, 1,668 times, one small bug at a time. The tests noticed every bug.
+297 contract tests, 273 tests of the packages and services, and 85 browser tests. 97.13% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 11,335 runs of contract operations, 14,715 of whole documents and 2,488,560 of the parsers alone. We also broke the contracts on purpose, 1,668 times, one small bug at a time. The tests noticed every bug.
 <!-- /numbers -->
 
 ## How to run

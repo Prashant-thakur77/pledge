@@ -1,18 +1,20 @@
 {
-  "generated_at": "2026-12-24T12:08:54.203Z",
-  "commit": "970bc9d29c85be924ec294df491d439aeed45984",
+  "generated_at": "2026-12-24T18:53:46.609Z",
+  "commit": "78dbf56f72e647bfd83a2fdfa57073ac4fcfe699",
   "uncommitted_changes": false,
-  "contract_tests": 246,
-  "package_tests": 146,
-  "browser_tests": 45,
-  "contract_line_coverage_percent": 96.8,
+  "rest_measured_at": "2026-12-24T18:50:56.757Z",
+  "rest_measured_on": "e0137f2f45db17d0ff8a2e24ab3cb8ec9208ee6f",
+  "contract_tests": 297,
+  "package_tests": 273,
+  "browser_tests": 85,
+  "contract_line_coverage_percent": 97.13,
   "random_sequences": 10000,
   "random_sequence_violations": 0,
   "fuzz_minutes_per_target": 10,
   "fuzz_runs": {
-    "parsers": 2324389,
-    "evidence": 11434,
-    "operations": 10385
+    "parsers": 2488560,
+    "evidence": 14715,
+    "operations": 11335
   },
   "fuzz_crashes": 0,
   "registry_wasm_bytes": 126114
