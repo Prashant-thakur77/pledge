@@ -32,6 +32,19 @@ export interface Deployment {
   passport?: string;
   /** Trade-credit cover priced from the passport. Written by eval/cover_check.ts. */
   cover?: string;
+  /** Median of the EUR feeds of two providers. Written by eval/price_guard_check.ts. */
+  price_guard?: string;
+  /** The change that makes the register read the guard. Written by scripts/feed.ts. */
+  feed_change?: {
+    currency: string;
+    from: string;
+    to: string;
+    proposal: number;
+    ready_at: string;
+    propose_tx: string;
+    execute_tx?: string;
+    executed_at?: string;
+  };
   /** The Soroswap testnet router and factory that eval/soroswap_check.ts trades through. */
   soroswap?: { router: string; factory: string };
   /** Contract that pays an invoice from local-currency tokens through a Soroswap swap. Written by eval/soroswap_check.ts. */

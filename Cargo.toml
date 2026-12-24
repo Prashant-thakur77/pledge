@@ -12,6 +12,7 @@ members = [
     "contracts/passport",
     "contracts/notes",
     "contracts/pq-account",
+    "contracts/price-guard",
     "contracts/registry",
     "contracts/rs256-bench",
     "contracts/vault",
