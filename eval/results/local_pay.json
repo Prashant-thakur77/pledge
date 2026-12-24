@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-12-24T10:47:29.866Z",
-  "commit": "14593f50f37aabee1b34e344c96ccd5b9ecbacd0",
-  "uncommitted_changes": true,
+  "generated_at": "2026-12-24T10:58:09.752Z",
+  "commit": "c76fd3d6fddfea81065ec7eb61945cd082f21e59",
+  "uncommitted_changes": false,
   "network": "testnet",
   "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
   "soroswap": {
     "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
     "factory": "CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY",
-    "pairs_at_start": 1338,
+    "pairs_at_start": 1350,
     "protocol_fees_enabled": false
   },
   "contracts": {
-    "local_pay": "CD6VGA76C4JBQ5FDAP6AQSW72MGGC6PEHNJFIMBAPPVOCBOSSMVFF7YY",
-    "local_token": "CBVZC7NEEHWTYC2QCU24G76CB7R6LY3ADIP56NSJO2NE2ZISIYWLSEQW",
-    "local_token_issuer": "GCQ4BL63DHDTJMURBP6KZVLMW6DHSFTMMT5DML72X5ZYOICPR62QUVNY",
-    "pair": "CBH76XFZVCQJ2XIRUGQPD4BZ6UVSKE5WUY45SLXIQVOHMI2KCV73T7X4",
+    "local_pay": "CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT",
+    "local_token": "CBRIFWVPS2HW2AENBBEHVA5SIXROMKF2W2NSSGDS3YCIS24CDBCSRV6K",
+    "local_token_issuer": "GDMCKM5S7QAHJV45SC7BRCFXAMT4VJEV5ODT5XIVVEITAVKQ3QJAET47",
+    "pair": "CDFAXFSSLJN7NXHEMIFQU2ZYNVD4HN6ULWEDN27G722CWZOVEZMQPO47",
     "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
   },
   "local_token": {
@@ -23,13 +23,13 @@
     "what": "MOCK rupee token issued by us on testnet. Not money, not backed, not redeemable."
   },
   "invoice": {
-    "key": "cafc10d139faf71d998addaa6f908488e2ff9f8a18ea50229951a50bb51616d5",
+    "key": "da752f30bd59f7a4252fcd6a3a3aba9e739473689cea56733ba6a63cdf86c089",
     "rupees": 90,
     "owed_usdc": "1.00",
     "advance_usdc": "0.80",
     "register_rupees_per_usdc": 90.0901
   },
-  "unfinanced_invoice": "fefe3ff93e9b768180f064df6af9bed03527b31a9223d2bddcd0b603272cd261",
+  "unfinanced_invoice": "6a710fad6e477240583310a328d4ff5a6ac9cff3c2185b793606532e024e2fd9",
   "pool_seed": {
     "by": "Factor B",
     "usdc": "15.00",
@@ -63,7 +63,7 @@
       "code": 4,
       "name": "MaxInExceeded",
       "by": "local-pay",
-      "hash": "4057025a36184928c4217a81bd018a0401b2743762f095ceff901e3356588f6f",
+      "hash": "7723d646c668c4a741f0105c46f5b5a984a8e7e73faa1e44863f1994b5d18bdb",
       "balances_unchanged": true
     },
     {
@@ -71,7 +71,7 @@
       "code": 17,
       "name": "NothingOwed",
       "by": "the register",
-      "hash": "0dfae94888b1dcd0e48c2c67a7ff2564a280b10f466fcaa8fe4fd96b006cf69c",
+      "hash": "c497ca8e7b4b88c72d9a5217d49b8e05fd8455059f935ef87cb58caffe58d973",
       "balances_unchanged": true
     }
   ],
@@ -82,56 +82,56 @@
     {
       "step": "Factor B finances an invoice of 90 rupees and pays the seller 0.80 USDC",
       "outcome": "PLEDGED",
-      "hash": "7d204ed04d35960233959e1e5f1117a7fa65b5f2a9fe5d1191adc27df2a6fe92",
-      "ledger": 6417103,
+      "hash": "39d008bc2654e207e0ba7e61de989fcd94048ddd870712c7321bd0596b835d06",
+      "ledger": 6417232,
       "fee_stroops": 20759,
       "instructions": 2204532,
-      "link": "https://stellar.expert/explorer/testnet/tx/7d204ed04d35960233959e1e5f1117a7fa65b5f2a9fe5d1191adc27df2a6fe92"
+      "link": "https://stellar.expert/explorer/testnet/tx/39d008bc2654e207e0ba7e61de989fcd94048ddd870712c7321bd0596b835d06"
     },
     {
       "step": "Factor B opens a Soroswap pair of INRTMOCK and USDC with 1351.35 INRTMOCK and 15.00 USDC",
       "outcome": "POOL OPENED",
-      "hash": "c75a605f5ccbc866d1ea9d22d63a31d1ce47c161413cff9b1e30815fe8c8150a",
-      "ledger": 6417108,
+      "hash": "c5340a926cbb0621cffd0b07c5eba0a75c3882f7b4230f6cc40e3c18be1e79ef",
+      "ledger": 6417237,
       "fee_stroops": 1242019,
-      "instructions": 5544210,
-      "link": "https://stellar.expert/explorer/testnet/tx/c75a605f5ccbc866d1ea9d22d63a31d1ce47c161413cff9b1e30815fe8c8150a"
+      "instructions": 5544325,
+      "link": "https://stellar.expert/explorer/testnet/tx/c5340a926cbb0621cffd0b07c5eba0a75c3882f7b4230f6cc40e3c18be1e79ef"
     },
     {
       "step": "The payer allows 96.7118197 INRTMOCK, one smallest unit less than the swap needs",
       "outcome": "MaxInExceeded",
-      "hash": "4057025a36184928c4217a81bd018a0401b2743762f095ceff901e3356588f6f",
-      "ledger": 6417110,
-      "fee_stroops": 21984,
-      "instructions": 6847010,
-      "link": "https://stellar.expert/explorer/testnet/tx/4057025a36184928c4217a81bd018a0401b2743762f095ceff901e3356588f6f"
+      "hash": "7723d646c668c4a741f0105c46f5b5a984a8e7e73faa1e44863f1994b5d18bdb",
+      "ledger": 6417239,
+      "fee_stroops": 21990,
+      "instructions": 6867844,
+      "link": "https://stellar.expert/explorer/testnet/tx/7723d646c668c4a741f0105c46f5b5a984a8e7e73faa1e44863f1994b5d18bdb"
     },
     {
       "step": "The payer tries to pay an invoice that nobody financed; the register refuses",
       "outcome": "NothingOwed",
-      "hash": "0dfae94888b1dcd0e48c2c67a7ff2564a280b10f466fcaa8fe4fd96b006cf69c",
-      "ledger": 6417113,
-      "fee_stroops": 22228,
-      "instructions": 6847010,
-      "link": "https://stellar.expert/explorer/testnet/tx/0dfae94888b1dcd0e48c2c67a7ff2564a280b10f466fcaa8fe4fd96b006cf69c"
+      "hash": "c497ca8e7b4b88c72d9a5217d49b8e05fd8455059f935ef87cb58caffe58d973",
+      "ledger": 6417241,
+      "fee_stroops": 22234,
+      "instructions": 6867844,
+      "link": "https://stellar.expert/explorer/testnet/tx/c497ca8e7b4b88c72d9a5217d49b8e05fd8455059f935ef87cb58caffe58d973"
     },
     {
       "step": "The payer spends 96.7118198 INRTMOCK; in the same transaction Factor B receives 1.00 USDC",
       "outcome": "PAID",
-      "hash": "899a69da1bd10f82046e2c806a9bcabe148768786004795152844a8ab6f6bbf9",
-      "ledger": 6417115,
-      "fee_stroops": 4856798,
-      "instructions": 6847010,
-      "link": "https://stellar.expert/explorer/testnet/tx/899a69da1bd10f82046e2c806a9bcabe148768786004795152844a8ab6f6bbf9"
+      "hash": "7d7dbe77db74796bc39afc2ce4111d7ef9eacf54981cba8c41f8f5a0166d8459",
+      "ledger": 6417243,
+      "fee_stroops": 123984,
+      "instructions": 6867844,
+      "link": "https://stellar.expert/explorer/testnet/tx/7d7dbe77db74796bc39afc2ce4111d7ef9eacf54981cba8c41f8f5a0166d8459"
     },
     {
       "step": "Factor B withdraws the pool: 1448.06 INRTMOCK and 14.00 USDC",
       "outcome": "POOL CLOSED",
-      "hash": "1f83f0d3d478445578d93d2b9dc372c79c60746bc65ae8f58fb435d8f64ded29",
-      "ledger": 6417117,
-      "fee_stroops": 21778,
-      "instructions": 3912949,
-      "link": "https://stellar.expert/explorer/testnet/tx/1f83f0d3d478445578d93d2b9dc372c79c60746bc65ae8f58fb435d8f64ded29"
+      "hash": "36f89ef67aa26ffca308e8ab033d60590cc6b403d6231e3f4aba23176d8c7542",
+      "ledger": 6417245,
+      "fee_stroops": 21776,
+      "instructions": 3906615,
+      "link": "https://stellar.expert/explorer/testnet/tx/36f89ef67aa26ffca308e8ab033d60590cc6b403d6231e3f4aba23176d8c7542"
     }
   ],
   "caveats": [
