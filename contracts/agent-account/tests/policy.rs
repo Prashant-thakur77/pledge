@@ -5,7 +5,7 @@ use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
     auth::{Context, ContractContext, ContractExecutable, CreateContractHostFnContext},
     contract, contractimpl, map,
-    testutils::{Address as _, Ledger, MuxedAddress as _},
+    testutils::{storage::Instance as _, Address as _, Ledger, MuxedAddress as _},
     token::{StellarAssetClient, TokenClient},
     vec,
     xdr::{
@@ -537,6 +537,47 @@ fn a_bad_policy_is_refused() {
     );
     let same = public(&w.env, &w.owner);
     assert_eq!(w.client.try_set_agent(&same), Err(Ok(Error::BadPolicy)));
+}
+
+#[test]
+fn a_limit_of_nothing_is_a_policy_that_stops_the_agent() {
+    let w = World::new();
+    let stopped = Policy {
+        limits: map![&w.env, (w.usdc.clone(), 0)],
+        payees: vec![&w.env, w.shop.clone()],
+    };
+    w.env.mock_all_auths();
+    w.client.set_policy(&stopped);
+    assert_eq!(w.client.remaining(&w.usdc), 0);
+    assert_eq!(
+        w.check(&[&w.agent], &[w.transfer(&w.usdc, &w.shop, 1)]),
+        Err(Error::OverLimit)
+    );
+}
+
+/// The ledger drops what nobody pays to keep, and this account holds money.
+/// Once 15 days have passed, the next use keeps it for another 30.
+#[test]
+fn each_use_keeps_the_account_alive() {
+    const LEDGERS: u32 = 17_280;
+    let w = World::new();
+    let left = || {
+        w.env
+            .as_contract(&w.account, || w.env.storage().instance().get_ttl())
+    };
+    let pass = |days: u32| {
+        w.env
+            .ledger()
+            .with_mut(|l| l.sequence_number += days * LEDGERS)
+    };
+    let pay = || w.check(&[&w.agent], &[w.transfer(&w.usdc, &w.shop, 1)]);
+    assert_eq!(left(), 30 * LEDGERS);
+    pass(14);
+    pay().unwrap();
+    assert_eq!(left(), 16 * LEDGERS, "more than half the time is left");
+    pass(1);
+    pay().unwrap();
+    assert_eq!(left(), 30 * LEDGERS);
 }
 
 /// What a payment costs when the account runs as compiled wasm.

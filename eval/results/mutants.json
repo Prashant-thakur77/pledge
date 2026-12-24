@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-24T13:40:21.198Z",
-  "commit": "9eb9cf23e480ecefd1b66d6d5fafa1f969a20f55",
+  "generated_at": "2026-12-24T13:45:46.671Z",
+  "commit": "94dfb9e05f23896d727da43ea4279a734137b06c",
   "uncommitted_changes": true,
   "cargo_mutants": "27.1.0",
-  "bugs": 149,
-  "noticed": 128,
+  "bugs": 203,
+  "noticed": 176,
   "same": 0,
-  "did_not_compile": 9,
+  "did_not_compile": 26,
   "packages": {
     "pledge-kit": {
       "bugs": 109,
@@ -46,6 +46,32 @@
       ],
       "same": [],
       "did_not_compile": 3,
+      "minutes": 3,
+      "commit": "7d597a069244fccdf461a7e80a79fae453da546b"
+    },
+    "agent-account": {
+      "bugs": 45,
+      "noticed": 41,
+      "unnoticed": [
+        "contracts/agent-account/src/lib.rs:22:29: replace * with +",
+        "contracts/agent-account/src/lib.rs:240:43: replace < with <= in check_policy",
+        "contracts/agent-account/src/lib.rs:271:5: replace bump with ()",
+        "contracts/agent-account/src/lib.rs:22:29: replace * with /"
+      ],
+      "same": [],
+      "did_not_compile": 9,
+      "minutes": 3,
+      "commit": "7d597a069244fccdf461a7e80a79fae453da546b"
+    },
+    "pq-account": {
+      "bugs": 9,
+      "noticed": 7,
+      "unnoticed": [
+        "contracts/pq-account/src/lib.rs:20:29: replace * with +",
+        "contracts/pq-account/src/lib.rs:20:29: replace * with /"
+      ],
+      "same": [],
+      "did_not_compile": 8,
       "minutes": 3,
       "commit": "7d597a069244fccdf461a7e80a79fae453da546b"
     }

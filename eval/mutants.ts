@@ -23,6 +23,7 @@ const SAME: { file: string; change: RegExp; why: string }[] = [
   { file: 'contracts/crypto/src/rs256.rs', change: /:165:18: replace \|\| with &&/, why: 'Skipping this subtraction leaves a number with the same remainder, and the last product reduces it.' },
   { file: 'contracts/registry/src/lib.rs', change: /:396:42: replace \+ with \*/, why: 'The proposal that ran is deleted in the same call, so it cannot run again whether or not its own number is allowed.' },
   { file: 'contracts/passport/src/lib.rs', change: /:(177:29|190:33|195:34|213:33): replace match guard/, why: 'The step is recorded only if it changes what was seen, and a step seen before changes nothing.' },
+  { file: 'contracts/kit/src/token.rs', change: /:188:15: replace > with >=/, why: 'Taking nothing from an allowance stores it again unchanged.' },
 ];
 
 interface Outcome { summary: 'CaughtMutant' | 'MissedMutant' | 'Timeout' | 'Unviable' | 'Success'; scenario: 'Baseline' | { Mutant: { name: string; file: string } } }

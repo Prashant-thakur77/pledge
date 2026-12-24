@@ -10,9 +10,11 @@ mod common;
 use amm::{amount_in, TestAmm};
 use common::*;
 use pledge_local_pay::{Error, LocalPay, LocalPayClient};
-use pledge_registry::Status;
+use pledge_registry::{Level, Status};
 use soroban_sdk::{
-    testutils::{Address as _, Events as _, MockAuth, MockAuthInvoke},
+    testutils::{
+        storage::Instance as _, Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke,
+    },
     token::{StellarAssetClient, TokenClient},
     vec, Address, BytesN, IntoVal, InvokeError, Symbol, Vec,
 };
@@ -310,4 +312,57 @@ fn the_payer_must_sign_for_the_amount_moved() {
         .pay
         .try_pay_local(&d.payer, &key, &path, &WALLET, &DEADLINE)
         .is_err());
+}
+
+#[test]
+fn a_quote_is_for_what_is_still_owed_along_a_real_path() {
+    let d = desk();
+    let key = d.w.pledged();
+    d.w.reg.pay(&d.w.buyer, &key, &(300 * UNIT), &d.w.usdc);
+    let cost = amount_in(d.due(&key), POOL_LOCAL, POOL_USDC).unwrap();
+    assert_eq!(d.pay.quote(&key, &d.path()), cost);
+    assert_eq!(
+        d.pay.try_quote(&key, &vec![&d.w.env, d.local.clone()]),
+        Err(Ok(Error::BadPath))
+    );
+}
+
+#[test]
+fn a_swap_that_takes_everything_sends_nothing_back() {
+    let d = desk();
+    let key = d.w.pledged();
+    let moves = |max_in: i128| {
+        d.pay(&key, max_in).unwrap();
+        let all = d.w.env.events().all().filter_by_contract(&d.local);
+        all.events().len()
+    };
+    // In to the contract and on to the exchange. There is no third move of zero.
+    assert_eq!(moves(d.pay.quote(&key, &d.path())), 2);
+}
+
+/// The ledger drops what nobody pays to keep. A payment keeps the contract for
+/// another 120 days, once a day has passed since the last time.
+#[test]
+fn each_payment_keeps_the_contract_for_120_days() {
+    const LEDGERS: u32 = 17_280;
+    let d = desk();
+    let left = || {
+        d.w.env
+            .as_contract(&d.pay.address, || d.w.env.storage().instance().get_ttl())
+    };
+    let pass = |ledgers: u32| d.w.env.ledger().with_mut(|l| l.sequence_number += ledgers);
+    let financed = |n: u8| {
+        let key = d.w.ack(n, 10_000);
+        d.w.reg.ask(&d.w.seller, &key, &d.w.terms(UNIT));
+        d.w.reg
+            .pledge(&d.w.factor, &key, &UNIT, &d.w.usdc, &Level::BuyerAcked);
+        key
+    };
+    let (first, second) = (financed(1), financed(2));
+    pass(left() - 119 * LEDGERS - 1);
+    d.pay(&first, WALLET / 2).unwrap();
+    assert_eq!(left(), 119 * LEDGERS + 1);
+    pass(1);
+    d.pay(&second, WALLET / 2).unwrap();
+    assert_eq!(left(), 120 * LEDGERS);
 }
