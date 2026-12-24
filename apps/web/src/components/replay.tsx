@@ -126,7 +126,8 @@ export function Replay() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-rule px-5 py-3">
         <p className="max-w-[60ch] text-[0.95rem] text-ink-2">
           {error ?? (seconds ? `The contract answered all five in ${seconds.toFixed(1)} seconds. ` : '')}
-          These are simulations, so the invoice stays free for the next visitor. The links open the same steps from a recorded run.
+          These are simulations, so the invoice stays free for the next visitor. That is why the last two rows ask about a second invoice, which
+          Financier A really holds. The links open the same steps from one recorded run with a single invoice.
         </p>
         <button type="button" className="btn btn-line btn-small" onClick={run} disabled={running || !session}>Ask again</button>
       </div>
