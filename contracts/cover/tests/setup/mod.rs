@@ -1,5 +1,5 @@
 //! A cover pool on the real register and passport.
-#![allow(dead_code)]
+#![allow(dead_code, unused_imports)]
 #[path = "../../../registry/tests/common/mod.rs"]
 mod common;
 pub use common::*;

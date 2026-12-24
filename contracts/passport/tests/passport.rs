@@ -6,7 +6,7 @@ use pledge_passport::{Error, History, Passport, PassportClient, Seen, Subject};
 use pledge_registry::{Evidence, Jurisdiction, Level, NfeClaim};
 use soroban_sdk::{
     symbol_short,
-    testutils::{Address as _, Ledger},
+    testutils::{storage::Persistent as _, Address as _, Ledger},
     token::StellarAssetClient,
     Address, BytesN,
 };
@@ -368,4 +368,98 @@ fn the_passport_names_its_register_and_its_shortest_term() {
     let w = World::new();
     let p = passport(&w);
     assert_eq!((p.registry(), p.min_term()), (w.id, MIN_TERM));
+}
+
+/// A payment inside the term is only credited if somebody saw it in time, and
+/// only if the date was agreed long enough before.
+#[test]
+fn a_payment_is_credited_only_when_seen_in_time_on_a_date_set_in_time() {
+    let w = World::new();
+    let p = passport(&w);
+    let counts = |key: &BytesN<32>| {
+        let h = buyer(&w, &p, key);
+        (h.financed, h.paid_by_due, h.paid_time_unknown, h.paid_late)
+    };
+    // Seen early, paid by the due date, and read again only after it.
+    let quiet = financed(&w, 1, 30);
+    p.observe(&quiet);
+    at(&w, 20);
+    w.reg.pay(&w.buyer, &quiet, &OWED, &w.usdc);
+    at(&w, 40);
+    p.observe(&quiet);
+    assert_eq!(counts(&quiet), (1, 0, 1, 0));
+    // First seen a day before the due date, and paid the same day.
+    let hasty = {
+        let qr = Qr {
+            number: 2,
+            ..Qr::default()
+        };
+        let key = w.reg.register(&w.seller, &w.qr(&qr), &(NOW + 41 * DAY));
+        let mut terms = w.terms(UNIT).unwrap();
+        terms.expires = NOW + 41 * DAY;
+        w.reg.ask(&w.seller, &key, &Some(terms));
+        w.reg
+            .pledge(&w.factor, &key, &(800 * UNIT), &w.usdc, &Level::Unverified);
+        key
+    };
+    w.reg.pay(&w.buyer, &hasty, &OWED, &w.usdc);
+    p.observe(&hasty);
+    assert_eq!(counts(&hasty), (2, 0, 2, 0));
+}
+
+#[test]
+fn anyone_can_read_what_was_recorded_about_an_invoice() {
+    let w = World::new();
+    let p = passport(&w);
+    w.reg
+        .bind(&w.buyer, &Jurisdiction::India, &w.hash_id(BUYER_ID));
+    let key = financed(&w, 1, 30);
+    assert_eq!(p.seen(&key), None);
+    p.observe(&key);
+    at(&w, 31);
+    p.observe(&key);
+    let late = Seen {
+        first: NOW,
+        overdue: true,
+        ..Seen::default()
+    };
+    assert_eq!(p.seen(&key), Some(late.clone()));
+    // The buyer disputes and wins, and nobody saw the dispute itself.
+    w.reg.dispute(&w.buyer, &key, &symbol_short!("fake"));
+    w.reg.resolve(&key, &true);
+    p.observe(&key);
+    let cleared = Seen {
+        disputed: true,
+        overdue: false,
+        done: true,
+        ..late
+    };
+    assert_eq!(p.seen(&key), Some(cleared));
+}
+
+/// A record that nobody reads for four months would leave the ledger.
+#[test]
+fn each_reading_keeps_the_records_for_another_120_days() {
+    let w = World::new();
+    let p = passport(&w);
+    const LEDGERS: u32 = 17_280;
+    w.env
+        .ledger()
+        .with_mut(|l| l.min_persistent_entry_ttl = 100);
+    let first = financed(&w, 1, 60);
+    p.observe(&first);
+    let left = |subject: Subject| {
+        w.env.as_contract(&p.address, || {
+            let key = (w.symbol("History"), subject);
+            w.env.storage().persistent().get_ttl(&key)
+        })
+    };
+    let seller = || left(Subject::Seller(w.seller.clone()));
+    assert_eq!(seller(), 120 * LEDGERS);
+    w.env
+        .ledger()
+        .with_mut(|l| l.sequence_number += 2 * LEDGERS);
+    assert_eq!(seller(), 118 * LEDGERS);
+    p.observe(&financed(&w, 2, 60));
+    assert_eq!(seller(), 120 * LEDGERS);
 }
