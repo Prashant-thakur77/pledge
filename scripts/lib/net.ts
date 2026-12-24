@@ -239,10 +239,11 @@ const sorobanInstructions = (ext: xdr.TransactionExt): number =>
   'sorobanData' in ext ? ext.sorobanData.resources.instructions : 0;
 
 // The commit a result came from, and whether the working tree had changes not yet committed.
+// The results of other measurements do not count: no measurement depends on them being committed.
 function source() {
   try {
     const git = (...a: string[]) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' }).trim();
-    return { commit: git('rev-parse', 'HEAD'), uncommitted_changes: git('status', '--porcelain', '--untracked-files=no') !== '' };
+    return { commit: git('rev-parse', 'HEAD'), uncommitted_changes: git('status', '--porcelain', '--untracked-files=no', '--', '.', ':!eval/results') !== '' };
   } catch {
     return {};
   }
