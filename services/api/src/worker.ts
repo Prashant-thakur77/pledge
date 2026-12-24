@@ -1,6 +1,5 @@
 // Runs the API on Cloudflare Workers, with D1 and a hosted fee relayer. The
 // site is served as static files beside it.
-import { Keypair } from '@stellar/stellar-sdk';
 import deployment from '../../../deployments/testnet.json' with { type: 'json' };
 import { createApp } from './app.ts';
 import { payOldest } from './buyer.ts';
@@ -9,6 +8,7 @@ import type { Context } from './context.ts';
 import type { Db, Value } from './db.ts';
 import { markLoadTests, sync } from './indexer.ts';
 import { keep } from './keeper.ts';
+import { keyOf } from './key.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
 import { type Relay, channelsRelay, sponsorRelay, withBackup } from './relay.ts';
 import { Rpc } from './rpc.ts';
@@ -63,7 +63,7 @@ let ready: Context | undefined;
 let sponsor: Relay | undefined;
 /** One relay for the service's own key, so that every call it pays for waits its turn for the sequence number. */
 const sponsorOf = (env: Env) => env.SPONSOR_SECRET
-  ? (sponsor ??= sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), Keypair.fromSecret(env.SPONSOR_SECRET)))
+  ? (sponsor ??= sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), keyOf(env.SPONSOR_SECRET)))
   : undefined;
 /** Built once for every copy of the Worker. */
 function context(env: Env): Context {
@@ -79,9 +79,9 @@ function context(env: Env): Context {
       ? withBackup(channelsRelay(env.RELAYER_URL, env.RELAYER_API_KEY), sponsorOf(env)!)
       : channelsRelay(env.RELAYER_URL, env.RELAYER_API_KEY),
     demo: {
-      binder: Keypair.fromSecret(env.BINDER_SECRET),
-      treasury: Keypair.fromSecret(env.TREASURY_SECRET),
-      seller: Keypair.fromSecret(env.SELLER_SECRET),
+      binder: keyOf(env.BINDER_SECRET),
+      treasury: keyOf(env.TREASURY_SECRET),
+      seller: keyOf(env.SELLER_SECRET),
       invoiceKey: env.TEST_INVOICE_KEY,
     },
     paid: new PaidCheck({

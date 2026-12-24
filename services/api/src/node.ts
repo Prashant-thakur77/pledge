@@ -12,6 +12,7 @@ import { Chain } from './chain.ts';
 import type { Context } from './context.ts';
 import { markLoadTests, sync } from './indexer.ts';
 import { keep } from './keeper.ts';
+import { keyOf } from './key.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
 import { channelsRelay, sponsorRelay } from './relay.ts';
 import { Rpc } from './rpc.ts';
@@ -23,6 +24,7 @@ const name = networkArg();
 const deployment = loadDeployment(name) as unknown as Context['deployment'];
 const keys = loadKeys(name);
 const { rpcUrl, friendbot, passphrase } = networks[name];
+const signer = (role: Parameters<typeof keys.account>[0]) => keyOf(keys.account(role).secret());
 const chain = new Chain(rpcUrl, passphrase);
 const { RELAYER_URL, RELAYER_API_KEY, INDEXER_DB_URL, X402_FACILITATOR_URL, CHECK_API_PRICE_USD } = process.env;
 
@@ -35,9 +37,9 @@ const context: Context = {
   chain,
   relay: name === 'testnet' && RELAYER_API_KEY
     ? channelsRelay(RELAYER_URL || 'https://channels.openzeppelin.com/testnet', RELAYER_API_KEY)
-    : sponsorRelay(chain, keys.account('deployer')),
+    : sponsorRelay(chain, signer('deployer')),
   demo: {
-    binder: keys.account('binder'), treasury: keys.account('treasury'), seller: keys.account('seller'),
+    binder: signer('binder'), treasury: signer('treasury'), seller: signer('seller'),
     invoiceKey: keys.testInvoiceKey,
   },
   ...(name === 'testnet' && {
