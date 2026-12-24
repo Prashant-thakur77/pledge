@@ -76,7 +76,7 @@ test('the demos on the home page do not call a dead network a refusal', async ({
   const tamper = page.locator('section[aria-labelledby=tamper]');
   await expect(tamper.getByText('No answer', { exact: true })).toBeVisible();
   await expect(tamper.getByText('Refused')).toHaveCount(0);
-  await page.getByRole('heading', { name: 'Try to sell it twice here' }).scrollIntoViewIfNeeded();
+  await page.getByRole('heading', { name: 'One invoice, offered three times' }).scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 400);
   await expect(page.locator('section[aria-labelledby=replay] li').last()).toContainText('No answer');
   await expect(page.getByText(/The contract answered all five in/)).toHaveCount(0);

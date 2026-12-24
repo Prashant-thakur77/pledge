@@ -169,7 +169,7 @@ function Game({ s, apps, recordedRefusal, terms }: {
   return (
     <div className="wrap grid items-start gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <ol className="sheet rows">
-        {part(1, 'Get an invoice to sell', <>It is made up and signed with a <Mock>TEST key</Mock> in place of the tax authority&rsquo;s. The contract checks the signature all the same. This takes about half a minute; after that each step is quick.</>, ready < 4, (
+        {part(1, 'Get an invoice to sell', <>It is made up and signed with a <Mock>TEST key</Mock> in place of the tax authority&rsquo;s. The contract checks the signature all the same. This takes about half a minute; each later step takes some seconds.</>, ready < 4, (
           <>
             {ready > 0 && (
               <ul className="mt-4 grid gap-1.5 text-[0.95rem]" aria-live="polite">
@@ -185,7 +185,7 @@ function Game({ s, apps, recordedRefusal, terms }: {
             {ready < 4 && task.error && <div className="mt-4"><Notice tone="bad">{task.error} You can press the button again.</Notice></div>}
           </>
         ))}
-        {part(2, 'Round one: each app keeps its own list', 'Both apps make sure that a government signed the invoice, and that it is not on their own list. That is all an app on its own can do.', next?.startsWith('alone') ?? false, ready === 4 && (
+        {part(2, 'Round one: each app keeps its own list', 'Both apps make sure that a government signed the invoice, and that it is not on their own list. That is all an app on its own can do. Each pays the largest advance that the register allows, at a MOCK rate for the rupee.', next?.startsWith('alone') ?? false, ready === 4 && (
           <>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">{app('alone-0')}{app('alone-1')}</div>
             {twice !== undefined && (

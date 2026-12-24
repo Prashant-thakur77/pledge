@@ -63,17 +63,18 @@ Each row is a transaction on testnet. The invoice is synthetic and signed with a
 
 ## Why it matters
 
-A factor who is handed an invoice has no shared place to ask whether it is real and whether someone has already bought it.
+A factor who is handed an invoice has to know two things before paying: is it real, and has someone already bought it?
 First Brands filed for bankruptcy in September 2025 with about
 [$2.3 billion in factoring liabilities](https://www.willkie.com/publications/2026/01/first-brands-how-to-avoid-being-two-timed-by-your-collateral).
 US prosecutors describe one invoice for $8,976.24 that was sold as $17,826.26 and then again as
 [$463,734.92](https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands).
 These are allegations. No government signs invoices in the US. There, the buyer's own confirmation would have to stop this.
-In India, the tax authority's signature does.
+In India, the tax authority's signature fixes the amount, and the register stops the second sale.
 
-India's licensed platforms check each other's invoices and now have to file them in a register, and Brazil's will have to in
-phases from mid-2027. Those lists belong to the platforms. A fund abroad that buys Indian invoices and pays in USDC is not one of
-them. We built this [for that fund first](docs/market.md#the-first-user).
+India already has a register: every factor must file what it buys, and [anyone may search it for a fee](docs/market.md#registers-are-becoming-law).
+Brazil follows in phases from mid-2027. But a filing comes after the sale. It shows who bought an invoice, and does not stop a second
+lender from paying for it. Here the check and the payment are one transaction, and a fund abroad that pays in USDC can make it. We
+built this [for that fund first](docs/market.md#the-first-user).
 
 It has to be a shared ledger for two reasons. Lenders who compete with each other can all write to it, and nobody can
 quietly change an entry. And the check moves the money: locking the invoice and paying the seller are one transaction, so no
@@ -159,9 +160,9 @@ stateDiagram-v2
 
 ## What it catches, and what it misses
 
-We took a month of real invoices from Brazil's open government data, planted nine kinds of fraud, and sent the same requests
-through PLEDGE's compiled contract and through models of the checks that lenders use today. The signed invoices carry a TEST
-key, because nobody publishes a data set of signed ones. [Method and caveats](docs/evaluation.md)
+We took a month of real sales from Brazil's open government data, planted nine kinds of fraud, and sent the same requests
+through PLEDGE's compiled contract and through models of the checks that lenders use today. For the signed test we rewrote each sale as an
+Indian e-invoice and signed it with our TEST key, because nobody publishes a data set of signed ones. [Method and caveats](docs/evaluation.md)
 
 ![Fraud caught and honest requests stopped by each method](docs/images/charts/fraud-tradeoff.svg)
 
@@ -231,7 +232,7 @@ transaction exists with the outcome we wrote down, and that every number in thes
 | Claim | Measured | Repeat it |
 | --- | --- | --- |
 | An invoice never gets a second financier | 1,000 full cycles on testnet and 10,000 random sequences of calls: 0 broken rules | `node eval/soak.ts local 100 10` |
-| 20 lenders pay for one invoice at the same moment | 5 races: 5 payments accepted, 95 refused, and no refused lender lost its money | `node eval/race.ts local` |
+| 20 lenders pay for one invoice within 7 seconds | 5 races: 5 payments accepted, 95 refused, and no refused lender lost its money | `node eval/race.ts local` |
 | Honest sellers are not refused | 0 of 60,724 honest requests stopped | `eval/fraud/run.sh` |
 | Testnet decides like the test | 2,000 of 2,000 decisions the same | `node eval/testnet_sample.ts local 200` |
 | The signature check alone fits in one transaction | 8.26% of its instruction limit | `node eval/bench_rs256.ts testnet` |
@@ -281,8 +282,8 @@ Every page runs against the contracts on testnet. The desks open an account for 
 | Page | What it is for | What you can do there |
 | --- | --- | --- |
 | [Home](https://pledge.prashantthakur.dev) | The problem and the answer, in one scroll | Watch testnet answer the replay, change one character of an invoice that India's tax portal signed, or check one of your own |
-| [Sell it twice](https://pledge.prashantthakur.dev/twice) | What the register changes | Sell one invoice to two lending apps, first without the register and then with it |
-| [Try it](https://pledge.prashantthakur.dev/try) | The life of one invoice, in about a minute | Play the seller, two financiers and the buyer with one button each, and see the second sale refused |
+| [Cheat two lenders](https://pledge.prashantthakur.dev/twice) | What the register changes | Sell one invoice to two lending apps, first without the register and then with it |
+| [One invoice, start to finish](https://pledge.prashantthakur.dev/try) | The life of one invoice, in about a minute | Play the seller, two financiers and the buyer with one button each, and see the second sale refused |
 | [Check a pile](https://pledge.prashantthakur.dev/check) | For a lender with many Indian e-invoices | Drop in PDFs or photos. Your browser checks each signature, finds copies and altered amounts, asks the register who holds them, and gives you a spreadsheet. The files stay on your computer |
 | [How it works](https://pledge.prashantthakur.dev/how) | The life of one record | Follow the steps from a signed document to money, and the four levels of proof |
 | [Fraud](https://pledge.prashantthakur.dev/fraud) | What the register catches, and what it cannot | Read the fraud test per kind of fraud, against four other checks, with the honest requests that were stopped and the misses |
@@ -301,7 +302,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 <table>
 <tr>
 <td width="33%"><a href="https://pledge.prashantthakur.dev"><img src="docs/images/pages/home.jpg" alt="Home page: One invoice. One financier."></a><br><b>Home</b></td>
-<td width="33%"><a href="https://pledge.prashantthakur.dev/try"><img src="docs/images/pages/try.jpg" alt="Try it: sell one invoice twice"></a><br><b>Try it</b></td>
+<td width="33%"><a href="https://pledge.prashantthakur.dev/try"><img src="docs/images/pages/try.jpg" alt="One invoice, start to finish"></a><br><b>One invoice, start to finish</b></td>
 <td width="33%"><a href="https://pledge.prashantthakur.dev/how"><img src="docs/images/pages/how.jpg" alt="How it works: the life of one record"></a><br><b>How it works</b></td>
 </tr>
 <tr>
@@ -320,7 +321,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 <td><a href="https://pledge.prashantthakur.dev/check"><img src="docs/images/pages/check.jpg" alt="Check a pile of invoices: signed, altered, taken or sent twice"></a><br><b>Check a pile</b></td>
 </tr>
 <tr>
-<td><a href="https://pledge.prashantthakur.dev/twice"><img src="docs/images/pages/twice.jpg" alt="Cheat two lenders: sell one invoice to two lending apps"></a><br><b>Sell it twice</b></td>
+<td><a href="https://pledge.prashantthakur.dev/twice"><img src="docs/images/pages/twice.jpg" alt="Cheat two lenders: sell one invoice to two lending apps"></a><br><b>Cheat two lenders</b></td>
 </tr>
 </table>
 

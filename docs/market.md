@@ -32,21 +32,26 @@ the register takes it once. It would not have helped a factor who bought without
 
 ## Registers are becoming law
 
-- **India.** Three licensed platforms have [checked each other's invoices since 2018](https://www.gtreview.com/news/fintech/blockchain-solution-to-prevent-trade-finance-fraud-goes-live-in-india/),
-  so that one invoice is not financed on two of them. Since June 2026, platforms that auction trade receivables must file each assignment with a
-  [central registry](https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026).
+- **India.** The licensed platforms, three at the time, have [checked each other's invoices since 2018](https://www.gtreview.com/news/fintech/blockchain-solution-to-prevent-trade-finance-fraud-goes-live-in-india/),
+  so that one invoice is not financed on two of them. [Every factor](<https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20(Amendment)%20Act,%202021.pdf>)
+  has to register what it buys with a central registry, and since June 2026
+  [platforms that auction trade receivables](https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026)
+  must file each assignment there. [Anyone may search it](https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php) for a fee.
 - **Brazil.** Registered electronic invoices become mandatory for credit
   [in phases from mid-2027](https://www.infomoney.com.br/business/duplicata-escritural-promete-destravar-r-11-trilhoes-em-credito-empresarial/),
   starting with large companies.
 
-So the idea of a shared list is not new, and the people who know this trade best already use one. Each of these covers one country
-and its licensed platforms. We found nothing that lets a fund abroad or a smart contract ask them, and nothing that makes the check
-and the payment one step. If you know of one, [please tell us](https://github.com/Prashant-thakur77/pledge/issues).
+So the idea of a shared list is not new, and the people who know this trade best already use one. A lender in India should search the
+central registry too, because that is where the other factors file. What is different here is when the answer comes. A filing is made
+after the sale: it shows who bought an invoice, and does not stop a second lender from paying for it. In this register the check and the
+payment are one transaction. None of the registers above works that way, as far as we found, and we found no way for a
+smart contract to ask them. If you know of one, [please tell us](https://github.com/Prashant-thakur77/pledge/issues).
 
 ## The first user
 
-**A fund that buys invoices of Indian companies and pays them in USDC.** India's registry covers the platforms it licenses,
-and a foreign fund that pays in stablecoins is not one of them. Yet a company with more than Rs 5 crore of yearly sales
+**A fund that buys invoices of Indian companies and pays them in USDC.** India's licensed platforms check each other,
+and a foreign fund that pays in stablecoins is not one of them. It can search the central registry for a fee, and learns what others have
+filed by then. Yet a company with more than Rs 5 crore of yearly sales
 must already get a government signature on
 [every business and export invoice](https://tallysolutions.com/accounting/e-invoicing-rules-in-india/). So this fund can
 use the strongest check from the first day, without asking anyone else to join.

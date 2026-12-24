@@ -9,8 +9,12 @@ import { race, twoLenders } from '@/lib/results';
 import { Rounds } from './rounds';
 
 export const metadata: Metadata = {
-  title: 'Sell it twice', description: 'Sell one invoice to two lending apps on the test network: first when each keeps its own list, then when both ask the register.',
+  title: 'Cheat two lenders', description: 'Sell one invoice to two lending apps on the test network: first when each keeps its own list, then when both ask the register.',
 };
+
+/** How long the lenders of each race took to send their payments. */
+const sent = race.runs.map((r) => r.sent_within_ms);
+const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} seconds`;
 
 /** The part of the deployed contract that runs only in the second round, read from its source. */
 function difference(): string {
@@ -42,14 +46,15 @@ export default function Page() {
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="race">
-        <SectionHead tag="All at once" id="race" className="max-w-[18ch]">What if {race.lenders} lenders pay at the same moment?</SectionHead>
+        <SectionHead tag="All at once" id="race" className="max-w-[18ch]">What if {race.lenders} lenders pay at once?</SectionHead>
         <p className="lead mt-5 max-w-[60ch] text-ink-2">
           A list that only answers questions would tell all {race.lenders} of them that the invoice is free. So did ours. But here the payment itself takes the invoice:
           the ledger puts the payments in a row, the first one wins, and the money of the others never leaves their accounts.
         </p>
         <div className="mt-9"><Race /></div>
         <p className="mt-5 max-w-[68ch]">
-          We held {race.races} such races: {race.paid} payments were accepted and {race.refused} were refused. Together the lenders offered {race.offered_usdc.toFixed(2)} USDC, and
+          We held {race.races} such races. The lenders sent their payments within {seconds(Math.min(...sent))} in the closest one, shown here, and within {seconds(Math.max(...sent))} in
+          the slowest. {race.paid} payments were accepted and {race.refused} were refused. Together the lenders offered {race.offered_usdc.toFixed(2)} USDC, and
           the seller got {race.moved_usdc.toFixed(2)}. <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/evaluation.md#twenty-lenders-at-once">All of them, and how to repeat it</a>
         </p>
       </Reveal>

@@ -1,4 +1,4 @@
-// The race: many lenders send money for one invoice at the same moment. Every
+// The race: many lenders send money for one invoice within a few seconds. Every
 // one of them asked first and was told that the invoice is free, so nothing but
 // the contract stands between the seller and twenty payments.
 // Usage: node eval/race.ts [local|testnet] [races] [lenders]

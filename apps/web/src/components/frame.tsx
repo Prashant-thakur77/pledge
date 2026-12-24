@@ -16,7 +16,7 @@ export function Mark({ className = 'size-7' }: { className?: string }) {
   );
 }
 
-const STORY = [['/twice', 'Sell it twice'], ['/check', 'Check a pile'], ['/how', 'How it works'], ['/fraud', 'Fraud'], ['/build', 'Build'], ['/evidence', 'Evidence']] as const;
+const STORY = [['/twice', 'Cheat two lenders'], ['/check', 'Check a pile'], ['/how', 'How it works'], ['/fraud', 'Fraud'], ['/build', 'Build'], ['/evidence', 'Evidence']] as const;
 const DESKS = [
   ['/seller', 'Seller', 'Register an invoice and offer it'],
   ['/factor', 'Financier', 'Take an invoice and pay for it'],
@@ -100,10 +100,10 @@ export function Header() {
         )}
         {open === 'menu' && (
           <div id="menu" className="slip-drop absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-b border-ink bg-sheet px-5 pt-4 pb-8 lg:hidden">
-            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/twice', 'Sell it twice', 'One invoice, two lending apps, with and without the register'], ['/check', 'Check a pile', 'Many e-invoices at once, in your browser'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/build', 'Build', 'Call it from your own contract'], ['/evidence', 'Evidence', 'Every transaction, every measurement']]} here={path} done={done} />
+            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/twice', 'Cheat two lenders', 'One invoice, two lending apps, with and without the register'], ['/check', 'Check a pile', 'Many e-invoices at once, in your browser'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/build', 'Build', 'Call it from your own contract'], ['/evidence', 'Evidence', 'Every transaction, every measurement']]} here={path} done={done} />
             <div className="mt-6"><Group title="Desks" items={DESKS} here={path} done={done} /></div>
             <div className="mt-6"><Group title="More" items={MORE} here={path} done={done} /></div>
-            <Link href="/twice" className="btn mt-7 w-full" onClick={done}>Sell one invoice twice</Link>
+            <Link href="/twice" className="btn mt-7 w-full" onClick={done}>Cheat two lenders</Link>
             <div className="perf-x mt-8" aria-hidden="true" />
           </div>
         )}
@@ -129,7 +129,7 @@ export function Footer() {
         </p>
         <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1.4fr]">
           {col('Story', [['/', 'Home'], ...STORY])}
-          {col('Try it', [['/try', 'One invoice, all four parts'], ...DESKS])}
+          {col('Try it', [['/try', 'One invoice, start to finish'], ...DESKS])}
           {col('More', [...MORE, ['https://github.com/Prashant-thakur77/pledge', 'Source code']])}
           <div className="text-[0.95rem] text-[#e4dbcf]">
             <p className="tag">About</p>

@@ -16,6 +16,8 @@ const wasm = load('wasm_match');
 const built = load('signed_build');
 const mutants = load('mutants');
 const race = load('race');
+/** The slowest race took this many seconds to send. */
+const within = Math.ceil(Math.max(...race.runs.map((r: { sent_within_ms: number }) => r.sent_within_ms)) / 1000);
 /** Whether the code on the ledger is this repository's build; tokens and oracles are other people's contracts. */
 const codeOf = (id: string) => {
   const r = wasm.contracts.find((c: { contract: string }) => c.contract === id);
@@ -138,7 +140,7 @@ const blocks: Record<string, () => string> = {
     ['Paid checks by a program (x402)', `${x402.confirmed_on_ledger} of ${x402.payments} payments on the ledger, p50 ${x402.seconds.p50} s`, '`node eval/x402_check.ts`'],
     ['Explorer index against the chain', `${n(indexer.operations)} random operations, ${indexer.differences} differences`, '`node eval/indexer_check.ts local 500`'],
     ['One invoice sold to two copies of a lending app', `without the register they paid ${lend.without.paid_usdc.toFixed(2)} USDC, with it ${lend.with.paid_usdc.toFixed(2)} USDC; the refused sale moved ${lend.with.refused_moved_usdc} USDC`, '`node eval/two_lenders.ts testnet`'],
-    [`${race.lenders} lenders send money for one invoice at the same moment`, `${race.races} races: ${race.paid} payments accepted, ${race.refused} refused; ${race.problems} balances were wrong`, '`node eval/race.ts testnet`'],
+    [`${race.lenders} lenders send money for one invoice within ${within} seconds`, `${race.races} races: ${race.paid} payments accepted, ${race.refused} refused; ${race.problems} balances were wrong`, '`node eval/race.ts testnet`'],
     ['Notes and the vault on testnet', `${nv.steps.length} steps, ${nv.refusals_moved_money} refusals that moved money; one vault share went from ${Number(nv.vault.before.usdc_per_share).toFixed(4)} to ${Number(nv.vault.after_payment.usdc_per_share).toFixed(4)} USDC`, '`node eval/notes_vault_check.ts testnet`'],
     ['A buyer confirms an invoice with an ML-DSA-44 signature on testnet', `${n(pqAck.instructions)} instructions, ${pct((pqAck.instructions / accLocal.tx_instruction_limit_testnet) * 100)} of the limit`, '`node eval/accounts_check.ts testnet`'],
     ['An agent account with a daily limit pays for a check over x402', `HTTP ${acc.x402.status}; ${refusedSteps(acc.steps.slice(acc.steps.findIndex((s: { step: string }) => s.step.startsWith('Deploy agent_account'))))} calls outside its rules refused`, '`node eval/accounts_check.ts testnet`'],
@@ -173,7 +175,7 @@ const blocks: Record<string, () => string> = {
   version: () => waits(latest, `Testnet runs version ${1 + upgrades.length}`, `Testnet runs version ${upgrades.length}. The source code here is version ${1 + upgrades.length}.`),
   claims: () => table(['Claim', 'Measured', 'Repeat it'], [
     ['An invoice never gets a second financier', `${n(soak.cycles)} full cycles on testnet and ${n(checks.random_sequences)} random sequences of calls: ${n(soak.violations + checks.random_sequence_violations)} broken rules`, '`node eval/soak.ts local 100 10`'],
-    [`${race.lenders} lenders pay for one invoice at the same moment`, `${race.races} races: ${race.paid} payments accepted, ${race.refused} refused, and no refused lender lost its money`, '`node eval/race.ts local`'],
+    [`${race.lenders} lenders pay for one invoice within ${within} seconds`, `${race.races} races: ${race.paid} payments accepted, ${race.refused} refused, and no refused lender lost its money`, '`node eval/race.ts local`'],
     ['Honest sellers are not refused', `${n(signed.false_blocks)} of ${n(feb.honest)} honest requests stopped`, '`eval/fraud/run.sh`'],
     ['Testnet decides like the test', `${n(sample.same_decision)} of ${n(sample.requests)} decisions the same`, '`node eval/testnet_sample.ts local 200`'],
     ['The signature check alone fits in one transaction', `${rs256.networks.testnet.cost.verify.percent_of_limit}% of its instruction limit`, '`node eval/bench_rs256.ts testnet`'],
@@ -222,7 +224,7 @@ const blocks: Record<string, () => string> = {
     const missed = all.flatMap(([, r]) => r.unnoticed);
     const reasons = [...new Set(all.flatMap(([, r]) => r.same.map((s) => s.why)))];
     return `${n(mutants.bugs)} small bugs were put into the contracts, one at a time: a comparison turned around, a step left out, a sum made a product. `
-      + `The tests noticed ${mutants.noticed === mutants.bugs ? 'every one' : n(mutants.noticed)}.\n\n`
+      + `The tests noticed ${mutants.noticed === mutants.bugs ? 'every one' : n(mutants.noticed)}. A bug that makes the code run without end counts as noticed.\n\n`
       + table(['Contract', 'Bugs put in', 'Noticed'], all.map(([name, r]) => [`\`${name}\``, n(r.bugs), n(r.noticed)]))
       + (missed.length ? `\n\nNot noticed: ${missed.map((m) => `\`${m}\``).join(', ')}.` : '')
       + (reasons.length === 0 ? '' : `\n\nAnother ${n(mutants.same)} changes are not in the table, because the changed code does the same thing and no test could tell:\n\n${reasons.map((why) => `- ${why}`).join('\n')}`);
@@ -234,10 +236,10 @@ const blocks: Record<string, () => string> = {
       i + 1, `${(r.sent_within_ms / 1000).toFixed(1)} s`, r.ledgers.map(n).join(' and '), r.paid, r.refused, tx(r.entries.find((e) => e.outcome === 'PLEDGED')!.hash),
     ])) + `\n\nTogether the lenders offered ${race.offered_usdc.toFixed(2)} USDC, and the seller got ${race.moved_usdc.toFixed(2)}. A refused lender paid only the network fee, at most ${race.highest_fee_of_a_refusal_xlm.toFixed(4)} XLM.`;
   },
-  race_line: () => `${race.lenders} lenders sent money for one invoice at the same moment, ${race.races} times over. Each time one was accepted and ${race.lenders - 1} were refused, and no refused lender lost its money.`,
+  race_line: () => `${race.lenders} lenders sent money for one invoice within ${within} seconds, ${race.races} times over. Each time one was accepted and ${race.lenders - 1} were refused, and no refused lender lost its money.`,
   size_line: () => `- **Little room for new rules.** Version 3 of the register takes ${n(hidden.register.wasm_bytes)} of the ${n(hidden.register.wasm_limit)} bytes that the network allows for one contract.\n`
     + '  A larger change must move something into a contract of its own, as the price guard and the cover pool are.',
-  bugs_line: () => `We put ${n(mutants.bugs)} small bugs into the contracts, one at a time, and the tests noticed ${mutants.noticed === mutants.bugs ? 'every one' : n(mutants.noticed)}.`,
+  bugs_line: () => `We put ${n(mutants.bugs)} small bugs into the contracts, one at a time, and the tests noticed ${mutants.noticed === mutants.bugs ? 'every one' : n(mutants.noticed)}. Another ${n(mutants.same)} changes made no difference to what the code does.`,
   with_without: () => {
     const [a, b] = ['without', 'with'].map((part) => lend.steps.filter((s: { part: string }) => s.part === part)) as { outcome: string; hash: string }[][];
     const paid = (s: { hash: string }) => `paid ${lend.with.paid_usdc.toFixed(2)} USDC (${tx(s.hash)})`;

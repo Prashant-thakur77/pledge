@@ -29,7 +29,7 @@ export default function Home() {
             signature, sends your USDC to the seller and locks the invoice to you in one transaction. The next lender is refused.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Link className="btn" href="/twice">Try to sell it twice</Link>
+            <Link className="btn" href="/twice">Cheat two lenders yourself</Link>
             <a className="link min-h-11 content-center" href="https://youtu.be/7NRyAEa7Tw8" target="_blank" rel="noreferrer">Watch the film, five minutes</a>
           </div>
         </div>
@@ -46,15 +46,15 @@ export default function Home() {
           <div className="grid content-start gap-5 text-lg leading-relaxed">
             <p>First Brands filed for bankruptcy on 28 September 2025 with about <strong className="font-bold text-khata-ink">$2.3 billion</strong> in {src('https://www.willkie.com/publications/2026/01/first-brands-how-to-avoid-being-two-timed-by-your-collateral', 'factoring liabilities')}.</p>
             <p>US prosecutors describe an invoice for <strong className="font-bold text-khata-ink">$8,976.24</strong>. It was sold to one factor as $17,826.26 and three days later to another as {src('https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands', '$463,734.92')}. These are allegations.</p>
-            <p>Every lender can check its own list, and no lender can see the others&rsquo;. So nobody can ask two questions about an invoice from outside: is it real, and has someone already bought it?</p>
-            <p>No government signs invoices in the US. There, the buyer&rsquo;s own confirmation of the debt would have to stop this. In India, the tax authority&rsquo;s signature does.</p>
+            <p>Every lender can check its own list, and no lender can see the others&rsquo;. So a lender who is handed an invoice has two questions, and can answer neither alone: is it real, and has someone already bought it?</p>
+            <p>No government signs invoices in the US. There, the buyer&rsquo;s own confirmation of the debt would have to stop this. In India, the tax authority&rsquo;s signature fixes the amount, and the register stops the second sale.</p>
             <p><Link className="link font-semibold" href="/fraud">What the register catches, and what it does not</Link></p>
           </div>
         </div>
       </section>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="replay">
-        <SectionHead tag="Live replay" id="replay">Try to sell it twice here</SectionHead>
+        <SectionHead tag="Live replay" id="replay">One invoice, offered three times</SectionHead>
         <p className="lead mt-5 mb-10 max-w-[52ch] text-ink-2">The test contract answers each step while you watch. The last two use an invoice that Financier A already holds.</p>
         <Replay />
       </Reveal>
@@ -97,8 +97,8 @@ export default function Home() {
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="measured">
-        <SectionHead tag="Measured" id="measured" className="max-w-[22ch]">Tested on {count(feb.honest)} real invoices</SectionHead>
-        <p className="lead mt-5 max-w-[56ch] text-ink-2">Brazil publishes the invoices its government receives. We replayed a month of them, added {count(fraud.frauds_per_kind)} frauds of each kind, and counted what the contract let through.</p>
+        <SectionHead tag="Measured" id="measured" className="max-w-[22ch]">Tested on {count(feb.honest)} real sales</SectionHead>
+        <p className="lead mt-5 max-w-[56ch] text-ink-2">Brazil publishes the invoices its government receives. We rewrote a month of them as Indian invoices, signed them with our TEST key, added {count(fraud.frauds_per_kind)} frauds of each kind, and counted what the contract let through.</p>
         <dl className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {[
             [caught('sold_twice'), 'of invoices sold a second time were refused'],
@@ -120,14 +120,14 @@ export default function Home() {
         <div className="mt-10 grid gap-10 text-lg md:grid-cols-2">
           <div className="rise">
             <h3>India</h3>
-            <p className="mt-2 max-w-[48ch]">Since June 2026, platforms that auction trade receivables must file each assignment with a {src('https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026', 'central registry')}.</p>
+            <p className="mt-2 max-w-[48ch]">Since June 2026, platforms that auction trade receivables must file each assignment with a {src('https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026', 'central registry')}. {src('https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20(Amendment)%20Act,%202021.pdf', 'Every factor')} has to register what it buys there, and {src('https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php', 'anyone may search it')} for a fee.</p>
           </div>
           <div className="rise">
             <h3>Brazil</h3>
             <p className="mt-2 max-w-[48ch]">Registered electronic invoices become mandatory for credit {src('https://www.infomoney.com.br/business/duplicata-escritural-promete-destravar-r-11-trilhoes-em-credito-empresarial/', 'in phases from mid-2027')}, starting with large companies.</p>
           </div>
         </div>
-        <p className="lead mt-10 max-w-[60ch] text-ink-2">Each of those registers covers one country and the platforms it licenses. A fund abroad that buys Indian invoices and pays in USDC has nowhere to ask. It can ask this one from anywhere, and the signature check works for the first fund that uses it. <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/market.md">Who needs this, and why they would join first</a>. If you finance invoices, <a className="link text-ink" href="#your-own">check an Indian e-invoice of your own</a> above or <Link className="link text-ink" href="/check">a whole pile at once</Link>, and <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">tell us how you check one today</a>.</p>
+        <p className="lead mt-10 max-w-[60ch] text-ink-2">Those registers are written after the sale. They show who bought an invoice, and do not stop a second lender from paying for it. Here the check and the payment are one transaction. A fund abroad that pays in USDC can make it, and the signature check works for the first fund that does. <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/market.md">Who needs this, and why they would join first</a>. If you finance invoices, <a className="link text-ink" href="#your-own">check an Indian e-invoice of your own</a> above or <Link className="link text-ink" href="/check">a whole pile at once</Link>, and <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">tell us how you check one today</a>.</p>
       </Reveal>
 
       <nav aria-label="Read on" className="wrap mt-28 grid border-t-2 border-ink md:grid-cols-2 xl:grid-cols-4">

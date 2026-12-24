@@ -49,7 +49,7 @@ test('a lender on another page gets straight to the box for their own e-invoice'
 
 test('the live replay gives the five expected answers', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('heading', { name: 'Try to sell it twice here' }).scrollIntoViewIfNeeded();
+  await page.getByRole('heading', { name: 'One invoice, offered three times' }).scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 400);
   await expect(page.getByText(/The contract answered all five in/)).toBeVisible();
   const rows = page.locator('section[aria-labelledby=replay] li');
@@ -154,6 +154,41 @@ test('the explorer shows the payment record of a financed invoice, and what cove
   late = true;
   await page.reload();
   await expect(panel.getByText('This buyer has a financed invoice that is overdue')).toBeVisible();
+});
+
+const ROW = {
+  seller: 'GDNBORXYYQ5TEWWDUQQBBWLZ3MNMQ5JHYIPZXUW4FGPIWSZ5Y6IMQXYZ', level: 3, jurisdiction: 0, face: '89762', currency: 'INR', test_key: 1, status: 0, offered: 1,
+  owner: null, token: null, advance: '0', owed: '0', paid: '0', external: 0, buyer_ref: 'cd'.repeat(32), issued: 1, due: 1_900_000_000,
+};
+const at = (minute: number) => new Date(Date.UTC(2026, 11, 20, 10, minute)).toISOString();
+
+test('offers that a financier cannot take do not hide the older ones', async ({ page }) => {
+  const asked: string[] = [];
+  await page.route('**/api/records?offered=1**', (r) => {
+    const before = new URL(r.request().url()).searchParams.get('before');
+    asked.push(before ?? 'newest');
+    // Two full pages of offers without proof, and one signed invoice behind them.
+    const start = before === null ? 200 : before === at(151) ? 150 : 100;
+    const records = start > 100
+      ? Array.from({ length: 50 }, (_, i) => ({ ...ROW, key: (start - i).toString(16).padStart(64, '0'), level: 0, registered_at: at(start - i) }))
+      : [{ ...ROW, key: 'ef'.repeat(32), registered_at: at(50) }];
+    return r.fulfill({ json: { records } });
+  });
+  await page.goto('/factor');
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  const queue = page.locator('section[aria-labelledby=queue]');
+  await expect(queue.locator(`a[href="/explorer?key=${'ef'.repeat(32)}"]`)).toBeVisible();
+  expect([...new Set(asked)]).toEqual(['newest', at(151), at(101)]);
+});
+
+test('a seller whose invoice was taken by bank is told that the register saw no money', async ({ page }) => {
+  await page.route('**/api/records?seller=**', (r) => r.fulfill({ json: { records: [
+    { ...ROW, key: 'ef'.repeat(32), status: 1, offered: 0, owner: ROW.seller, advance: '80000000', owed: '100000000', external: 1, registered_at: at(1) },
+  ] } }));
+  await page.goto('/seller');
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  const mine = page.locator('section[aria-labelledby=mine]').getByRole('article');
+  await expect(mine).toContainText('who pays you outside the register. We cannot see whether they did');
 });
 
 test('the market page works out a premium the way the pool does', async ({ page }) => {

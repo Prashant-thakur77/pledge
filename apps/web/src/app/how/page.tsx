@@ -91,7 +91,7 @@ export default function How() {
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="try">
-        <SectionHead tag="Try it" id="try" className="max-w-[16ch]">Sell one invoice twice</SectionHead>
+        <SectionHead tag="Try it" id="try" className="max-w-[16ch]">One invoice, start to finish</SectionHead>
         <p className="lead mt-5 max-w-[52ch] text-ink-2">On one page you play the seller, two financiers and the buyer. It takes about a minute and needs no wallet.</p>
         <p className="mt-7"><Link className="btn" href="/try">Try it</Link></p>
         <p className="mt-8 max-w-[60ch] text-ink-2">To play one part at length, with a passkey or your own wallet, open the <Link className="link" href="/seller">seller</Link>, <Link className="link" href="/factor">financier</Link> or <Link className="link" href="/buyer">buyer</Link> desk.</p>

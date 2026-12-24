@@ -83,3 +83,10 @@ it('knows the address of the deployed register', () => {
   const deployed = JSON.parse(read('deployments/testnet.json')) as { registry: string; passphrase: string };
   expect([TESTNET.contractId, TESTNET.networkPassphrase]).toEqual([deployed.registry, deployed.passphrase]);
 });
+
+it('says what it can read when a text is none of it', async () => {
+  const about = async (text: string) => (await find(text, register({}).reader)).about;
+  expect(await about('hello')).toBe('This is not a signed QR text, an IRN (64 characters, 0-9 and a-f) or an access key (44 digits).');
+  // Somebody who left out one digit gets the closer answer.
+  expect(await about('3'.repeat(43))).toMatch(/^An access key has 44 digits\./);
+});

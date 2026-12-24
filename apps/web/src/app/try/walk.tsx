@@ -171,7 +171,7 @@ function Steps({ s, recordedRefusal }: { s: Session; recordedRefusal?: string })
   };
 
   const PARTS: { part: Part; who: string; title: string; about: ReactNode; button: string; busy: string; run: () => Promise<void> }[] = [
-    { part: 'register', who: 'Seller', title: 'Register an invoice', about: <>You get a made-up invoice signed with a <Mock>TEST key</Mock>. The contract checks the signature and reads the amount itself. This takes about half a minute; after that each step is quick.</>, button: 'Make and register an invoice', busy: 'Registering…', run: register },
+    { part: 'register', who: 'Seller', title: 'Register an invoice', about: <>You get a made-up invoice signed with a <Mock>TEST key</Mock>. The contract checks the signature and reads the amount itself. This takes about half a minute; each later step takes some seconds.</>, button: 'Make and register an invoice', busy: 'Registering…', run: register },
     { part: 'finance', who: 'Financier A', title: 'Pay the seller early', about: 'Locking the invoice and paying the advance are one transaction. Either both happen or neither does.', button: 'Finance it as Financier A', busy: 'Financing…', run: finance },
     { part: 'again', who: 'Financier B', title: 'Buy the same invoice', about: 'The seller shows the same document to someone else. Without a shared register, this is where the money is lost.', button: 'Finance it again as Financier B', busy: 'Asking the contract…', run: again },
     { part: 'pay', who: 'Buyer', title: 'Pay the invoice', about: 'The buyer does not need to know who bought it. The contract sends the payment to the owner on record.', button: 'Pay it as the buyer', busy: 'Paying…', run: pay },

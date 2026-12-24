@@ -67,7 +67,11 @@ export async function find(text: string, register: Reader, now?: number): Promis
       ...(test !== undefined && { test }), ...(record && { level: record.level }),
     };
   } catch (e) {
-    if (e instanceof DocumentError) return { invoice, answer: 'refused', about: e.message };
+    if (e instanceof DocumentError) {
+      // Text that is no kind of number was taken for an access key only because nothing else was left.
+      const strange = !text.includes('.') && !/^[\dA-Z\s]{30,}$/.test(text);
+      return { invoice, answer: 'refused', about: strange ? 'This is not a signed QR text, an IRN (64 characters, 0-9 and a-f) or an access key (44 digits).' : e.message };
+    }
     return { invoice, answer: 'no answer', about: 'Nobody answered. Try again in a minute.' };
   }
 }

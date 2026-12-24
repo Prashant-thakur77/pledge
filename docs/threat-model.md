@@ -25,7 +25,7 @@ real register would give the steward keys to different institutions, and the bin
 | Attack | What stops it | Test |
 |---|---|---|
 | Finance one invoice twice | One record and one owner for each key, checked in the transaction that pays | [`first_brands.rs`](../contracts/registry/tests/first_brands.rs), [`props.rs`](../contracts/registry/tests/props.rs) |
-| Two lenders at the same moment | The ledger orders transactions. The second one fails and its money does not move | [`indexer_check.ts`](../eval/indexer_check.ts) runs into such races |
+| Two lenders at once | The ledger orders transactions. The second one fails and its money does not move | [`indexer_check.ts`](../eval/indexer_check.ts) runs into such races |
 | Change the amount, number or parties | The RSA signature covers them | `one_changed_byte_breaks_the_signature` |
 | Sign with one's own key | Only keys in the contract count, and a TEST key marks the record for good | [`india.rs`](../contracts/registry/tests/india.rs) |
 | Write one document in two ways to get two keys | One accepted encoding. Duplicate fields, odd base64 and escaped names are refused | `rejects_signed_but_ambiguous_documents` |

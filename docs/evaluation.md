@@ -213,7 +213,7 @@ the `local` command shown.
 | Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.6 s | testnet, version 2 | `node eval/x402_check.ts` |
 | Explorer index against the chain | 506 random operations, 0 differences | a local network | `node eval/indexer_check.ts local 500` |
 | One invoice sold to two copies of a lending app | without the register they paid 7.33 USDC, with it 3.66 USDC; the refused sale moved 0 USDC | testnet, version 2 | `node eval/two_lenders.ts testnet` |
-| 20 lenders send money for one invoice at the same moment | 5 races: 5 payments accepted, 95 refused; 0 balances were wrong | testnet, version 2 | `node eval/race.ts testnet` |
+| 20 lenders send money for one invoice within 7 seconds | 5 races: 5 payments accepted, 95 refused; 0 balances were wrong | testnet, version 2 | `node eval/race.ts testnet` |
 | Notes and the vault on testnet | 13 steps, 0 refusals that moved money; one vault share went from 1.0000 to 1.0444 USDC | testnet, version 2 | `node eval/notes_vault_check.ts testnet` |
 | A buyer confirms an invoice with an ML-DSA-44 signature on testnet | 3,122,163 instructions, 0.8% of the limit | testnet, version 1 | `node eval/accounts_check.ts testnet` |
 | An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | testnet, version 1 | `node eval/accounts_check.ts testnet` |
@@ -237,7 +237,7 @@ Coverage says that a line ran, not that anyone looked at the answer. So we break
 fails.
 
 <!-- numbers:mutants -->
-1,667 small bugs were put into the contracts, one at a time: a comparison turned around, a step left out, a sum made a product. The tests noticed every one.
+1,667 small bugs were put into the contracts, one at a time: a comparison turned around, a step left out, a sum made a product. The tests noticed every one. A bug that makes the code run without end counts as noticed.
 
 | Contract | Bugs put in | Noticed |
 | --- | --- | --- |

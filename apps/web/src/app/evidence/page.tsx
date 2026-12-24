@@ -109,7 +109,7 @@ export default function Evidence() {
         <Run name="Recorded run" steps={replay.steps} open />
       </Section>
 
-      <Section id="race" title={`${race.lenders} payments for one invoice, at the same moment`} command="node eval/race.ts local">
+      <Section id="race" title={`${race.lenders} payments for one invoice, within seconds`} command="node eval/race.ts local">
         <p className="mt-4 max-w-[64ch] text-lg">
           Each of {race.lenders} accounts asked the register first, and each was told that the invoice was free. Then all of them paid.
           In {race.races} races {race.paid} payments were accepted and {race.refused} refused. The balances before and after showed that no refused lender had lost its money.
