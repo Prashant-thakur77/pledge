@@ -89,9 +89,14 @@ test.describe.serial('one invoice', () => {
 
     await page.goto('/explorer');
     await page.getByLabel('Invoice', { exact: true }).fill(key);
+    expect(problems).toEqual([]);
     await page.getByRole('button', { name: 'Look it up' }).click();
     // It could be an IRN, so the page sends only its hash until the visitor says that it is a key.
-    await page.getByRole('button', { name: 'look it up as a key' }).click();
+    // Nobody registered that hash. The service says so with a 404, and the browser logs it.
+    const asKey = page.getByRole('button', { name: 'look it up as a key' });
+    await expect(asKey).toBeVisible();
+    expect(problems.splice(0)).toEqual([expect.stringContaining('404 (Not Found)')]);
+    await asKey.click();
     await expect(page.getByRole('heading', { name: 'This invoice is closed' })).toBeVisible();
     await expect(page.getByText('Paid in full')).toBeVisible();
     await expect(page.getByText(/^The contract refused \d+ attempts? on this invoice/)).toBeVisible();
