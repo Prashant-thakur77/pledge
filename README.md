@@ -237,7 +237,7 @@ transaction exists with the outcome we wrote down, and that every number in thes
 | The signature check alone fits in one transaction | 8.26% of its instruction limit | `node eval/bench_rs256.ts testnet` |
 | So does a zero-knowledge proof | 28.6% of the limit | `node eval/private_check.ts testnet` |
 | The contracts on testnet are the code here | 13 of 14, and the register once its waiting upgrade has run | `node scripts/verify-wasm.ts` |
-| GitHub built that code from this repository | 10 of 11 run a file that GitHub signed | `node scripts/signed-build.ts` |
+| GitHub built that code from this repository | 13 of 14 run a file that GitHub signed | `node scripts/signed-build.ts` |
 <!-- /numbers -->
 
 [Every measurement, with the command that repeats it](docs/evaluation.md#measured) ·

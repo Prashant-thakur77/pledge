@@ -26,7 +26,7 @@ comparison against Stellar's public servers.
 
 13 of 14 contracts this project deployed run exactly the Wasm that `stellar contract build` makes from commit `de16fb8`: the hashes of the code fetched from the ledger and of the local build are the same (`node scripts/verify-wasm.ts`, 2026-12-24 15:19 UTC). CI rebuilds all of them and fails if a hash differs.
 
-GitHub signs what CI built. 10 of 11 contracts on testnet run a file with such a signature (`node scripts/signed-build.ts`, 2026-12-24 13:16 UTC). To check one yourself:
+GitHub signs what CI built. 13 of 14 contracts on testnet run a file with such a signature (`node scripts/signed-build.ts`, 2026-12-24 16:20 UTC). To check one yourself:
 
 ```bash
 stellar contract fetch --network testnet --id CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX --out-file code.wasm
