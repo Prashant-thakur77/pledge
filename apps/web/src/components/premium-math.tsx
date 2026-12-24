@@ -19,26 +19,26 @@ function Counter({ label, value, set, max }: { label: string; value: number; set
 }
 
 /** The cover pool's price worked out in front of the reader, with the contract's integer steps. */
-export function PremiumMath({ rules, recorded }: { rules: RateRules; recorded: { owed: string; paid_by_due: number } }) {
-  const [text, setText] = useState(recorded.owed);
+export function PremiumMath({ rules, recorded }: { rules: RateRules; recorded: { advance: string; paid_by_due: number } }) {
+  const [text, setText] = useState(recorded.advance);
   const [onTime, setOnTime] = useState(recorded.paid_by_due);
   const [late, setLate] = useState(0);
-  const owed = parseAmount(text, 7);
-  const h = { paid_by_due: onTime, overdue: late, disputed: 0 };
-  const q = owed ? price(rules, owed, 0n, h) : undefined;
-  const fresh = owed ? price(rules, owed, 0n, { paid_by_due: 0, overdue: 0, disputed: 0 }) : undefined;
+  const advance = parseAmount(text, 7);
+  const h = { paid_by_due: onTime, overdue: late };
+  const q = advance ? price(rules, advance, 0n, h) : undefined;
+  const fresh = advance ? price(rules, advance, 0n, { paid_by_due: 0, overdue: 0 }) : undefined;
   const roundedUp = q ? (q.covered * BigInt(q.rate)) % 10_000n !== 0n : false;
-  const atRecorded = text === recorded.owed && onTime === recorded.paid_by_due && late === 0;
-  const bars = Array.from({ length: STEPS + 1 }, (_, k) => price(rules, 1n, 0n, { paid_by_due: k, overdue: late, disputed: 0 }).rate);
+  const atRecorded = text === recorded.advance && onTime === recorded.paid_by_due && late === 0;
+  const bars = Array.from({ length: STEPS + 1 }, (_, k) => price(rules, 1n, 0n, { paid_by_due: k, overdue: late }).rate);
   const top = rules.max_rate_bps;
   return (
     <div className="sheet mt-10 grid gap-8 p-6 sm:p-8 lg:grid-cols-[0.8fr_1.2fr]">
       <div className="grid content-start gap-5">
-        <label className="field"><span>Still owed, in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
+        <label className="field"><span>Advance not yet paid back, in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
         <Counter label="Paid by the due date" value={onTime} set={setOnTime} max={30} />
-        <Counter label="Late or disputed" value={late} set={setLate} max={10} />
+        <Counter label="Seen overdue" value={late} set={setLate} max={10} />
         {atRecorded ? <p className="text-[0.95rem] text-ink-2">These are the recorded run&rsquo;s numbers.</p> : (
-          <button type="button" className="link min-h-11 justify-self-start" onClick={() => { setText(recorded.owed); setOnTime(recorded.paid_by_due); setLate(0); }}>Back to the recorded run</button>
+          <button type="button" className="link min-h-11 justify-self-start" onClick={() => { setText(recorded.advance); setOnTime(recorded.paid_by_due); setLate(0); }}>Back to the recorded run</button>
         )}
       </div>
       <div className="min-w-0">
@@ -51,13 +51,14 @@ export function PremiumMath({ rules, recorded }: { rules: RateRules; recorded: {
             </li>
             <li>
               <span className="tag block">Cover</span>
-              {bps(rules.cover_bps)} &times; {exact(owed!)} = <strong>{exact(q.covered)} USDC</strong>
+              {bps(rules.cover_bps)} &times; {exact(advance!)} = <strong>{exact(q.covered)} USDC</strong>
             </li>
             <li>
               <span className="tag block">Premium</span>
               {exact(q.covered)} &times; {bps(q.rate)} = <strong>{exact(q.premium)} USDC</strong>
               {roundedUp && <span className="text-ink-2">, rounded up to the last unit so the pool never charges too little</span>}
             </li>
+            {late > 0 && <li className="text-ink-2">This is the price once the late {late === 1 ? 'invoice is' : 'invoices are'} paid. Until then the pool sells no cover on this buyer.</li>}
             {fresh && fresh.premium !== q.premium && (
               <li className="text-ink-2">A buyer with no record pays {exact(fresh.premium)} USDC, so this record {fresh.premium > q.premium ? 'saves' : 'costs'} {exact(fresh.premium > q.premium ? fresh.premium - q.premium : q.premium - fresh.premium)} USDC.</li>
             )}

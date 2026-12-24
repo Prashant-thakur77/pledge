@@ -3,33 +3,40 @@ import { fromHex, identifierHash, toHex } from '@pledge/sdk';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Id, Notice } from '@/components/ui';
-import { amount, moment } from '@/lib/format';
+import { amount, cost, moment } from '@/lib/format';
+import { explainCover } from '@/lib/market';
 import { get, useApi } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { bps, points, rateBps, type RateRules } from '@/lib/cover-math';
 
 /** As the passport contract keeps it. Counts are invoices. */
 export interface History {
-  financed: number; paid_by_due: number; paid_late: number; paid_time_unknown: number; overdue: number;
+  financed: number; paid_by_due: number; paid_late: number; paid_time_unknown: number; overdue: number; late_now: number;
   disputed: number; closed_elsewhere: number; test_keys: number; first: string; last: string;
 }
 export interface Standing {
   passport: string;
   cover: string | null;
+  /** False for a foreign or hidden buyer, whom nobody can look up. */
+  buyer_named: boolean | null;
   buyer: History | null;
   seller: History | null;
-  seen: { counted: boolean; overdue: boolean; disputed: boolean; done: boolean } | null;
-  /** `state` is 0 while open, 1 once claimed, 2 once ended. */
+  seen: { first: string; overdue: boolean; disputed: boolean; done: boolean } | null;
+  /** `state` is 0 while open, 1 once claimed, 2 once ended without a claim, 3 once the buyer has paid a claim back. */
   held: { holder: string; covered: string; premium: string; rate_bps: number; state: number; paid_out: string } | null;
   quote: { covered: string; premium: string; rate_bps: number } | null;
+  /** The number of the pool's error when it gives no quote. */
+  refused: number | null;
   /** The service's last reading of this invoice; status -1 before the first. */
   kept: { status: number; at: string | null; tx: string | null } | null;
 }
 
 const ROWS: [keyof History, string][] = [
-  ['financed', 'Financed'], ['paid_by_due', 'Paid by the date'], ['overdue', 'Seen overdue'], ['paid_late', 'Paid late'],
+  ['financed', 'Financed'], ['paid_by_due', 'Paid by the date'], ['overdue', 'Seen overdue'], ['late_now', 'Still unpaid of these'], ['paid_late', 'Paid late'],
   ['disputed', 'Disputed'], ['paid_time_unknown', 'Paid, time unknown'], ['closed_elsewhere', 'Closed another way'],
 ];
+/** The pool's error for a buyer with an overdue invoice that nobody has seen paid. */
+const BUYER_LATE = 24;
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
 
 /** The buyer's and the seller's payment record, read from the passport contract, and what cover on this invoice costs. */
@@ -40,7 +47,9 @@ export function PaymentRecord({ id, token }: { id: string; token: string | null 
   if (!data?.buyer || !data.seller) return null;
   const { buyer, seller, kept, held } = data;
   // The pool insures USDC invoices only.
-  const quote = token && token === session?.config.tokens.USDC ? data.quote : null;
+  const insurable = !!token && token === session?.config.tokens.USDC;
+  const quote = insurable ? data.quote : null;
+  const refused = insurable && !held && data.refused === BUYER_LATE ? explainCover(BUYER_LATE)?.message : undefined;
   const symbol = 'USDC';
   return (
     <section className="mt-12" aria-labelledby="payment-record">
@@ -63,17 +72,19 @@ export function PaymentRecord({ id, token }: { id: string; token: string | null 
       <p className="mt-3 text-[0.95rem] text-ink-2">
         {kept?.at && kept.tx
           ? <>Last read {moment(kept.at)}, in <Id value={kept.tx} kind="tx" />.</>
-          : kept ? 'Not read yet. The service reads new invoices every ten minutes, a few at a time.' : 'This service does not read this invoice; anyone may ask the passport to.'}
+          : kept ? 'Not read yet. The service reads new invoices every five minutes, a few at a time.' : 'This service does not read this invoice; anyone may ask the passport to.'}
         {' '}Passport <Id value={data.passport} kind="contract" />.
       </p>
-      {(held || quote) && (
+      {data.buyer_named === false && <p className="mt-3 max-w-[60ch] text-[0.95rem] text-ink-2">Nobody can look this buyer up: it is foreign, or the seller hid it. Its record stays empty, and cover on it costs the pool&rsquo;s highest rate.</p>}
+      {(held || quote || refused) && (
         <dl className="mt-6 border-t-2 border-ink">
-          {held && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">{['Covered', 'Claimed', 'Cover ended'][held.state]}</dt><dd>
-            {held.state === 1
-              ? <>The pool paid {amount(held.paid_out)} {symbol} to <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} /> and took the invoice over.</>
-              : <>Up to {amount(held.covered)} {symbol}, bought for {amount(held.premium)} {symbol} ({pct(held.rate_bps)}) by <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} />{held.state === 2 ? '. The invoice was paid or closed, or changed hands.' : '.'}</>}
+          {held && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">{['Covered', 'Claimed', 'Cover ended', 'Claimed, then repaid'][held.state]}</dt><dd>
+            {held.state === 1 || held.state === 3
+              ? <>The pool paid {amount(held.paid_out)} {symbol} to <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} /> and took the invoice over.{held.state === 3 && ' The buyer has since paid it.'}</>
+              : <>Up to {amount(held.covered)} {symbol}, bought for {cost(held.premium)} {symbol} ({pct(held.rate_bps)}) by <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} />{held.state === 2 ? '. The invoice was paid or closed, changed hands, or nobody claimed in time.' : '.'}</>}
           </dd></div>}
-          {!held && quote && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">Cover now</dt><dd>Up to {amount(quote.covered)} {symbol} for {amount(quote.premium)} {symbol}, a rate of {pct(quote.rate_bps)} set by this buyer&rsquo;s record. <Link className="link" href="/market#cover">How cover works</Link></dd></div>}
+          {!held && quote && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">Cover now</dt><dd>Up to {amount(quote.covered)} {symbol} for {cost(quote.premium)} {symbol}, a rate of {pct(quote.rate_bps)}{data.buyer_named === false ? '' : ' set by this buyer’s record'}. <Link className="link" href="/market#cover">How cover works</Link></dd></div>}
+          {refused && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">No cover now</dt><dd>{refused} <Link className="link" href="/market#cover">How cover works</Link></dd></div>}
         </dl>
       )}
     </section>
@@ -137,18 +148,19 @@ export function OwnRecord({ address, rules }: { address: string; rules: RateRule
   if (!data) return null;
   const mine = data.buyer.filter((b) => b.history && b.history.financed > 0);
   const sum = (k: keyof History) => mine.reduce((a, b) => a + Number(b.history![k]), 0);
-  const h = { paid_by_due: sum('paid_by_due'), overdue: sum('overdue'), disputed: sum('disputed') };
+  const h = { paid_by_due: sum('paid_by_due'), overdue: sum('overdue') };
+  const lateNow = sum('late_now') > 0;
   const rate = rateBps(rules, h);
   return (
     <section className="wrap mt-16" aria-labelledby="own-record">
       <h2 id="own-record">Your payment record</h2>
       <p className="mt-3 max-w-[64ch] text-ink-2">
         What the passport contract has counted on invoices that name you and were financed. Each one paid by its due date takes {points(rules.on_time_credit_bps)} off
-        the rate the cover pool charges your suppliers&rsquo; financiers; each one late or disputed adds {points(rules.late_charge_bps)}.
+        the rate the cover pool charges your suppliers&rsquo; financiers; each one seen unpaid after its date adds {points(rules.late_charge_bps)}. While one is still unpaid, the pool sells no cover on you at all.
       </p>
       {mine.length === 0 ? <p className="mt-4" role="status">No financed invoice of yours has been read yet, so a financier insuring one pays the rate for a new buyer, {bps(rules.base_rate_bps)}.</p> : (
         <dl className="mt-5 grid max-w-3xl grid-cols-2 border-t-2 border-ink sm:grid-cols-4" role="status">
-          {([['Financed', sum('financed')], ['Paid by the date', h.paid_by_due], ['Late or disputed', h.overdue + h.disputed], ['Cover rate now', bps(rate)]] as const).map(([k, v]) => (
+          {([['Financed', sum('financed')], ['Paid by the date', h.paid_by_due], ['Seen overdue', h.overdue], ['Cover rate now', lateNow ? 'No cover' : bps(rate)]] as const).map(([k, v]) => (
             <div key={k} className="border-b border-rule py-3 pr-4"><dt className="text-[0.9rem] text-ink-2">{k}</dt><dd className="figure text-[1.6rem]">{v}</dd></div>
           ))}
         </dl>

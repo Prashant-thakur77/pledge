@@ -49,8 +49,7 @@ pub trait PassportReader {
 // The register's buyer_ref: a hash, never the tax number.
 let h = passport.history(&Subject::Buyer(buyer_ref));
 // financed, paid_by_due, paid_late, overdue, disputed, ...
-let late = h.overdue + h.disputed;
-if late * 4 > h.financed { /* ask for more, or say no */ }`;
+if h.overdue * 4 > h.financed { /* ask for more, or say no */ }`;
 
 const JS = `import { connect, parseIndiaQr, checkFree } from '@pledge/sdk';
 
@@ -104,7 +103,8 @@ export default function Build() {
           <SectionHead tag="From a Soroban contract" id="record" className="max-w-[14ch]">Read a buyer&rsquo;s payment record</SectionHead>
           <p className="lead mt-5 max-w-[40ch] text-ink-2">
             The passport counts, for each buyer and each seller, the financed invoices paid by their due date, paid late, seen overdue or disputed.
-            Every count comes from a reading of the register that anyone can make, and reading the record is free.
+            Every count comes from a reading of the register that anyone can make, and reading the record is free. It refuses an invoice that
+            nobody but the seller vouches for, and it names a buyer only when a government signature or the buyer&rsquo;s own does.
           </p>
           <ul className="mt-8 grid gap-3 text-[0.98rem]">
             <li className="rise border-t border-rule pt-3">The <Link className="link" href="/market#cover">cover pool</Link> sets its rate from it, inside the same transaction as the sale.</li>

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { WithAccount } from './account';
 import { Notice, TaskButton, useTask } from './ui';
 import { amount, parseAmount } from '@/lib/format';
-import { address, call, explainVault, i128, read } from '@/lib/market';
+import { address, explainVault, i128, putIn, read, takeOut } from '@/lib/market';
 import { type Session, balanceOf, explain, useSession } from '@/lib/session';
 
 /** Shares carry three more decimals than USDC, which guards the first deposit. */
@@ -41,9 +41,9 @@ export function VaultDesk() {
   const { live, error, reload } = useVault(session);
   if (session && !session.config.vault) return null;
   const figures: [string, string][] = live ? [
-    [`${amount(live.total)} USDC`, 'held: money on hand plus what open invoices are worth'],
+    [`${amount(live.total)} USDC`, 'held: money on hand plus the advances still out'],
     [`${amount(live.cash)} USDC`, 'on hand, ready to finance'],
-    [amount(live.share, 7, 4), 'USDC that one share is worth now'],
+    [amount(live.share, 7, 4), 'USDC that one share pays out now'],
     [String(live.positions), live.positions === 1 ? 'invoice financed and not yet settled' : 'invoices financed and not yet settled'],
   ] : [];
   return (
@@ -56,7 +56,7 @@ export function VaultDesk() {
           <div key={l} className="border-t-2 border-ink pt-4"><dt className="sr-only">{l}</dt><dd><span className="figure block text-[2rem] leading-none font-semibold">{v}</span><span className="mt-3 block text-ink-2">{l}</span></dd></div>
         ))}
       </dl>
-      <p className="mt-6 max-w-[70ch] text-[0.95rem] text-ink-2">The first run on this page emptied the vault but left a remainder too small to pay out. When the project refilled the vault with test USDC, that remainder set the starting value of a share. It changes the price of one share, not what any deposit is worth.</p>
+      <p className="mt-6 max-w-[70ch] text-[0.95rem] text-ink-2">A share costs a little more than it pays back while invoices are open. Someone leaving gets the advances at cost; someone arriving also pays for what the buyers still owe. So nobody gains by stepping in just before a payment, and that difference stays with the people already in.</p>
       <div className="mt-10">
         <WithAccount desk="factor" wantsMoney why="Your test USDC goes into the vault from this account, and your shares stay with it.">
           {(s, wallet, account) => <Mine s={s} wallet={wallet} usdc={account.usdc} done={() => { account.refresh(); void reload(); }} />}
@@ -80,7 +80,6 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: big
   }, [s, vault, wallet.address]);
   useEffect(() => { void load().catch(() => undefined); }, [load]);
   const assets = parseAmount(text, 7);
-  const me = address(wallet.address);
   return (
     <div className="sheet mt-6 grid gap-6 p-6 md:grid-cols-2 md:p-8">
       <div>
@@ -94,13 +93,13 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: big
         <div className="flex flex-wrap items-end gap-3">
           <label className="field"><span>USDC to put in</span><input className="input figure w-36!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
           <TaskButton task={task} name="deposit" busyText="Depositing…" disabled={!assets || usdc === 0n} onRun={async () => {
-            const { value } = await call<bigint>(s, wallet, vault, 'deposit', [me, i128(assets!), me], explainVault);
-            setMessage(`In. You received ${amount(value, SHARE_DECIMALS, 4)} shares.`); await load(); done();
+            const got = await putIn(s, wallet, vault, assets!, explainVault);
+            setMessage(`In. You received ${amount(got, SHARE_DECIMALS, 4)} shares.`); await load(); done();
           }}>Deposit</TaskButton>
         </div>
         <TaskButton task={task} name="redeem" busyText="Taking it out…" className="btn btn-line w-fit" disabled={shares === 0n} onRun={async () => {
-          const { value } = await call<bigint>(s, wallet, vault, 'redeem', [i128(shares), me, me], explainVault);
-          setMessage(`Out. ${amount(value)} USDC went back to your account.`); await load(); done();
+          const got = await takeOut(s, wallet, vault, shares, explainVault);
+          setMessage(`Out. ${amount(got)} USDC went back to your account.`); await load(); done();
         }}>Take all of it out</TaskButton>
         <p className="text-[0.95rem] text-ink-2">The vault pays out only from money on hand. While invoices are lent out, a large withdrawal is refused rather than paid short.</p>
       </div>

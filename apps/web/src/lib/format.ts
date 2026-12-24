@@ -7,6 +7,8 @@ export function amount(units: bigint | string, decimals = 7, places = 2): string
   const whole = digits.slice(0, -decimals).replace(/\B(?=(\d{3})+$)/g, ',');
   return `${n < 0n ? '−' : ''}${whole}.${digits.slice(-decimals).slice(0, places).padEnd(places, '0')}`;
 }
+/** Writes a price to pay in hundredths, rounded up so that nobody is charged more than they read. */
+export const cost = (units: bigint | string) => amount(((BigInt(units) + 99_999n) / 100_000n) * 100_000n);
 export const money = (units: bigint | string, currency: string) => `${amount(units, 2)} ${currency}`;
 export const count = (n: number) => n.toLocaleString('en-US');
 

@@ -6,6 +6,7 @@ import { StoryHead } from '@/components/story';
 import { KeeperLive } from '@/components/keeper-live';
 import { PremiumMath } from '@/components/premium-math';
 import { VaultDesk } from '@/components/vault-desk';
+import { exact } from '@/lib/cover-math';
 import { count } from '@/lib/format';
 import { cover as cv, localPay as lp, noteMarket as nm, notesVault as nv } from '@/lib/results';
 
@@ -59,7 +60,7 @@ export default function Market() {
             invoice meets the rules fixed when the vault was made, and takes the register&rsquo;s lock in the same transaction.
           </p>
           <dl className="mt-8 grid gap-0 border-t border-ink text-[0.98rem]">
-            {[['Lowest level', `L${p.min_level}, signature checked`], ['Largest advance', `${pct(p.max_advance_bps)} of what is owed`], ['One seller at most', `${pct(p.max_seller_bps)} of the vault`], ['Longest term', `${p.max_term_days} days`], ['TEST keys', p.allow_test_keys ? 'accepted on testnet' : 'refused']].map(([k, val]) => (
+            {[['Proof', 'a government signature, L3'], ['Advance', `${pct(p.min_advance_bps)} to ${pct(p.max_advance_bps)} of what is owed`], ['One seller at most', `${pct(p.max_seller_bps)} of the vault, up to ${exact(BigInt(p.max_seller))} USDC`], ['Longest term', `${p.max_term_days} days`], ['TEST keys', p.allow_test_keys ? 'accepted on testnet' : 'refused']].map(([k, val]) => (
               <div key={k} className="grid grid-cols-[11rem_1fr] border-b border-rule py-2.5"><dt className="text-ink-2">{k}</dt><dd>{val}</dd></div>
             ))}
           </dl>
@@ -144,20 +145,25 @@ export default function Market() {
           <SectionHead tag="Insuring the payment" id="cover" className="max-w-[13ch]">Cover priced by a payment record</SectionHead>
           <p className="lead mt-5 max-w-[42ch] text-ink-2">
             A passport keeps each buyer&rsquo;s payment record. Every entry is a reading of the register: paid while the ledger clock
-            was still before the due date, or unpaid after it. Anyone can take the reading, so nobody has to be trusted to report.
+            was still before the due date, or unpaid after it. Anyone can take the reading. Invented paper is refused: a buyer gets a
+            record only from invoices that a government or the buyer signed.
           </p>
           <p className="mt-5 max-w-[48ch] text-ink-2">
             A cover pool sells insurance on financed invoices at a rate set by that record. If the buyer has not paid a set time after the due
             date ({cv.rules.wait} seconds on testnet), the holder claims: the pool pays and takes the invoice over in the register, so a late payment comes to the pool.
+            It covers money that was advanced, not the amount written on the invoice, and risks a set amount on any one buyer or seller.
+            While a buyer has an overdue invoice that nobody has seen paid, the pool sells no cover on that buyer.
           </p>
           <dl className="mt-8 grid gap-0 border-t border-ink text-[0.98rem]">
             {[
-              ['Pays', `${pct(cv.rules.cover_bps)} of what is still owed`],
+              ['Pays', `${pct(cv.rules.cover_bps)} of the advance not yet paid back`],
               ['A new buyer', `${pct(cv.rules.base_rate_bps)} of the cover`],
               ['Each paid by its date', `${pct(cv.rules.on_time_credit_bps)} off`],
-              ['Each late or disputed', `${pct(cv.rules.late_charge_bps)} on`],
+              ['Each seen overdue', `${pct(cv.rules.late_charge_bps)} on`],
               ['Floor and ceiling', `${pct(cv.rules.min_rate_bps)} and ${pct(cv.rules.max_rate_bps)}`],
               ['Set aside at most', `${pct(cv.rules.max_reserve_bps)} of the pool`],
+              ['On one buyer or seller', `${pct(cv.rules.max_party_bps)} of the pool, up to ${exact(BigInt(cv.rules.max_party))} USDC`],
+              ['Buyers with no name', `the ceiling, and ${cv.rules.unnamed_parties} buyers’ worth for all of them`],
             ].map(([k, val]) => (
               <div key={k} className="grid grid-cols-[11rem_1fr] border-b border-rule py-2.5"><dt className="text-ink-2">{k}</dt><dd>{val}</dd></div>
             ))}
@@ -182,6 +188,7 @@ export default function Market() {
               ['Cover', `${cv.cover.covered_usdc} USDC for ${cv.cover.premium_usdc} USDC: ${pct(cv.cover.rate_bps)}, not the ${pct(cv.cover.new_buyer_rate_bps)} a new buyer pays`],
               ['Claim', `${cv.cover.paid_out_usdc} USDC to the financier, same transaction as the takeover`],
               ['Late payment', `${cv.cover.recovered_usdc} USDC to the pool`],
+              ['Next cover', `none while the buyer was late, then at ${pct(cv.cover.rate_after_late_bps)}`],
               ['Underwriter', `${cv.underwriter.deposit_usdc} USDC in, ${cv.underwriter.redeemed_usdc} out`],
             ].map(([k, val]) => (
               <div key={k} className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-4"><dt className="text-ink-2">{k}</dt><dd className="figure text-[1.1rem]">{val}</dd></div>
@@ -199,9 +206,9 @@ export default function Market() {
         <h3 id="price" className="mt-16 text-[1.6rem] font-semibold">Work out a premium</h3>
         <p className="mt-3 max-w-[60ch] text-ink-2">
           The same sums the pool runs when it quotes, in whole units of 0.0000001 USDC. Change the record and watch the rate move. The recorded run above
-          is where it starts: one invoice paid by its date, then {cv.cover.recovered_usdc} USDC still owed on the next.
+          is where it starts: one invoice paid by its date, then an advance of {exact(BigInt(cv.cover.advance_units))} USDC on the next.
         </p>
-        <PremiumMath rules={cv.rules} recorded={{ owed: cv.cover.recovered_usdc, paid_by_due: cv.history.after_first_payment.paid_by_due }} />
+        <PremiumMath rules={cv.rules} recorded={{ advance: exact(BigInt(cv.cover.advance_units)), paid_by_due: cv.history.after_first_payment.paid_by_due }} />
       </div>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="cost">

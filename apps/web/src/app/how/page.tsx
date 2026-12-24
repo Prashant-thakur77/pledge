@@ -21,7 +21,7 @@ const PATHS = [
   ['dispute · resolve', 'The buyer contests it', 'Financing and payment stop until the arbiter decides. An upheld dispute cancels the invoice.'],
   ['lapse', 'Nobody decides', 'Anyone can end a dispute the arbiter has left for 30 days. The invoice goes back to where it was.'],
   ['bump', 'Keep it live', 'Anyone can pay to keep a record on the ledger for another 120 days.'],
-  ['passport.observe', 'It goes on the record', 'Anyone shows the payment passport a financed invoice. It counts it for the buyer and the seller: paid by its due date, paid late, overdue or disputed.'],
+  ['passport.observe', 'It goes on the record', 'Anyone shows the payment passport a financed invoice. If the invoice has proof behind it, the passport counts it for the buyer and the seller: paid by its due date, paid late, overdue or disputed.'],
   ['cover.claim', 'The buyer is late', 'If the financier bought cover, the cover pool pays and takes the invoice over with transfer_pledge, so a late payment goes to the pool.'],
 ] as const;
 

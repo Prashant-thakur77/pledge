@@ -12,6 +12,9 @@ import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp,
 interface Change { propose_tx: string; ready_at: string; execute_tx?: string }
 const upgrades: Change[] = deployment.upgrades;
 const feed: Change = deployment.feed_change;
+interface Seed { usdc: string; txs: string[] }
+/** Missing until a new vault or pool has been given money. */
+const { vault_seed: vaultSeed, cover_seed: coverSeed } = deployment as { vault_seed?: Seed; cover_seed?: Seed };
 
 export const metadata: Metadata = { title: 'Evidence', description: 'Contracts, transactions, measurements and everything that is simulated.' };
 
@@ -138,8 +141,8 @@ export default function Evidence() {
         <p className="mt-4 max-w-[64ch] text-lg">Each address runs the code this repository builds. <code className="mono text-[0.9em]">node scripts/verify-wasm.ts</code> compares the two for every contract.</p>
         <Addresses rows={[['Invoice registry', deployment.registry], ['USDC (Circle)', deployment.tokens.USDC]]} />
         <Fold title={`${OTHERS.length} more contracts`} className="mt-4"><Addresses rows={OTHERS} /></Fold>
-        {deployment.vault_seed && <p className="mt-4 max-w-[64ch] text-ink-2">The project put {deployment.vault_seed.usdc} test USDC into the vault so that visitors&rsquo; invoices fit its rules, last in <Tx hash={deployment.vault_seed.txs.at(-1)!} />. The depositors&rsquo; keys were not kept.</p>}
-        {deployment.cover_seed && <p className="mt-4 max-w-[64ch] text-ink-2">It put {deployment.cover_seed.usdc} test USDC into the cover pool so that visitors can insure invoices, last in <Tx hash={deployment.cover_seed.txs.at(-1)!} />. Those keys were not kept either.</p>}
+        {vaultSeed && <p className="mt-4 max-w-[64ch] text-ink-2">The project put {vaultSeed.usdc} test USDC into the vault so that visitors&rsquo; invoices fit its rules, last in <Tx hash={vaultSeed.txs.at(-1)!} />. The depositors&rsquo; keys were not kept.</p>}
+        {coverSeed && <p className="mt-4 max-w-[64ch] text-ink-2">It put {coverSeed.usdc} test USDC into the cover pool so that visitors can insure invoices, last in <Tx hash={coverSeed.txs.at(-1)!} />. Those keys were not kept either.</p>}
         <p className="mt-4 text-ink-2">Registry Wasm SHA-256: <span className="mono break-all text-ink">{deployment.wasm_hash}</span></p>
         {upgrades.map((u, i) => (
           <p key={u.propose_tx} className="mt-4 max-w-[64ch] text-ink-2">{u.execute_tx

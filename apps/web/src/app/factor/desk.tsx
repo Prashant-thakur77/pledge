@@ -7,11 +7,11 @@ import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
 import { Done, Mock, Notice, TaskButton, useTask } from '@/components/ui';
-import { LEVELS, amount, money, parseAmount, short } from '@/lib/format';
+import { LEVELS, amount, cost, moment, money, parseAmount, short } from '@/lib/format';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
-import { type Session, act, useSession } from '@/lib/session';
-import { address, bytes32, call, explainCover, explainNote, explainNotes, i128, read } from '@/lib/market';
+import { type Session, act, explain, useSession } from '@/lib/session';
+import { address, bytes32, call, explainCover, explainNote, explainNotes, i128, putIn, read, takeOut } from '@/lib/market';
 import type { Receipt } from '@/lib/contract';
 
 /** How many invoices a list shows at first. */
@@ -262,21 +262,21 @@ function TryCover({ s, reload }: { s: Session; reload: () => void }) {
 function CoverActions({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row; done: (message: string) => void }) {
   const pool = s.config.cover!;
   const task = useTask();
-  const [state, setState] = useState<{ cover?: Cover; quote?: Quote; wait: number }>();
+  const [state, setState] = useState<{ cover?: Cover; quote?: Quote; refused?: string; wait: number; open: number }>();
   const [now, setNow] = useState(() => Date.now() / 1000);
   const load = useCallback(async () => {
     const key = [bytes32(row.key)];
     const [cover, quote, rules] = await Promise.all([
       read<Cover | undefined>(s, pool, 'cover', key),
-      read<Quote>(s, pool, 'quote', key).catch(() => undefined),
-      read<{ wait: bigint }>(s, pool, 'rules'),
+      read<Quote>(s, pool, 'quote', key, explainCover).then((quote) => ({ quote, refused: undefined }), (e) => ({ quote: undefined, refused: explain(e) })),
+      read<{ wait: bigint; claim_window: bigint }>(s, pool, 'rules'),
     ]);
-    setState({ cover: cover ?? undefined, quote, wait: Number(rules.wait) });
+    setState({ cover: cover ?? undefined, ...quote, wait: Number(rules.wait), open: Number(rules.claim_window) });
   }, [s, pool, row.key]);
   useEffect(() => { void load().catch(() => setState(undefined)); }, [load]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now() / 1000), 1000); return () => clearInterval(t); }, []);
   if (!state) return null;
-  const { cover, quote, wait } = state;
+  const { cover, quote, refused, wait, open } = state;
   const me = address(wallet.address);
 
   if (cover && cover.holder === wallet.address && cover.state === 0) {
@@ -285,27 +285,29 @@ function CoverActions({ s, wallet, row, done }: { s: Session; wallet: Wallet; ro
     const left = Math.ceil(opens - now);
     return (
       <div className="grid gap-2">
-        <p className="text-[0.95rem]">Insured: the pool pays up to <strong className="figure">{amount(cover.covered)} USDC</strong> if the buyer does not pay. You paid {amount(cover.premium)} USDC ({pct(cover.rate_bps)}).</p>
+        <p className="text-[0.95rem]">Insured: the pool pays up to <strong className="figure">{amount(cover.covered)} USDC</strong> if the buyer does not pay. You paid {cost(cover.premium)} USDC ({pct(cover.rate_bps)}).</p>
         <div className="flex flex-wrap items-center gap-3">
           <TaskButton task={task} name="claim" busyText="Claiming…" className="btn btn-small" disabled={left > 0} onRun={async () => {
             const { value } = await call<bigint>(s, wallet, pool, 'claim', [me, bytes32(row.key)], explainCover);
             done(`Claimed. ${amount(value)} USDC came to your account, and the pool now holds the invoice. If the buyer pays late, the money goes to the pool.`);
           }}>Claim the cover</TaskButton>
-          <span className="text-ink-2" role="status">{left > 0 ? `A claim opens in ${left > 120 ? `${Math.ceil(left / 60)} minutes` : `${left} seconds`}, if the buyer has not paid.` : 'The buyer is late. You can claim now.'}</span>
+          <span className="text-ink-2" role="status">{left > 0 ? `A claim opens in ${left > 120 ? `${Math.ceil(left / 60)} minutes` : `${left} seconds`}, if the buyer has not paid.` : `The buyer is late. You can claim until ${moment(new Date((opens + open) * 1000).toISOString())}.`}</span>
         </div>
         {task.error && <p role="alert" className="text-red">{task.error}</p>}
       </div>
     );
   }
-  if (cover || !quote) return null;
+  // Cover that ended without a claim may be bought again.
+  if (cover && cover.state !== 2) return null;
+  if (!quote) return refused ? <p className="text-[0.95rem] text-ink-2">No cover on this one. {refused}</p> : null;
   return (
     <div className="grid gap-2">
-      <p className="text-[0.95rem]">Insure it: the pool pays up to <strong className="figure">{amount(quote.covered)} USDC</strong> if the buyer does not pay, for <strong className="figure">{amount(quote.premium)} USDC</strong> now, a rate of {pct(quote.rate_bps)} set by this buyer&rsquo;s record.</p>
+      <p className="text-[0.95rem]">Insure it: the pool pays up to <strong className="figure">{amount(quote.covered)} USDC</strong> of your advance if the buyer does not pay, for <strong className="figure">{cost(quote.premium)} USDC</strong> now, a rate of {pct(quote.rate_bps)} set by this buyer&rsquo;s record.</p>
       <div className="flex flex-wrap items-center gap-3">
         <TaskButton task={task} name="insure" busyText="Insuring…" className="btn btn-line" onRun={async () => {
           await call(s, wallet, pool, 'buy', [me, bytes32(row.key), i128(quote.premium)], explainCover);
           await load();
-          done(`Insured for ${amount(quote.premium)} USDC.`);
+          done(`Insured for ${cost(quote.premium)} USDC.`);
         }}>Insure it</TaskButton>
       </div>
       {task.error && <p role="alert" className="text-red">{task.error}</p>}
@@ -321,7 +323,6 @@ function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usd
   const [notice, setNotice] = useState<string>();
   const [state, setState] = useState<{ cash: bigint; reserved: bigint; worth: bigint; free: bigint; freeUsdc: bigint }>();
   const units = parseAmount(text, 7);
-  const me = address(wallet.address);
   const load = useCallback(async () => {
     const me = address(wallet.address);
     const [cash, reserved, shares, free] = await Promise.all([
@@ -353,12 +354,11 @@ function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usd
       <div className="mt-5 flex flex-wrap items-end gap-3">
         <label className="field"><span>Amount in USDC</span><input className="input figure w-32!" inputMode="decimal" value={text} placeholder={amount(usdc < 50_000_000n ? usdc : 50_000_000n)} onChange={(e) => setText(e.target.value)} /></label>
         <TaskButton task={task} name="deposit" busyText="Putting it in…" className="btn btn-line" disabled={!units || units > usdc} onRun={async () => {
-          await call(s, wallet, pool, 'deposit', [me, i128(units!), me], explainCover);
+          await putIn(s, wallet, pool, units!, explainCover);
           changed(`Put ${amount(units!)} USDC into the cover pool.`);
         }}>Put it in</TaskButton>
         {state && state.free > 0n && <TaskButton task={task} name="redeem" busyText="Taking it out…" className="btn btn-small" onRun={async () => {
-          const { value } = await call<bigint>(s, wallet, pool, 'redeem', [i128(state.free), me, me], explainCover);
-          changed(`Took out ${amount(value)} USDC.`);
+          changed(`Took out ${amount(await takeOut(s, wallet, pool, state.free, explainCover))} USDC.`);
         }}>Take out what is free</TaskButton>}
       </div>
       {task.error && <p role="alert" className="mt-3 text-red">{task.error}</p>}

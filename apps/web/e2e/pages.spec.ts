@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { exact, price } from '../src/lib/cover-math';
 
 const result = (name: string) => JSON.parse(readFileSync(new URL(`../../../eval/results/${name}.json`, import.meta.url), 'utf8'));
 
@@ -59,7 +60,7 @@ test('the evidence page notices a transaction that did not end as written', asyn
   // The refusals recorded on the page: those of the replay and the pool, plus every refusal of the notes, vault, exchange, local payment, accounts and cover runs that reached the ledger.
   const accepted = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
   const notesAccepted = new Set(['DEPOSITED', 'FINANCED', 'PAID', 'SETTLED', 'REDEEMED', 'PLEDGED', 'ISSUED', 'TRANSFERRED', 'POOL OPENED', 'BOUGHT', 'POOL CLOSED']);
-  const coverAccepted = new Set(['DEPOSITED', 'PLEDGED', 'PAID', 'OBSERVED', 'COVERED', 'CLAIMED', 'REDEEMED']);
+  const coverAccepted = new Set(['DEPOSITED', 'PLEDGED', 'PAID', 'OBSERVED', 'COVERED', 'CLAIMED', 'RECOVERED', 'REDEEMED']);
   type Step = { outcome: string; hash?: string };
   const refused = [
     ...[...result('replay').steps, ...result('example_pool').steps].filter((s: Step) => !accepted.has(s.outcome)),
@@ -88,15 +89,16 @@ test('the explorer shows the payment record of a financed invoice, and what cove
     advance: '80000000', owed: '100000000', paid: '0', external: 0, registered_at: '2026-12-20T10:00:00Z', buyer_ref: 'cd'.repeat(32), issued: 1, due: 1_900_000_000,
   };
   const history = (financed: number, paid: number) => ({
-    financed, paid_by_due: paid, paid_late: 0, paid_time_unknown: 0, overdue: 1, disputed: 0, closed_elsewhere: 0, test_keys: financed, first: '1', last: '2',
+    financed, paid_by_due: paid, paid_late: 0, paid_time_unknown: 0, overdue: 1, late_now: 0, disputed: 0, closed_elsewhere: 0, test_keys: financed, first: '1', last: '2',
   });
   // The local network has no passport; this test brings its own.
   await page.route('**/api/config', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W' } }));
   await page.route(`**/api/records/${key}`, (r) => r.fulfill({ json: { record, events: [], blocked: [], similar: [] } }));
+  let late = false;
   await page.route(`**/api/records/${key}/standing`, (r) => r.fulfill({ json: {
     passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W', cover: 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG',
-    buyer: history(4, 3), seller: history(9, 7), seen: { counted: true, overdue: false, disputed: false, done: false }, held: null,
-    quote: { covered: '89900000', premium: '2247500', rate_bps: 250 }, kept: { status: 1, at: '2026-12-21T00:00:00Z', tx: 'ef'.repeat(32) },
+    buyer_named: true, buyer: history(4, 3), seller: history(9, 7), seen: { first: '1', overdue: false, disputed: false, done: false }, held: null,
+    quote: late ? null : { covered: '89900000', premium: '2247500', rate_bps: 250 }, refused: late ? 24 : null, kept: { status: 1, at: '2026-12-21T00:00:00Z', tx: 'ef'.repeat(32) },
   } }));
   await page.goto(`/explorer?key=${key}`);
   const panel = page.locator('section[aria-labelledby=payment-record]');
@@ -104,32 +106,41 @@ test('the explorer shows the payment record of a financed invoice, and what cove
   await expect(panel.getByText('Up to 8.99 USDC for 0.22 USDC, a rate of 2.50% set by this buyer’s record.')).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).include('section[aria-labelledby=payment-record]').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
+  late = true;
+  await page.reload();
+  await expect(panel.getByText('This buyer has a financed invoice that is overdue')).toBeVisible();
 });
 
 test('the market page works out a premium the way the pool does', async ({ page }) => {
   await page.goto('/market#price');
   const math = page.locator('#price + p + div');
-  await expect(math.getByText('0.224775 USDC')).toBeVisible();
-  await page.getByRole('button', { name: 'Late or disputed: one more' }).click();
+  const { cover: { advance_units }, rules, history } = result('cover');
+  const premium = (overdue: number) => exact(price(rules, BigInt(advance_units), 0n, { paid_by_due: history.after_first_payment.paid_by_due, overdue }).premium);
+  await expect(math.getByText(`${premium(0)} USDC`)).toBeVisible();
+  await page.getByRole('button', { name: 'Seen overdue: one more' }).click();
   await expect(math.getByText('3.00% − 1 × 0.50% + 1 × 4.00% =')).toBeVisible();
-  await expect(math.getByText('0.584415 USDC')).toBeVisible();
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Late or disputed: one more' }).click();
+  await expect(math.getByText(`${premium(1)} USDC`)).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Seen overdue: one more' }).click();
   await expect(math.getByText('lowered to the ceiling of')).toBeVisible();
   await page.getByRole('button', { name: 'Back to the recorded run' }).click();
   await expect(math.getByText('These are the recorded run’s numbers.')).toBeVisible();
-  await page.getByLabel('Still owed, in USDC').fill('abc');
+  await page.getByLabel('Advance not yet paid back, in USDC').fill('abc');
   await expect(math.getByRole('alert')).toHaveText('Type an amount, such as 9.99.');
 });
 
 test('a buyer sees their own payment record and the cover rate it earns', async ({ page }) => {
   await page.route('**/api/config', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), passport: 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W' } }));
-  const history = { financed: 5, paid_by_due: 3, paid_late: 1, paid_time_unknown: 0, overdue: 1, disputed: 0, closed_elsewhere: 0, test_keys: 5, first: '1', last: '2' };
+  const history = { financed: 5, paid_by_due: 3, paid_late: 1, paid_time_unknown: 0, overdue: 1, late_now: 0, disputed: 0, closed_elsewhere: 0, test_keys: 5, first: '1', last: '2' };
   await page.route('**/api/passport/of/*', (r) => r.fulfill({ json: { seller: null, buyer: [{ ref: 'ab'.repeat(32), via: 'account', history }] } }));
   await page.goto('/buyer');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
   const own = page.locator('section[aria-labelledby=own-record]');
   await expect(own.getByText('takes 0.5 points off')).toBeVisible();
-  await expect(own.getByRole('status')).toContainText('Financed5Paid by the date3Late or disputed1Cover rate now5.50%');
+  await expect(own.getByRole('status')).toContainText('Financed5Paid by the date3Seen overdue1Cover rate now5.50%');
+  history.late_now = 1;
+  await page.reload();
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click().catch(() => undefined);
+  await expect(own.getByRole('status')).toContainText('Cover rate nowNo cover');
 });
 
 test('the evidence page shows what the demo has left to give', async ({ page }) => {
