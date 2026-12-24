@@ -231,6 +231,7 @@ transaction exists with the outcome we wrote down, and that every number in thes
 | Claim | Measured | Repeat it |
 | --- | --- | --- |
 | An invoice never gets a second financier | 1,000 full cycles on testnet and 10,000 random sequences of calls: 0 broken rules | `node eval/soak.ts local 100 10` |
+| 20 lenders pay for one invoice at the same moment | 5 races: 5 payments accepted, 95 refused, and no refused lender lost its money | `node eval/race.ts local` |
 | Honest sellers are not refused | 0 of 60,724 honest requests stopped | `eval/fraud/run.sh` |
 | Testnet decides like the test | 2,000 of 2,000 decisions the same | `node eval/testnet_sample.ts local 200` |
 | The signature check alone fits in one transaction | 8.26% of its instruction limit | `node eval/bench_rs256.ts testnet` |
@@ -243,7 +244,7 @@ transaction exists with the outcome we wrote down, and that every number in thes
 [Invariants](docs/invariants.md) · [Threat model](docs/threat-model.md) · [Design decisions](docs/design-decisions.md)
 
 <!-- numbers:checks -->
-246 contract tests, 146 tests of the packages and services, and 45 browser tests. 96.8% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 10,385 runs of contract operations, 11,434 of whole documents and 2,324,389 of the parsers alone.
+246 contract tests, 146 tests of the packages and services, and 45 browser tests. 96.8% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 10,385 runs of contract operations, 11,434 of whole documents and 2,324,389 of the parsers alone. We also broke the contracts on purpose, 1,667 times, one small bug at a time. The tests noticed every bug.
 <!-- /numbers -->
 
 ## How to run

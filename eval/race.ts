@@ -26,7 +26,7 @@ const holdings = async () => {
 /** Asks again while a server has not seen the last step. */
 async function settled<T>(read: () => Promise<T | undefined>): Promise<T> {
   let why: unknown;
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 30; i++) {
     const value = await persist(read).catch((e: unknown) => { why = e; return undefined; });
     if (value !== undefined) return value;
     await sleep(1500);
@@ -51,7 +51,8 @@ async function race(n: number) {
   await inParallel(lenders, 10, async (k) => {
     const tx = await settled(async () => {
       const made = await s.as(k).pledge({ factor: k.publicKey(), key, advance, token, min_level: 3 }, { fee: '100000' });
-      return made.result.isOk() ? made : undefined;
+      if (made.result.isErr()) throw new Error(`refused before the start: ${made.result.unwrapErr().message}`);
+      return made;
     });
     await tx.sign({ force: true });
     calls.set(k.publicKey(), tx.signed!);

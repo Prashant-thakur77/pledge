@@ -1,79 +1,201 @@
 {
-  "generated_at": "2026-12-24T13:45:46.671Z",
-  "commit": "94dfb9e05f23896d727da43ea4279a734137b06c",
-  "uncommitted_changes": true,
+  "generated_at": "2026-12-24T15:56:49.602Z",
+  "commit": "1025c3d08ff66b557668d15293febb8c0dd83c33",
+  "uncommitted_changes": false,
   "cargo_mutants": "27.1.0",
-  "bugs": 203,
-  "noticed": 176,
-  "same": 0,
-  "did_not_compile": 26,
+  "bugs": 1667,
+  "noticed": 1667,
+  "same": 17,
+  "did_not_compile": 183,
   "packages": {
     "pledge-kit": {
-      "bugs": 109,
-      "noticed": 93,
-      "unnoticed": [
-        "contracts/kit/src/token.rs:9:30: replace * with +",
-        "contracts/kit/src/token.rs:10:45: replace - with /",
-        "contracts/kit/src/token.rs:11:35: replace * with +",
-        "contracts/kit/src/token.rs:12:51: replace - with /",
-        "contracts/kit/src/token.rs:85:5: replace bump_instance with ()",
-        "contracts/kit/src/token.rs:91:15: replace < with <= in check_amount",
-        "contracts/kit/src/token.rs:140:20: replace match guard a.live_until_ledger >= env.ledger().sequence() with true in allowance",
-        "contracts/kit/src/token.rs:149:15: replace > with >= in approve",
-        "contracts/kit/src/token.rs:149:33: replace < with <= in approve",
-        "contracts/kit/src/token.rs:161:15: replace > with == in approve",
-        "contracts/kit/src/token.rs:161:15: replace > with < in approve",
-        "contracts/kit/src/token.rs:161:15: replace > with >= in approve",
-        "contracts/kit/src/token.rs:162:30: replace - with / in approve",
-        "contracts/kit/src/token.rs:162:30: replace - with + in approve",
-        "contracts/kit/src/token.rs:178:19: replace > with >= in spend_allowance",
-        "contracts/kit/src/token.rs:188:15: replace > with >= in spend_allowance"
+      "bugs": 108,
+      "noticed": 108,
+      "unnoticed": [],
+      "same": [
+        {
+          "change": "contracts/kit/src/token.rs:188:15: replace > with >= in spend_allowance",
+          "why": "Taking nothing from an allowance stores it again unchanged."
+        }
       ],
-      "same": [],
       "did_not_compile": 6,
       "minutes": 12,
-      "commit": "7d597a069244fccdf461a7e80a79fae453da546b"
+      "commit": "b4b459f4d7e568cd5255fb71e2b286f728428fee"
     },
     "pledge-local-pay": {
       "bugs": 40,
-      "noticed": 35,
-      "unnoticed": [
-        "contracts/local-pay/src/lib.rs:26:26: replace * with +",
-        "contracts/local-pay/src/lib.rs:27:30: replace - with /",
-        "contracts/local-pay/src/lib.rs:137:23: replace > with >= in LocalPay::pay_local",
-        "contracts/local-pay/src/lib.rs:162:23: replace < with > in LocalPay::quote",
-        "contracts/local-pay/src/lib.rs:167:26: replace - with + in LocalPay::quote"
-      ],
+      "noticed": 40,
+      "unnoticed": [],
       "same": [],
       "did_not_compile": 3,
-      "minutes": 3,
-      "commit": "7d597a069244fccdf461a7e80a79fae453da546b"
+      "minutes": 4,
+      "commit": "b4b459f4d7e568cd5255fb71e2b286f728428fee"
     },
     "agent-account": {
       "bugs": 45,
-      "noticed": 41,
-      "unnoticed": [
-        "contracts/agent-account/src/lib.rs:22:29: replace * with +",
-        "contracts/agent-account/src/lib.rs:240:43: replace < with <= in check_policy",
-        "contracts/agent-account/src/lib.rs:271:5: replace bump with ()",
-        "contracts/agent-account/src/lib.rs:22:29: replace * with /"
-      ],
+      "noticed": 45,
+      "unnoticed": [],
       "same": [],
       "did_not_compile": 9,
       "minutes": 3,
-      "commit": "7d597a069244fccdf461a7e80a79fae453da546b"
+      "commit": "b4b459f4d7e568cd5255fb71e2b286f728428fee"
     },
     "pq-account": {
       "bugs": 9,
-      "noticed": 7,
-      "unnoticed": [
-        "contracts/pq-account/src/lib.rs:20:29: replace * with +",
-        "contracts/pq-account/src/lib.rs:20:29: replace * with /"
-      ],
+      "noticed": 9,
+      "unnoticed": [],
       "same": [],
       "did_not_compile": 8,
+      "minutes": 2,
+      "commit": "49c1b70eb6e824e2fe750baa505f90c781521147"
+    },
+    "pledge-crypto": {
+      "bugs": 274,
+      "noticed": 274,
+      "unnoticed": [],
+      "same": [
+        {
+          "change": "contracts/crypto/src/b64url.rs:40:23: replace | with ^ in decode",
+          "why": "The two halves of a byte share no bit, so OR and XOR give the same byte."
+        },
+        {
+          "change": "contracts/crypto/src/b64url.rs:41:23: replace | with ^ in decode",
+          "why": "The two halves of a byte share no bit, so OR and XOR give the same byte."
+        },
+        {
+          "change": "contracts/crypto/src/b64url.rs:42:23: replace | with ^ in decode",
+          "why": "The two halves of a byte share no bit, so OR and XOR give the same byte."
+        },
+        {
+          "change": "contracts/crypto/src/b64url.rs:51:19: replace | with ^ in decode",
+          "why": "Two characters outside the alphabet at the end cancel out here, but leave spare bits, which are refused with the same error."
+        },
+        {
+          "change": "contracts/crypto/src/b64url.rs:58:40: replace | with ^ in decode",
+          "why": "The two halves of a byte share no bit, so OR and XOR give the same byte."
+        },
+        {
+          "change": "contracts/crypto/src/b64url.rs:60:35: replace | with ^ in decode",
+          "why": "The two halves of a byte share no bit, so OR and XOR give the same byte."
+        },
+        {
+          "change": "contracts/crypto/src/json_min.rs:253:54: replace > with >= in minor_units",
+          "why": "A number that starts with a point has no whole digits, and is refused with the same error a few lines later."
+        },
+        {
+          "change": "contracts/crypto/src/rs256.rs:41:22: replace < with <= in verify",
+          "why": "A signature equal to the modulus is zero modulo it, and zero never matches an encoded hash."
+        },
+        {
+          "change": "contracts/crypto/src/rs256.rs:50:22: replace < with <= in verify_limb32",
+          "why": "A signature equal to the modulus is zero modulo it, and zero never matches an encoded hash."
+        },
+        {
+          "change": "contracts/crypto/src/rs256.rs:163:33: replace | with ^ in limb32::pow65537",
+          "why": "The shifted limb and the bit carried into it share no bit."
+        },
+        {
+          "change": "contracts/crypto/src/rs256.rs:165:18: replace || with && in limb32::pow65537",
+          "why": "Skipping this subtraction leaves a number with the same remainder, and the last product reduces it."
+        }
+      ],
+      "did_not_compile": 34,
+      "minutes": 11,
+      "commit": "49c1b70eb6e824e2fe750baa505f90c781521147"
+    },
+    "pledge-registry": {
+      "bugs": 388,
+      "noticed": 388,
+      "unnoticed": [],
+      "same": [
+        {
+          "change": "contracts/registry/src/lib.rs:396:42: replace + with * in Registry::execute",
+          "why": "The proposal that ran is deleted in the same call, so it cannot run again whether or not its own number is allowed."
+        }
+      ],
+      "did_not_compile": 41,
+      "minutes": 16,
+      "commit": "b4b459f4d7e568cd5255fb71e2b286f728428fee"
+    },
+    "pledge-passport": {
+      "bugs": 78,
+      "noticed": 78,
+      "unnoticed": [],
+      "same": [
+        {
+          "change": "contracts/passport/src/lib.rs:177:29: replace match guard !seen.done with true in Passport::observe",
+          "why": "The step is recorded only if it changes what was seen, and a step seen before changes nothing."
+        },
+        {
+          "change": "contracts/passport/src/lib.rs:190:33: replace match guard !seen.disputed with true in Passport::observe",
+          "why": "The step is recorded only if it changes what was seen, and a step seen before changes nothing."
+        },
+        {
+          "change": "contracts/passport/src/lib.rs:195:34: replace match guard !seen.done with true in Passport::observe",
+          "why": "The step is recorded only if it changes what was seen, and a step seen before changes nothing."
+        },
+        {
+          "change": "contracts/passport/src/lib.rs:213:33: replace match guard !seen.done with true in Passport::observe",
+          "why": "The step is recorded only if it changes what was seen, and a step seen before changes nothing."
+        }
+      ],
+      "did_not_compile": 4,
       "minutes": 3,
-      "commit": "7d597a069244fccdf461a7e80a79fae453da546b"
+      "commit": "b4b459f4d7e568cd5255fb71e2b286f728428fee"
+    },
+    "pledge-cover": {
+      "bugs": 268,
+      "noticed": 268,
+      "unnoticed": [],
+      "same": [],
+      "did_not_compile": 20,
+      "minutes": 19,
+      "commit": "b4b459f4d7e568cd5255fb71e2b286f728428fee"
+    },
+    "pledge-vault": {
+      "bugs": 219,
+      "noticed": 219,
+      "unnoticed": [],
+      "same": [],
+      "did_not_compile": 17,
+      "minutes": 13,
+      "commit": "b4b459f4d7e568cd5255fb71e2b286f728428fee"
+    },
+    "pledge-note": {
+      "bugs": 53,
+      "noticed": 53,
+      "unnoticed": [],
+      "same": [],
+      "did_not_compile": 19,
+      "minutes": 4,
+      "commit": "b4b459f4d7e568cd5255fb71e2b286f728428fee"
+    },
+    "pledge-notes": {
+      "bugs": 9,
+      "noticed": 9,
+      "unnoticed": [],
+      "same": [],
+      "did_not_compile": 5,
+      "minutes": 3,
+      "commit": "b4b459f4d7e568cd5255fb71e2b286f728428fee"
+    },
+    "price-guard": {
+      "bugs": 93,
+      "noticed": 93,
+      "unnoticed": [],
+      "same": [],
+      "did_not_compile": 11,
+      "minutes": 6,
+      "commit": "b4b459f4d7e568cd5255fb71e2b286f728428fee"
+    },
+    "example-lender": {
+      "bugs": 83,
+      "noticed": 83,
+      "unnoticed": [],
+      "same": [],
+      "did_not_compile": 6,
+      "minutes": 5,
+      "commit": "1025c3d08ff66b557668d15293febb8c0dd83c33"
     }
   }
 }

@@ -1,0 +1,994 @@
+{
+  "generated_at": "2026-12-24T16:04:45.374Z",
+  "commit": "bce4a2bd01ba7c2bb9de16ceeac7a5b05b108b4b",
+  "uncommitted_changes": true,
+  "network": "testnet",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "seller": "GAP6GSCWMOYR3CRZWFFXXI5OQMNUFNGCAV4RXT4NA3QI6ZIHWM4KWF32",
+  "invoices": "signed with a TEST key",
+  "lenders": 20,
+  "races": 5,
+  "paid": 5,
+  "refused": 95,
+  "problems": 0,
+  "in_one_ledger": 1,
+  "offered_usdc": 90.54936000000001,
+  "moved_usdc": 4.527468,
+  "highest_fee_of_a_refusal_xlm": 0.0011474,
+  "runs": [
+    {
+      "invoice": "3a3e757a6ffcafb635f8b4a7696a1435691538c1e634d3a455f7217c7ee8ba57",
+      "advance_usdc": 0.8879112,
+      "lenders": 20,
+      "paid": 1,
+      "refused": 19,
+      "sent_within_ms": 1014,
+      "ledgers": [
+        6420886
+      ],
+      "problems": [],
+      "entries": [
+        {
+          "lender": "GBHKJHT5FNGUHBPFAFL5VF7Y473AEMKZRWGCI65QSCGU7A7FCKAYLDK7",
+          "outcome": "PLEDGED",
+          "ledger": 6420886,
+          "order": 17,
+          "fee_xlm": 0.0020758,
+          "hash": "46529e531f9740e6d7869cc2756186fd2a141d861a801ce0318b4573e1ca3af4",
+          "link": "https://stellar.expert/explorer/testnet/tx/46529e531f9740e6d7869cc2756186fd2a141d861a801ce0318b4573e1ca3af4"
+        },
+        {
+          "lender": "GDKQ32XC2372HMNTBHH47QOQPZQFICN25R2UQPKAV43CNHYJIQH3LRMK",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 18,
+          "fee_xlm": 0.0011474,
+          "hash": "7fcef6b84356a73392159b23a776b9262c3f37e3120121503282f4b2e1f76035",
+          "link": "https://stellar.expert/explorer/testnet/tx/7fcef6b84356a73392159b23a776b9262c3f37e3120121503282f4b2e1f76035"
+        },
+        {
+          "lender": "GDZ5AD5ADN5AL23C7KANASZRYHRMG63TJUYV2XV3WHT5AMUK6GLRGX7Y",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 19,
+          "fee_xlm": 0.0011474,
+          "hash": "5cc98468a459f96fa0e1449843f8277d52a814e7bdaef08ec3f536372fe8459f",
+          "link": "https://stellar.expert/explorer/testnet/tx/5cc98468a459f96fa0e1449843f8277d52a814e7bdaef08ec3f536372fe8459f"
+        },
+        {
+          "lender": "GCPB46ZJCSATTGCM5AQCGNC7EMYNVQ4E2AU26D7HJZSGJ5XLGZHD2CAC",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 22,
+          "fee_xlm": 0.0011474,
+          "hash": "898e4a7b4f7e90c6aeeb3e989edabadb56e6bd0a5f52891b875fa8ae24141eec",
+          "link": "https://stellar.expert/explorer/testnet/tx/898e4a7b4f7e90c6aeeb3e989edabadb56e6bd0a5f52891b875fa8ae24141eec"
+        },
+        {
+          "lender": "GADZ3B4ZGAQN645AOXVVXIMFT72KK7JWW7EO5OVA6EDM6EXTZJQDARR4",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 26,
+          "fee_xlm": 0.0011474,
+          "hash": "d12359dec7cfe08f963760d9acd59f54d891a623052ac121c99ab827f55c4f6f",
+          "link": "https://stellar.expert/explorer/testnet/tx/d12359dec7cfe08f963760d9acd59f54d891a623052ac121c99ab827f55c4f6f"
+        },
+        {
+          "lender": "GD5D74QATQZYHAA455AN3JEHZTCX2CD5X44DW6K4YHTFKGZJXXLDID6E",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 27,
+          "fee_xlm": 0.0011474,
+          "hash": "6e77b5f580aabf9ec5c8a1ebc3cbd79c12c7b6da76d1c44c94e1b8445fc2dfe8",
+          "link": "https://stellar.expert/explorer/testnet/tx/6e77b5f580aabf9ec5c8a1ebc3cbd79c12c7b6da76d1c44c94e1b8445fc2dfe8"
+        },
+        {
+          "lender": "GB6YFHAY3DH2MMVFBPB3TCRQ3RBT3HYJCCMTGTMNNOSMLKLIR5MPH52B",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 28,
+          "fee_xlm": 0.0011474,
+          "hash": "2d78076d592123898dfd3f77951fce4d228a07d7cb40d494e6e62a01e7003f15",
+          "link": "https://stellar.expert/explorer/testnet/tx/2d78076d592123898dfd3f77951fce4d228a07d7cb40d494e6e62a01e7003f15"
+        },
+        {
+          "lender": "GBGNK6L4RDMJ2YDY2M534UKFVN5YTKOTSV5B4MDVGH7TTTVNI2LHRS4S",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 29,
+          "fee_xlm": 0.0011474,
+          "hash": "10225647f18c4f3b4327ad9db727bd33fb73452fd4666dd916c46590c1807abf",
+          "link": "https://stellar.expert/explorer/testnet/tx/10225647f18c4f3b4327ad9db727bd33fb73452fd4666dd916c46590c1807abf"
+        },
+        {
+          "lender": "GCYFZVNPQNW2WWW5NJSMMDPJEB5NJ4OQX5I2XDVFKA4K23G4AYUFYCCM",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 32,
+          "fee_xlm": 0.0011474,
+          "hash": "09fa75d171244f91273a4e31378387e06455042b082e5bcb07be276bf5acd9aa",
+          "link": "https://stellar.expert/explorer/testnet/tx/09fa75d171244f91273a4e31378387e06455042b082e5bcb07be276bf5acd9aa"
+        },
+        {
+          "lender": "GCCYP5H5FOB7EMTQBHTBUC7V2SIE3MJHUX6VCI3G7L2XHQSB6HSWLMTH",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 35,
+          "fee_xlm": 0.0011474,
+          "hash": "0c83def3ac19d0276a58ac906e683d002c473abbe7fc812b811e1ff4b40ebd38",
+          "link": "https://stellar.expert/explorer/testnet/tx/0c83def3ac19d0276a58ac906e683d002c473abbe7fc812b811e1ff4b40ebd38"
+        },
+        {
+          "lender": "GCVABUI2THLS4I3ZSCRLZGJHNQ7N4TT3GI5MP6FAOWIAJV4RYSRXDGR5",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 37,
+          "fee_xlm": 0.0011474,
+          "hash": "40dddbc70bd9d7ef3672cc35d0a01309cf0d5d936c3b7736ff0bbaf82844908a",
+          "link": "https://stellar.expert/explorer/testnet/tx/40dddbc70bd9d7ef3672cc35d0a01309cf0d5d936c3b7736ff0bbaf82844908a"
+        },
+        {
+          "lender": "GDNLZFNOWQVPEFJOSKWDQYUXVKNH4WBTQRVDIMPQCUAFDRQQV6LOXZLO",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 38,
+          "fee_xlm": 0.0011474,
+          "hash": "8928180c72bc688435bc70b660e5145971b4f9c61595f362c7cb479d22d54a34",
+          "link": "https://stellar.expert/explorer/testnet/tx/8928180c72bc688435bc70b660e5145971b4f9c61595f362c7cb479d22d54a34"
+        },
+        {
+          "lender": "GCHQCM7NOFJD2RNDCIJXXTT4UH3NEO573AGEGPVCGZXWTXET2R5YODUL",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 39,
+          "fee_xlm": 0.0011474,
+          "hash": "726598f8589c5afe2a7a966762d8735da1db72864ad7f4b8a8b36712db8f0b36",
+          "link": "https://stellar.expert/explorer/testnet/tx/726598f8589c5afe2a7a966762d8735da1db72864ad7f4b8a8b36712db8f0b36"
+        },
+        {
+          "lender": "GAF6JTDLCZWTE362QVSPPGYCA44OBUUOT6LJSOAGW3AQJO3L2EIPRUPX",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 40,
+          "fee_xlm": 0.0011474,
+          "hash": "4f58907c5d1e1ca581ee0a69dd52a0307c5d8e5b421aa05300a617f22604bdea",
+          "link": "https://stellar.expert/explorer/testnet/tx/4f58907c5d1e1ca581ee0a69dd52a0307c5d8e5b421aa05300a617f22604bdea"
+        },
+        {
+          "lender": "GBXDPGG4JSJXMGPIV7CBPNKD2XZHRCVLJ7QHD7A7RHY7ZJ5L4JSMYXW7",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 45,
+          "fee_xlm": 0.0011474,
+          "hash": "ffbd28825576bc7ef437da8f6db0fd030e49f042686b54d6563a9808a7c599bb",
+          "link": "https://stellar.expert/explorer/testnet/tx/ffbd28825576bc7ef437da8f6db0fd030e49f042686b54d6563a9808a7c599bb"
+        },
+        {
+          "lender": "GCEYGOM3VMW2BJRGAP2FI2XA2XKOZYAQEE75QCY6UZKULADCFXSG6ABT",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 46,
+          "fee_xlm": 0.0011474,
+          "hash": "5754b209435b3f702b7e50e2c63dbdad0fb22f458a755c9225f9f28dfe596cf2",
+          "link": "https://stellar.expert/explorer/testnet/tx/5754b209435b3f702b7e50e2c63dbdad0fb22f458a755c9225f9f28dfe596cf2"
+        },
+        {
+          "lender": "GCNEKU4WWVNZGQ5JGLP3NANLVXNULVOOUKMI3MEZJAXO33NKK74P64BI",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 48,
+          "fee_xlm": 0.0011474,
+          "hash": "67891ecafccd89a1d4d37c97edfc6b97b298a258eec18aa537fb6a5094d54817",
+          "link": "https://stellar.expert/explorer/testnet/tx/67891ecafccd89a1d4d37c97edfc6b97b298a258eec18aa537fb6a5094d54817"
+        },
+        {
+          "lender": "GDF2NAFCOZARW6V7SFGPAHDPTWJANFLTVRKRCCTWIZH2QXFZKZWFETZU",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 49,
+          "fee_xlm": 0.0011474,
+          "hash": "137d4fe8517d3bbef9a65a1ae6f0d20090e1ce325f9af9629dda006dd8333492",
+          "link": "https://stellar.expert/explorer/testnet/tx/137d4fe8517d3bbef9a65a1ae6f0d20090e1ce325f9af9629dda006dd8333492"
+        },
+        {
+          "lender": "GDIQYS43DF7MWFRQOUPZV3BWZXRYTVQ6EXWWRCZEO5P6SW2AHO4CJPHI",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 50,
+          "fee_xlm": 0.0011474,
+          "hash": "61f88506206fa3361c3036c1ecca2c262627b11908bdc15811f46ebfde51f218",
+          "link": "https://stellar.expert/explorer/testnet/tx/61f88506206fa3361c3036c1ecca2c262627b11908bdc15811f46ebfde51f218"
+        },
+        {
+          "lender": "GBPBNQHXGEAEKV7Z53VRNRIK2R3CT4KU46XJVADXLDZTFYDEYGDH7GKL",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420886,
+          "order": 51,
+          "fee_xlm": 0.0011474,
+          "hash": "c26fa4f762e333cf208211f1cae32baf4cb6935a0e30ea8ae787206323495b08",
+          "link": "https://stellar.expert/explorer/testnet/tx/c26fa4f762e333cf208211f1cae32baf4cb6935a0e30ea8ae787206323495b08"
+        }
+      ]
+    },
+    {
+      "invoice": "3dba9d498dad7e5bdff5453ebff3fd84c7a648328ab6f18dc02e3506787f5f4b",
+      "advance_usdc": 0.8967024,
+      "lenders": 20,
+      "paid": 1,
+      "refused": 19,
+      "sent_within_ms": 3446,
+      "ledgers": [
+        6420894,
+        6420895
+      ],
+      "problems": [],
+      "entries": [
+        {
+          "lender": "GB6YFHAY3DH2MMVFBPB3TCRQ3RBT3HYJCCMTGTMNNOSMLKLIR5MPH52B",
+          "outcome": "PLEDGED",
+          "ledger": 6420894,
+          "order": 19,
+          "fee_xlm": 0.0020758,
+          "hash": "1cbad2a60bb19560766deb2e69f5352bad76dd15b1dbc749913a251f8c6c8cb9",
+          "link": "https://stellar.expert/explorer/testnet/tx/1cbad2a60bb19560766deb2e69f5352bad76dd15b1dbc749913a251f8c6c8cb9"
+        },
+        {
+          "lender": "GDF2NAFCOZARW6V7SFGPAHDPTWJANFLTVRKRCCTWIZH2QXFZKZWFETZU",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 20,
+          "fee_xlm": 0.0011474,
+          "hash": "9e93800740e9afad04bed3f7a1d35b245ac627530cc44469a7f52f7ebff386a1",
+          "link": "https://stellar.expert/explorer/testnet/tx/9e93800740e9afad04bed3f7a1d35b245ac627530cc44469a7f52f7ebff386a1"
+        },
+        {
+          "lender": "GD5D74QATQZYHAA455AN3JEHZTCX2CD5X44DW6K4YHTFKGZJXXLDID6E",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 27,
+          "fee_xlm": 0.0011474,
+          "hash": "c3b1e24c298e88804598b451c96029dc05b58ae95da74a8e9ba3e45f3086b747",
+          "link": "https://stellar.expert/explorer/testnet/tx/c3b1e24c298e88804598b451c96029dc05b58ae95da74a8e9ba3e45f3086b747"
+        },
+        {
+          "lender": "GBPBNQHXGEAEKV7Z53VRNRIK2R3CT4KU46XJVADXLDZTFYDEYGDH7GKL",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 29,
+          "fee_xlm": 0.0011474,
+          "hash": "4973ec1261e39d6ded0cbe75e6ef82bb531efc4f07f80315665f5340dc016516",
+          "link": "https://stellar.expert/explorer/testnet/tx/4973ec1261e39d6ded0cbe75e6ef82bb531efc4f07f80315665f5340dc016516"
+        },
+        {
+          "lender": "GCYFZVNPQNW2WWW5NJSMMDPJEB5NJ4OQX5I2XDVFKA4K23G4AYUFYCCM",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 30,
+          "fee_xlm": 0.0011474,
+          "hash": "9359c290f75c57f21e9590d9b7fbf5828968e638b1a73f2a8dc5bf886a0e6d04",
+          "link": "https://stellar.expert/explorer/testnet/tx/9359c290f75c57f21e9590d9b7fbf5828968e638b1a73f2a8dc5bf886a0e6d04"
+        },
+        {
+          "lender": "GDNLZFNOWQVPEFJOSKWDQYUXVKNH4WBTQRVDIMPQCUAFDRQQV6LOXZLO",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 31,
+          "fee_xlm": 0.0011474,
+          "hash": "8e4e7c9929960be837264a8782a6b6b96672efd4c852cba4624e4eabcf5348bc",
+          "link": "https://stellar.expert/explorer/testnet/tx/8e4e7c9929960be837264a8782a6b6b96672efd4c852cba4624e4eabcf5348bc"
+        },
+        {
+          "lender": "GCEYGOM3VMW2BJRGAP2FI2XA2XKOZYAQEE75QCY6UZKULADCFXSG6ABT",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 36,
+          "fee_xlm": 0.0011474,
+          "hash": "4d88caf3826d9cdcce3508f6447e5020a07cce6fdcabe747bb62fc6a5f4197c6",
+          "link": "https://stellar.expert/explorer/testnet/tx/4d88caf3826d9cdcce3508f6447e5020a07cce6fdcabe747bb62fc6a5f4197c6"
+        },
+        {
+          "lender": "GBGNK6L4RDMJ2YDY2M534UKFVN5YTKOTSV5B4MDVGH7TTTVNI2LHRS4S",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 40,
+          "fee_xlm": 0.0011474,
+          "hash": "baa531dd018616f546a1d835bd7be869575e44e5a65b2a9cd01182f1ea9570f1",
+          "link": "https://stellar.expert/explorer/testnet/tx/baa531dd018616f546a1d835bd7be869575e44e5a65b2a9cd01182f1ea9570f1"
+        },
+        {
+          "lender": "GCHQCM7NOFJD2RNDCIJXXTT4UH3NEO573AGEGPVCGZXWTXET2R5YODUL",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 43,
+          "fee_xlm": 0.0011474,
+          "hash": "419a1076d3938b68688f41e1a9d5691af589de24393abec1d190aa23d644d8d1",
+          "link": "https://stellar.expert/explorer/testnet/tx/419a1076d3938b68688f41e1a9d5691af589de24393abec1d190aa23d644d8d1"
+        },
+        {
+          "lender": "GCPB46ZJCSATTGCM5AQCGNC7EMYNVQ4E2AU26D7HJZSGJ5XLGZHD2CAC",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 45,
+          "fee_xlm": 0.0011474,
+          "hash": "026b8e55ef4b9e752bc04d3a052df1112ec5f34150f1c36189345d096963f61f",
+          "link": "https://stellar.expert/explorer/testnet/tx/026b8e55ef4b9e752bc04d3a052df1112ec5f34150f1c36189345d096963f61f"
+        },
+        {
+          "lender": "GAF6JTDLCZWTE362QVSPPGYCA44OBUUOT6LJSOAGW3AQJO3L2EIPRUPX",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 49,
+          "fee_xlm": 0.0011474,
+          "hash": "7b308a90c017d2624848b4277a164fa62169425e69bbea33bfc64b17af2944c2",
+          "link": "https://stellar.expert/explorer/testnet/tx/7b308a90c017d2624848b4277a164fa62169425e69bbea33bfc64b17af2944c2"
+        },
+        {
+          "lender": "GBXDPGG4JSJXMGPIV7CBPNKD2XZHRCVLJ7QHD7A7RHY7ZJ5L4JSMYXW7",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 51,
+          "fee_xlm": 0.0011474,
+          "hash": "48a7e1bae763cff2f8bf9d37c2c162a210b274e97d5db6dfed4ce4c7a0a33175",
+          "link": "https://stellar.expert/explorer/testnet/tx/48a7e1bae763cff2f8bf9d37c2c162a210b274e97d5db6dfed4ce4c7a0a33175"
+        },
+        {
+          "lender": "GDKQ32XC2372HMNTBHH47QOQPZQFICN25R2UQPKAV43CNHYJIQH3LRMK",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 52,
+          "fee_xlm": 0.0011474,
+          "hash": "f1fdb399cd3de1ab9b41629bb17133c2fba482ac208cc2b005f97f720ff18c84",
+          "link": "https://stellar.expert/explorer/testnet/tx/f1fdb399cd3de1ab9b41629bb17133c2fba482ac208cc2b005f97f720ff18c84"
+        },
+        {
+          "lender": "GDZ5AD5ADN5AL23C7KANASZRYHRMG63TJUYV2XV3WHT5AMUK6GLRGX7Y",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 54,
+          "fee_xlm": 0.0011474,
+          "hash": "ad8fbc049ec071a55e2918a2c408c2ecc2eec144d406b169d92cf537737cb291",
+          "link": "https://stellar.expert/explorer/testnet/tx/ad8fbc049ec071a55e2918a2c408c2ecc2eec144d406b169d92cf537737cb291"
+        },
+        {
+          "lender": "GCVABUI2THLS4I3ZSCRLZGJHNQ7N4TT3GI5MP6FAOWIAJV4RYSRXDGR5",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 55,
+          "fee_xlm": 0.0011474,
+          "hash": "cd344676fefbd1db4c86911414104d0917b6190c1e017747a891f50935f2b3f5",
+          "link": "https://stellar.expert/explorer/testnet/tx/cd344676fefbd1db4c86911414104d0917b6190c1e017747a891f50935f2b3f5"
+        },
+        {
+          "lender": "GBHKJHT5FNGUHBPFAFL5VF7Y473AEMKZRWGCI65QSCGU7A7FCKAYLDK7",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 56,
+          "fee_xlm": 0.0011474,
+          "hash": "63467acbad4ce34c93cbbfc163f2df27eed6d7183d061f713f1f33dae3991e7b",
+          "link": "https://stellar.expert/explorer/testnet/tx/63467acbad4ce34c93cbbfc163f2df27eed6d7183d061f713f1f33dae3991e7b"
+        },
+        {
+          "lender": "GCNEKU4WWVNZGQ5JGLP3NANLVXNULVOOUKMI3MEZJAXO33NKK74P64BI",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 58,
+          "fee_xlm": 0.0011474,
+          "hash": "f9bed1dc5750959ac60e0c04db421fb7b7aec830f6c859891f46070dcffcb537",
+          "link": "https://stellar.expert/explorer/testnet/tx/f9bed1dc5750959ac60e0c04db421fb7b7aec830f6c859891f46070dcffcb537"
+        },
+        {
+          "lender": "GADZ3B4ZGAQN645AOXVVXIMFT72KK7JWW7EO5OVA6EDM6EXTZJQDARR4",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420894,
+          "order": 60,
+          "fee_xlm": 0.0011474,
+          "hash": "8be73d554a2ea2cea1af08f44b5e725997da3d3308c2202343545df2c0118767",
+          "link": "https://stellar.expert/explorer/testnet/tx/8be73d554a2ea2cea1af08f44b5e725997da3d3308c2202343545df2c0118767"
+        },
+        {
+          "lender": "GCCYP5H5FOB7EMTQBHTBUC7V2SIE3MJHUX6VCI3G7L2XHQSB6HSWLMTH",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420895,
+          "order": 29,
+          "fee_xlm": 0.0011474,
+          "hash": "7d27a3f881ca8a8605c9ad895ebebac9ad3ed2d87b80e400f83dc33f8b2edaaf",
+          "link": "https://stellar.expert/explorer/testnet/tx/7d27a3f881ca8a8605c9ad895ebebac9ad3ed2d87b80e400f83dc33f8b2edaaf"
+        },
+        {
+          "lender": "GDIQYS43DF7MWFRQOUPZV3BWZXRYTVQ6EXWWRCZEO5P6SW2AHO4CJPHI",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420895,
+          "order": 39,
+          "fee_xlm": 0.0011474,
+          "hash": "68f84bf5255699ee9e2180b951b513969daaba60e811574b73c213ec937b9867",
+          "link": "https://stellar.expert/explorer/testnet/tx/68f84bf5255699ee9e2180b951b513969daaba60e811574b73c213ec937b9867"
+        }
+      ]
+    },
+    {
+      "invoice": "4abd5afb3e75b887c9a9cab7779ffb356dd906b07a8f232468cd802e6c5eac03",
+      "advance_usdc": 0.9054936,
+      "lenders": 20,
+      "paid": 1,
+      "refused": 19,
+      "sent_within_ms": 4493,
+      "ledgers": [
+        6420904,
+        6420905
+      ],
+      "problems": [],
+      "entries": [
+        {
+          "lender": "GCNEKU4WWVNZGQ5JGLP3NANLVXNULVOOUKMI3MEZJAXO33NKK74P64BI",
+          "outcome": "PLEDGED",
+          "ledger": 6420904,
+          "order": 18,
+          "fee_xlm": 0.0020758,
+          "hash": "dbb92d7cfce890f90f6d390c280794b60f5bcaef7ec2581f62c37788dea79d30",
+          "link": "https://stellar.expert/explorer/testnet/tx/dbb92d7cfce890f90f6d390c280794b60f5bcaef7ec2581f62c37788dea79d30"
+        },
+        {
+          "lender": "GDIQYS43DF7MWFRQOUPZV3BWZXRYTVQ6EXWWRCZEO5P6SW2AHO4CJPHI",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 19,
+          "fee_xlm": 0.0011474,
+          "hash": "fc6e7033fd4358875015c6362d79fbd2ceb95cb12169c0d0b8690dc79274cf40",
+          "link": "https://stellar.expert/explorer/testnet/tx/fc6e7033fd4358875015c6362d79fbd2ceb95cb12169c0d0b8690dc79274cf40"
+        },
+        {
+          "lender": "GBPBNQHXGEAEKV7Z53VRNRIK2R3CT4KU46XJVADXLDZTFYDEYGDH7GKL",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 20,
+          "fee_xlm": 0.0011474,
+          "hash": "98f7d3632d4b54410c506d2f373a8f0748a08532421387a3594f6c0c935c7a83",
+          "link": "https://stellar.expert/explorer/testnet/tx/98f7d3632d4b54410c506d2f373a8f0748a08532421387a3594f6c0c935c7a83"
+        },
+        {
+          "lender": "GCEYGOM3VMW2BJRGAP2FI2XA2XKOZYAQEE75QCY6UZKULADCFXSG6ABT",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 21,
+          "fee_xlm": 0.0011474,
+          "hash": "746cfc8ee4e7b371e92a478864038ebe707654a09f59345a7d7136ad10c212a6",
+          "link": "https://stellar.expert/explorer/testnet/tx/746cfc8ee4e7b371e92a478864038ebe707654a09f59345a7d7136ad10c212a6"
+        },
+        {
+          "lender": "GCYFZVNPQNW2WWW5NJSMMDPJEB5NJ4OQX5I2XDVFKA4K23G4AYUFYCCM",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 24,
+          "fee_xlm": 0.0011474,
+          "hash": "7cd56d6c25bd8f091f91658fad124b7d32fbfb4636acfd449ef80b9ad3c7e384",
+          "link": "https://stellar.expert/explorer/testnet/tx/7cd56d6c25bd8f091f91658fad124b7d32fbfb4636acfd449ef80b9ad3c7e384"
+        },
+        {
+          "lender": "GDNLZFNOWQVPEFJOSKWDQYUXVKNH4WBTQRVDIMPQCUAFDRQQV6LOXZLO",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 26,
+          "fee_xlm": 0.0011474,
+          "hash": "642796e2932bbc22603f0b6d896e18dd71387da55c6ff928867a635eee9f016b",
+          "link": "https://stellar.expert/explorer/testnet/tx/642796e2932bbc22603f0b6d896e18dd71387da55c6ff928867a635eee9f016b"
+        },
+        {
+          "lender": "GCPB46ZJCSATTGCM5AQCGNC7EMYNVQ4E2AU26D7HJZSGJ5XLGZHD2CAC",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 29,
+          "fee_xlm": 0.0011474,
+          "hash": "80c3d53dfab5f4e314ec436583353eec16a4bf237ecb03f22607482cf4213375",
+          "link": "https://stellar.expert/explorer/testnet/tx/80c3d53dfab5f4e314ec436583353eec16a4bf237ecb03f22607482cf4213375"
+        },
+        {
+          "lender": "GDF2NAFCOZARW6V7SFGPAHDPTWJANFLTVRKRCCTWIZH2QXFZKZWFETZU",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 30,
+          "fee_xlm": 0.0011474,
+          "hash": "32fac31da85d2d878fc08b89b60002e699e3e05c611564bdc5e2109fdfb83261",
+          "link": "https://stellar.expert/explorer/testnet/tx/32fac31da85d2d878fc08b89b60002e699e3e05c611564bdc5e2109fdfb83261"
+        },
+        {
+          "lender": "GCVABUI2THLS4I3ZSCRLZGJHNQ7N4TT3GI5MP6FAOWIAJV4RYSRXDGR5",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 31,
+          "fee_xlm": 0.0011474,
+          "hash": "dd92fed5f86a4dffb4884a04c9b5060c189089ec96817675041e4a832ddf5512",
+          "link": "https://stellar.expert/explorer/testnet/tx/dd92fed5f86a4dffb4884a04c9b5060c189089ec96817675041e4a832ddf5512"
+        },
+        {
+          "lender": "GBHKJHT5FNGUHBPFAFL5VF7Y473AEMKZRWGCI65QSCGU7A7FCKAYLDK7",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 32,
+          "fee_xlm": 0.0011474,
+          "hash": "34ff5c393e8c5c7d7c1cbf4cc048d58bc7a60767b707867a75616af6cfaacf86",
+          "link": "https://stellar.expert/explorer/testnet/tx/34ff5c393e8c5c7d7c1cbf4cc048d58bc7a60767b707867a75616af6cfaacf86"
+        },
+        {
+          "lender": "GDZ5AD5ADN5AL23C7KANASZRYHRMG63TJUYV2XV3WHT5AMUK6GLRGX7Y",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 34,
+          "fee_xlm": 0.0011474,
+          "hash": "6673d8413476c5f44f380a956af2c10ef6e3217e5725423faf22830ed4376eeb",
+          "link": "https://stellar.expert/explorer/testnet/tx/6673d8413476c5f44f380a956af2c10ef6e3217e5725423faf22830ed4376eeb"
+        },
+        {
+          "lender": "GBGNK6L4RDMJ2YDY2M534UKFVN5YTKOTSV5B4MDVGH7TTTVNI2LHRS4S",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 36,
+          "fee_xlm": 0.0011474,
+          "hash": "df28faf5cbec2adc99fca5e7bf519334778bc9d0627690694043b39c641cf904",
+          "link": "https://stellar.expert/explorer/testnet/tx/df28faf5cbec2adc99fca5e7bf519334778bc9d0627690694043b39c641cf904"
+        },
+        {
+          "lender": "GB6YFHAY3DH2MMVFBPB3TCRQ3RBT3HYJCCMTGTMNNOSMLKLIR5MPH52B",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 37,
+          "fee_xlm": 0.0011474,
+          "hash": "bbf7553ca4d3a46bdeddf540dc17ea51d96bcf88b66f1cfe4591f2ee3c055f16",
+          "link": "https://stellar.expert/explorer/testnet/tx/bbf7553ca4d3a46bdeddf540dc17ea51d96bcf88b66f1cfe4591f2ee3c055f16"
+        },
+        {
+          "lender": "GAF6JTDLCZWTE362QVSPPGYCA44OBUUOT6LJSOAGW3AQJO3L2EIPRUPX",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 42,
+          "fee_xlm": 0.0011474,
+          "hash": "5519f5b457ca1dce5dafbba0301059f68177aaf4890bac9abf42d3796f2136f0",
+          "link": "https://stellar.expert/explorer/testnet/tx/5519f5b457ca1dce5dafbba0301059f68177aaf4890bac9abf42d3796f2136f0"
+        },
+        {
+          "lender": "GD5D74QATQZYHAA455AN3JEHZTCX2CD5X44DW6K4YHTFKGZJXXLDID6E",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 44,
+          "fee_xlm": 0.0011474,
+          "hash": "9f828b3481f580784a608b0020f14836d691a57feb83a96fc2746e9aa8f94637",
+          "link": "https://stellar.expert/explorer/testnet/tx/9f828b3481f580784a608b0020f14836d691a57feb83a96fc2746e9aa8f94637"
+        },
+        {
+          "lender": "GBXDPGG4JSJXMGPIV7CBPNKD2XZHRCVLJ7QHD7A7RHY7ZJ5L4JSMYXW7",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 45,
+          "fee_xlm": 0.0011474,
+          "hash": "3ab856aa05a240c6a7fdbcaea5b2103e15ecbbded070d5a0572499ff7e6bb3aa",
+          "link": "https://stellar.expert/explorer/testnet/tx/3ab856aa05a240c6a7fdbcaea5b2103e15ecbbded070d5a0572499ff7e6bb3aa"
+        },
+        {
+          "lender": "GCCYP5H5FOB7EMTQBHTBUC7V2SIE3MJHUX6VCI3G7L2XHQSB6HSWLMTH",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 46,
+          "fee_xlm": 0.0011474,
+          "hash": "91f92436db6c33c810c97a7a08d42d43da9811552e16e3c4c7941ac40df01bb7",
+          "link": "https://stellar.expert/explorer/testnet/tx/91f92436db6c33c810c97a7a08d42d43da9811552e16e3c4c7941ac40df01bb7"
+        },
+        {
+          "lender": "GDKQ32XC2372HMNTBHH47QOQPZQFICN25R2UQPKAV43CNHYJIQH3LRMK",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420904,
+          "order": 47,
+          "fee_xlm": 0.0011474,
+          "hash": "1e407b6b34d64068567b1d957d840ed73677ccc847753509f8aa16a968eea5c2",
+          "link": "https://stellar.expert/explorer/testnet/tx/1e407b6b34d64068567b1d957d840ed73677ccc847753509f8aa16a968eea5c2"
+        },
+        {
+          "lender": "GCHQCM7NOFJD2RNDCIJXXTT4UH3NEO573AGEGPVCGZXWTXET2R5YODUL",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420905,
+          "order": 31,
+          "fee_xlm": 0.0011474,
+          "hash": "a37dea6c14366041d5f751496138f4f8795427f90b3d25219fc09e076deb9407",
+          "link": "https://stellar.expert/explorer/testnet/tx/a37dea6c14366041d5f751496138f4f8795427f90b3d25219fc09e076deb9407"
+        },
+        {
+          "lender": "GADZ3B4ZGAQN645AOXVVXIMFT72KK7JWW7EO5OVA6EDM6EXTZJQDARR4",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420905,
+          "order": 38,
+          "fee_xlm": 0.0011474,
+          "hash": "8f4571521b2ba36c3e2cf26e10d774dc71c0d4fd758b9d117472a9b6c3efa3df",
+          "link": "https://stellar.expert/explorer/testnet/tx/8f4571521b2ba36c3e2cf26e10d774dc71c0d4fd758b9d117472a9b6c3efa3df"
+        }
+      ]
+    },
+    {
+      "invoice": "b2fa4c48cba97c8086210929ddd949c40f6f0b091310e2cba1a12fd6dd341ed0",
+      "advance_usdc": 0.9142848,
+      "lenders": 20,
+      "paid": 1,
+      "refused": 19,
+      "sent_within_ms": 6363,
+      "ledgers": [
+        6420914,
+        6420915
+      ],
+      "problems": [],
+      "entries": [
+        {
+          "lender": "GCYFZVNPQNW2WWW5NJSMMDPJEB5NJ4OQX5I2XDVFKA4K23G4AYUFYCCM",
+          "outcome": "PLEDGED",
+          "ledger": 6420914,
+          "order": 22,
+          "fee_xlm": 0.0020758,
+          "hash": "e2f3996d599e45f9c2a08e2078a5ab52a3088dd59c08e7eaaeec38521470a391",
+          "link": "https://stellar.expert/explorer/testnet/tx/e2f3996d599e45f9c2a08e2078a5ab52a3088dd59c08e7eaaeec38521470a391"
+        },
+        {
+          "lender": "GDF2NAFCOZARW6V7SFGPAHDPTWJANFLTVRKRCCTWIZH2QXFZKZWFETZU",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 27,
+          "fee_xlm": 0.0011474,
+          "hash": "c4a001258cba3f4b39db2bad1b417e3a5ea5c3707d42906af07349e9a3c59751",
+          "link": "https://stellar.expert/explorer/testnet/tx/c4a001258cba3f4b39db2bad1b417e3a5ea5c3707d42906af07349e9a3c59751"
+        },
+        {
+          "lender": "GBPBNQHXGEAEKV7Z53VRNRIK2R3CT4KU46XJVADXLDZTFYDEYGDH7GKL",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 29,
+          "fee_xlm": 0.0011474,
+          "hash": "7622bfa04ed3706c04fdef8a4d4292c147e33620aaf50c25b02b6eb19143d2cb",
+          "link": "https://stellar.expert/explorer/testnet/tx/7622bfa04ed3706c04fdef8a4d4292c147e33620aaf50c25b02b6eb19143d2cb"
+        },
+        {
+          "lender": "GBHKJHT5FNGUHBPFAFL5VF7Y473AEMKZRWGCI65QSCGU7A7FCKAYLDK7",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 34,
+          "fee_xlm": 0.0011474,
+          "hash": "0802a4f37ea758f008d9328bd5465af371ba9511c09d4ba7dca4f2c75ef07ab1",
+          "link": "https://stellar.expert/explorer/testnet/tx/0802a4f37ea758f008d9328bd5465af371ba9511c09d4ba7dca4f2c75ef07ab1"
+        },
+        {
+          "lender": "GCCYP5H5FOB7EMTQBHTBUC7V2SIE3MJHUX6VCI3G7L2XHQSB6HSWLMTH",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 36,
+          "fee_xlm": 0.0011474,
+          "hash": "517ae9393de8e7e06d942e706f614f52ec1f043d32f662874f09d6aa078e8547",
+          "link": "https://stellar.expert/explorer/testnet/tx/517ae9393de8e7e06d942e706f614f52ec1f043d32f662874f09d6aa078e8547"
+        },
+        {
+          "lender": "GCHQCM7NOFJD2RNDCIJXXTT4UH3NEO573AGEGPVCGZXWTXET2R5YODUL",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 37,
+          "fee_xlm": 0.0011474,
+          "hash": "5d94ec18166c56ad6139f6f574295574ece24ce3703ee4ccac59a331c4260f90",
+          "link": "https://stellar.expert/explorer/testnet/tx/5d94ec18166c56ad6139f6f574295574ece24ce3703ee4ccac59a331c4260f90"
+        },
+        {
+          "lender": "GDKQ32XC2372HMNTBHH47QOQPZQFICN25R2UQPKAV43CNHYJIQH3LRMK",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 40,
+          "fee_xlm": 0.0011474,
+          "hash": "e21b7a33d5c79562f8f062b41b727c86fe7ffce21c2eda927f39366e525ad0c8",
+          "link": "https://stellar.expert/explorer/testnet/tx/e21b7a33d5c79562f8f062b41b727c86fe7ffce21c2eda927f39366e525ad0c8"
+        },
+        {
+          "lender": "GCEYGOM3VMW2BJRGAP2FI2XA2XKOZYAQEE75QCY6UZKULADCFXSG6ABT",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 44,
+          "fee_xlm": 0.0011474,
+          "hash": "81b93b0d6fec330e9075c54da2b4b24b9c60507cfb056fbb116eca9fe0c1a8b4",
+          "link": "https://stellar.expert/explorer/testnet/tx/81b93b0d6fec330e9075c54da2b4b24b9c60507cfb056fbb116eca9fe0c1a8b4"
+        },
+        {
+          "lender": "GB6YFHAY3DH2MMVFBPB3TCRQ3RBT3HYJCCMTGTMNNOSMLKLIR5MPH52B",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 50,
+          "fee_xlm": 0.0011474,
+          "hash": "e2610ceacb57fb65c450e412a4468edff6479e545cc5cfd7e4e488c7ea3d37d7",
+          "link": "https://stellar.expert/explorer/testnet/tx/e2610ceacb57fb65c450e412a4468edff6479e545cc5cfd7e4e488c7ea3d37d7"
+        },
+        {
+          "lender": "GCVABUI2THLS4I3ZSCRLZGJHNQ7N4TT3GI5MP6FAOWIAJV4RYSRXDGR5",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 51,
+          "fee_xlm": 0.0011474,
+          "hash": "36c712c109ddb27014f5eff5e083dddaa934b67ff5e29d38b5ceebdf4e08f375",
+          "link": "https://stellar.expert/explorer/testnet/tx/36c712c109ddb27014f5eff5e083dddaa934b67ff5e29d38b5ceebdf4e08f375"
+        },
+        {
+          "lender": "GBXDPGG4JSJXMGPIV7CBPNKD2XZHRCVLJ7QHD7A7RHY7ZJ5L4JSMYXW7",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 52,
+          "fee_xlm": 0.0011474,
+          "hash": "8b852b76dbe7428e720af14142623fcc162cad4e7370a33694e355aaadd536d7",
+          "link": "https://stellar.expert/explorer/testnet/tx/8b852b76dbe7428e720af14142623fcc162cad4e7370a33694e355aaadd536d7"
+        },
+        {
+          "lender": "GCPB46ZJCSATTGCM5AQCGNC7EMYNVQ4E2AU26D7HJZSGJ5XLGZHD2CAC",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 53,
+          "fee_xlm": 0.0011474,
+          "hash": "67e41d130d28fb139a60e23f5caaee8c45b8571981adcc50aeaee784caa585d9",
+          "link": "https://stellar.expert/explorer/testnet/tx/67e41d130d28fb139a60e23f5caaee8c45b8571981adcc50aeaee784caa585d9"
+        },
+        {
+          "lender": "GDIQYS43DF7MWFRQOUPZV3BWZXRYTVQ6EXWWRCZEO5P6SW2AHO4CJPHI",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420914,
+          "order": 54,
+          "fee_xlm": 0.0011474,
+          "hash": "26f8036ad0b4543348bca68c46107fbdef1d02d07eca0c8ad48f2dad69a0b48a",
+          "link": "https://stellar.expert/explorer/testnet/tx/26f8036ad0b4543348bca68c46107fbdef1d02d07eca0c8ad48f2dad69a0b48a"
+        },
+        {
+          "lender": "GBGNK6L4RDMJ2YDY2M534UKFVN5YTKOTSV5B4MDVGH7TTTVNI2LHRS4S",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420915,
+          "order": 24,
+          "fee_xlm": 0.0011474,
+          "hash": "3b8c5564a792f7eb08094a3ccd52b7987fbd5cfc3b4f7dd5659fc854f1aeb880",
+          "link": "https://stellar.expert/explorer/testnet/tx/3b8c5564a792f7eb08094a3ccd52b7987fbd5cfc3b4f7dd5659fc854f1aeb880"
+        },
+        {
+          "lender": "GCNEKU4WWVNZGQ5JGLP3NANLVXNULVOOUKMI3MEZJAXO33NKK74P64BI",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420915,
+          "order": 25,
+          "fee_xlm": 0.0011474,
+          "hash": "a39fada3a22631fde8b7f8ffdb7fb89a2147d57773d056eb1bb40f33c3579318",
+          "link": "https://stellar.expert/explorer/testnet/tx/a39fada3a22631fde8b7f8ffdb7fb89a2147d57773d056eb1bb40f33c3579318"
+        },
+        {
+          "lender": "GADZ3B4ZGAQN645AOXVVXIMFT72KK7JWW7EO5OVA6EDM6EXTZJQDARR4",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420915,
+          "order": 29,
+          "fee_xlm": 0.0011474,
+          "hash": "2a991a2ab70d53200ca98cff25938110ce61ba84531a76eed3f8533a3b21885d",
+          "link": "https://stellar.expert/explorer/testnet/tx/2a991a2ab70d53200ca98cff25938110ce61ba84531a76eed3f8533a3b21885d"
+        },
+        {
+          "lender": "GD5D74QATQZYHAA455AN3JEHZTCX2CD5X44DW6K4YHTFKGZJXXLDID6E",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420915,
+          "order": 32,
+          "fee_xlm": 0.0011474,
+          "hash": "e3e80954e09b79c28898aee999ff69c75c892bf1d331f4782427ed4501115a28",
+          "link": "https://stellar.expert/explorer/testnet/tx/e3e80954e09b79c28898aee999ff69c75c892bf1d331f4782427ed4501115a28"
+        },
+        {
+          "lender": "GDZ5AD5ADN5AL23C7KANASZRYHRMG63TJUYV2XV3WHT5AMUK6GLRGX7Y",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420915,
+          "order": 36,
+          "fee_xlm": 0.0011474,
+          "hash": "f7342f83ce3365b6f1537505fdf9943a3bae9bd582fa0e61ccef48252f0ea290",
+          "link": "https://stellar.expert/explorer/testnet/tx/f7342f83ce3365b6f1537505fdf9943a3bae9bd582fa0e61ccef48252f0ea290"
+        },
+        {
+          "lender": "GDNLZFNOWQVPEFJOSKWDQYUXVKNH4WBTQRVDIMPQCUAFDRQQV6LOXZLO",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420915,
+          "order": 39,
+          "fee_xlm": 0.0011474,
+          "hash": "dd4e4bf68221b68c29dad06bbcd846bdef7ea4437bb26c94a0cf1ff74deab6fd",
+          "link": "https://stellar.expert/explorer/testnet/tx/dd4e4bf68221b68c29dad06bbcd846bdef7ea4437bb26c94a0cf1ff74deab6fd"
+        },
+        {
+          "lender": "GAF6JTDLCZWTE362QVSPPGYCA44OBUUOT6LJSOAGW3AQJO3L2EIPRUPX",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420915,
+          "order": 47,
+          "fee_xlm": 0.0011474,
+          "hash": "6dd38b8e155c4cd06a8a2d5d952f21ee097d2aebd9ff3860195d4d80c130ba27",
+          "link": "https://stellar.expert/explorer/testnet/tx/6dd38b8e155c4cd06a8a2d5d952f21ee097d2aebd9ff3860195d4d80c130ba27"
+        }
+      ]
+    },
+    {
+      "invoice": "3321320f79d946e55759f28423f8c0f65e6e68a09fb06fd5aa4426e307a3db85",
+      "advance_usdc": 0.923076,
+      "lenders": 20,
+      "paid": 1,
+      "refused": 19,
+      "sent_within_ms": 6492,
+      "ledgers": [
+        6420923,
+        6420924
+      ],
+      "problems": [],
+      "entries": [
+        {
+          "lender": "GBXDPGG4JSJXMGPIV7CBPNKD2XZHRCVLJ7QHD7A7RHY7ZJ5L4JSMYXW7",
+          "outcome": "PLEDGED",
+          "ledger": 6420923,
+          "order": 18,
+          "fee_xlm": 0.0020758,
+          "hash": "c3e1498f47faa1c847cd02d14c7d240389a29739788fbc475b48d37a6317df19",
+          "link": "https://stellar.expert/explorer/testnet/tx/c3e1498f47faa1c847cd02d14c7d240389a29739788fbc475b48d37a6317df19"
+        },
+        {
+          "lender": "GAF6JTDLCZWTE362QVSPPGYCA44OBUUOT6LJSOAGW3AQJO3L2EIPRUPX",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 23,
+          "fee_xlm": 0.0011474,
+          "hash": "faf61ec0bebcf72f3818f00fae2ca88ae09d429e0f268c2c18e5f34f6a641124",
+          "link": "https://stellar.expert/explorer/testnet/tx/faf61ec0bebcf72f3818f00fae2ca88ae09d429e0f268c2c18e5f34f6a641124"
+        },
+        {
+          "lender": "GADZ3B4ZGAQN645AOXVVXIMFT72KK7JWW7EO5OVA6EDM6EXTZJQDARR4",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 24,
+          "fee_xlm": 0.0011474,
+          "hash": "86918ac427eb3d512926e57622cada2dc822125d62ec958d71e85f552e3152b9",
+          "link": "https://stellar.expert/explorer/testnet/tx/86918ac427eb3d512926e57622cada2dc822125d62ec958d71e85f552e3152b9"
+        },
+        {
+          "lender": "GBGNK6L4RDMJ2YDY2M534UKFVN5YTKOTSV5B4MDVGH7TTTVNI2LHRS4S",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 26,
+          "fee_xlm": 0.0011474,
+          "hash": "835a810dee9b727364d2bc99bb5125766439d73c180c9bc9511a313334f9a8ec",
+          "link": "https://stellar.expert/explorer/testnet/tx/835a810dee9b727364d2bc99bb5125766439d73c180c9bc9511a313334f9a8ec"
+        },
+        {
+          "lender": "GCNEKU4WWVNZGQ5JGLP3NANLVXNULVOOUKMI3MEZJAXO33NKK74P64BI",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 27,
+          "fee_xlm": 0.0011474,
+          "hash": "c001baf2258485e43c6ac2b462fcd78a213038bffbc6f468195aeacb3b5cdd56",
+          "link": "https://stellar.expert/explorer/testnet/tx/c001baf2258485e43c6ac2b462fcd78a213038bffbc6f468195aeacb3b5cdd56"
+        },
+        {
+          "lender": "GDNLZFNOWQVPEFJOSKWDQYUXVKNH4WBTQRVDIMPQCUAFDRQQV6LOXZLO",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 29,
+          "fee_xlm": 0.0011474,
+          "hash": "bc4c0dc163122a4e11139194e215433bdf6bf773cacc76e28b664ac0f499e60c",
+          "link": "https://stellar.expert/explorer/testnet/tx/bc4c0dc163122a4e11139194e215433bdf6bf773cacc76e28b664ac0f499e60c"
+        },
+        {
+          "lender": "GBHKJHT5FNGUHBPFAFL5VF7Y473AEMKZRWGCI65QSCGU7A7FCKAYLDK7",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 32,
+          "fee_xlm": 0.0011474,
+          "hash": "dbdab7aca1a0620f0b5256101c372d5e9ac5bfb083b0af02e078500337d722ba",
+          "link": "https://stellar.expert/explorer/testnet/tx/dbdab7aca1a0620f0b5256101c372d5e9ac5bfb083b0af02e078500337d722ba"
+        },
+        {
+          "lender": "GCVABUI2THLS4I3ZSCRLZGJHNQ7N4TT3GI5MP6FAOWIAJV4RYSRXDGR5",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 34,
+          "fee_xlm": 0.0011474,
+          "hash": "0b60b9c5d0d567955db86244868a88de02dfcf4984fbdf95804d0d0c567aa5f2",
+          "link": "https://stellar.expert/explorer/testnet/tx/0b60b9c5d0d567955db86244868a88de02dfcf4984fbdf95804d0d0c567aa5f2"
+        },
+        {
+          "lender": "GDIQYS43DF7MWFRQOUPZV3BWZXRYTVQ6EXWWRCZEO5P6SW2AHO4CJPHI",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 35,
+          "fee_xlm": 0.0011474,
+          "hash": "758f437049b7f6a49873dbdcafad4b3156227be9bea84d3855963d7d6d75346c",
+          "link": "https://stellar.expert/explorer/testnet/tx/758f437049b7f6a49873dbdcafad4b3156227be9bea84d3855963d7d6d75346c"
+        },
+        {
+          "lender": "GD5D74QATQZYHAA455AN3JEHZTCX2CD5X44DW6K4YHTFKGZJXXLDID6E",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 39,
+          "fee_xlm": 0.0011474,
+          "hash": "fedbebfbc9baf04a6f212d7d3281555e55baf6abc7fe924c07c27063d022df7d",
+          "link": "https://stellar.expert/explorer/testnet/tx/fedbebfbc9baf04a6f212d7d3281555e55baf6abc7fe924c07c27063d022df7d"
+        },
+        {
+          "lender": "GCEYGOM3VMW2BJRGAP2FI2XA2XKOZYAQEE75QCY6UZKULADCFXSG6ABT",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 40,
+          "fee_xlm": 0.0011474,
+          "hash": "5d67bcddf7d8e5b1ce0c8c2073a911318a45208e2dfe04e985f458c4a5c83f48",
+          "link": "https://stellar.expert/explorer/testnet/tx/5d67bcddf7d8e5b1ce0c8c2073a911318a45208e2dfe04e985f458c4a5c83f48"
+        },
+        {
+          "lender": "GCHQCM7NOFJD2RNDCIJXXTT4UH3NEO573AGEGPVCGZXWTXET2R5YODUL",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 41,
+          "fee_xlm": 0.0011474,
+          "hash": "ac7a5dfd7a2a90fb70be4ded64eba7cca5d3a3de1e02689137c1b151f194ab57",
+          "link": "https://stellar.expert/explorer/testnet/tx/ac7a5dfd7a2a90fb70be4ded64eba7cca5d3a3de1e02689137c1b151f194ab57"
+        },
+        {
+          "lender": "GCYFZVNPQNW2WWW5NJSMMDPJEB5NJ4OQX5I2XDVFKA4K23G4AYUFYCCM",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 44,
+          "fee_xlm": 0.0011474,
+          "hash": "efcbcc0a736ea6d5e0e7c9174f595a9995f127b91a332a6af8c4a8a5969f3e11",
+          "link": "https://stellar.expert/explorer/testnet/tx/efcbcc0a736ea6d5e0e7c9174f595a9995f127b91a332a6af8c4a8a5969f3e11"
+        },
+        {
+          "lender": "GDF2NAFCOZARW6V7SFGPAHDPTWJANFLTVRKRCCTWIZH2QXFZKZWFETZU",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 45,
+          "fee_xlm": 0.0011474,
+          "hash": "2a8228b58978d98ab9675477b5909a3cc74b521f38616cf7d3fe7001d0b12cb4",
+          "link": "https://stellar.expert/explorer/testnet/tx/2a8228b58978d98ab9675477b5909a3cc74b521f38616cf7d3fe7001d0b12cb4"
+        },
+        {
+          "lender": "GCCYP5H5FOB7EMTQBHTBUC7V2SIE3MJHUX6VCI3G7L2XHQSB6HSWLMTH",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420923,
+          "order": 48,
+          "fee_xlm": 0.0011474,
+          "hash": "08936dfe9a2854df37f9df32c6f9d6267ae9ccb044cb21c86bb6bebd066a302d",
+          "link": "https://stellar.expert/explorer/testnet/tx/08936dfe9a2854df37f9df32c6f9d6267ae9ccb044cb21c86bb6bebd066a302d"
+        },
+        {
+          "lender": "GDKQ32XC2372HMNTBHH47QOQPZQFICN25R2UQPKAV43CNHYJIQH3LRMK",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420924,
+          "order": 18,
+          "fee_xlm": 0.0011474,
+          "hash": "8be50e8b24f07bf2aa5323b71c320de7fbb3cc65d2416ca24177affef5218cba",
+          "link": "https://stellar.expert/explorer/testnet/tx/8be50e8b24f07bf2aa5323b71c320de7fbb3cc65d2416ca24177affef5218cba"
+        },
+        {
+          "lender": "GDZ5AD5ADN5AL23C7KANASZRYHRMG63TJUYV2XV3WHT5AMUK6GLRGX7Y",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420924,
+          "order": 23,
+          "fee_xlm": 0.0011474,
+          "hash": "36624e7e4c4b512aad4099af659be74d5048cf86e52cc7693042a6c1324e5174",
+          "link": "https://stellar.expert/explorer/testnet/tx/36624e7e4c4b512aad4099af659be74d5048cf86e52cc7693042a6c1324e5174"
+        },
+        {
+          "lender": "GB6YFHAY3DH2MMVFBPB3TCRQ3RBT3HYJCCMTGTMNNOSMLKLIR5MPH52B",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420924,
+          "order": 32,
+          "fee_xlm": 0.0011474,
+          "hash": "b52e881e999237a5eeac5e984085b78b6ab9f5e4603576d65b51d71f82c12a06",
+          "link": "https://stellar.expert/explorer/testnet/tx/b52e881e999237a5eeac5e984085b78b6ab9f5e4603576d65b51d71f82c12a06"
+        },
+        {
+          "lender": "GCPB46ZJCSATTGCM5AQCGNC7EMYNVQ4E2AU26D7HJZSGJ5XLGZHD2CAC",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420924,
+          "order": 33,
+          "fee_xlm": 0.0011474,
+          "hash": "cb01f7df44f139f78997905c18e728f4d02f72ea376e56f4dd77e9e790ff7694",
+          "link": "https://stellar.expert/explorer/testnet/tx/cb01f7df44f139f78997905c18e728f4d02f72ea376e56f4dd77e9e790ff7694"
+        },
+        {
+          "lender": "GBPBNQHXGEAEKV7Z53VRNRIK2R3CT4KU46XJVADXLDZTFYDEYGDH7GKL",
+          "outcome": "AlreadyPledged",
+          "ledger": 6420924,
+          "order": 36,
+          "fee_xlm": 0.0011474,
+          "hash": "96c5604a8071d1be1e8a18dbe3fa71d7d04655b6d94972f6cb297f5004a7ec9f",
+          "link": "https://stellar.expert/explorer/testnet/tx/96c5604a8071d1be1e8a18dbe3fa71d7d04655b6d94972f6cb297f5004a7ec9f"
+        }
+      ]
+    }
+  ]
+}

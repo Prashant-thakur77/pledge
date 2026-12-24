@@ -282,3 +282,8 @@ paid an address that the register's answer does not contain, and the test found 
 notice of assignment. A stranger's letter that says "pay us now" is also how invoice fraud works, so ours does not ask to be believed: it
 gives the public record, the account that holds the invoice, and a code that opens the payment page, where the contract picks the receiver.
 The register holds no names, so the holder types them, and they stay in the browser.
+
+**73. The answer can be old, the payment cannot.** Any list of financed invoices has a gap between the question and the payment, and two
+lenders can both be told "free" inside it. We did not make the answer faster. The payment itself takes the invoice, in one transaction, so
+the gap has no effect. The race tests this with 20 accounts that all got a "free" answer before any of them paid. We checked the
+balances and not only the refusals, because a refusal that still cost the lender its money would be worth nothing.

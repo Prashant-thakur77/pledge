@@ -137,6 +137,30 @@ contract refuses another payment. The script had not recorded which ledger the s
 be proven. It now records the ledger, repeats any answer from before the last change, and was run again in full. The first
 result is kept in [`soak_run1.json`](../eval/results/soak_run1.json).
 
+## Twenty lenders at once
+
+A list that only answers questions fails here: twenty lenders ask, all twenty hear "it is free", and all twenty pay. So we did that on
+testnet. Twenty accounts asked the register about one invoice, and every one was told that it could have it. Each signed a payment, and
+all payments were sent right after a ledger closed.
+
+<!-- numbers:race -->
+| Race | Sent within | Ledgers | Paid | Refused | The payment that won |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1.0 s | 6,420,886 | 1 | 19 | [46529e53](https://stellar.expert/explorer/testnet/tx/46529e531f9740e6d7869cc2756186fd2a141d861a801ce0318b4573e1ca3af4) |
+| 2 | 3.4 s | 6,420,894 and 6,420,895 | 1 | 19 | [1cbad2a6](https://stellar.expert/explorer/testnet/tx/1cbad2a60bb19560766deb2e69f5352bad76dd15b1dbc749913a251f8c6c8cb9) |
+| 3 | 4.5 s | 6,420,904 and 6,420,905 | 1 | 19 | [dbb92d7c](https://stellar.expert/explorer/testnet/tx/dbb92d7cfce890f90f6d390c280794b60f5bcaef7ec2581f62c37788dea79d30) |
+| 4 | 6.4 s | 6,420,914 and 6,420,915 | 1 | 19 | [e2f3996d](https://stellar.expert/explorer/testnet/tx/e2f3996d599e45f9c2a08e2078a5ab52a3088dd59c08e7eaaeec38521470a391) |
+| 5 | 6.5 s | 6,420,923 and 6,420,924 | 1 | 19 | [c3e1498f](https://stellar.expert/explorer/testnet/tx/c3e1498f47faa1c847cd02d14c7d240389a29739788fbc475b48d37a6317df19) |
+
+Together the lenders offered 90.55 USDC, and the seller got 4.53. A refused lender paid only the network fee, at most 0.0011 XLM.
+<!-- /numbers -->
+
+The script compares every balance before and after. Each refusal had the reason `AlreadyPledged`, and only the winner's money moved. The
+invoices are synthetic and carry a TEST key. Every payment and its place in the ledger is in [`race.json`](../eval/results/race.json).
+While we wrote the script it held ten more races, and all ten ended the same way: one paid, nineteen refused. Two of those runs stopped before
+their last race. In one, the account that plays the buyer had run out of money. In the other, a lender heard "no" before the start, and the
+script had not kept the reason. It does now.
+
 ## How long does it take?
 
 <!-- numbers:latency -->
@@ -189,18 +213,59 @@ the `local` command shown.
 | Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.6 s | testnet, version 2 | `node eval/x402_check.ts` |
 | Explorer index against the chain | 506 random operations, 0 differences | a local network | `node eval/indexer_check.ts local 500` |
 | One invoice sold to two copies of a lending app | without the register they paid 7.33 USDC, with it 3.66 USDC; the refused sale moved 0 USDC | testnet, version 2 | `node eval/two_lenders.ts testnet` |
+| 20 lenders send money for one invoice at the same moment | 5 races: 5 payments accepted, 95 refused; 0 balances were wrong | testnet, version 2 | `node eval/race.ts testnet` |
 | Notes and the vault on testnet | 13 steps, 0 refusals that moved money; one vault share went from 1.0000 to 1.0444 USDC | testnet, version 2 | `node eval/notes_vault_check.ts testnet` |
 | A buyer confirms an invoice with an ML-DSA-44 signature on testnet | 3,122,163 instructions, 0.8% of the limit | testnet, version 1 | `node eval/accounts_check.ts testnet` |
 | An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | testnet, version 1 | `node eval/accounts_check.ts testnet` |
 | Register an invoice by a zero-knowledge proof | 28.6% of the limit, 0.016 XLM; 10.6 s to make the first proof in a browser | testnet, a register of its own | `node eval/private_check.ts testnet` |
 | Euro price that several oracles agree on | 3 sources, 0.08% apart; with a MOCK source at twice the price: no price | testnet | `node eval/price_guard_check.ts testnet` |
+| The tests notice when a contract is wrong | 1,667 of 1,667 small bugs, put in one at a time | this machine | `node eval/mutants.ts` |
 | Live pages, Lighthouse | accessibility 100, performance 98 or better | the live site | `node eval/lighthouse.ts <url>` |
 <!-- /numbers -->
 
 ## Tests
 
 <!-- numbers:checks -->
-246 contract tests, 146 tests of the packages and services, and 45 browser tests. 96.8% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 10,385 runs of contract operations, 11,434 of whole documents and 2,324,389 of the parsers alone.
+246 contract tests, 146 tests of the packages and services, and 45 browser tests. 96.8% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 10,385 runs of contract operations, 11,434 of whole documents and 2,324,389 of the parsers alone. We also broke the contracts on purpose, 1,667 times, one small bug at a time. The tests noticed every bug.
 <!-- /numbers -->
 
 Repeat it: `node eval/checks.ts`.
+
+### Would the tests notice a bug?
+
+Coverage says that a line ran, not that anyone looked at the answer. So we break the contracts on purpose and see whether a test
+fails.
+
+<!-- numbers:mutants -->
+1,667 small bugs were put into the contracts, one at a time: a comparison turned around, a step left out, a sum made a product. The tests noticed every one.
+
+| Contract | Bugs put in | Noticed |
+| --- | --- | --- |
+| `pledge-kit` | 108 | 108 |
+| `pledge-local-pay` | 40 | 40 |
+| `agent-account` | 45 | 45 |
+| `pq-account` | 9 | 9 |
+| `pledge-crypto` | 274 | 274 |
+| `pledge-registry` | 388 | 388 |
+| `pledge-passport` | 78 | 78 |
+| `pledge-cover` | 268 | 268 |
+| `pledge-vault` | 219 | 219 |
+| `pledge-note` | 53 | 53 |
+| `pledge-notes` | 9 | 9 |
+| `price-guard` | 93 | 93 |
+| `example-lender` | 83 | 83 |
+
+Another 17 changes are not in the table, because the changed code does the same thing and no test could tell:
+
+- Taking nothing from an allowance stores it again unchanged.
+- The two halves of a byte share no bit, so OR and XOR give the same byte.
+- Two characters outside the alphabet at the end cancel out here, but leave spare bits, which are refused with the same error.
+- A number that starts with a point has no whole digits, and is refused with the same error a few lines later.
+- A signature equal to the modulus is zero modulo it, and zero never matches an encoded hash.
+- The shifted limb and the bit carried into it share no bit.
+- Skipping this subtraction leaves a number with the same remainder, and the last product reduces it.
+- The proposal that ran is deleted in the same call, so it cannot run again whether or not its own number is allowed.
+- The step is recorded only if it changes what was seen, and a step seen before changes nothing.
+<!-- /numbers -->
+
+Repeat it: `node eval/mutants.ts`. It takes about two hours and needs cargo-mutants.
