@@ -128,6 +128,44 @@ fn a_changed_proof_is_refused() {
 }
 
 #[test]
+fn no_broken_proof_stops_the_contract() {
+    let w = world(None);
+    w.env.cost_estimate().budget().reset_unlimited();
+    let good = claim(&w, "invoice");
+    let bytes: Vec<u8> = good.proof.iter().collect();
+    // The orders of the curve's two fields, where numbers start to repeat.
+    const BASE: &str = "30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd47";
+    const SCALAR: &str = "30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001";
+    let edges = [[0; 32], [0xff; 32], word(BASE), word(SCALAR), {
+        let mut one = [0; 32];
+        one[31] = 1;
+        one
+    }];
+    for at in 0..bytes.len() / 32 {
+        for (i, edge) in edges.iter().enumerate() {
+            let mut proof = bytes.clone();
+            if proof[32 * at..][..32] == edge[..] {
+                continue;
+            }
+            proof[32 * at..][..32].copy_from_slice(edge);
+            let e = Evidence::IndiaProof(ProofClaim {
+                proof: Bytes::from_slice(&w.env, &proof),
+                ..good.clone()
+            });
+            assert_eq!(
+                w.reg.try_inspect(&w.seller, &e),
+                Err(Ok(Error::BadProof)),
+                "word {at}, value {i}"
+            );
+        }
+    }
+}
+
+fn word(hex: &str) -> [u8; 32] {
+    core::array::from_fn(|i| u8::from_str_radix(&hex[2 * i..][..2], 16).unwrap())
+}
+
+#[test]
 fn every_shown_value_is_part_of_the_proof() {
     let w = world(None);
     let good = claim(&w, "invoice");

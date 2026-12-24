@@ -1,0 +1,168 @@
+{
+  "generated_at": "2026-12-24T09:38:14.873Z",
+  "commit": "959fb331e23095c1da89e6ed61c6b0d2838f5fb8",
+  "uncommitted_changes": false,
+  "network": "testnet",
+  "register": {
+    "contract": "CBRZ4T3ICMYONGLMT2DBUM6GVFAXGNN3W3P5FA7MJD326HPXBEUN46Y3",
+    "throwaway": true,
+    "version": 3,
+    "wasm_hash": "2ed71bbe486269704e98607cbc69d84b56ba954f36338447f29aa0254279298d",
+    "wasm_bytes": 124972,
+    "wasm_limit": 131072
+  },
+  "proof": {
+    "system": "UltraHonk with zero knowledge, on a Noir circuit",
+    "bytes": 9152,
+    "gates": 97497,
+    "verification_key_bytes": 1888
+  },
+  "cost": {
+    "by_proof": {
+      "instructions": 114448239,
+      "fee_xlm": 0.0155105,
+      "transaction_bytes": 19856,
+      "tx": "222e859c418787acc631cbd7af42df7c5721033f726467dd2931a8978db3a0be"
+    },
+    "by_qr_code": {
+      "instructions": 34825584,
+      "fee_xlm": 0.0093709,
+      "transaction_bytes": 2648,
+      "tx": "048086ed09841c2a8d2946db023662dff72875231cb7be99c6f24b362afa8e06"
+    },
+    "instruction_limit": 400000000,
+    "transaction_bytes_limit": 132096,
+    "by_proof_percent_of_limit": 28.6
+  },
+  "transaction": {
+    "shows": [
+      "the seller's tax number hashed with the public salt",
+      "the amount",
+      "the time of signing",
+      "the invoice key",
+      "the buyer's tax number hashed with the secret",
+      "the government key's name"
+    ],
+    "does_not_contain": [
+      "the seller's tax number",
+      "the buyer's tax number",
+      "the buyer's tax number hashed with the public salt",
+      "the invoice number",
+      "the invoice reference number",
+      "the signed text",
+      "the government's signature"
+    ]
+  },
+  "steps": [
+    {
+      "step": "Link the seller's hashed tax number to its account (MOCK binder)",
+      "outcome": "BOUND"
+    },
+    {
+      "step": "Raise the amount shown beside the proof",
+      "outcome": "REFUSED: BadProof",
+      "hash": "53e7bd05ceacfd37d4f17cb6f1374744ae9426f20b814009d169462798da320c",
+      "link": "https://stellar.expert/explorer/testnet/tx/53e7bd05ceacfd37d4f17cb6f1374744ae9426f20b814009d169462798da320c"
+    },
+    {
+      "step": "Register the invoice by its proof",
+      "outcome": "REGISTERED",
+      "hash": "222e859c418787acc631cbd7af42df7c5721033f726467dd2931a8978db3a0be",
+      "link": "https://stellar.expert/explorer/testnet/tx/222e859c418787acc631cbd7af42df7c5721033f726467dd2931a8978db3a0be"
+    },
+    {
+      "step": "Register the same invoice again with its QR code",
+      "outcome": "REFUSED: AlreadyRegistered",
+      "hash": "d9c6a47a31017380804df0374f15af07f00ed972b20ca95207b545769078c637",
+      "link": "https://stellar.expert/explorer/testnet/tx/d9c6a47a31017380804df0374f15af07f00ed972b20ca95207b545769078c637"
+    },
+    {
+      "step": "Register another invoice with its QR code",
+      "outcome": "REGISTERED",
+      "hash": "048086ed09841c2a8d2946db023662dff72875231cb7be99c6f24b362afa8e06",
+      "link": "https://stellar.expert/explorer/testnet/tx/048086ed09841c2a8d2946db023662dff72875231cb7be99c6f24b362afa8e06"
+    },
+    {
+      "step": "Register that one again by a proof",
+      "outcome": "REFUSED: AlreadyRegistered",
+      "hash": "6ac9c09d5ad405f95c454331e1df6731ba71caf89072b06e74b19d34f8a9496a",
+      "link": "https://stellar.expert/explorer/testnet/tx/6ac9c09d5ad405f95c454331e1df6731ba71caf89072b06e74b19d34f8a9496a"
+    },
+    {
+      "step": "Look for 7 private values in the transaction",
+      "outcome": "NONE FOUND"
+    },
+    {
+      "step": "Offer it for financing",
+      "outcome": "OFFERED",
+      "hash": "8797e50f55108bedb2b38a78a3ca3905b773bf6a73099e94ba29da1668f55de9",
+      "link": "https://stellar.expert/explorer/testnet/tx/8797e50f55108bedb2b38a78a3ca3905b773bf6a73099e94ba29da1668f55de9"
+    },
+    {
+      "step": "Finance it",
+      "outcome": "PLEDGED",
+      "hash": "78de9b514989f3393ef3cc6c6128083dd21b8ba9a28a9a70c867b99d32c7939d",
+      "link": "https://stellar.expert/explorer/testnet/tx/78de9b514989f3393ef3cc6c6128083dd21b8ba9a28a9a70c867b99d32c7939d"
+    },
+    {
+      "step": "Finance it a second time",
+      "outcome": "REFUSED: AlreadyPledged",
+      "hash": "a5c86087421f4474a0efc615dbd4e70077beff01be3f77eb9dd03fd7c1cf6c6f",
+      "link": "https://stellar.expert/explorer/testnet/tx/a5c86087421f4474a0efc615dbd4e70077beff01be3f77eb9dd03fd7c1cf6c6f"
+    },
+    {
+      "step": "Pay it in full",
+      "outcome": "PAID",
+      "hash": "04cad2c615deb3de5eac15d0f6aa0d18bea38e820d3cf47a076eee97d2ab46b0",
+      "link": "https://stellar.expert/explorer/testnet/tx/04cad2c615deb3de5eac15d0f6aa0d18bea38e820d3cf47a076eee97d2ab46b0"
+    }
+  ],
+  "browser": {
+    "chromium": "160.0.8195.19",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "one_thread": {
+      "threads": 1,
+      "first": {
+        "load_ms": 5974,
+        "solve_ms": 375,
+        "prove_ms": 8239,
+        "total_ms": 14588
+      },
+      "second": {
+        "load_ms": 459,
+        "solve_ms": 190,
+        "prove_ms": 8404,
+        "total_ms": 9053
+      },
+      "renderer_peak_mb": 473,
+      "download_bytes": {
+        "prover": 5519111,
+        "public_setup": 6300050,
+        "setup_files": {
+          "crs.aztec-cdn.foundation/g1_compressed.dat": 4199685,
+          "crs.aztec-cdn.foundation/g2.dat": 480,
+          "crs.aztec-cdn.foundation/grumpkin_g1_v2.dat": 2099885
+        }
+      }
+    },
+    "several_threads": {
+      "threads": 4,
+      "first": {
+        "load_ms": 4275,
+        "solve_ms": 382,
+        "prove_ms": 3124,
+        "total_ms": 7781
+      },
+      "renderer_peak_mb": 419,
+      "download_bytes": {
+        "prover": 5520161,
+        "public_setup": 6300052,
+        "setup_files": {
+          "crs.aztec-cdn.foundation/g1_compressed.dat": 4199688,
+          "crs.aztec-cdn.foundation/g2.dat": 478,
+          "crs.aztec-cdn.foundation/grumpkin_g1_v2.dat": 2099886
+        }
+      }
+    }
+  }
+}
