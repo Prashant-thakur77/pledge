@@ -93,32 +93,55 @@ const free = (await ask('is_free', invoice(replay.invoice))).value;
 say(record?.owner && free === false, 'The invoice of the replay has one owner and nobody else can finance it',
   record ? `owner ${record.owner}, free to finance: ${free}` : 'the register does not know it');
 
-// 4. Every transaction that the results name.
-interface Step { outcome?: string; hash?: string }
-const expected = new Map<string, boolean>();
+// 4. Every transaction that the results name. All of a result file is read, so that a hash in a new place is not missed.
+interface Named { succeeds: boolean; ledger?: number; file: string }
+const TRANSACTIONS = new Set(['hash', 'tx', 'transaction', 'payment', 'mock_tx', 'verify_parse_tx']);
+/** What else is written as 64 hexadecimal characters: invoices, buyers and code. */
+const OTHERS = new Set(['key', 'invoice', 'invoice_key', 'unfinanced_invoice', 'buyer_ref', 'financed', 'wasm_hash', 'note_wasm_hash', 'on_chain', 'built_here']);
+const expected = new Map<string, Named>();
+const unknown: string[] = [];
+/** An outcome in capitals happened. A refusal has the name of the contract's error, or its number. */
+const succeeds = (o: { outcome?: unknown; code?: unknown }) => typeof o.code !== 'number' && !/^REFUSED|^[A-Z][a-z]/.test(String(o.outcome ?? 'DONE'));
+function collect(value: unknown, file: string, within = '') {
+  if (Array.isArray(value)) { for (const v of value) collect(v, file, within); return; }
+  if (!value || typeof value !== 'object') return;
+  for (const [name, v] of Object.entries(value)) {
+    if (typeof v !== 'string' || !/^[0-9a-f]{64}$/.test(v)) collect(v, file, name);
+    else if (TRANSACTIONS.has(name)) {
+      const { ledger } = value as { ledger?: unknown };
+      // The same transaction can be named twice, once with its outcome and once with its cost.
+      if (!expected.has(v) || 'outcome' in value) expected.set(v, { succeeds: succeeds(value), ...(typeof ledger === 'number' && { ledger }), file });
+    } else if (!OTHERS.has(name) && within !== 'invoices') unknown.push(`${file}: ${name}`);
+  }
+}
 for (const file of readdirSync(new URL('eval/results/', root)).filter((f) => f.endsWith('.json'))) {
   const r = json(`eval/results/${file}`);
-  if (r.network !== 'testnet') continue;
-  // An outcome in capitals happened. A refusal has the name of the contract's error.
-  for (const s of (r.steps ?? []) as Step[]) if (s.hash) expected.set(s.hash, !/^REFUSED|^[A-Z][a-z]/.test(s.outcome ?? 'DONE'));
+  if (r.network === 'testnet') collect(r, file);
+  else if (!r.network) collect(r.networks?.testnet, file);
 }
 const sampled = text('eval/results/soak_transactions.csv').trim().split('\n').slice(1)
   .map((line) => line.split(',')[3]!).sort(() => Math.random() - 0.5).slice(0, 40);
+interface OnLedger { successful: boolean; ledger: number }
 const lookup = (hash: string) => patiently(async () => {
   const r = await fetch(`${HORIZON}/transactions/${hash}`);
   if (r.status === 404) return undefined;
   if (!r.ok) throw new Error(`Horizon answered ${r.status}`);
-  return ((await r.json()) as { successful: boolean }).successful;
+  return (await r.json()) as OnLedger;
 });
 const list = [...expected];
 const found = await each(list, ([hash]) => lookup(hash));
-const right = found.filter((ok, i) => ok === list[i]![1]).length;
-say(right === list.length, 'Every transaction named in eval/results is on the ledger, and succeeded or was refused as written',
-  `${right} of ${list.length} match; ${found.filter((ok) => ok === false).length} of them are refusals`);
-list.forEach(([hash, ok], i) => { if (found[i] !== ok) console.log(`       ${hash}: expected ${ok ? 'success' : 'a refusal'}, found ${found[i]}`); });
+const holds = ({ succeeds: ok, ledger }: Named, tx?: OnLedger) => tx?.successful === ok && (ledger === undefined || ledger === tx.ledger);
+const right = found.filter((tx, i) => holds(list[i]![1], tx)).length;
+say(right === list.length && !unknown.length, 'Every transaction named in eval/results is on the ledger, and succeeded or was refused as written',
+  `${right} of ${list.length} match; ${found.filter((tx) => tx?.successful === false).length} of them are refusals`);
+list.forEach(([hash, want], i) => {
+  const tx = found[i];
+  if (!holds(want, tx)) console.log(`       ${want.file}, ${hash}: expected ${want.succeeds ? 'success' : 'a refusal'}${want.ledger ? ` in ledger ${want.ledger}` : ''}, found ${tx ? `${tx.successful ? 'success' : 'a refusal'} in ledger ${tx.ledger}` : 'nothing'}`);
+});
+for (const name of unknown) console.log(`       ${name} looks like a transaction, and nothing here checks it`);
 const soak = await each(sampled, lookup);
-say(soak.every(Boolean), 'The transactions of the load test are on the ledger too',
-  `${soak.filter(Boolean).length} of ${sampled.length} drawn at random from ${json('eval/results/soak.json').transactions.toLocaleString('en-US')}`);
+say(soak.every((tx) => tx?.successful), 'The transactions of the load test are on the ledger too',
+  `${soak.filter((tx) => tx?.successful).length} of ${sampled.length} drawn at random from ${json('eval/results/soak.json').transactions.toLocaleString('en-US')}`);
 
 // 5. The numbers in the documents.
 const numbers = spawnSync(process.execPath, ['scripts/readme-numbers.ts', '--check'], { cwd: root, encoding: 'utf8' });

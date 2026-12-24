@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-12-24T15:07:41.280Z",
-  "commit": "de16fb89eab198a72c93d37e3971f5d8e5228b2f",
-  "uncommitted_changes": true,
+  "generated_at": "2026-12-24T16:49:46.241Z",
+  "commit": "c284f35bdf1110348193c82ca47f031e3f8fd085",
+  "uncommitted_changes": false,
   "network": "testnet",
   "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
   "apps": {
     "alone": [
-      "CDHEDVHWOWEYT4EEQLXZY6SM5D2CPWFML2F4KP2PXVPA2MM4PS6ZEF2E",
-      "CDWHM34YTB64R5U6AQEOZP5D5VTF6DDDUEJIBBVDT3EABWYCKFK675PG"
+      "CC2QGYJHWFG65LC5PNHFOBQCFELNR3SOALNJXH2HUYMJ3JIRQH73U2YS",
+      "CDCDYMFGLGGO3K7FEMROLWXAO3EP76VSF2CNMIZ4D5AX4GPZNMPYOTKG"
     ],
     "shared": [
-      "CAO4C74CRUE4SLEPWXU6J3A7OELO7BSQGMH4AMPVJY6EDHAPWOYLKABV",
-      "CDIK6IEAJKND5I7NHRXHSNZHYR2BRXY7GEYB4MHG37CBGZ52TPDQU6U7"
+      "CDXL5CRZKVZEOEPUOT6KDOMN53BCB6XBPKWDO7HUXQ4JOASK2JY73JAM",
+      "CDXM52W7QPKV25KWSQRO5JRMHA6BCQXJBMAYYT2GS42VHF4JPTNZYIFR"
     ]
   },
   "label": "EXAMPLE contracts, written for this project",
   "invoices": {
-    "without": "cbe9f57ce87b26d4ba22a127f65f32e703143722c8a4d6310a376d58b074be78",
-    "with": "214ed47eaa300cb01f0232ae37516563c3be976d8393bbb7de305c2bbd88f24e",
-    "bought_back": "3bb660f8c6ff9e38277d4b7533fe1fe5479f21e8e5ac355a22480a68c6a7c4ee"
+    "without": "de3b60576bc2c63bdd32aef5e4cfedba4e7b18753b9e7cf02dc371c8c2139d36",
+    "with": "7bce6427a983934931bb2dd5b5c5f49c28889dda76d732db014527b3aa801c11",
+    "bought_back": "11e9703dadb6fbe2aa1cbfdceea208e68a0fe0f89a160a870798c304caf5f814"
   },
   "terms": {
     "fee_percent_for_30_days": 1,
@@ -43,50 +43,50 @@
       "part": "without",
       "step": "App A finds a genuine invoice that is not on its list, and pays 3.66 USDC",
       "outcome": "PAID",
-      "hash": "bb0dae4c843237b6ce5a2d0cabc4edc91d1e23973fed1024c063002ebd297266",
-      "link": "https://stellar.expert/explorer/testnet/tx/bb0dae4c843237b6ce5a2d0cabc4edc91d1e23973fed1024c063002ebd297266"
+      "hash": "31a0c5061a4f05598f4bb49b32c3bcff323d9d89328e12c23cdd2f15d71f9e58",
+      "link": "https://stellar.expert/explorer/testnet/tx/31a0c5061a4f05598f4bb49b32c3bcff323d9d89328e12c23cdd2f15d71f9e58"
     },
     {
       "part": "without",
       "step": "App B finds the same, and pays 3.66 USDC for the same invoice",
       "outcome": "PAID AGAIN",
-      "hash": "4f31ae3479fbca06ff23a552bb180a009f7ae04d0ec05abc553906e61de913a1",
-      "link": "https://stellar.expert/explorer/testnet/tx/4f31ae3479fbca06ff23a552bb180a009f7ae04d0ec05abc553906e61de913a1"
+      "hash": "b8115632125bd26b218c19f32592bc6e26ae28879a3db3166a8a973a29c98379",
+      "link": "https://stellar.expert/explorer/testnet/tx/b8115632125bd26b218c19f32592bc6e26ae28879a3db3166a8a973a29c98379"
     },
     {
       "part": "with",
       "step": "App A takes the invoice in the register and pays 3.66 USDC",
       "outcome": "PAID",
-      "hash": "3554d4fe3cd28d04c58308be80ac6e10b47b7f4f9a189e61b0f006926adfa2d7",
-      "link": "https://stellar.expert/explorer/testnet/tx/3554d4fe3cd28d04c58308be80ac6e10b47b7f4f9a189e61b0f006926adfa2d7"
+      "hash": "b8365d0c4a1b48fb6f8623e0a21d717712e7dc788b31c5a005e757f77f781add",
+      "link": "https://stellar.expert/explorer/testnet/tx/b8365d0c4a1b48fb6f8623e0a21d717712e7dc788b31c5a005e757f77f781add"
     },
     {
       "part": "with",
       "step": "App B asks for the same invoice, and its payment is undone",
       "outcome": "AlreadyPledged",
-      "hash": "123eae12c7c4341b67dda7fb99ff33c7c6a09860bf60e4ee348fb52be2ad64a9",
-      "link": "https://stellar.expert/explorer/testnet/tx/123eae12c7c4341b67dda7fb99ff33c7c6a09860bf60e4ee348fb52be2ad64a9"
+      "hash": "19664baf744353be085ebc3cc4e4e184c7fdece70577b2697640f391c78b195e",
+      "link": "https://stellar.expert/explorer/testnet/tx/19664baf744353be085ebc3cc4e4e184c7fdece70577b2697640f391c78b195e"
     },
     {
       "part": "paid",
       "step": "The buyer pays 4.58 USDC: 0.91 to the seller, the advance and the fee for one day to app A",
       "outcome": "SETTLED",
-      "hash": "5dd352d1ae9aa0af1520efbcc84e4c255cbc50e084979339bcff6c557e92e235",
-      "link": "https://stellar.expert/explorer/testnet/tx/5dd352d1ae9aa0af1520efbcc84e4c255cbc50e084979339bcff6c557e92e235"
+      "hash": "12557c0378674650cb6a98d2e9022650cd03f4da3d164f08f9fc456eedbd99c9",
+      "link": "https://stellar.expert/explorer/testnet/tx/12557c0378674650cb6a98d2e9022650cd03f4da3d164f08f9fc456eedbd99c9"
     },
     {
       "part": "back",
       "step": "App A buys another invoice and pays 3.66 USDC",
       "outcome": "PAID",
-      "hash": "f21b5e0722d57c1d1e7edafd47d78c3f20042e73e47c2b659d6f2bc421913209",
-      "link": "https://stellar.expert/explorer/testnet/tx/f21b5e0722d57c1d1e7edafd47d78c3f20042e73e47c2b659d6f2bc421913209"
+      "hash": "9cc1e3e71ed3d7c575372f9f9ddd45e98eecc3c122f6bf89a9827e80cffc40bb",
+      "link": "https://stellar.expert/explorer/testnet/tx/9cc1e3e71ed3d7c575372f9f9ddd45e98eecc3c122f6bf89a9827e80cffc40bb"
     },
     {
       "part": "back",
       "step": "The seller returns the advance with the fee for one day and holds the invoice again",
       "outcome": "BOUGHT BACK",
-      "hash": "397e3576db67f3b025353e47bed31fb559acd66bb035c71f0a70d9786997cbe9",
-      "link": "https://stellar.expert/explorer/testnet/tx/397e3576db67f3b025353e47bed31fb559acd66bb035c71f0a70d9786997cbe9"
+      "hash": "c9db053a7ff6e09db8f6fa7ad4281a7c8c8f2b21cfc5cb9042ac66ff3be30355",
+      "link": "https://stellar.expert/explorer/testnet/tx/c9db053a7ff6e09db8f6fa7ad4281a7c8c8f2b21cfc5cb9042ac66ff3be30355"
     }
   ]
 }

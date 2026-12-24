@@ -89,7 +89,7 @@ export default function Build() {
         <div>
           <SectionHead tag="From JavaScript" id="js" className="max-w-[12ch]">Ask it from your terminal</SectionHead>
           <p className="lead mt-5 max-w-[40ch] text-ink-2">One line, with nothing to install, no key and no account. Give it a signed QR code, an IRN, a Brazilian access key, or a list of them.</p>
-          <p className="mt-6 max-w-[46ch]">It checks the signature on your machine and sends the register only a hash. It ends with an error if an invoice is taken, so a script can stop before it pays.</p>
+          <p className="mt-6 max-w-[46ch]">It checks the signature on your machine and sends the register only a hash. It ends with an error if an invoice is taken or signed with a TEST key, so a script can stop before it pays. This one is a TEST invoice: <code className="mono">--allow-test</code> lets those pass while you try it.</p>
           <p className="mt-4 max-w-[46ch]">The same package is our client library, <code className="mono">@pledge/sdk</code>. This site serves it, because it is not on npm: <a className="link" href="https://github.com/Prashant-thakur77/pledge/tree/main/packages/sdk">its guide and code</a>. The program beside this text needs only Stellar&rsquo;s own client, which reads the register&rsquo;s functions from the ledger.</p>
         </div>
         <div className="grid min-w-0 content-start gap-5">

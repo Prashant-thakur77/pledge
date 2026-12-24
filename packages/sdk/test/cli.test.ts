@@ -12,11 +12,11 @@ const chave = /\b\d{44}\b/.exec(read('fixtures/keys.json'))![0];
 const irn = 'ab'.repeat(32);
 
 /** A register that holds these invoices, by key, and remembers what it was asked. */
-function register(held: Record<string, Status> = {}) {
+function register(held: Record<string, Status> = {}, test = false) {
   const asked: string[] = [];
-  const gov: GovKey = { kid: utf8(k.kid), issuer: utf8(k.issuer), modulus: fromHex(k.modulus), not_before: BigInt(k.not_before), not_after: BigInt(k.not_after), test: true };
+  const gov: GovKey = { kid: utf8(k.kid), issuer: utf8(k.issuer), modulus: fromHex(k.modulus), not_before: BigInt(k.not_before), not_after: BigInt(k.not_after), test };
   const reader = {
-    record: async ({ key }: { key: Uint8Array }) => { asked.push(toHex(key)); return { result: held[toHex(key)] === undefined ? undefined : { status: held[toHex(key)] } }; },
+    record: async ({ key }: { key: Uint8Array }) => { asked.push(toHex(key)); return { result: held[toHex(key)] === undefined ? undefined : { status: held[toHex(key)], level: 3, test_key: test } }; },
     gov_key: async ({ kid }: { kid: Uint8Array }) => ({ result: toHex(kid) === toHex(utf8(k.kid)) ? gov : undefined }),
   } as unknown as Parameters<typeof find>[1];
   return { asked, reader };
@@ -27,12 +27,28 @@ const lines = async (args: string[], reader: Parameters<typeof find>[1], input =
 };
 
 it('checks the signature of a QR code before it asks the register', async () => {
-  const { asked, reader } = register();
+  const { asked, reader } = register({}, true);
   const { key, documentNumber } = parseIndiaQr(good);
-  expect(await find(good, reader, now)).toMatchObject({ answer: 'not registered', key: toHex(key), about: `${documentNumber}, 118000.50 INR, signed with a TEST key` });
+  expect(await find(good, reader, now)).toMatchObject({ answer: 'not registered', key: toHex(key), test: true, about: `${documentNumber}, 118000.50 INR, signed with a TEST key, so it is not a real invoice` });
   const altered = cases.find((c) => c.code === 3)!.token;
   expect(await find(altered, reader, now)).toMatchObject({ answer: 'refused', about: 'The government signature does not match this document.' });
   expect(asked).toEqual([toHex(key)]);
+});
+
+it('does not end well for an invoice with a TEST key, unless told to', async () => {
+  const { reader } = register({ [irn]: Status.Registered }, true);
+  const { out, end } = await lines(['--json', `key:${irn}`], reader);
+  expect([JSON.parse(out[0]!), end]).toEqual([{ invoice: `key:${irn.slice(0, 8)}…${irn.slice(-6)}`, answer: 'free', key: irn, about: 'registered with a TEST key, so it is not a real invoice', test: true, level: 3 }, 1]);
+  expect((await lines(['--allow-test', `key:${irn}`], reader)).end).toBe(0);
+  const real = await lines([`key:${irn}`], register({ [irn]: Status.Registered }).reader);
+  expect(real).toEqual({ end: 0, out: [expect.stringMatching(/^free .* registered: a government signed it$/)] });
+  expect((await lines(['--alow-test', irn], reader)).end).toBe(2);
+});
+
+it('says that a number alone proves nothing', async () => {
+  const found = await find(irn, register().reader);
+  expect(found).toMatchObject({ answer: 'not registered', about: expect.stringContaining('not proof') });
+  expect(found).not.toHaveProperty('test');
 });
 
 it('never sends an IRN as it is, and takes a key only when told', async () => {

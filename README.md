@@ -20,8 +20,8 @@ After that it refuses everyone else who offers money for the same document.
 <!-- numbers:with_without -->
 | Two copies of one lending app | App A | App B | Paid for one invoice |
 | --- | --- | --- | --- |
-| Each keeps its own list | paid 3.66 USDC ([bb0dae4c](https://stellar.expert/explorer/testnet/tx/bb0dae4c843237b6ce5a2d0cabc4edc91d1e23973fed1024c063002ebd297266)) | paid 3.66 USDC ([4f31ae34](https://stellar.expert/explorer/testnet/tx/4f31ae3479fbca06ff23a552bb180a009f7ae04d0ec05abc553906e61de913a1)) | **7.33 USDC** |
-| The same code asks the register | paid 3.66 USDC ([3554d4fe](https://stellar.expert/explorer/testnet/tx/3554d4fe3cd28d04c58308be80ac6e10b47b7f4f9a189e61b0f006926adfa2d7)) | refused, `AlreadyPledged` ([123eae12](https://stellar.expert/explorer/testnet/tx/123eae12c7c4341b67dda7fb99ff33c7c6a09860bf60e4ee348fb52be2ad64a9)) | **3.66 USDC** |
+| Each keeps its own list | paid 3.66 USDC ([31a0c506](https://stellar.expert/explorer/testnet/tx/31a0c5061a4f05598f4bb49b32c3bcff323d9d89328e12c23cdd2f15d71f9e58)) | paid 3.66 USDC ([b8115632](https://stellar.expert/explorer/testnet/tx/b8115632125bd26b218c19f32592bc6e26ae28879a3db3166a8a973a29c98379)) | **7.33 USDC** |
+| The same code asks the register | paid 3.66 USDC ([b8365d0c](https://stellar.expert/explorer/testnet/tx/b8365d0c4a1b48fb6f8623e0a21d717712e7dc788b31c5a005e757f77f781add)) | refused, `AlreadyPledged` ([19664baf](https://stellar.expert/explorer/testnet/tx/19664baf744353be085ebc3cc4e4e184c7fdece70577b2697640f391c78b195e)) | **3.66 USDC** |
 <!-- /numbers -->
 
 Both apps are EXAMPLES, written for this project. Both checked that the invoice was genuine. Only the shared list could tell the

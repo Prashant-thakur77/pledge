@@ -16,8 +16,10 @@ npx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:214ed47eaa300cb01f0232a
 ```
 
 Give it the text of a signed QR code, an IRN, an NF-e access key, or a list of them on standard input. It checks the signature on your
-machine and sends the register a hash. It ends with 0 if nobody holds any of them, with 1 if one is taken, closed or not genuine, and with
-2 if one got no answer, so a script can stop before it pays.
+machine and sends the register a hash. It ends with 0 if nobody holds any of them, with 1 if one is taken, closed, not genuine or signed with
+a TEST key, and with 2 if one got no answer, so a script can stop before it pays. `--allow-test` lets TEST invoices pass while you try it
+out, and `--json` prints one object for each invoice. An IRN or an access key alone is not proof, because anyone can type one: give the
+signed QR text where you have it.
 
 ## From code
 

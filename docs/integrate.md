@@ -14,7 +14,8 @@ npx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:214ed47eaa300cb01f0232a
 ```
 
 It also takes the text of a signed QR code, an IRN or a Brazilian access key, and a list of them on standard input. It checks the
-signature on your machine, sends the register only a hash, and ends with an error if an invoice is taken.
+signature on your machine, sends the register only a hash, and ends with an error if an invoice is taken or was signed with a TEST key.
+The invoice above is a TEST one: add `--allow-test` while you try things out.
 
 From your own code, one package is enough. This is the whole program:
 
@@ -145,13 +146,13 @@ setting decides whether it also asks the register. On testnet two copies run wit
 <!-- numbers:lenders -->
 | Step | Result | Transaction |
 | --- | --- | --- |
-| App A finds a genuine invoice that is not on its list, and pays 3.66 USDC | `PAID` | [bb0dae4c](https://stellar.expert/explorer/testnet/tx/bb0dae4c843237b6ce5a2d0cabc4edc91d1e23973fed1024c063002ebd297266) |
-| App B finds the same, and pays 3.66 USDC for the same invoice | `PAID AGAIN` | [4f31ae34](https://stellar.expert/explorer/testnet/tx/4f31ae3479fbca06ff23a552bb180a009f7ae04d0ec05abc553906e61de913a1) |
-| App A takes the invoice in the register and pays 3.66 USDC | `PAID` | [3554d4fe](https://stellar.expert/explorer/testnet/tx/3554d4fe3cd28d04c58308be80ac6e10b47b7f4f9a189e61b0f006926adfa2d7) |
-| App B asks for the same invoice, and its payment is undone | `AlreadyPledged` | [123eae12](https://stellar.expert/explorer/testnet/tx/123eae12c7c4341b67dda7fb99ff33c7c6a09860bf60e4ee348fb52be2ad64a9) |
-| The buyer pays 4.58 USDC: 0.91 to the seller, the advance and the fee for one day to app A | `SETTLED` | [5dd352d1](https://stellar.expert/explorer/testnet/tx/5dd352d1ae9aa0af1520efbcc84e4c255cbc50e084979339bcff6c557e92e235) |
-| App A buys another invoice and pays 3.66 USDC | `PAID` | [f21b5e07](https://stellar.expert/explorer/testnet/tx/f21b5e0722d57c1d1e7edafd47d78c3f20042e73e47c2b659d6f2bc421913209) |
-| The seller returns the advance with the fee for one day and holds the invoice again | `BOUGHT BACK` | [397e3576](https://stellar.expert/explorer/testnet/tx/397e3576db67f3b025353e47bed31fb559acd66bb035c71f0a70d9786997cbe9) |
+| App A finds a genuine invoice that is not on its list, and pays 3.66 USDC | `PAID` | [31a0c506](https://stellar.expert/explorer/testnet/tx/31a0c5061a4f05598f4bb49b32c3bcff323d9d89328e12c23cdd2f15d71f9e58) |
+| App B finds the same, and pays 3.66 USDC for the same invoice | `PAID AGAIN` | [b8115632](https://stellar.expert/explorer/testnet/tx/b8115632125bd26b218c19f32592bc6e26ae28879a3db3166a8a973a29c98379) |
+| App A takes the invoice in the register and pays 3.66 USDC | `PAID` | [b8365d0c](https://stellar.expert/explorer/testnet/tx/b8365d0c4a1b48fb6f8623e0a21d717712e7dc788b31c5a005e757f77f781add) |
+| App B asks for the same invoice, and its payment is undone | `AlreadyPledged` | [19664baf](https://stellar.expert/explorer/testnet/tx/19664baf744353be085ebc3cc4e4e184c7fdece70577b2697640f391c78b195e) |
+| The buyer pays 4.58 USDC: 0.91 to the seller, the advance and the fee for one day to app A | `SETTLED` | [12557c03](https://stellar.expert/explorer/testnet/tx/12557c0378674650cb6a98d2e9022650cd03f4da3d164f08f9fc456eedbd99c9) |
+| App A buys another invoice and pays 3.66 USDC | `PAID` | [9cc1e3e7](https://stellar.expert/explorer/testnet/tx/9cc1e3e71ed3d7c575372f9f9ddd45e98eecc3c122f6bf89a9827e80cffc40bb) |
+| The seller returns the advance with the fee for one day and holds the invoice again | `BOUGHT BACK` | [c9db053a](https://stellar.expert/explorer/testnet/tx/c9db053a7ff6e09db8f6fa7ad4281a7c8c8f2b21cfc5cb9042ac66ff3be30355) |
 <!-- /numbers -->
 
 You can [sell an invoice to all four](https://pledge.prashantthakur.dev/twice). Its tests are in
