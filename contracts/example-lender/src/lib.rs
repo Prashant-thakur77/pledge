@@ -3,8 +3,8 @@
 //! by the functions declared below and shares no code with it.
 //!
 //! The same code runs with and without the shared register, so that two copies
-//! can show what it changes. [`Terms::shared`] is the only difference, and
-//! [`Lender::sell`] is the only place that reads it.
+//! can show what it changes. [`Terms::shared`] is the only difference. It is
+//! read where the app buys an invoice and where it counts what it was paid.
 //!
 //! The deal: the seller gets the advance now. When the buyer has paid, the app
 //! keeps its advance and a fee for each day, and the seller gets the rest. If
@@ -318,11 +318,17 @@ fn open_deal(env: &Env, key: &BytesN<32>) -> Result<(Deal, Map<Symbol, Val>), Er
     Ok((deal, r))
 }
 
-/// What the buyer has paid to this app, or nothing if the register names
-/// another owner. That is how an app that does not use the register loses.
+/// What the buyer has paid to this app, or nothing if the app does not own the
+/// invoice in the register. That is how an app that does not use it loses.
+///
+/// `paid` counts every payment on the invoice, also those to earlier owners.
+/// It is what this app received only because the app was the first owner: it
+/// took the invoice itself. An app that did not could be handed the invoice
+/// later, after others were paid.
 fn received(env: &Env, r: &Map<Symbol, Val>) -> Option<i128> {
     let owner: Option<Address> = field(env, r, "owner");
-    (owner == Some(env.current_contract_address())).then(|| field(env, r, "paid"))
+    let mine = owner == Some(env.current_contract_address());
+    (mine && Lender::terms(env.clone()).shared).then(|| field(env, r, "paid"))
 }
 
 /// Every day that has begun counts.

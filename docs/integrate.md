@@ -113,7 +113,7 @@ advance is above the limit. Nothing that you did before it in the same transacti
 To try your contract on testnet: deploy it with the register's address above, register an invoice on the
 [seller desk](https://pledge.prashantthakur.dev/seller), and offer it there to your contract's address.
 
-Seven things to get right:
+Eight things to get right:
 
 1. **The seller must name your contract.** The seller calls `ask` with `financier` set to your contract's address.
    Without that, anyone could mark someone else's invoice as financed. The seller trusts you with it: the register does not check
@@ -127,11 +127,14 @@ Seven things to get right:
 6. **Decide what to do about a buyer you cannot look up.** A `buyer_ref` that starts with eight zero bytes names nobody: the
    buyer is abroad, or the seller [hid it](privacy.md). Such a buyer cannot dispute in the register and has no payment record.
    Ask the seller who it is, or treat all of them as one buyer in your limits. In the SDK: `namesBuyer(ref)`.
-
 7. **Do not nest an approval that depends on the time or the rate.** If the seller signs your function and your contract calls `ask`
    for the seller, that one signature covers the inner call word for word. An `expires` of "now" or an advance worked out from the
    exchange rate will be different by the time the transaction runs, and the network refuses it. Take a `min_advance` from the
    seller and use the due date. A simulation does not show this mistake, and neither does a test that mocks every approval.
+8. **`paid` is what everybody received on the invoice, not what you received.** If your contract took the invoice with `lock`, it is
+   the first owner and both are the same. If somebody handed it to you with `transfer_pledge`, note `paid` at that moment and count from
+   there. Our own example got this wrong at first: an app without the register could be handed an invoice whose earlier owner had paid
+   itself, and it then paid the seller a rest that it had never received.
 
 ### A lending app, with the call and without it
 

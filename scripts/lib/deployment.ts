@@ -43,8 +43,8 @@ export interface Deployment {
   passport?: string;
   /** Trade-credit cover priced from the passport. */
   cover?: string;
-  /** Earlier contracts that a corrected version took over from. They cannot be upgraded or removed. Written by scripts/deploy-market.ts. */
-  replaced?: { at: string; notes?: string; vault?: string; passport?: string; cover?: string }[];
+  /** Earlier contracts that a corrected version took over from. They cannot be upgraded or removed. Written by scripts/deploy-market.ts and scripts/deploy-lenders.ts. */
+  replaced?: { at: string; notes?: string; vault?: string; passport?: string; cover?: string; lenders?: Deployment['lenders'] }[];
   /** Median of the EUR feeds of two providers. Written by eval/price_guard_check.ts. */
   price_guard?: string;
   /** The change that makes the register read the guard. Written by scripts/feed.ts. */

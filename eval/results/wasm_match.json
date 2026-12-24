@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-24T15:19:30.182Z",
-  "commit": "de16fb89eab198a72c93d37e3971f5d8e5228b2f",
+  "generated_at": "2026-12-24T16:47:49.533Z",
+  "commit": "0b48d8dc303c7a8dce62bb2c285a552f1958b8f8",
   "uncommitted_changes": true,
   "network": "testnet",
   "contracts": [
@@ -63,34 +63,34 @@
     },
     {
       "name": "Lending app A, its own list only (EXAMPLE)",
-      "contract": "CDHEDVHWOWEYT4EEQLXZY6SM5D2CPWFML2F4KP2PXVPA2MM4PS6ZEF2E",
+      "contract": "CC2QGYJHWFG65LC5PNHFOBQCFELNR3SOALNJXH2HUYMJ3JIRQH73U2YS",
       "wasm": "example_lender.wasm",
-      "on_chain": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
-      "built_here": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "on_chain": "c18fb809a5316ddb2527a36dc1ce233d1c0355f8eb3a855512064e674a8b0428",
+      "built_here": "c18fb809a5316ddb2527a36dc1ce233d1c0355f8eb3a855512064e674a8b0428",
       "same": true
     },
     {
       "name": "Lending app B, its own list only (EXAMPLE)",
-      "contract": "CDWHM34YTB64R5U6AQEOZP5D5VTF6DDDUEJIBBVDT3EABWYCKFK675PG",
+      "contract": "CDCDYMFGLGGO3K7FEMROLWXAO3EP76VSF2CNMIZ4D5AX4GPZNMPYOTKG",
       "wasm": "example_lender.wasm",
-      "on_chain": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
-      "built_here": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "on_chain": "c18fb809a5316ddb2527a36dc1ce233d1c0355f8eb3a855512064e674a8b0428",
+      "built_here": "c18fb809a5316ddb2527a36dc1ce233d1c0355f8eb3a855512064e674a8b0428",
       "same": true
     },
     {
       "name": "Lending app A, with the register (EXAMPLE)",
-      "contract": "CAO4C74CRUE4SLEPWXU6J3A7OELO7BSQGMH4AMPVJY6EDHAPWOYLKABV",
+      "contract": "CDXL5CRZKVZEOEPUOT6KDOMN53BCB6XBPKWDO7HUXQ4JOASK2JY73JAM",
       "wasm": "example_lender.wasm",
-      "on_chain": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
-      "built_here": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "on_chain": "c18fb809a5316ddb2527a36dc1ce233d1c0355f8eb3a855512064e674a8b0428",
+      "built_here": "c18fb809a5316ddb2527a36dc1ce233d1c0355f8eb3a855512064e674a8b0428",
       "same": true
     },
     {
       "name": "Lending app B, with the register (EXAMPLE)",
-      "contract": "CDIK6IEAJKND5I7NHRXHSNZHYR2BRXY7GEYB4MHG37CBGZ52TPDQU6U7",
+      "contract": "CDXM52W7QPKV25KWSQRO5JRMHA6BCQXJBMAYYT2GS42VHF4JPTNZYIFR",
       "wasm": "example_lender.wasm",
-      "on_chain": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
-      "built_here": "9a564b45092976d7665c6dcb90aba53f249d788c6574cad470432036db58e85e",
+      "on_chain": "c18fb809a5316ddb2527a36dc1ce233d1c0355f8eb3a855512064e674a8b0428",
+      "built_here": "c18fb809a5316ddb2527a36dc1ce233d1c0355f8eb3a855512064e674a8b0428",
       "same": true
     },
     {

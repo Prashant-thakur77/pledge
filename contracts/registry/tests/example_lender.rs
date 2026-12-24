@@ -102,12 +102,40 @@ fn the_register_protects_only_the_apps_that_use_it() {
     alone.sell(&w.seller, &key, &1);
     shared.sell(&w.seller, &key, &1);
     w.reg.pay(&w.buyer, &key, &FACE, &w.usdc);
-    // The buyer's money went to the app on record. The other one gets nothing,
-    // and cannot be made to pay the seller the "rest" of money it never had.
+    // The buyer's money went to the app on record. The other one gets nothing.
     assert_eq!(alone.try_settle(&key), Err(Ok(AppError::NotPaid)));
     assert_eq!(w.balance(&alone.address), CASH - ADVANCE);
     shared.settle(&key);
     assert_eq!(w.balance(&shared.address), CASH + FEE_30_DAYS / 30);
+}
+
+/// An app without the register can still end up as the owner on record: anyone who holds an invoice may hand it over. What the
+/// register counts as paid went to the owners before it.
+#[test]
+fn an_app_on_its_own_never_pays_out_what_others_received() {
+    let w = World::new();
+    let a = app(&w, false);
+    let key = invoice(&w);
+    a.sell(&w.seller, &key, &1);
+    // The seller sells the same invoice to a friend for one unit, and the friend pays itself.
+    let friend = &w.factor;
+    w.reg.ask(&w.seller, &key, &w.terms(1));
+    w.reg.pledge(
+        friend,
+        &key,
+        &1,
+        &w.usdc,
+        &pledge_registry::Level::GovSigned,
+    );
+    w.reg.pay(friend, &key, &(FACE - 1), &w.usdc);
+    w.reg.transfer_pledge(friend, &key, &a.address);
+    w.reg.pay(friend, &key, &1, &w.usdc);
+    assert_eq!(w.reg.owner_of(&key), Some(a.address.clone()));
+    assert_eq!(a.try_settle(&key), Err(Ok(AppError::NotPaid)));
+    // Buying the invoice back costs the seller the whole price, whatever the friend was paid.
+    StellarAssetClient::new(&w.env, &w.usdc).mint(&w.seller, &CASH);
+    assert_eq!(a.buy_back(&key), ADVANCE + FEE_30_DAYS / 30);
+    assert_eq!(w.balance(&a.address), CASH + FEE_30_DAYS / 30 + 1);
 }
 
 #[test]
