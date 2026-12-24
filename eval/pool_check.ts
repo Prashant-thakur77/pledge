@@ -77,7 +77,7 @@ await offerTo(second, pool);
 const before2 = await attempt(finance(second, advance));
 await offerTo(second, factorA.publicKey());
 const taken = await s.send(s.as(factorA).pledge({ factor: factorA.publicKey(), key: second, advance, token, min_level: Level.GovSigned }));
-log('A factor takes a second invoice directly', 'PLEDGED', taken.hash);
+log('A financier takes a second invoice directly', 'PLEDGED', taken.hash);
 const held = await money();
 const late = finance(second, advance);
 log('The pool is asked to finance that invoice too', 'AlreadyPledged',

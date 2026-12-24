@@ -136,7 +136,7 @@ await offer(forNotes, 1n, null);
 const pledged = await s.send(s.as(factorA).pledge({
   factor: factorA.publicKey(), key: forNotes, advance: advanceA, token, min_level: Level.GovSigned,
 }));
-log(`Factor A takes a second invoice for ${usdc(advanceA)} USDC`, 'PLEDGED', pledged.hash);
+log(`Financier A takes a second invoice for ${usdc(advanceA)} USDC`, 'PLEDGED', pledged.hash);
 
 const issue = call(notes, 'issue', address(factorA.publicKey()), bytes(forNotes));
 const issueSim = await net.simulate(factorA.publicKey(), issue);
@@ -144,16 +144,16 @@ const issued = await run('notes.issue', factorA, issue);
 const note: string = issued.value;
 if ((await desk.owner_of({ key: forNotes })).result !== note) throw new Error('the note does not own the invoice');
 const supply: bigint = await view(note, 'balance', address(factorA.publicKey()));
-log(`Factor A turns the invoice into ${usdc(supply)} notes; the note now owns it`, 'ISSUED', issued.hash);
+log(`Financier A turns the invoice into ${usdc(supply)} notes; the note now owns it`, 'ISSUED', issued.hash);
 
 // The factory's error 4 is AlreadyIssued.
 const twice = await net.submitRefused(factorA, issue, issueSim, await refusedWith(factorA, issue, 4));
-log('Factor A asks for a second note on the same invoice', 'AlreadyIssued', twice.hash);
+log('Financier A asks for a second note on the same invoice', 'AlreadyIssued', twice.hash);
 
 const sold = supply * 4n / 10n;
 const moved = await run('note.transfer', factorA, call(note, 'transfer',
   address(factorA.publicKey()), address(holder.publicKey()), i128(sold)));
-log(`Factor A sells ${usdc(sold)} notes (40%) to a second holder`, 'TRANSFERRED', moved.hash);
+log(`Financier A sells ${usdc(sold)} notes (40%) to a second holder`, 'TRANSFERRED', moved.hash);
 
 const { owed: notesOwed } = (await desk.record({ key: forNotes })).result!;
 const paidNote = await s.send(s.as(buyer).pay({ payer: buyer.publicKey(), key: forNotes, amount: notesOwed, token }));
@@ -162,7 +162,7 @@ if (await balance(note) !== notesOwed) throw new Error('the payment did not reac
 log(`The buyer pays ${usdc(notesOwed)} USDC through the register, which sends it to the note`, 'PAID', paidNote.hash);
 
 const payouts: Record<string, { notes: string; paid_usdc: string; tx: string }> = {};
-for (const [name, who, amount] of [['The second holder', holder, sold], ['Factor A', factorA, supply - sold]] as const) {
+for (const [name, who, amount] of [['The second holder', holder, sold], ['Financier A', factorA, supply - sold]] as const) {
   const r = await run(`note.redeem (${name.toLowerCase()})`, who, call(note, 'redeem', address(who.publicKey()), i128(amount)));
   payouts[name] = { notes: usdc(amount), paid_usdc: usdc(BigInt(r.value)), tx: r.hash };
   log(`${name} redeems ${usdc(amount)} notes for ${usdc(BigInt(r.value))} USDC`, 'REDEEMED', r.hash);

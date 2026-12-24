@@ -72,7 +72,7 @@ const KINDS: [string, string][] = [
   ['collusion', 'Fake sale confirmed by the buyer'],
 ];
 const SYSTEMS: [string, string][] = [
-  ['b1', 'Company lien search'], ['b2_number', 'Fingerprint: seller and number'], ['b2_similar', 'Fingerprint: similar invoices'],
+  ['b1', 'Company lien search'], ['b2_number', 'Shared list: seller and number'], ['b2_similar', 'Fingerprint: similar invoices'],
   ['pledge_access_key', 'PLEDGE, document number'], ['pledge_signed', 'PLEDGE, signed'],
 ];
 function fraudTable(month: string, systems = SYSTEMS) {
@@ -157,14 +157,15 @@ const blocks: Record<string, () => string> = {
       ['An invented invoice with a valid number', caught('invented_valid_key')],
       ['A fake sale that both companies confirm: PLEDGE cannot see it', caught('collusion')],
       ['**Honest requests**', `**${n(signed.false_blocks)}** of ${n(feb.honest)}`],
-    ]) + `\n\nThe test had ${KINDS.length} kinds of fraud. PLEDGE caught ${pct(signed.caught_percent)} of all of it: every case of ${KINDS.filter(([k]) => signed.by_kind[k].percent === 100).length} kinds and none of the other ${KINDS.filter(([k]) => signed.by_kind[k].percent === 0).length}.`;
+    ]) + `\n\nThe test had ${KINDS.length} kinds of fraud. PLEDGE caught ${pct(signed.caught_percent)} of all of it: every case of ${KINDS.filter(([k]) => signed.by_kind[k].percent === 100).length} kinds and none of the other ${KINDS.filter(([k]) => signed.by_kind[k].percent === 0).length}. `
+      + `A shared list of sellers and invoice numbers stops no honest seller either, but it caught ${pct(feb.systems.b2_number.caught_percent)}: nobody checks what is written into it.`;
   },
   version: () => waits(latest, `Testnet runs version ${1 + upgrades.length}`, `Testnet runs version ${upgrades.length}. The source code here is version ${1 + upgrades.length}.`),
   claims: () => table(['Claim', 'Measured', 'Repeat it'], [
     ['An invoice never gets a second financier', `${n(soak.cycles)} full cycles on testnet and ${n(checks.random_sequences)} random sequences of calls: ${n(soak.violations + checks.random_sequence_violations)} broken rules`, '`node eval/soak.ts local 100 10`'],
     ['Honest sellers are not refused', `${n(signed.false_blocks)} of ${n(feb.honest)} honest requests stopped`, '`eval/fraud/run.sh`'],
     ['Testnet decides like the test', `${n(sample.same_decision)} of ${n(sample.requests)} decisions the same`, '`node eval/testnet_sample.ts local 200`'],
-    ['The signature check fits in one transaction', `${rs256.networks.testnet.cost.verify.percent_of_limit}% of its instruction limit`, '`node eval/bench_rs256.ts testnet`'],
+    ['The signature check alone fits in one transaction', `${rs256.networks.testnet.cost.verify.percent_of_limit}% of its instruction limit`, '`node eval/bench_rs256.ts testnet`'],
     ['So does a zero-knowledge proof', `${hidden.cost.by_proof_percent_of_limit}% of the limit`, '`node eval/private_check.ts testnet`'],
     ['The contracts on testnet are the code here', `${wasm.same} of ${wasm.total}${wasm.contracts.some((c: { proposed?: boolean }) => c.proposed) ? ', and the register once its waiting upgrade has run' : ''}`, '`node scripts/verify-wasm.ts`'],
   ]),
@@ -233,7 +234,7 @@ const blocks: Record<string, () => string> = {
 };
 
 const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'docs/mainnet.md', 'docs/soroswap.md', 'docs/market.md', 'docs/cover.md',
-  'docs/notes-and-vault.md', 'docs/privacy.md', 'docs/extras.md', 'submission/buidl.md'];
+  'docs/notes-and-vault.md', 'docs/privacy.md', 'docs/extras.md', 'docs/contracts.md', 'submission/buidl.md'];
 const check = process.argv.includes('--check');
 let outdated = 0;
 for (const path of DOCUMENTS) {
@@ -242,7 +243,8 @@ for (const path of DOCUMENTS) {
   const text = old.replace(/(<!-- numbers:(\w+) -->\n)[\s\S]*?(<!-- \/numbers -->)/g, (_, open: string, name: string, close: string) => {
     const block = blocks[name];
     if (!block) throw new Error(`${path}: there is no block called ${name}`);
-    return `${open}${block()}\n${close}`;
+    // Older runs called the financiers factors.
+    return `${open}${block().replace(/\bFactor (?=[AB]\b)/g, 'Financier ')}\n${close}`;
   });
   if (text === old) continue;
   outdated++;

@@ -11,12 +11,12 @@ contract is needed. [Notes and the vault](notes-and-vault.md) explains notes.
 
 The run on testnet:
 
-1. Factor A finances an invoice in the register and pays the seller.
-2. Factor A issues notes for it. The note contract now owns the invoice, so the buyer's payment will go there.
-3. Factor A opens a note/USDC pair through the Soroswap router and adds most of the notes and some USDC. The ratio of
+1. Financier A finances an invoice in the register and pays the seller.
+2. Financier A issues notes for it. The note contract now owns the invoice, so the buyer's payment will go there.
+3. Financier A opens a note/USDC pair through the Soroswap router and adds most of the notes and some USDC. The ratio of
    the two sets the starting price. We chose 0.96 USDC a note.
 4. A second wallet buys notes through the router. It names the exact number of notes and the most USDC it will pay.
-5. Factor A takes its liquidity out of the pool.
+5. Financier A takes its liquidity out of the pool.
 6. The buyer of the invoice pays through the register. The money goes to the note.
 7. Both holders redeem their notes. Each gets the same share per note.
 
@@ -37,14 +37,14 @@ so nobody earned this yield over time. It is what the price stands for.
 <!-- numbers:note_market -->
 | Step | Result | Fee (XLM) | Transaction |
 | --- | --- | --- | --- |
-| Factor A finances an invoice of 1350 rupees and pays the seller 11.99 USDC | `PLEDGED` | 0.0021 | [50e301b1](https://stellar.expert/explorer/testnet/tx/50e301b17f4863d24cfc7ecd1cffd45cf494a8c1ba0b9a111d5ce2c97ed6fc03) |
-| Factor A turns it into 14.98 notes; the note contract now owns the invoice | `ISSUED` | 0.0384 | [715bef12](https://stellar.expert/explorer/testnet/tx/715bef120ae3bed2f357be283e2d9a67578711c47b02583f4b4ef81989a07abd) |
-| Factor A opens a note/USDC pair on Soroswap with 11.99 notes and 11.51 USDC | `POOL OPENED` | 0.1340 | [723caec1](https://stellar.expert/explorer/testnet/tx/723caec1e06438c9631cc390d7158ff61568ead007d25896265d30c3f3979fca) |
+| Financier A finances an invoice of 1350 rupees and pays the seller 11.99 USDC | `PLEDGED` | 0.0021 | [50e301b1](https://stellar.expert/explorer/testnet/tx/50e301b17f4863d24cfc7ecd1cffd45cf494a8c1ba0b9a111d5ce2c97ed6fc03) |
+| Financier A turns it into 14.98 notes; the note contract now owns the invoice | `ISSUED` | 0.0384 | [715bef12](https://stellar.expert/explorer/testnet/tx/715bef120ae3bed2f357be283e2d9a67578711c47b02583f4b4ef81989a07abd) |
+| Financier A opens a note/USDC pair on Soroswap with 11.99 notes and 11.51 USDC | `POOL OPENED` | 0.1340 | [723caec1](https://stellar.expert/explorer/testnet/tx/723caec1e06438c9631cc390d7158ff61568ead007d25896265d30c3f3979fca) |
 | A second wallet buys 0.20 notes through the Soroswap router for 0.1958452 USDC | `BOUGHT` | 0.0079 | [b21f5f3e](https://stellar.expert/explorer/testnet/tx/b21f5f3e288aad26d4f4f9260a494ef0327ddbb637e3579157679fa0b02f123a) |
-| Factor A withdraws the pool: 11.79 notes and 11.70 USDC | `POOL CLOSED` | 0.0021 | [27d10961](https://stellar.expert/explorer/testnet/tx/27d1096112a6d5c50287517b29f8c129df71eb6346340a5cd53dc66180b516cf) |
+| Financier A withdraws the pool: 11.79 notes and 11.70 USDC | `POOL CLOSED` | 0.0021 | [27d10961](https://stellar.expert/explorer/testnet/tx/27d1096112a6d5c50287517b29f8c129df71eb6346340a5cd53dc66180b516cf) |
 | The buyer pays 14.98 USDC through the register, which sends it to the note | `PAID` | 0.0107 | [ea4c2830](https://stellar.expert/explorer/testnet/tx/ea4c2830d9f49380c484922461e5886a74395e22c182bb58bf1eea4371371674) |
 | The second wallet redeems 0.2000000 notes for 0.2000000 USDC | `REDEEMED` | 0.0011 | [25b3d45d](https://stellar.expert/explorer/testnet/tx/25b3d45daa07eb3f6363bbac213dfc015e6a15f48c157be2688f6ad4f4819972) |
-| Factor A redeems 14.7848996 notes for 14.7848996 USDC | `REDEEMED` | 0.0011 | [8b00070f](https://stellar.expert/explorer/testnet/tx/8b00070f5739c3aecfd460ff7c5d701eeab3f1a5d4ffac126427b0fb6ae6140f) |
+| Financier A redeems 14.7848996 notes for 14.7848996 USDC | `REDEEMED` | 0.0011 | [8b00070f](https://stellar.expert/explorer/testnet/tx/8b00070f5739c3aecfd460ff7c5d701eeab3f1a5d4ffac126427b0fb6ae6140f) |
 
 The second wallet paid 0.1958452 USDC for 0.2000000 notes: 0.979226 USDC a note, 2.077% below face. With 90 days to the due date, that price stands for a simple annual yield of 8.604%. The pool's own price before the trade was 0.96 (16.898% a year); the buyer paid 2.003% above it, and the trade moved it to 0.9929017. Buying half the pool would have cost 1.9257774 USDC a note.
 <!-- /numbers -->
@@ -101,12 +101,12 @@ The rate comes from a pool that we seeded ourselves, at the register's own testn
 <!-- numbers:local_pay -->
 | Step | Result | Fee (XLM) | Transaction |
 | --- | --- | --- | --- |
-| Factor B finances an invoice of 90 rupees and pays the seller 0.80 USDC | `PLEDGED` | 0.0021 | [39d008bc](https://stellar.expert/explorer/testnet/tx/39d008bc2654e207e0ba7e61de989fcd94048ddd870712c7321bd0596b835d06) |
-| Factor B opens a Soroswap pair of INRTMOCK and USDC with 1351.35 INRTMOCK and 15.00 USDC | `POOL OPENED` | 0.1242 | [c5340a92](https://stellar.expert/explorer/testnet/tx/c5340a926cbb0621cffd0b07c5eba0a75c3882f7b4230f6cc40e3c18be1e79ef) |
+| Financier B finances an invoice of 90 rupees and pays the seller 0.80 USDC | `PLEDGED` | 0.0021 | [39d008bc](https://stellar.expert/explorer/testnet/tx/39d008bc2654e207e0ba7e61de989fcd94048ddd870712c7321bd0596b835d06) |
+| Financier B opens a Soroswap pair of INRTMOCK and USDC with 1351.35 INRTMOCK and 15.00 USDC | `POOL OPENED` | 0.1242 | [c5340a92](https://stellar.expert/explorer/testnet/tx/c5340a926cbb0621cffd0b07c5eba0a75c3882f7b4230f6cc40e3c18be1e79ef) |
 | The payer allows 96.7118197 INRTMOCK, one smallest unit less than the swap needs | `MaxInExceeded` | 0.0022 | [7723d646](https://stellar.expert/explorer/testnet/tx/7723d646c668c4a741f0105c46f5b5a984a8e7e73faa1e44863f1994b5d18bdb) |
 | The payer tries to pay an invoice that nobody financed; the register refuses | `NothingOwed` | 0.0022 | [c497ca8e](https://stellar.expert/explorer/testnet/tx/c497ca8e7b4b88c72d9a5217d49b8e05fd8455059f935ef87cb58caffe58d973) |
-| The payer spends 96.7118198 INRTMOCK; in the same transaction Factor B receives 1.00 USDC | `PAID` | 0.0124 | [7d7dbe77](https://stellar.expert/explorer/testnet/tx/7d7dbe77db74796bc39afc2ce4111d7ef9eacf54981cba8c41f8f5a0166d8459) |
-| Factor B withdraws the pool: 1448.06 INRTMOCK and 14.00 USDC | `POOL CLOSED` | 0.0022 | [36f89ef6](https://stellar.expert/explorer/testnet/tx/36f89ef67aa26ffca308e8ab033d60590cc6b403d6231e3f4aba23176d8c7542) |
+| The payer spends 96.7118198 INRTMOCK; in the same transaction Financier B receives 1.00 USDC | `PAID` | 0.0124 | [7d7dbe77](https://stellar.expert/explorer/testnet/tx/7d7dbe77db74796bc39afc2ce4111d7ef9eacf54981cba8c41f8f5a0166d8459) |
+| Financier B withdraws the pool: 1448.06 INRTMOCK and 14.00 USDC | `POOL CLOSED` | 0.0022 | [36f89ef6](https://stellar.expert/explorer/testnet/tx/36f89ef67aa26ffca308e8ab033d60590cc6b403d6231e3f4aba23176d8c7542) |
 
 The invoice was for 90 rupees, 1.00 USDC at the register's rate of 90.0901 rupees to the dollar. The payer spent 96.7118198 INRTMOCK, 96.8086 to the dollar: 7.458% above the pool's starting rate. 0.9671181 of the 97.6789379 the payer allowed came back in the same transaction. Neither refusal moved any money.
 <!-- /numbers -->
@@ -153,7 +153,7 @@ that the router names that factory before it trades.
   against the taker. The result files show both.
 - **Front-running.** Someone who sees a payment waiting can trade first and make it dearer, up to `max_in`.
 - **A pool left open after payment.** Once the buyer pays, a note redeems at 1 USDC, but the pool still sells it at its
-  old price until someone trades. The liquidity provider loses the difference. In the run, Factor A withdrew first.
+  old price until someone trades. The liquidity provider loses the difference. In the run, Financier A withdrew first.
 - **Locked notes.** Soroswap keeps a small amount of liquidity in every pair for ever. Those few units of notes are
   never redeemed, and their share of the payment stays in the note contract.
 - **Credit risk.** If the buyer does not pay, note holders lose, whatever they paid for the notes.

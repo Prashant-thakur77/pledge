@@ -1,0 +1,39 @@
+name: I finance invoices
+description: You buy or lend against invoices. Five questions, about two minutes.
+title: "Lender: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please leave out names of clients, tax numbers and anything confidential.
+  - type: input
+    id: who
+    attributes:
+      label: What do you finance, and where?
+      placeholder: For example, export invoices of textile companies in India
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you find out today whether an invoice was already sold to someone else?
+    validations:
+      required: true
+  - type: textarea
+    id: cost
+    attributes:
+      label: What does that check cost you in time or money? Has it ever failed?
+  - type: dropdown
+    id: use
+    attributes:
+      label: Would you ask a shared register before you pay?
+      options:
+        - Yes, as it is
+        - Yes, if something changed (say what below)
+        - No (say why below)
+    validations:
+      required: true
+  - type: textarea
+    id: missing
+    attributes:
+      label: What is missing, or what would stop you?

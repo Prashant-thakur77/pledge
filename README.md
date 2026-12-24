@@ -1,20 +1,21 @@
 # PLEDGE
 
-**Stops the same invoice from being financed twice.** For factors, funds and lending pools that pay in stablecoins.
+**Stops the same invoice from being financed twice.** For funds that buy invoices and pay in USDC, starting with India.
 
 [![CI](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml/badge.svg)](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml)
 [![Live on testnet](https://img.shields.io/badge/live-pledge.prashantthakur.dev-8e3a5c)](https://pledge.prashantthakur.dev)
 [![License: MIT](https://img.shields.io/badge/license-MIT-62584d)](LICENSE)
 
-PLEDGE is a shared invoice register, written as a smart contract on Stellar. It checks the tax authority's signature on an
-invoice, then lets one financier take it and pay the seller in the same transaction. After that it refuses everyone else
-who offers money for the same document.
+PLEDGE is a shared invoice register, written as a smart contract on Stellar. India's tax authority signs the business
+invoices of every company above Rs 5 crore of yearly sales. The contract checks that signature, then lets one financier take the
+invoice and pay the seller in the same transaction. After that it refuses everyone else who offers money for the same
+document.
 
-**[Open the live site](https://pledge.prashantthakur.dev)** (testnet, no wallet needed) ·
-**[Watch the film](https://youtu.be/7NRyAEa7Tw8)** (4:56) · [Try it in three minutes](#try-it-in-three-minutes) ·
+**[Sell one invoice twice](https://pledge.prashantthakur.dev/try)** (about a minute on testnet, no wallet) ·
+**[Watch the film](https://youtu.be/7NRyAEa7Tw8)** (4:56) · [The site](https://pledge.prashantthakur.dev) ·
 [Check our claims](#check-our-claims) · [Use it in your contract](docs/integrate.md)
 
-![The testnet contract answers five steps: it registers an invoice, refuses twice the amount, pays the first factor and refuses the second](docs/images/replay.gif)
+![The testnet contract answers five steps: it registers an invoice, refuses twice the amount, pays the first financier and refuses the second](docs/images/replay.gif)
 
 <!-- numbers:glance -->
 | Signed invoices, sent to the compiled contract | Refused |
@@ -25,7 +26,7 @@ who offers money for the same document.
 | A fake sale that both companies confirm: PLEDGE cannot see it | **0%** of 2,000 |
 | **Honest requests** | **0** of 60,724 |
 
-The test had 9 kinds of fraud. PLEDGE caught 77.8% of all of it: every case of 7 kinds and none of the other 2.
+The test had 9 kinds of fraud. PLEDGE caught 77.8% of all of it: every case of 7 kinds and none of the other 2. A shared list of sellers and invoice numbers stops no honest seller either, but it caught 33.3%: nobody checks what is written into it.
 <!-- /numbers -->
 
 ## One invoice, offered three times
@@ -37,10 +38,10 @@ Each row is a transaction on testnet. The invoice is synthetic and signed with a
 | --- | --- | --- |
 | Register the invoice with one changed character | `BadGovSignature` | [3855da77](https://stellar.expert/explorer/testnet/tx/3855da77c06f1d87304d6bec6299d117e521c5c4d98287b730447980cccce105) |
 | Register the original invoice | `REGISTERED` | [79e637f0](https://stellar.expert/explorer/testnet/tx/79e637f0d72623f0227571d3af06dfad35feb264c24ee2da67a6aef33d452525) |
-| Factor A asks for 15.83 USDC on an inflated amount | `AmountExceedsSigned` | [750ef0cc](https://stellar.expert/explorer/testnet/tx/750ef0cc4ee746a0301ecceac0f501e2137124737b4480622fe8163a9b1638dc) |
-| Factor A locks the invoice and pays 7.97 USDC in one transaction | `PLEDGED` | [f9ef3758](https://stellar.expert/explorer/testnet/tx/f9ef37587e1ed8b879202a9ad807a044750aa916d33c39d9d814d62d56348ef3) |
-| Factor B tries to finance the same invoice | `AlreadyPledged` | [c2f0aa93](https://stellar.expert/explorer/testnet/tx/c2f0aa93854f0916755206977be033e7a8e59eaef43969969799cdecf4cbe586) |
-| The buyer pays 9.96 USDC, which goes to Factor A | `PAID` | [701c5844](https://stellar.expert/explorer/testnet/tx/701c5844cf9ce4c0c296e7547cfc46b707a4cb6b813e286291b64bc66fdff317) |
+| Financier A asks for 15.83 USDC on an inflated amount | `AmountExceedsSigned` | [750ef0cc](https://stellar.expert/explorer/testnet/tx/750ef0cc4ee746a0301ecceac0f501e2137124737b4480622fe8163a9b1638dc) |
+| Financier A locks the invoice and pays 7.97 USDC in one transaction | `PLEDGED` | [f9ef3758](https://stellar.expert/explorer/testnet/tx/f9ef37587e1ed8b879202a9ad807a044750aa916d33c39d9d814d62d56348ef3) |
+| Financier B tries to finance the same invoice | `AlreadyPledged` | [c2f0aa93](https://stellar.expert/explorer/testnet/tx/c2f0aa93854f0916755206977be033e7a8e59eaef43969969799cdecf4cbe586) |
+| The buyer pays 9.96 USDC, which goes to Financier A | `PAID` | [701c5844](https://stellar.expert/explorer/testnet/tx/701c5844cf9ce4c0c296e7547cfc46b707a4cb6b813e286291b64bc66fdff317) |
 <!-- /numbers -->
 
 ## Why it matters
@@ -50,22 +51,29 @@ First Brands filed for bankruptcy in September 2025 with about
 [$2.3 billion in factoring liabilities](https://www.willkie.com/publications/2026/01/first-brands-how-to-avoid-being-two-timed-by-your-collateral).
 US prosecutors describe one invoice for $8,976.24 that was sold as $17,826.26 and then again as
 [$463,734.92](https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands).
-These are allegations.
+These are allegations. No government signs invoices in the US. There, the buyer's own confirmation would have to stop this.
+In India, the tax authority's signature does.
 
-India and Brazil now require registers for the platforms they license. A lender who pays in stablecoins across a border has
-nowhere to look. [Who would use it first](docs/market.md)
+India now requires a register for the platforms it licenses, and Brazil will in phases from mid-2027. A fund abroad that buys
+Indian invoices and pays in USDC is not one of those platforms, so it has nowhere to look. We built this
+[for that fund first](docs/market.md#the-first-user).
 
 It has to be a shared ledger for two reasons. Lenders who compete with each other can all write to it, and nobody can
 quietly change an entry. And the check moves the money: locking the invoice and paying the seller are one transaction, so no
 second lender fits in between.
 
-## Try it in three minutes
+## Try it in one minute
 
-1. On the [seller desk](https://pledge.prashantthakur.dev/seller), press **Use a throwaway test key**, then **Make a test
-   invoice**, **Register invoice** and **Offer it**. You need no wallet, and the fees are paid for you.
-2. On the [financier desk](https://pledge.prashantthakur.dev/factor), press **Get 25 test USDC** and finance that invoice.
-3. Under **Held by others**, try to finance an invoice that somebody else holds. The contract refuses before any money moves.
-4. The [explorer](https://pledge.prashantthakur.dev/explorer) shows the invoice's history as the ledger has it.
+On **[/try](https://pledge.prashantthakur.dev/try)** you play all four parts with one button each:
+
+1. The seller registers an invoice. The contract checks its signature.
+2. Financier A pays the seller and gets the invoice, in one transaction.
+3. Financier B offers money for the same invoice. The contract refuses.
+4. The buyer pays, and the money goes to Financier A.
+
+There is no wallet to install, and the fees are paid for you. To play one part at length, open the
+[seller](https://pledge.prashantthakur.dev/seller), [financier](https://pledge.prashantthakur.dev/factor) or
+[buyer](https://pledge.prashantthakur.dev/buyer) desk.
 
 ## How it works
 
@@ -141,7 +149,7 @@ key, because nobody publishes a data set of signed ones. [Method and caveats](do
 <!-- numbers:fraud -->
 78,724 requests: 60,724 honest ones from February 2024 and 2,000 of each fraud.
 
-|  | Company lien search | Fingerprint: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
+|  | Company lien search | Shared list: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
 | --- | --- | --- | --- | --- | --- |
 | **Honest requests stopped** | **79.8%** | **0%** | **15.1%** | **0%** | **0%** |
 | **All fraud caught** | **97.3%** | **33.3%** | **62.2%** | **43.4%** | **77.8%** |
@@ -196,7 +204,7 @@ transaction exists with the outcome we wrote down, and that every number in thes
 | An invoice never gets a second financier | 1,000 full cycles on testnet and 10,000 random sequences of calls: 0 broken rules | `node eval/soak.ts local 100 10` |
 | Honest sellers are not refused | 0 of 60,724 honest requests stopped | `eval/fraud/run.sh` |
 | Testnet decides like the test | 2,000 of 2,000 decisions the same | `node eval/testnet_sample.ts local 200` |
-| The signature check fits in one transaction | 8.26% of its instruction limit | `node eval/bench_rs256.ts testnet` |
+| The signature check alone fits in one transaction | 8.26% of its instruction limit | `node eval/bench_rs256.ts testnet` |
 | So does a zero-knowledge proof | 28.6% of the limit | `node eval/private_check.ts testnet` |
 | The contracts on testnet are the code here | 10 of 11, and the register once its waiting upgrade has run | `node scripts/verify-wasm.ts` |
 <!-- /numbers -->
@@ -208,16 +216,43 @@ transaction exists with the outcome we wrote down, and that every number in thes
 246 contract tests, 146 tests of the packages and services, and 45 browser tests. 96.8% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 10,385 runs of contract operations, 11,434 of whole documents and 2,324,389 of the parsers alone.
 <!-- /numbers -->
 
+## How to run
+
+Nothing needs installing to judge it: the [live site](https://pledge.prashantthakur.dev) runs every flow on testnet. On your
+own machine you need Node 22.18 or later and pnpm 12.
+
+```bash
+git clone https://github.com/Prashant-thakur77/pledge && cd pledge
+pnpm install
+pnpm start      # the site on http://localhost:3000, against the testnet contracts
+```
+
+| Command | What it does | Also needs |
+|---|---|---|
+| `pnpm verify` | Compares testnet with what this repository says | |
+| `pnpm replay` | The replay above, with new transactions on testnet | |
+| `pnpm agent` | A program that buys checks and decides on loans. It makes its own test key and stops at its budget | |
+| `pnpm demo` | Everything on a Stellar network of your own. The first start downloads about 1.6 GB | Docker |
+| `pnpm typecheck && pnpm test` | Tests of the packages and services | |
+| `pnpm test:e2e` | The whole journey in a browser | Docker, and once `pnpm -C apps/web exec playwright install chromium` |
+| `cargo test --workspace` | Contract tests | Rust |
+| `eval/fraud/run.sh --smoke` | The fraud test on 1,000 invoices | Rust, stellar-cli, Python 3 |
+
+No setting is required. If port 3000 is taken, put `PORT=3100` in front of `pnpm start` or `pnpm demo`. After `pnpm demo`,
+`docker rm -f pledge-local` removes its network. [`.env.example`](.env.example) lists the optional settings, and
+[AGENTS.md](AGENTS.md) describes the repository.
+
 ## The site, page by page
 
-Every page runs against the contracts on testnet. The four desks open an account for you: a passkey, or a throwaway test key.
+Every page runs against the contracts on testnet. The desks open an account for you: a passkey, or a throwaway test key.
 
 | Page | What it is for | What you can do there |
 | --- | --- | --- |
 | [Home](https://pledge.prashantthakur.dev) | The problem and the answer, in one scroll | Watch testnet answer the replay, and change one character of a signed invoice to see the check fail |
+| [Try it](https://pledge.prashantthakur.dev/try) | The whole story in about a minute | Play the seller, two financiers and the buyer with one button each, and see the second sale refused |
 | [How it works](https://pledge.prashantthakur.dev/how) | The life of one record | Follow the steps from a signed document to money, and the four levels of proof |
-| [Fraud](https://pledge.prashantthakur.dev/fraud) | What the register catches, and what it cannot | Read the fraud test per kind of fraud, with the honest requests that were stopped and the misses |
-| [Market](https://pledge.prashantthakur.dev/market) | What a financed invoice can become | Fund the vault, see notes traded on an exchange, and [work out a cover premium](https://pledge.prashantthakur.dev/market#price) |
+| [Fraud](https://pledge.prashantthakur.dev/fraud) | What the register catches, and what it cannot | Read the fraud test per kind of fraud, against four other checks, with the honest requests that were stopped and the misses |
+| [Market](https://pledge.prashantthakur.dev/market) | What a financed invoice can become | Put test USDC in the vault, see who got what when an invoice was split, and [work out a cover premium](https://pledge.prashantthakur.dev/market#price) |
 | [Build](https://pledge.prashantthakur.dev/build) | For developers | Copy the one call that another contract makes before it pays, the client library and the paid check |
 | [Seller](https://pledge.prashantthakur.dev/seller) | Get paid for an invoice | Paste a signed QR code or make a test invoice, register it, and offer it to financiers or to the vault |
 | [Financier](https://pledge.prashantthakur.dev/factor) | Check, take and pay once | Take an invoice, be refused one that is held, split one into notes, insure one and claim |
@@ -271,7 +306,8 @@ sample invoice on the home page was signed with one of them.
 
 ## Limits
 
-- It protects only financiers who check it. Nobody outside this project uses it yet.
+- It protects only financiers who check it. Nobody outside this project uses it yet. If you finance invoices,
+  [tell us how you check one today](https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml).
 - Two companies that collude can still get a signed invoice for a sale that never happened.
 - One sale can be registered once for each kind of proof. Where the country signs its invoices, accept only level 3.
 - At levels 2 and 0, the amount and the buyer are the seller's word.
@@ -281,32 +317,6 @@ sample invoice on the home page was signed with one of them.
   [share them out](docs/mainnet.md).
 - Passkeys were tested with simulated devices, not yet with a range of real phones.
 - The contracts and the circuit are not audited.
-
-## Run it
-
-Nothing needs installing to judge it: the [live site](https://pledge.prashantthakur.dev) runs every flow on testnet. On your
-own machine you need Node 22.18 or later and pnpm 12.
-
-```bash
-git clone https://github.com/Prashant-thakur77/pledge && cd pledge
-pnpm install
-pnpm start      # the site on http://localhost:3000, against the testnet contracts
-```
-
-| Command | What it does | Also needs |
-|---|---|---|
-| `pnpm verify` | Compares testnet with what this repository says | |
-| `pnpm replay` | The replay above, with new transactions on testnet | |
-| `pnpm agent` | A program that buys checks and decides on loans. It makes its own test key and stops at its budget | |
-| `pnpm demo` | Everything on a Stellar network of your own. The first start downloads about 1.6 GB | Docker |
-| `pnpm typecheck && pnpm test` | Tests of the packages and services | |
-| `pnpm test:e2e` | The whole journey in a browser | Docker, and once `pnpm -C apps/web exec playwright install chromium` |
-| `cargo test --workspace` | Contract tests | Rust |
-| `eval/fraud/run.sh --smoke` | The fraud test on 1,000 invoices | Rust, stellar-cli, Python 3 |
-
-No setting is required. If port 3000 is taken, put `PORT=3100` in front of `pnpm start` or `pnpm demo`. After `pnpm demo`,
-`docker rm -f pledge-local` removes its network. [`.env.example`](.env.example) lists the optional settings, and
-[AGENTS.md](AGENTS.md) describes the repository.
 
 ## Contracts on testnet
 
@@ -320,39 +330,7 @@ No setting is required. If port 3000 is taken, put `PORT=3100` in front of `pnpm
 | Cover pool | [`CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX`](https://stellar.expert/explorer/testnet/contract/CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX) |
 <!-- /numbers -->
 
-<details>
-<summary>All contracts, with a comparison of the code on the ledger and the code here</summary>
-
-<!-- numbers:contracts -->
-| Contract | Address | Code on the ledger |
-| --- | --- | --- |
-| Invoice registry | [`CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ`](https://stellar.expert/explorer/testnet/contract/CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ) | the version before `pledge_registry.wasm` built here, which waits its two days |
-| Example pool (EXAMPLE) | [`CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM`](https://stellar.expert/explorer/testnet/contract/CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM) | same as `example_pool.wasm` built here |
-| USDC (Circle) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | another party's contract |
-| EURC (Circle) | [`CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ`](https://stellar.expert/explorer/testnet/contract/CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ) | another party's contract |
-| Exchange rates (Reflector) | [`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) | another party's contract |
-| Rupee rate (MOCK) | [`CDIPJBDJZSN3YQUSQWKEL4ABEDG6NMLSGM2EG7EQE3SZL54SRV6WHX6B`](https://stellar.expert/explorer/testnet/contract/CDIPJBDJZSN3YQUSQWKEL4ABEDG6NMLSGM2EG7EQE3SZL54SRV6WHX6B) | same as `mock_oracle.wasm` built here |
-| Receivable notes, factory | [`CDHHNE5V4Q4XYAI7EIFRL5OYFQ7UMFTC6DOXKZBZAUAU44MBAH3COBN2`](https://stellar.expert/explorer/testnet/contract/CDHHNE5V4Q4XYAI7EIFRL5OYFQ7UMFTC6DOXKZBZAUAU44MBAH3COBN2) | same as `pledge_notes.wasm` built here |
-| Invoice vault | [`CCIEYCZYQXCNVVL25KQETCU2IQXNVQVC25W7GHCHEYPKQU6PGQVIZEDM`](https://stellar.expert/explorer/testnet/contract/CCIEYCZYQXCNVVL25KQETCU2IQXNVQVC25W7GHCHEYPKQU6PGQVIZEDM) | same as `pledge_vault.wasm` built here |
-| Local-currency payment | [`CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT`](https://stellar.expert/explorer/testnet/contract/CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT) | same as `pledge_local_pay.wasm` built here |
-| Agent account (spending limit) | [`CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM`](https://stellar.expert/explorer/testnet/contract/CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM) | same as `agent_account.wasm` built here |
-| Post-quantum account (ML-DSA-44) | [`CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG`](https://stellar.expert/explorer/testnet/contract/CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG) | same as `pq_account.wasm` built here |
-| Payment passport | [`CCZZACC6ACMAKU5YJDFQKEMNC3T4YHMAXVOJVOYWGT5GXEQYBMOQSEPM`](https://stellar.expert/explorer/testnet/contract/CCZZACC6ACMAKU5YJDFQKEMNC3T4YHMAXVOJVOYWGT5GXEQYBMOQSEPM) | same as `pledge_passport.wasm` built here |
-| Cover pool | [`CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX`](https://stellar.expert/explorer/testnet/contract/CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX) | same as `pledge_cover.wasm` built here |
-| Price guard | [`CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV`](https://stellar.expert/explorer/testnet/contract/CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV) | same as `price_guard.wasm` built here |
-
-10 of 11 contracts this project deployed run exactly the Wasm that `stellar contract build` makes from commit `38c5b6e`: the hashes of the code fetched from the ledger and of the local build are the same (`node scripts/verify-wasm.ts`, 2026-12-24 10:58 UTC). CI rebuilds the register and the note and fails if their hashes differ from the deployed ones.
-
-Registry Wasm SHA-256: `2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71`
-
-Version 2 replaced `873a566c…` through the contract's own governance: two of three keys proposed it ([ff8e70b0](https://stellar.expert/explorer/testnet/tx/ff8e70b01da0816ff71aa54f6ef219927b9d7906d28a61d970ff071136306d23); on testnet this project holds all three), and it was carried out after two days in public ([962f9137](https://stellar.expert/explorer/testnet/tx/962f913784a2e0d64ffc9c5118a2e7bd664ab95189f9619cbb6d131a1d6496e7)).
-
-The source code here is version 3, `197681abda3d802db51cd55aa61a39597c2cdb778615ce273b2fc1d45f61041e`. Two of three keys proposed it ([ad62d527](https://stellar.expert/explorer/testnet/tx/ad62d52750adc7f5745fb92889401bbb91fbbe27afa7de5f4e43304fbedf3ef8)). The contract makes every change wait two days in public, so version 2 runs until 2026-12-26 09:52 UTC.
-
-On the Stellar Registry the contract is [`unverified/pledge`](https://testnet.rgstry.xyz/contracts/unverified/pledge) ([52adafa5](https://stellar.expert/explorer/testnet/tx/52adafa509d10f66c0ac34533ddd9e560d186216facfc517f79936cc9b0084f5)) and its code is [`unverified/pledge-registry`](https://testnet.rgstry.xyz/wasms/unverified/pledge-registry) 1.0.0 ([5e02f91e](https://stellar.expert/explorer/testnet/tx/5e02f91e07d38f236c76bb51b3b3c5494066437a7467fbaf9b03f17580613110)).
-<!-- /numbers -->
-
-</details>
+[All contracts](docs/contracts.md), with a comparison of the code on the ledger and the code here.
 
 ## What is built around it
 

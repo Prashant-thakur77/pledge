@@ -43,7 +43,7 @@ PLEDGE runs twice: once with the document number alone, as for Brazil, and once 
 <!-- numbers:fraud -->
 78,724 requests: 60,724 honest ones from February 2024 and 2,000 of each fraud.
 
-|  | Company lien search | Fingerprint: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
+|  | Company lien search | Shared list: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
 | --- | --- | --- | --- | --- | --- |
 | **Honest requests stopped** | **79.8%** | **0%** | **15.1%** | **0%** | **0%** |
 | **All fraud caught** | **97.3%** | **33.3%** | **62.2%** | **43.4%** | **77.8%** |
@@ -90,7 +90,7 @@ No honest request was stopped in 60,724. With 95% confidence the true rate is be
 <!-- numbers:fraud_january -->
 140,648 requests, 122,648 of them honest.
 
-|  | Company lien search | Fingerprint: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
+|  | Company lien search | Shared list: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
 | --- | --- | --- | --- | --- | --- |
 | **Honest requests stopped** | **86.7%** | **0%** | **18.7%** | **0%** | **0%** |
 | **All fraud caught** | **98.3%** | **33.3%** | **63.1%** | **43.4%** | **77.8%** |

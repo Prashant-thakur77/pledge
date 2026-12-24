@@ -187,15 +187,15 @@ async function market() {
   const due = Math.floor(Date.now() / 1000) + 90 * DAY;
   const key = await invoice(seller, RUPEES, due, factorA);
   const advanceQuote = (await desk(seller).quote_max_advance({ key, token })).result.unwrap();
-  // Factor A needs the advance and the USDC side of the pool.
+  // Financier A needs the advance and the USDC side of the pool.
   await fund(factorA, advanceQuote + 13n * USDC);
   const { advance, hash: pledgedHash } = await pledge(factorA, seller, key);
-  await j.log(`Factor A finances an invoice of ${RUPEES} rupees and pays the seller ${usdc(advance)} USDC`, 'PLEDGED', pledgedHash);
+  await j.log(`Financier A finances an invoice of ${RUPEES} rupees and pays the seller ${usdc(advance)} USDC`, 'PLEDGED', pledgedHash);
 
   const issued = await run(factorA, call(d.notes, 'issue', address(factorA.publicKey()), bytes(key)));
   const note: string = issued.value;
   const supply: bigint = await view(note, 'balance', address(factorA.publicKey()));
-  await j.log(`Factor A turns it into ${usdc(supply)} notes; the note contract now owns the invoice`, 'ISSUED', issued.hash);
+  await j.log(`Financier A turns it into ${usdc(supply)} notes; the note contract now owns the invoice`, 'ISSUED', issued.hash);
 
   // Seed the pool with 80% of the notes at 0.96 USDC each. The price is our choice.
   const SEED_PRICE_BPS = 9_600n;
@@ -206,7 +206,7 @@ async function market() {
     address(factorA.publicKey()), u64(deadline())));
   const [addedNotes, addedUsdc, liquidity] = ints(added.value);
   const pair: string = await view(SOROSWAP.factory, 'get_pair', address(note), address(token));
-  await j.log(`Factor A opens a note/USDC pair on Soroswap with ${usdc(addedNotes)} notes and ${usdc(addedUsdc)} USDC`, 'POOL OPENED', added.hash);
+  await j.log(`Financier A opens a note/USDC pair on Soroswap with ${usdc(addedNotes)} notes and ${usdc(addedUsdc)} USDC`, 'POOL OPENED', added.hash);
   const [rNoteBefore, rUsdcBefore] = await reserves(pair, note);
   const midBefore = Number(rUsdcBefore) / Number(rNoteBefore);
 
@@ -229,7 +229,7 @@ async function market() {
   const [rNoteAfter, rUsdcAfter] = await reserves(pair, note);
   const midAfter = Number(rUsdcAfter) / Number(rNoteAfter);
 
-  // Factor A takes the pool out before the invoice is paid.
+  // Financier A takes the pool out before the invoice is paid.
   const lp: bigint = await view(pair, 'balance', address(factorA.publicKey()));
   const lpSupply: bigint = await view(pair, 'total_supply');
   const expectNotes = rNoteAfter * lp / lpSupply;
@@ -238,7 +238,7 @@ async function market() {
     address(note), address(token), i128(lp), i128(expectNotes * 99n / 100n), i128(expectUsdc * 99n / 100n),
     address(factorA.publicKey()), u64(deadline())));
   const [outNotes, outUsdc] = ints(removed.value);
-  await j.log(`Factor A withdraws the pool: ${usdc(outNotes)} notes and ${usdc(outUsdc)} USDC`, 'POOL CLOSED', removed.hash);
+  await j.log(`Financier A withdraws the pool: ${usdc(outNotes)} notes and ${usdc(outUsdc)} USDC`, 'POOL CLOSED', removed.hash);
 
   const { owed } = await owedOn(seller, key);
   await fund(buyer, owed);
@@ -247,7 +247,7 @@ async function market() {
   await j.log(`The buyer pays ${usdc(owed)} USDC through the register, which sends it to the note`, 'PAID', paid.hash);
 
   const payouts: Record<string, { notes: string; paid_usdc: string; tx: string }> = {};
-  for (const [name, who] of [['The second wallet', investor], ['Factor A', factorA]] as const) {
+  for (const [name, who] of [['The second wallet', investor], ['Financier A', factorA]] as const) {
     const held: bigint = await view(note, 'balance', address(who.publicKey()));
     const r = await run(who, call(note, 'redeem', address(who.publicKey()), i128(held)));
     payouts[name] = { notes: (Number(held) / 1e7).toFixed(7), paid_usdc: (Number(BigInt(r.value)) / 1e7).toFixed(7), tx: r.hash };
@@ -270,7 +270,7 @@ async function market() {
     },
     notes_issued: usdc(supply),
     pool_seed: {
-      by: 'Factor A', notes: usdc(addedNotes), usdc: usdc(addedUsdc), lp_tokens: liquidity.toString(),
+      by: 'Financier A', notes: usdc(addedNotes), usdc: usdc(addedUsdc), lp_tokens: liquidity.toString(),
       price_usdc_per_note: Number(SEED_PRICE_BPS) / 10_000, price_set_by: 'us, when seeding the pool',
     },
     trade: {
@@ -307,10 +307,10 @@ async function market() {
       'The pool is thin. Buying half of it would cost the price shown under quote_for_half_the_pool, far above face value.',
       'The price paid includes the Soroswap fee of 0.3% and the price impact of the trade.',
       'The buyer paid minutes after the trade, not on the due date. The yield is what the trade price implies over the days to due, not a return anyone earned over that time.',
-      'Factor A withdrew the pool before the buyer paid. A pool left open after payment would sell notes below their redemption value to anyone who noticed.',
+      'Financier A withdrew the pool before the buyer paid. A pool left open after payment would sell notes below their redemption value to anyone who noticed.',
       'Soroswap keeps a minimum of liquidity in every pair for ever, so a few units of notes stay in the pair and are never redeemed. notes_locked_in_pair_units says how many.',
       'The invoice is signed with a TEST key and its rupees convert to USDC at the register\'s testnet rate.',
-      'Throwaway accounts (the seller and the second wallet) send their USDC back to Factor A at the end; usdc_returned_from_throwaway_accounts says how much.',
+      'Throwaway accounts (the seller and the second wallet) send their USDC back to Financier A at the end; usdc_returned_from_throwaway_accounts says how much.',
       'instructions is what each transaction declared from simulation, not a separate measurement.',
       'Receivable notes would probably be securities if sold to the public. This runs on testnet only.',
     ],
@@ -345,7 +345,7 @@ async function local() {
     await net.submit(issuer, Operation.payment({ asset, amount: (Number(amount) / 1e7).toFixed(7), destination: to.publicKey() }));
   };
 
-  // The pool's provider is Factor B; the payer is a buyer in India holding only MOCK rupee tokens.
+  // The pool's provider is Financier B; the payer is a buyer in India holding only MOCK rupee tokens.
   const factorB = await s.fund(s.keys.account('factorB'));
   const seller = await s.fund(Keypair.random());
   const payer = await net.fund(Keypair.random());
@@ -360,7 +360,7 @@ async function local() {
     await fund(factorB, advanceQuote + 16n * USDC);
     return pledge(factorB, seller, key);
   })();
-  await j.log(`Factor B finances an invoice of ${RUPEES} rupees and pays the seller ${usdc(advance)} USDC`, 'PLEDGED', pledgedHash);
+  await j.log(`Financier B finances an invoice of ${RUPEES} rupees and pays the seller ${usdc(advance)} USDC`, 'PLEDGED', pledgedHash);
   const { owed } = await owedOn(seller, key);
   const rupeesPerUsdc = RUPEES / (Number(owed) / 1e7);
   const POOL_USDC = 15n * USDC;
@@ -371,7 +371,7 @@ async function local() {
     address(localToken), address(token), i128(poolLocal), i128(POOL_USDC), i128(poolLocal), i128(POOL_USDC),
     address(factorB.publicKey()), u64(deadline())));
   const pair: string = await view(SOROSWAP.factory, 'get_pair', address(localToken), address(token));
-  await j.log(`Factor B opens a Soroswap pair of ${LOCAL_CODE} and USDC with ${usdc(poolLocal)} ${LOCAL_CODE} and ${usdc(POOL_USDC)} USDC`, 'POOL OPENED', added.hash);
+  await j.log(`Financier B opens a Soroswap pair of ${LOCAL_CODE} and USDC with ${usdc(poolLocal)} ${LOCAL_CODE} and ${usdc(POOL_USDC)} USDC`, 'POOL OPENED', added.hash);
 
   const route = path(localToken, token);
   const quote = BigInt(await view(localPay, 'quote', bytes(key), route));
@@ -417,10 +417,10 @@ async function local() {
   if (paid !== owed || ownerGot !== owed) throw new Error('the owner did not receive what was owed');
   if (payerGave !== spent) throw new Error('the payer gave more than the swap took');
   const { status } = await owedOn(seller, key);
-  await j.log(`The payer spends ${(Number(spent) / 1e7).toFixed(7)} ${LOCAL_CODE}; in the same transaction Factor B receives ${usdc(owed)} USDC`, 'PAID', done.hash);
+  await j.log(`The payer spends ${(Number(spent) / 1e7).toFixed(7)} ${LOCAL_CODE}; in the same transaction Financier B receives ${usdc(owed)} USDC`, 'PAID', done.hash);
   const leftover = [await balance(localToken, localPay), await balance(token, localPay)];
 
-  // Factor B takes the pool out again.
+  // Financier B takes the pool out again.
   const lp: bigint = await view(pair, 'balance', address(factorB.publicKey()));
   const lpSupply: bigint = await view(pair, 'total_supply');
   const [rLocalNow, rUsdcNow] = await reserves(pair, localToken);
@@ -428,7 +428,7 @@ async function local() {
     address(localToken), address(token), i128(lp), i128(rLocalNow * lp / lpSupply * 99n / 100n),
     i128(rUsdcNow * lp / lpSupply * 99n / 100n), address(factorB.publicKey()), u64(deadline())));
   const [outLocal, outUsdc] = ints(removed.value);
-  await j.log(`Factor B withdraws the pool: ${usdc(outLocal)} ${LOCAL_CODE} and ${usdc(outUsdc)} USDC`, 'POOL CLOSED', removed.hash);
+  await j.log(`Financier B withdraws the pool: ${usdc(outLocal)} ${LOCAL_CODE} and ${usdc(outUsdc)} USDC`, 'POOL CLOSED', removed.hash);
   const returned = await sweep(seller, factorB);
 
   const mid = Number(rLocalBefore) / Number(rUsdcBefore);
@@ -445,7 +445,7 @@ async function local() {
     },
     unfinanced_invoice: toHex(unfinanced),
     pool_seed: {
-      by: 'Factor B', usdc: usdc(POOL_USDC), local: usdc(poolLocal),
+      by: 'Financier B', usdc: usdc(POOL_USDC), local: usdc(poolLocal),
       local_per_usdc: Number(rupeesPerUsdc.toFixed(4)), rate_set_by: 'us, at the register\'s own rupee rate',
     },
     payment: {
@@ -477,7 +477,7 @@ async function local() {
       'A thin pool can be moved by anyone with a few test tokens. max_in is the payer\'s only protection: the payment fails if the swap would cost more.',
       'The invoice is signed with a TEST key and its rupees convert to USDC at the register\'s testnet rate.',
       'The unfinanced invoice is registered but never offered. In an earlier attempt an invoice offered to anyone was financed by an account that is not ours within seconds, so the refusal could not be shown on it.',
-      'The throwaway seller sends its USDC back to Factor B at the end; usdc_returned_from_throwaway_accounts says how much.',
+      'The throwaway seller sends its USDC back to Financier B at the end; usdc_returned_from_throwaway_accounts says how much.',
       'instructions is what each transaction declared from simulation, not a separate measurement. Simulation stops at a refusal, so the two refused transactions declare the resources of the successful payment.',
     ],
   });
