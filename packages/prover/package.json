@@ -12,7 +12,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/browser.ts",
     "circuit": "node scripts/circuit.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run"

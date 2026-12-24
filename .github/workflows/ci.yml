@@ -35,8 +35,10 @@ jobs:
             echo "$1.wasm: built $built, deployed $deployed"
             test "$built" = "$deployed"
           done
-      - name: The first version upgrades to this one with invoices open
+      - name: Both earlier versions upgrade to this one with invoices open
         run: cargo test -p pledge-registry --release --locked --test upgrade -- --ignored
+      - name: A private invoice fits in one transaction
+        run: cargo test -p pledge-registry --release --locked --test india_proof -- --ignored --nocapture
       - name: Notes and vault run as compiled on the compiled register
         run: cargo test -p pledge-notes -p pledge-vault --locked --test compiled -- --ignored --nocapture
       - name: Passport and cover run as compiled on the compiled register
@@ -67,6 +69,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:pq
+      - name: The register checks proofs of the circuit in this repository
+        run: pnpm --filter @pledge/prover circuit --check
       - name: Documents show the measured numbers
         run: pnpm readme:numbers --check
   browser:

@@ -7,6 +7,8 @@ import { DocumentError, type Evidence } from '@pledge/sdk';
 import { circuit } from './circuit.ts';
 import { circuitInputs } from './inputs.ts';
 
+export { gates } from './circuit.ts';
+
 /** Points of the public setup that this circuit needs. 4 MB, kept by the browser. */
 const SETUP_POINTS = 2 ** 17;
 
