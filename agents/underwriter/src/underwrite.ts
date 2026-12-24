@@ -2,7 +2,7 @@
 // itself and never spends more than its owner allowed.
 import { Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { type Derived, type InvoiceRecord, type Receipt, type Registry, connect, toHex, utf8 } from '@pledge/sdk';
-import { type Network, hostCall, keyWallet, postTo, send, simulate } from '@pledge/wallet';
+import { CallError, type Network, hostCall, keyWallet, postTo, send, simulate } from '@pledge/wallet';
 import { x402Client } from '@x402/core/client';
 import { decodePaymentResponseHeader, wrapFetchWithPayment } from '@x402/fetch';
 import { createEd25519Signer } from '@x402/stellar';
@@ -129,9 +129,7 @@ export class Underwriter {
     const { passport } = this.#config;
     if (!passport) return undefined;
     const subject = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Buyer'), xdr.ScVal.scvBytes(Buffer.from(buyerRef))]);
-    const sim = await simulate(this.#net, hostCall(passport, 'history', [subject])).catch(() => undefined);
-    if (!sim?.result) return undefined;
-    const h = scValToNative(sim.result.retval) as Record<string, number>;
+    const h = scValToNative((await simulate(this.#net, hostCall(passport, 'history', [subject]))).result!.retval) as Record<string, number>;
     return { financed: h.financed!, paid_by_due: h.paid_by_due!, overdue: h.overdue!, late_now: h.late_now ?? 0, paid_late: h.paid_late!, disputed: h.disputed! };
   }
 
@@ -143,14 +141,13 @@ export class Underwriter {
     let derived: Derived;
     try {
       derived = await this.#read('inspect', { seller: a.seller, evidence: { tag: 'IndiaQr', values: [utf8(a.document)] } });
+      if (derived.seller_ref) facts.sellerMatches = (await this.#read('binding', { jurisdiction: derived.jurisdiction, id: derived.seller_ref })) === a.seller;
     } catch (e) {
-      facts.documentRefused = reason(e);
+      // Only the contract can refuse a document. A network that does not answer refuses nothing.
+      facts[e instanceof CallError ? 'documentRefused' : 'unread'] = reason(e);
       return done();
     }
-    if (derived.seller_ref) {
-      facts.sellerMatches = (await this.#read('binding', { jurisdiction: derived.jurisdiction, id: derived.seller_ref })) === a.seller;
-      if (!facts.sellerMatches) return done();
-    }
+    if (facts.sellerMatches === false) return done();
 
     // 2. Has someone else taken it? This answer costs money.
     const key = toHex(derived.key);
@@ -172,11 +169,14 @@ export class Underwriter {
     // 3. How much may be advanced?
     const token = this.#config.tokens.USDC;
     if (facts.check.free) {
-      const quote = await this.#read<bigint>('quote_max_advance', { key: derived.key, token }).catch(() => undefined);
-      if (quote !== undefined) facts.maxAdvance = Number(quote) / USDC;
-      const { due } = await this.#read<InvoiceRecord>('record', { key: derived.key });
-      if (due) facts.dueInDays = (Number(due) * 1000 - Date.now()) / 86_400_000;
-      facts.buyerRecord = await this.#buyerRecord(derived.buyer_ref);
+      try {
+        facts.maxAdvance = Number(await this.#read<bigint>('quote_max_advance', { key: derived.key, token })) / USDC;
+        const { due } = await this.#read<InvoiceRecord>('record', { key: derived.key });
+        if (due) facts.dueInDays = (Number(due) * 1000 - Date.now()) / 86_400_000;
+        facts.buyerRecord = await this.#buyerRecord(derived.buyer_ref);
+      } catch (e) {
+        facts.unread = reason(e);
+      }
     }
 
     const outcome = done({ key, ...(payment && { payment }) });

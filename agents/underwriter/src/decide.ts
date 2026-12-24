@@ -24,6 +24,8 @@ export interface Facts {
   /** The most the contract allows, in USDC. */
   maxAdvance?: number;
   dueInDays?: number;
+  /** Set when something it had to know did not come back. */
+  unread?: string;
   /** What the passport contract has counted for the buyer on financed invoices. Free to read. */
   buyerRecord?: { financed: number; paid_by_due: number; overdue: number; late_now: number; paid_late: number; disputed: number };
 }
@@ -42,6 +44,8 @@ export interface Decision {
 
 export function decide(a: Application, f: Facts, rules: Rules): Decision {
   const no = (reason: string): Decision => ({ accept: false, reasons: [reason] });
+  // Not knowing is no reason to pay, and no reason to call a document false.
+  if (f.unread) return no(`The ledger did not answer, so nothing was decided: ${f.unread}`);
   // Each question only makes sense if the one before it was answered well.
   if (f.documentRefused) return no(`The contract refused the document: ${f.documentRefused}`);
   if (f.sellerMatches === false) return no('The tax number on the document is not linked to this seller.');

@@ -42,6 +42,9 @@ export function signerOf(entry: xdr.SorobanAuthorizationEntry): string | undefin
   return named && Address.fromScAddress(named.address).toString();
 }
 
+/** The network did not answer. That is not a no, so nothing may report it as one. */
+export class NoAnswer extends Error { override name = 'NoAnswer'; }
+
 export class Chain {
   readonly server: rpc.Server;
   readonly passphrase: string;
@@ -59,7 +62,8 @@ export class Chain {
   }
 
   simulate = (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = []) =>
-    this.server.simulateTransaction(this.build(new Account(NOBODY, '0'), { func, auth }));
+    this.server.simulateTransaction(this.build(new Account(NOBODY, '0'), { func, auth }))
+      .catch((e: Error) => { throw new NoAnswer(`the network did not answer: ${e.message}`); });
 
   read = async <T>(func: xdr.HostFunction) => (await this.readAt<T>(func)).value;
 

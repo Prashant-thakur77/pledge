@@ -14,9 +14,12 @@ export class CallError extends Error {
   override name = 'CallError';
   /** Set when the registry itself refused. */
   readonly code: ErrorCode | undefined;
-  constructor(message: string, code?: ErrorCode) {
+  /** True if a contract said no. A service or a network that did not answer has refused nothing. */
+  readonly refused: boolean;
+  constructor(message: string, code?: ErrorCode, refused = code !== undefined) {
     super(message);
     this.code = code;
+    this.refused = refused;
   }
 }
 
@@ -68,12 +71,12 @@ export async function simulate(net: Network, func: xdr.HostFunction, meanings?: 
   const sim = await net.server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) {
     const refusal = refusalOf(sim);
-    if (!refusal) throw new CallError(explain(sim.error));
+    if (!refusal) throw new CallError(explain(sim.error), undefined, true);
     const called = func.type === 'hostFunctionTypeInvokeContract' ? Address.fromScAddress(func.invokeContract.contractAddress).toString() : '';
     const by = refusal.contract ?? called;
     const why = (meanings ?? { [called]: meaningOf })[by]?.(refusal.code);
-    if (why) throw new CallError(why.message, why.code);
-    throw new CallError((by !== called && tokenMeaning(refusal.code)) || `The contract refused this call with its error ${refusal.code}.`);
+    if (why) throw new CallError(why.message, why.code, true);
+    throw new CallError((by !== called && tokenMeaning(refusal.code)) || `The contract refused this call with its error ${refusal.code}.`, undefined, true);
   }
   return sim;
 }

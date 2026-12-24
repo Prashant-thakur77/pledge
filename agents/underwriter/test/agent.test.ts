@@ -20,6 +20,7 @@ describe('credit rules', () => {
     ['a document the contract refused', { documentRefused: 'bad signature' }, /bad signature/],
     ['someone else\'s document', { sellerMatches: false }, /not linked/],
     ['a check that was not paid', { sellerMatches: true, unpaid: 'budget used up' }, /budget used up/],
+    ['anything while the ledger is silent', { ...good, unread: 'no answer' }, /did not answer, so nothing was decided: no answer/],
     ['an unknown invoice', check({ registered: false, free: false }), /not in the register/],
     ['an invoice that is taken', check({ free: false, status: 'Pledged' }), /Pledged/],
     ['weak proof', check({ level: 1 }), /level 1/],

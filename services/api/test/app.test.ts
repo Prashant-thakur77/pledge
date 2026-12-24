@@ -3,7 +3,7 @@ import { Jurisdiction, fromHex, identifierHash, parseChave, parseIndiaQr } from 
 import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
-import { address, invoke, readCall } from '../src/chain.ts';
+import { NoAnswer, address, invoke, readCall } from '../src/chain.ts';
 import type { Context } from '../src/context.ts';
 import { GIFTS_PER_DAY, demoInvoice, isMadeUp, testCnpj } from '../src/demo.ts';
 import { type Relay, type RelayResult, channelsRelay, refusedBy, withBackup } from '../src/relay.ts';
@@ -262,9 +262,24 @@ describe('reading', () => {
   it('answers while the network is down', async () => {
     const { app } = setup();
     expect(await (await app.request('/api/stats')).json()).toMatchObject({ invoices: 0, blocked: [] });
-    expect((await app.request(`/api/records/${'0'.repeat(64)}`)).status).toBe(404);
     expect((await app.request('/api/records/xyz')).status).toBe(400);
     expect((await app.request('/api/nothing')).status).toBe(404);
+  });
+  it('never takes silence for a no', async () => {
+    const read = async () => { throw new NoAnswer('offline'); };
+    const { app, ctx } = setup({ chain: { read } } as unknown as Partial<Context>);
+    ctx.deployment.passport = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
+    const key = 'ab'.repeat(32);
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    // Nobody can say that an invoice is not registered, or that a buyer has no record, before the contract did.
+    const paths = [`/api/records/${key}`, `/api/passport/of/${someone}`, `/api/passport/of/${key}`];
+    for (const path of paths) expect((await app.request(path)).status, path).toBe(503);
+    await ctx.db.all(
+      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, owner, advance, owed, paid, external, registered_at, last_event, buyer_ref)
+       VALUES (?, ?, 3, 0, '1', 'INR', 1, 1, 0, 'F', '0', '0', '0', 0, 'x', '', ?) RETURNING key`, key, someone, 'cd'.repeat(32));
+    const r = await app.request(`/api/records/${key}/standing`);
+    expect([r.status, await r.json()]).toEqual([503, { error: expect.stringContaining('did not answer') }]);
+    errors.mockRestore();
   });
   it('says an invoice is on its way when the ledger has it and the index does not yet', async () => {
     const onChain = setup({ chain: { read: async () => ({ key: 'x' }) } } as unknown as Partial<Context>);

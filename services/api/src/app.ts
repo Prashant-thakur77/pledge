@@ -3,7 +3,7 @@ import { type ErrorCode, ERRORS, Level, Status, accountRef, toHex } from '@pledg
 import { createHash } from 'node:crypto';
 import { type Context as HttpContext, Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { address, codeOf, describeError, invoiceOf, invoke, readCall } from './chain.ts';
+import { NoAnswer, address, codeOf, describeError, invoiceOf, invoke, readCall } from './chain.ts';
 import type { Context } from './context.ts';
 import { type Db, type Value, first } from './db.ts';
 import { GIFT, GIFTS_PER_DAY, demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
@@ -59,6 +59,10 @@ export function createApp(make: Make) {
   };
 
   app.onError((e, c) => {
+    if (e instanceof NoAnswer) {
+      console.error(e);
+      return c.json({ error: 'The Stellar network did not answer, so this is not known. Try again in a minute.' }, 503);
+    }
     if (e instanceof TypeError || e instanceof SyntaxError || e.name === 'XdrError') return c.json({ error: e.message }, 400);
     console.error(e);
     return c.json({ error: 'Something went wrong here. Try again in a minute.' }, 500);
@@ -230,8 +234,7 @@ export function createApp(make: Make) {
     const record = late.records.get(key) ?? await first<DetailedRow>(db, 'SELECT * FROM records WHERE key = ?', key);
     if (!record) {
       // The index can trail the ledger by a few seconds. Ask the contract before saying no.
-      const onChain = await Promise.resolve()
-        .then(() => chain.read<unknown>(invoke(deployment.registry, 'record', xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))))).catch(() => undefined);
+      const onChain = await chain.read<unknown>(invoke(deployment.registry, 'record', xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))));
       return onChain ? c.json({ pending: true }, 202) : c.json({ error: describeError(20).message }, 404);
     }
     const events = await db.all<Omit<Event, 'data'> & { data: string }>('SELECT * FROM events WHERE key = ? ORDER BY id', key);
@@ -258,7 +261,7 @@ export function createApp(make: Make) {
     const passport = deployment.passport;
     const id = c.req.param('id') ?? '';
     const subject = (kind: 'Buyer' | 'Seller', value: xdr.ScVal) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), value]);
-    const history = (s: xdr.ScVal) => chain.read<unknown>(invoke(passport, 'history', s)).then(plain, () => null);
+    const history = (s: xdr.ScVal) => chain.read<unknown>(invoke(passport, 'history', s)).then(plain);
     const asBuyer = (ref: string) => history(subject('Buyer', xdr.ScVal.scvBytes(Buffer.from(ref, 'hex'))));
     if (KEY.test(id.toLowerCase())) {
       const ref = id.toLowerCase();
@@ -285,7 +288,7 @@ export function createApp(make: Make) {
     const bytes = (hex: string) => xdr.ScVal.scvBytes(Buffer.from(hex, 'hex'));
     const subject = (kind: string, value: xdr.ScVal) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), value]);
     const read = (contract: string | undefined, fn: string, ...args: xdr.ScVal[]) => contract
-      ? chain.read<unknown>(invoke(contract, fn, ...args)).catch(() => null)
+      ? chain.read<unknown>(invoke(contract, fn, ...args)).catch((e: Error) => { if (e instanceof NoAnswer) throw e; return null; })
       : Promise.resolve(null);
     // The number of the pool's error says why it sells no cover.
     const price = async () => {
@@ -293,6 +296,7 @@ export function createApp(make: Make) {
       try {
         return { quote: await chain.read<unknown>(invoke(cover, 'quote', bytes(key))), refused: null };
       } catch (e) {
+        if (e instanceof NoAnswer) throw e;
         const code = /Error\(Contract, #(\d+)\)/.exec((e as Error).message)?.[1];
         return { quote: null, refused: code ? Number(code) : null };
       }
