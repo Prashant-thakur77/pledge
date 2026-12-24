@@ -8,8 +8,8 @@ export class DocumentError extends Error {
   override name = 'DocumentError';
   /** The document is sound, but of a kind that the registry does not take. */
   readonly unsupported: boolean;
-  constructor(message: string, unsupported = false) {
-    super(message);
+  constructor(message: string, { unsupported = false, ...options }: ErrorOptions & { unsupported?: boolean } = {}) {
+    super(message, options);
     this.unsupported = unsupported;
   }
 }
@@ -64,8 +64,8 @@ export function parseIndiaQr(token: string): IndiaInvoice {
     if (typeof v !== 'string') throw new DocumentError(`The QR code has no ${name}.`);
     return v;
   };
-  if (text('DocTyp') !== 'INV') throw new DocumentError('Credit and debit notes cannot be financed.', true);
-  if (text('SellerGstin').length !== 15) throw new DocumentError('The seller has no Indian tax number of its own.', true);
+  if (text('DocTyp') !== 'INV') throw new DocumentError('Credit and debit notes cannot be financed.', { unsupported: true });
+  if (text('SellerGstin').length !== 15) throw new DocumentError('The seller has no Indian tax number of its own.', { unsupported: true });
   const irn = text('Irn');
   if (!/^[0-9a-f]{64}$/.test(irn)) throw new DocumentError('The invoice reference number is malformed.');
   return {
