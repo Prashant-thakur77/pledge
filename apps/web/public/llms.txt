@@ -6,6 +6,7 @@
 - [Evidence](/evidence): every measurement, with the command that repeats it and the list of simulated parts
 - [Source code](https://github.com/Prashant-thakur77/pledge)
 
+- [Sell it twice](/twice): sell one invoice to two example lending apps on testnet, with the register and without it
 - [Check a pile](/check): check the signatures of many Indian e-invoices in the browser, find copies, and see which are taken
 
 ## API

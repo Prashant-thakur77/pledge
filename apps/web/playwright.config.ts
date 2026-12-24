@@ -13,7 +13,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop' },
     // Safari's engine. It needs system libraries that not every machine has, so CI runs it.
-    ...(process.env.CI ? [{ name: 'iphone', testMatch: /(pages|qr|try)\.spec\.ts/, grep: /at 375 px|qr\.spec|one visitor/, use: devices['iPhone 15'] }] : []),
+    ...(process.env.CI ? [{ name: 'iphone', testMatch: /(pages|qr|try|twice)\.spec\.ts/, grep: /at 375 px|qr\.spec|one visitor/, use: devices['iPhone 15'] }] : []),
   ],
   ...(local && {
     webServer: {

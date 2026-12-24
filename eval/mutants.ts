@@ -9,14 +9,15 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { root, writeResult } from '../scripts/lib/net.ts';
 
 const PACKAGES = ['pledge-crypto', 'pledge-registry', 'pledge-kit', 'pledge-passport', 'pledge-cover', 'pledge-vault', 'pledge-note', 'pledge-notes', 'price-guard',
-  'pledge-local-pay', 'agent-account', 'pq-account'];
-/** Shared code has no tests of its own. Its users test it. */
-const TESTED_BY: Record<string, string[]> = { 'pledge-kit': ['pledge-passport', 'pledge-cover', 'pledge-vault', 'pledge-note', 'pledge-local-pay'] };
+  'pledge-local-pay', 'agent-account', 'pq-account', 'example-lender'];
+/** Shared code has no tests of its own. Its users test it, and the register's tests play with the example. */
+const TESTED_BY: Record<string, string[]> = { 'pledge-kit': ['pledge-passport', 'pledge-cover', 'pledge-vault', 'pledge-note', 'pledge-local-pay'], 'example-lender': ['pledge-registry'] };
 const JOBS = process.env.MUTANTS_JOBS ?? '3';
 
 /** Changes that no test can notice, because the changed code gives the same answer. */
 const SAME: { file: string; change: RegExp; why: string }[] = [
   { file: 'contracts/crypto/src/b64url.rs', change: /:(40:23|41:23|42:23|58:40|60:35): replace \| with \^/, why: 'The two halves of a byte share no bit, so OR and XOR give the same byte.' },
+  { file: 'contracts/crypto/src/b64url.rs', change: /:51:19: replace \| with \^/, why: 'Two characters outside the alphabet at the end cancel out here, but leave spare bits, which are refused with the same error.' },
   { file: 'contracts/crypto/src/json_min.rs', change: /:253:54: replace > with >=/, why: 'A number that starts with a point has no whole digits, and is refused with the same error a few lines later.' },
   { file: 'contracts/crypto/src/rs256.rs', change: /:(41|50):22: replace < with <=/, why: 'A signature equal to the modulus is zero modulo it, and zero never matches an encoded hash.' },
   { file: 'contracts/crypto/src/rs256.rs', change: /:163:33: replace \| with \^/, why: 'The shifted limb and the bit carried into it share no bit.' },

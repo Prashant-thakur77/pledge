@@ -29,7 +29,7 @@ export default function Home() {
             signature, sends your USDC to the seller and locks the invoice to you in one transaction. The next lender is refused.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Link className="btn" href="/try">Try to sell it twice</Link>
+            <Link className="btn" href="/twice">Try to sell it twice</Link>
             <a className="link min-h-11 content-center" href="https://youtu.be/7NRyAEa7Tw8" target="_blank" rel="noreferrer">Watch the film, five minutes</a>
           </div>
         </div>
@@ -46,7 +46,7 @@ export default function Home() {
           <div className="grid content-start gap-5 text-lg leading-relaxed">
             <p>First Brands filed for bankruptcy on 28 September 2025 with about <strong className="font-bold text-khata-ink">$2.3 billion</strong> in {src('https://www.willkie.com/publications/2026/01/first-brands-how-to-avoid-being-two-timed-by-your-collateral', 'factoring liabilities')}.</p>
             <p>US prosecutors describe an invoice for <strong className="font-bold text-khata-ink">$8,976.24</strong>. It was sold to one factor as $17,826.26 and three days later to another as {src('https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands', '$463,734.92')}. These are allegations.</p>
-            <p>A lender who is handed an invoice has no shared place to ask two questions: is it real, and has someone already bought it?</p>
+            <p>Every lender can check its own list, and no lender can see the others&rsquo;. So nobody can ask two questions about an invoice from outside: is it real, and has someone already bought it?</p>
             <p>No government signs invoices in the US. There, the buyer&rsquo;s own confirmation of the debt would have to stop this. In India, the tax authority&rsquo;s signature does.</p>
             <p><Link className="link font-semibold" href="/fraud">What the register catches, and what it does not</Link></p>
           </div>
@@ -91,7 +91,7 @@ export default function Home() {
             it pays, and the whole transaction fails if the invoice is taken.
           </p>
           <p className="mt-6"><Link className="link" href="/build">Build with it</Link></p>
-          <p className="mt-2"><Link className="link" href="/evidence#pool">See an example pool refused on testnet</Link></p>
+          <p className="mt-2"><Link className="link" href="/twice">See two lending apps with the call, and without it</Link></p>
         </div>
         <pre tabIndex={0} className="on-night self-start overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{CODE}</code></pre>
       </Reveal>

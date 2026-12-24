@@ -28,6 +28,8 @@ export const NOTES_CALLS = ['issue'] as const;
  * after something about the invoice changed. The registry's `bump` and the passport's `observe` are not paid for: anyone could repeat them forever at the
  * relay's cost. The service makes the passport's readings itself. */
 export const COVER_CALLS = ['buy', 'claim', 'end', 'deposit', 'redeem'] as const;
+/** Calls on the example lending apps. */
+export const LENDER_CALLS = ['sell', 'pay', 'settle', 'buy_back'] as const;
 /** The only calls that need nobody's signature. A call without one is otherwise a mistake, or an attempt to use the
  * relay's own account. */
 const UNSIGNED = new Set(['finance', 'settle', 'end']);
@@ -51,7 +53,7 @@ export function refusedBy(policy: RelayPolicy, { func, auth }: Submission): stri
   if (call.contract === policy.registry && REGISTRY_CALLS.has(call.fn)) return undefined;
   if (policy.tokens.includes(call.contract) && call.fn === 'transfer') return undefined;
   if (policy.contracts?.[call.contract]?.includes(call.fn)) return undefined;
-  return 'This service only pays for calls to the registry, its tokens, the vault, the notes and the cover pool.';
+  return 'This service only pays for calls to the registry, its tokens, and the contracts of this project that build on it.';
 }
 
 export function parseSubmission(body: unknown): Submission {

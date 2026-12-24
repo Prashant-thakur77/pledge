@@ -1,7 +1,6 @@
 // Every measured number on the site comes from these files.
 import costs from '../../../../eval/results/costs.json';
 import dataset from '../../../../eval/results/dataset.json';
-import pool from '../../../../eval/results/example_pool.json';
 import fraud from '../../../../eval/results/fraud.json';
 import indexer from '../../../../eval/results/indexer.json';
 import latency from '../../../../eval/results/latency.json';
@@ -10,6 +9,7 @@ import replay from '../../../../eval/results/replay.json';
 import rs256 from '../../../../eval/results/rs256_cost.json';
 import soak from '../../../../eval/results/soak.json';
 import sample from '../../../../eval/results/testnet_sample.json';
+import twoLenders from '../../../../eval/results/two_lenders.json';
 import withdrawal from '../../../../eval/results/withdrawal.json';
 import x402 from '../../../../eval/results/x402.json';
 import signedBuild from '../../../../eval/results/signed_build.json';
@@ -24,4 +24,4 @@ import cover from '../../../../eval/results/cover.json';
 import privateRegister from '../../../../eval/results/private_register.json';
 import priceGuard from '../../../../eval/results/price_guard.json';
 
-export { accessKeys, accountsLocal, accountsTestnet, cover, localPay, noteMarket, notesVault, costs, dataset, fraud, indexer, latency, passkey, pool, priceGuard, privateRegister, replay, rs256, sample, signedBuild, soak, wasmMatch, withdrawal, x402 };
+export { accessKeys, accountsLocal, accountsTestnet, cover, localPay, noteMarket, notesVault, costs, dataset, fraud, indexer, latency, passkey, priceGuard, privateRegister, replay, rs256, sample, signedBuild, soak, twoLenders, wasmMatch, withdrawal, x402 };

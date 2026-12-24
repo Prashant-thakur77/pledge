@@ -85,18 +85,20 @@ describe('relay', () => {
     expect(sent).toHaveLength(0);
     expect((await post('/api/relay', { func: b64(invoke(REGISTRY, 'pay')), auth: [signedBy(someone, invoke(REGISTRY, 'pay')).toXdr('base64')] })).body).toMatchObject({ success: true, hash: 'h' });
   });
-  it('pays for the vault, the notes factory and the cover pool, and for notes only by their code, but not for passport readings', async () => {
+  it('pays for the vault, the notes factory, the cover pool and the example lending apps, and for notes only by their code, but not for passport readings', async () => {
     const PASSPORT = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
     const COVER = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';
     const VAULT = 'CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63';
     const NOTES = 'CCIX4FAZGAIJZS7V6CZ3MCSB7UECTKMLMZZL7IZ4UQFCWJ73DOXIQS2C';
     const NOTE = 'CCZBG7KJYMY6GHENVD22NZPF7FOFYBZTQURYTKJEH2U6ELCIFRDLOI55';
     const IMPOSTOR = 'CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG';
+    const APP = 'CCUTBNFYXHPOXATA35FSUDET66BQZ26PBX6Y2PQEL6EFF7Q32TUG7AZA';
     const noteWasm = 'ab'.repeat(32);
     const instance = (hex: string) => ({ val: { type: 'contractData', contractData: { val: { type: 'scvContractInstance', instance: {
       executable: { type: 'contractExecutableWasm', wasmHash: { value: Buffer.from(hex, 'hex') } } } } } } });
     const { post, sent } = setup({
-      deployment: { network: 'test', registry: REGISTRY, tokens: { USDC, EURC: OTHER }, id_salt: salt, ledger: 1, vault: VAULT, notes: NOTES, note_wasm_hash: noteWasm, passport: PASSPORT, cover: COVER },
+      deployment: { network: 'test', registry: REGISTRY, tokens: { USDC, EURC: OTHER }, id_salt: salt, ledger: 1, vault: VAULT, notes: NOTES, note_wasm_hash: noteWasm, passport: PASSPORT, cover: COVER,
+        lenders: { alone: [APP, APP], shared: [APP, APP] } },
       chain: {
         server: { getContractData: async (id: string) => instance(id === NOTE ? noteWasm : 'cd'.repeat(32)) },
         read: async (func: xdr.HostFunction) => (readCall(func)!.fn === 'note_of' ? NOTE : new Uint8Array(32)),
@@ -115,7 +117,10 @@ describe('relay', () => {
     expect(await status(PASSPORT, 'observe')).toBe(403);
     for (const fn of ['buy', 'claim', 'end', 'deposit', 'redeem']) expect(await status(COVER, fn)).toBe(200);
     expect(await status(COVER, 'approve')).toBe(403);
-    expect(sent).toHaveLength(10);
+    for (const fn of ['sell', 'pay', 'settle', 'buy_back']) expect(await status(APP, fn)).toBe(200);
+    // Only the manager may take money out, and it pays its own fee.
+    expect(await status(APP, 'withdraw')).toBe(403);
+    expect(sent).toHaveLength(14);
   });
   it('stops visitors who ask too often', async () => {
     const { app, post } = setup({ allow: async () => false });

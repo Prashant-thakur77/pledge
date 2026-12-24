@@ -1,4 +1,4 @@
-// Calls to the contracts built on the registry: the vault, the notes factory, each note and the cover pool.
+// Calls to the contracts built on the registry: the vault, the notes factory, each note, the cover pool and the example lending apps.
 import { Address, nativeToScVal, scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { fromHex, meaningOf } from '@pledge/sdk';
 import { type Meaning, type Sent, type Wallet, hostCall, send, simulate } from '@pledge/wallet';
@@ -69,11 +69,26 @@ const COVER: Record<number, string> = {
   25: 'The advance is too small a share of what is owed for the pool.',
 };
 
+const LENDER: Record<number, string> = {
+  102: 'This app has already bought the invoice. It is on the app’s own list.',
+  103: 'The register has no such invoice.',
+  104: 'The app buys only from the seller named in an invoice that a government signed.',
+  105: 'The advance would be larger than this app allows.',
+  106: 'The app holds no open deal on this invoice.',
+  107: 'The buyer has not paid this app in full.',
+  108: 'The invoice is already due.',
+};
+
 const meaning = (labels: Record<number, string>): Meaning => (code) => (labels[code] ? { message: labels[code] } : undefined);
 export const explainVault = meaning(VAULT);
 export const explainNotes = meaning(NOTES);
 export const explainNote = meaning(NOTE);
 export const explainCover = meaning(COVER);
+/** A missing invoice has the register's own code, because it may only be too new for the server that was asked. */
+export const explainLender: Meaning = (code) => {
+  const why = meaning(LENDER)(code);
+  return why && code === 103 ? { ...why, code: 20 } : why;
+};
 
 /** Has `wallet` approve a call on `contract`; the site pays the fee. The register behind it may refuse too, in its own words. */
 export const call = <T>(s: Session, wallet: Wallet, contract: string, fn: string, args: xdr.ScVal[], known: Meaning): Promise<Sent<T>> =>

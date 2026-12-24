@@ -10,41 +10,16 @@ import { Seal } from '@/components/seal';
 import { Id, LevelChip, Mock, Notice, Spinner, StatusChip, TaskButton, Verdict, useTask } from '@/components/ui';
 import type { InvoiceRecord, Receipt } from '@/lib/contract';
 import { amount, money } from '@/lib/format';
-import { type Desk, type Session, act, balanceOf, createTestKey, giveTestMoney, registryCall, relay, useSession } from '@/lib/session';
+import { patiently, pause, player } from '@/lib/play';
+import { type Session, act, balanceOf, registryCall, relay, useSession } from '@/lib/session';
 
 type Part = 'register' | 'finance' | 'again' | 'pay';
 interface Line { text: string; hash?: string }
 interface Money { seller?: bigint; factor?: bigint; buyer?: bigint }
 
-const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-/** The most the buyer can owe on an invoice made here, with room for the exchange rate. */
-const ENOUGH = 14_0000000n;
-
-/** Sends a call. One RPC server can be a ledger behind another, so an answer that is only `late` is asked for again. */
-async function call<T>(s: Session, wallet: Wallet, fn: string, args: object, late: ErrorCode[] = [], submit: Submit = relay): Promise<Sent<T>> {
-  for (let tries = 0; ; tries++) {
-    try {
-      return await send<T>(s.net, wallet, registryCall(s, fn, args), submit);
-    } catch (e) {
-      if (tries === 5 || !(e instanceof CallError && late.includes(e.code as ErrorCode))) throw e;
-      await pause(1200);
-    }
-  }
-}
-
-/** A throwaway account for one part, with test money if it needs some. A desk's own passkey or wallet is left alone. */
-async function player(s: Session, desk: Desk, needsMoney: boolean): Promise<Wallet> {
-  const { USDC } = s.config.tokens;
-  const mine = s.wallets[desk];
-  if (mine?.kind === 'test') {
-    if (!needsMoney || (await balanceOf(s, USDC, mine.address)) >= ENOUGH) return mine;
-    if (await giveTestMoney(s, mine.address).then(() => true, () => false)) return mine;
-  }
-  const wallet = await createTestKey(s, mine ? undefined : desk);
-  if (!mine) s.setWallet(desk, wallet);
-  if (needsMoney) await giveTestMoney(s, wallet.address);
-  return wallet;
-}
+/** Sends a call on the register. */
+const call = <T,>(s: Session, wallet: Wallet, fn: string, args: object, late: ErrorCode[] = [], submit: Submit = relay): Promise<Sent<T>> =>
+  patiently(late, () => send<T>(s.net, wallet, registryCall(s, fn, args), submit));
 
 export function Walk({ recordedRefusal }: { recordedRefusal?: string }) {
   const { session, error } = useSession();

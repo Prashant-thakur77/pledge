@@ -11,6 +11,7 @@ import { keep } from './keeper.ts';
 import { keyOf } from './key.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
 import { type Relay, channelsRelay, sponsorRelay, withBackup } from './relay.ts';
+import { refill } from './refill.ts';
 import { Rpc } from './rpc.ts';
 import { tidy } from './tidy.ts';
 
@@ -108,6 +109,10 @@ export default {
     const { db, rpc, chain, demo } = context(env);
     if (cron === HOURLY) {
       const payer = sponsorOf(env);
+      if (payer && demo) {
+        const filled = await refill(chain, payer, demo.treasury, deployment.tokens.USDC, Object.values(deployment.lenders).flat()).catch((e: unknown) => String(e));
+        if (filled) console.log('refill', JSON.stringify(filled));
+      }
       // A run may make fifty calls to the network, so the two jobs take turns when there is something to pay.
       if (payer && demo && new Date().getUTCHours() % 2) {
         const paid = await payOldest(db, chain, payer, demo.treasury, deployment).catch((e: unknown) => ({ paid: [], failed: [String(e)] }));

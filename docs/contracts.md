@@ -7,7 +7,6 @@ comparison against Stellar's public servers.
 | Contract | Address | Code on the ledger |
 | --- | --- | --- |
 | Invoice registry | [`CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ`](https://stellar.expert/explorer/testnet/contract/CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ) | the version before `pledge_registry.wasm` built here, which waits its two days |
-| Example pool (EXAMPLE) | [`CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM`](https://stellar.expert/explorer/testnet/contract/CA3MQTCWTTVEXDDJMHX6B5G2KDT73SGAD33PIOS3FJ2J2QOJZKIS7VYM) | same as `example_pool.wasm` built here |
 | USDC (Circle) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | another party's contract |
 | EURC (Circle) | [`CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ`](https://stellar.expert/explorer/testnet/contract/CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ) | another party's contract |
 | Exchange rates (Reflector) | [`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) | another party's contract |
@@ -20,8 +19,12 @@ comparison against Stellar's public servers.
 | Payment passport | [`CCZZACC6ACMAKU5YJDFQKEMNC3T4YHMAXVOJVOYWGT5GXEQYBMOQSEPM`](https://stellar.expert/explorer/testnet/contract/CCZZACC6ACMAKU5YJDFQKEMNC3T4YHMAXVOJVOYWGT5GXEQYBMOQSEPM) | same as `pledge_passport.wasm` built here |
 | Cover pool | [`CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX`](https://stellar.expert/explorer/testnet/contract/CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX) | same as `pledge_cover.wasm` built here |
 | Price guard | [`CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV`](https://stellar.expert/explorer/testnet/contract/CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV) | same as `price_guard.wasm` built here |
+| Lending app A, its own list only (EXAMPLE) | [`CDHEDVHWOWEYT4EEQLXZY6SM5D2CPWFML2F4KP2PXVPA2MM4PS6ZEF2E`](https://stellar.expert/explorer/testnet/contract/CDHEDVHWOWEYT4EEQLXZY6SM5D2CPWFML2F4KP2PXVPA2MM4PS6ZEF2E) | same as `example_lender.wasm` built here |
+| Lending app B, its own list only (EXAMPLE) | [`CDWHM34YTB64R5U6AQEOZP5D5VTF6DDDUEJIBBVDT3EABWYCKFK675PG`](https://stellar.expert/explorer/testnet/contract/CDWHM34YTB64R5U6AQEOZP5D5VTF6DDDUEJIBBVDT3EABWYCKFK675PG) | same as `example_lender.wasm` built here |
+| Lending app A, with the register (EXAMPLE) | [`CAO4C74CRUE4SLEPWXU6J3A7OELO7BSQGMH4AMPVJY6EDHAPWOYLKABV`](https://stellar.expert/explorer/testnet/contract/CAO4C74CRUE4SLEPWXU6J3A7OELO7BSQGMH4AMPVJY6EDHAPWOYLKABV) | same as `example_lender.wasm` built here |
+| Lending app B, with the register (EXAMPLE) | [`CDIK6IEAJKND5I7NHRXHSNZHYR2BRXY7GEYB4MHG37CBGZ52TPDQU6U7`](https://stellar.expert/explorer/testnet/contract/CDIK6IEAJKND5I7NHRXHSNZHYR2BRXY7GEYB4MHG37CBGZ52TPDQU6U7) | same as `example_lender.wasm` built here |
 
-10 of 11 contracts this project deployed run exactly the Wasm that `stellar contract build` makes from commit `38c5b6e`: the hashes of the code fetched from the ledger and of the local build are the same (`node scripts/verify-wasm.ts`, 2026-12-24 10:58 UTC). CI rebuilds all of them and fails if a hash differs.
+13 of 14 contracts this project deployed run exactly the Wasm that `stellar contract build` makes from commit `de16fb8`: the hashes of the code fetched from the ledger and of the local build are the same (`node scripts/verify-wasm.ts`, 2026-12-24 15:19 UTC). CI rebuilds all of them and fails if a hash differs.
 
 GitHub signs what CI built. 10 of 11 contracts on testnet run a file with such a signature (`node scripts/signed-build.ts`, 2026-12-24 13:16 UTC). To check one yourself:
 

@@ -259,3 +259,21 @@ signs with the platform's own Ed25519, and a test compares its signatures with t
 answer about real invoices and not only about our samples. A real one names two companies. So the browser asks Stellar's public
 server directly, by simulation: our server never sees the code, and nothing reaches the ledger. The box says all of this before it
 takes anything. Private invoice portals sign with keys that the contract does not hold, and it refuses their invoices.
+
+**68. The pile check has one answer a row and never says "safe".** A lender's first question is about a hundred files, not one. The
+browser reads them, checks each signature with the register's own rules, and asks the register about the genuine ones only. The
+best answer is "genuine, and nobody has financed it here", because the register cannot know what was financed elsewhere. A file that could not
+be read or an answer that did not come is a row of its own. The same list of cases tests the browser's rules and the contract's.
+
+**69. The free check has five answers.** It first said "free" about any key that it did not know. An invoice that nobody registered
+is not free, it is unknown, and those two lead to different next steps. So `not_registered` is an answer of its own.
+
+**70. One lending app, with the register and without it.** A register that refuses its own second sale shows that the code works, and
+not that it is needed. So one example contract runs four times: two copies keep only their own list, as any app can, and two also
+ask the register. A setting is the only difference, so the difference in what they pay has one cause. The copies without it still
+check that a government signed the invoice, because a comparison with careless lenders would prove nothing. The demo treasury (MOCK) refills
+the apps.
+
+**71. The guide's code is run, not only printed.** The two programs in the integration guide are files in `examples`. A test sells
+an invoice to the contract, and a script copies both files into the guide, so what a reader copies is what was tested. The first draft
+paid an address that the register's answer does not contain, and the test found it.

@@ -21,6 +21,8 @@ export interface Deployment {
   notes?: string;
   note_wasm_hash?: string;
   vault?: string;
+  /** The EXAMPLE lending apps. */
+  lenders?: Record<'alone' | 'shared', string[]>;
   [other: string]: unknown;
 }
 

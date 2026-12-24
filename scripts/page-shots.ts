@@ -9,7 +9,7 @@ interface Page { goto(url: string, o: object): Promise<unknown>; waitForTimeout(
 interface Browser { newPage(o: object): Promise<Page>; close(): Promise<void> }
 const { chromium } = createRequire(`${root}apps/web/package.json`)('@playwright/test') as { chromium: { launch(): Promise<Browser> } };
 const site = (process.argv[2] ?? 'https://pledge.prashantthakur.dev').replace(/\/$/, '');
-const PAGES = ['/', '/try', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence'];
+const PAGES = ['/', '/try', '/twice', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence'];
 const out = `${root}docs/images/pages`;
 mkdirSync(out, { recursive: true });
 

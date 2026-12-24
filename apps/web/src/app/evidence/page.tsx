@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import deployment from '../../../../../deployments/testnet.json';
 import { Audit, TxLink as Tx } from '@/components/audit';
@@ -7,7 +8,7 @@ import { Fold, Run } from '@/components/run';
 import { PageHead } from '@/components/ui';
 import { count, day, trimIds } from '@/lib/format';
 import { KINDS, SYSTEMS, SYSTEM_NAMES, percent } from '@/lib/story';
-import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, pool, priceGuard as guard, replay, notesVault as nv, rs256, sample, signedBuild, soak, wasmMatch, withdrawal, x402 } from '@/lib/results';
+import { accessKeys, accountsTestnet as acc, costs, cover as cv, localPay as lp, noteMarket as nm, dataset, fraud, indexer, latency, passkey, priceGuard as guard, replay, notesVault as nv, rs256, sample, signedBuild, soak, twoLenders, wasmMatch, withdrawal, x402 } from '@/lib/results';
 
 interface Change { propose_tx: string; ready_at: string; execute_tx?: string }
 const upgrades: Change[] = deployment.upgrades;
@@ -79,7 +80,7 @@ const OPERATIONS: Record<string, string> = {
 const INDEX = [
   ['replay', 'One invoice, three offers'], ['fraud', 'Fraud caught'], ['load', 'Testnet repeat'], ['real-data', 'Real invoices'], ['contracts', 'Contracts'], ['price', 'Exchange rate'],
   ['mock', 'What is simulated'], ['limits', 'Limits'], ['demo', 'Demo money now'], ['time', 'Time to money'], ['signature', 'Signature cost'], ['costs', 'Operation costs'],
-  ['pool', 'Example pool'], ['market', 'Notes and vault'], ['exchange', 'Exchange and local money'], ['cover', 'Payment record and cover'], ['accounts', 'Contract accounts'], ['passkey', 'Passkeys'], ['agent', 'Paying agent'], ['withdrawal', 'Anchor'], ['index', 'Explorer index'],
+  ['lenders', 'Two lending apps'], ['market', 'Notes and vault'], ['exchange', 'Exchange and local money'], ['cover', 'Payment record and cover'], ['accounts', 'Contract accounts'], ['passkey', 'Passkeys'], ['agent', 'Paying agent'], ['withdrawal', 'Anchor'], ['index', 'Explorer index'],
 ] as const;
 
 export default function Evidence() {
@@ -221,12 +222,12 @@ export default function Evidence() {
         </Fold>
       </Section>
 
-      <Section id="pool" title="Another contract uses the register" command="node eval/pool_check.ts testnet">
+      <Section id="lenders" title="Two lending apps, with and without the register" command="node eval/two_lenders.ts testnet">
         <p className="mt-4 max-w-[64ch] text-lg">
-          A separate lending pool, <Out href={explorer('contract', pool.pool)}><span className="mono">{pool.pool.slice(0, 10)}</span></Out>, takes the register&rsquo;s lock before it pays.
-          It is an example written for this project. The refused calls moved none of its money.
+          Four example lending apps, written for this project, run the same code. Two keep only their own list, and together they paid {twoLenders.without.paid_usdc.toFixed(2)} USDC for one invoice.
+          Two also take each invoice in the register. They paid {twoLenders.with.paid_usdc.toFixed(2)} USDC, and the refused sale moved {twoLenders.with.refused_moved_usdc} USDC. <Link className="link" href="/twice">Do it yourself</Link>.
         </p>
-        <Run name="The recorded run" steps={pool.steps} />
+        <Run name="The recorded run" steps={twoLenders.steps} />
       </Section>
 
       <Section id="market" title="Notes and a vault that call the register" command="node eval/notes_vault_check.ts testnet">

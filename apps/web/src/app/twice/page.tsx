@@ -1,0 +1,54 @@
+import type { Metadata } from 'next';
+import { readFileSync } from 'node:fs';
+import Link from 'next/link';
+import { Reveal, SectionHead } from '@/components/reveal';
+import { Run } from '@/components/run';
+import { PageHead } from '@/components/ui';
+import { twoLenders } from '@/lib/results';
+import { Rounds } from './rounds';
+
+export const metadata: Metadata = {
+  title: 'Sell it twice', description: 'Sell one invoice to two lending apps on the test network: first when each keeps its own list, then when both ask the register.',
+};
+
+/** The part of the deployed contract that runs only in the second round, read from its source. */
+function difference(): string {
+  const source = readFileSync(`${process.cwd()}/../../contracts/example-lender/src/lib.rs`, 'utf8');
+  const part = /^ {8}if t\.shared \{\n[\s\S]*?^ {8}\}\n/m.exec(source)?.[0];
+  if (!part) throw new Error('The example contract no longer has the part that this page shows.');
+  return part.replace(/^ {8}/gm, '').replace(/^\s*\/\/.*\n/gm, '').trimEnd();
+}
+
+export default function Page() {
+  return (
+    <>
+      <PageHead title="Cheat two lenders">
+        <p>You are the seller, and you sell one invoice twice. The two lending apps are real contracts on Stellar&rsquo;s test network, written for this project as an example. In the first round each app keeps its own list. In the second round the same code also asks the register. No wallet, nothing to install.</p>
+      </PageHead>
+      <Rounds recordedRefusal={twoLenders.steps.find((s) => s.outcome === 'AlreadyPledged')?.link} terms={twoLenders.terms} />
+
+      <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="line">
+        <div>
+          <SectionHead tag="The difference" id="line" className="max-w-[14ch]">What changed between the rounds</SectionHead>
+          <p className="lead mt-5 max-w-[42ch] text-ink-2">All four apps run the same code. In two of them this part is switched on. It runs just before the app pays, in the same transaction.</p>
+          <p className="mt-6 max-w-[48ch]">The register protects the apps that ask it. An app that keeps to its own list can still be sold an invoice that is locked here, and it will not know.</p>
+          <p className="mt-6 flex flex-wrap gap-x-8 gap-y-2">
+            <Link className="link" href="/build">Add it to your own contract</Link>
+            <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/contracts/example-lender/src/lib.rs">The whole contract</a>
+          </p>
+        </div>
+        <pre tabIndex={0} aria-label="Rust" className="on-night self-start overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{difference()}</code></pre>
+      </Reveal>
+
+      <Reveal as="section" className="wrap pt-28" aria-labelledby="recorded">
+        <SectionHead tag="Recorded" id="recorded" className="max-w-[18ch]">The same two rounds, run by a script</SectionHead>
+        <p className="lead mt-5 max-w-[56ch] text-ink-2">
+          Without the register the two apps paid {twoLenders.without.paid_usdc.toFixed(2)} USDC for one invoice. With it they paid {twoLenders.with.paid_usdc.toFixed(2)} USDC, and
+          the refused app&rsquo;s balance did not move.
+        </p>
+        <Run name="The recorded run" steps={twoLenders.steps} />
+        <p className="mt-6"><Link className="link" href="/try">Play the whole life of one invoice, with the financiers and the buyer as people</Link></p>
+      </Reveal>
+    </>
+  );
+}

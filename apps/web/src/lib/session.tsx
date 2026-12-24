@@ -24,7 +24,8 @@ export interface SiteConfig {
   vault?: string;
   notes?: string;
   note_wasm_hash?: string;
-  example_pool?: string;
+  /** EXAMPLE lending apps running one code: `alone` keeps only its own list, `shared` also asks the register. */
+  lenders?: { alone: [string, string]; shared: [string, string] };
   /** The payment passport and the cover pool that prices from it. */
   passport?: string;
   cover?: string;

@@ -5,7 +5,7 @@ import { exact, price } from '../src/lib/cover-math';
 
 const result = (name: string) => JSON.parse(readFileSync(new URL(`../../../eval/results/${name}.json`, import.meta.url), 'utf8'));
 
-const PAGES = ['/', '/try', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
+const PAGES = ['/', '/try', '/twice', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
 
 test('the contract refuses a signature after one character changes', async ({ page }) => {
   await page.goto('/');
@@ -88,13 +88,13 @@ test('the evidence page notices a transaction that did not end as written', asyn
   const answer = page.getByText(/transactions are on the ledger with the result shown here/);
   await expect(answer).toBeVisible();
   const [right, all] = (await answer.innerText()).match(/^(\d+) of (\d+)/)!.slice(1).map(Number);
-  // The refusals recorded on the page: those of the replay and the pool, plus every refusal of the notes, vault, exchange, local payment, accounts and cover runs that reached the ledger.
-  const accepted = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID']);
+  // The refusals recorded on the page: those of the replay and the two lending apps, plus every refusal of the notes, vault, exchange, local payment, accounts and cover runs that reached the ledger.
+  const accepted = new Set(['REGISTERED', 'PLEDGED', 'FINANCED', 'PAID', 'PAID AGAIN', 'SETTLED', 'BOUGHT BACK']);
   const notesAccepted = new Set(['DEPOSITED', 'FINANCED', 'PAID', 'SETTLED', 'REDEEMED', 'PLEDGED', 'ISSUED', 'TRANSFERRED', 'POOL OPENED', 'BOUGHT', 'POOL CLOSED']);
   const coverAccepted = new Set(['DEPOSITED', 'PLEDGED', 'PAID', 'OBSERVED', 'COVERED', 'CLAIMED', 'RECOVERED', 'REDEEMED']);
   type Step = { outcome: string; hash?: string };
   const refused = [
-    ...[...result('replay').steps, ...result('example_pool').steps].filter((s: Step) => !accepted.has(s.outcome)),
+    ...[...result('replay').steps, ...result('two_lenders').steps].filter((s: Step) => !accepted.has(s.outcome)),
     ...[...result('notes_vault').steps, ...result('note_market').steps, ...result('local_pay').steps].filter((s: Step) => !notesAccepted.has(s.outcome)),
     ...result('accounts_testnet').steps.filter((s: Step) => s.hash && s.outcome.startsWith('REFUSED')),
     ...result('cover').steps.filter((s: Step) => s.hash && !coverAccepted.has(s.outcome)),

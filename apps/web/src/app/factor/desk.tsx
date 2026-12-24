@@ -401,7 +401,7 @@ function Notes({ s, wallet, done }: { s: Session; wallet: Wallet; done: () => vo
   // Kept here, not in the note's row: redeeming every note removes the row.
   const [notice, setNotice] = useState<string>();
   const load = useCallback(async () => {
-    const skip = new Set([s.config.vault, s.config.example_pool, wallet.address]);
+    const skip = new Set([s.config.vault, ...(s.config.lenders?.shared ?? []), wallet.address]);
     const candidates = (owned.data?.records ?? []).filter((r) => r.owner?.startsWith('C') && !skip.has(r.owner));
     const found = await Promise.all(candidates.map(async (row) => {
       const note = await read<string | undefined>(s, s.config.notes!, 'note_of', [bytes32(row.key)]);

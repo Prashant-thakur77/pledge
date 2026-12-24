@@ -6,16 +6,28 @@
 [![Live on testnet](https://img.shields.io/badge/live-pledge.prashantthakur.dev-8e3a5c)](https://pledge.prashantthakur.dev)
 [![License: MIT](https://img.shields.io/badge/license-MIT-62584d)](LICENSE)
 
-PLEDGE is a shared invoice register, written as a smart contract on Stellar. India's tax authority signs the business
-invoices of every company above Rs 5 crore of yearly sales. The contract checks that signature, then lets one financier take the
-invoice and pay the seller in the same transaction. After that it refuses everyone else who offers money for the same
-document.
+Every lender can check its own list. No lender can see the others'. PLEDGE is the list they share: an invoice register, written
+as a smart contract on Stellar. India's tax authority signs the business invoices of every company above Rs 5 crore of yearly
+sales. The contract checks that signature, then lets one financier take the invoice and pay the seller in the same transaction.
+After that it refuses everyone else who offers money for the same document.
 
-**[Sell one invoice twice](https://pledge.prashantthakur.dev/try)** (about a minute on testnet, no wallet) ·
+**[Cheat two lenders yourself](https://pledge.prashantthakur.dev/twice)** (about a minute on testnet, no wallet) ·
 **[Watch the film](https://youtu.be/7NRyAEa7Tw8)** (4:56) · [The site](https://pledge.prashantthakur.dev) ·
 [Check our claims](#check-our-claims) · [Use it in your contract](docs/integrate.md)
 
-![The testnet contract answers five steps: it registers an invoice, refuses twice the amount, pays the first financier and refuses the second](docs/images/replay.gif)
+[![One seller, one invoice, two lending apps. Without the register both apps pay. With it the second app is refused and keeps its money](docs/images/twice.png)](https://pledge.prashantthakur.dev/twice)
+
+<!-- numbers:with_without -->
+| Two copies of one lending app | App A | App B | Paid for one invoice |
+| --- | --- | --- | --- |
+| Each keeps its own list | paid 3.66 USDC ([bb0dae4c](https://stellar.expert/explorer/testnet/tx/bb0dae4c843237b6ce5a2d0cabc4edc91d1e23973fed1024c063002ebd297266)) | paid 3.66 USDC ([4f31ae34](https://stellar.expert/explorer/testnet/tx/4f31ae3479fbca06ff23a552bb180a009f7ae04d0ec05abc553906e61de913a1)) | **7.33 USDC** |
+| The same code asks the register | paid 3.66 USDC ([3554d4fe](https://stellar.expert/explorer/testnet/tx/3554d4fe3cd28d04c58308be80ac6e10b47b7f4f9a189e61b0f006926adfa2d7)) | refused, `AlreadyPledged` ([123eae12](https://stellar.expert/explorer/testnet/tx/123eae12c7c4341b67dda7fb99ff33c7c6a09860bf60e4ee348fb52be2ad64a9)) | **3.66 USDC** |
+<!-- /numbers -->
+
+Both apps are EXAMPLES, written for this project. Both checked that the invoice was genuine. Only the shared list could tell the
+second one that it was sold.
+
+## What it stops
 
 <!-- numbers:glance -->
 | Signed invoices, sent to the compiled contract | Refused |
@@ -35,6 +47,8 @@ pay.
 ## One invoice, offered three times
 
 Each row is a transaction on testnet. The invoice is synthetic and signed with a TEST key.
+
+![The testnet contract answers five steps: it registers an invoice, refuses twice the amount, pays the first financier and refuses the second](docs/images/replay.gif)
 
 <!-- numbers:replay -->
 | Step | The contract answers | Transaction |
@@ -57,15 +71,18 @@ US prosecutors describe one invoice for $8,976.24 that was sold as $17,826.26 an
 These are allegations. No government signs invoices in the US. There, the buyer's own confirmation would have to stop this.
 In India, the tax authority's signature does.
 
-India now requires a register for the platforms it licenses, and Brazil will in phases from mid-2027. A fund abroad that buys
-Indian invoices and pays in USDC is not one of those platforms, so it has nowhere to look. We built this
-[for that fund first](docs/market.md#the-first-user).
+India's licensed platforms check each other's invoices and now have to file them in a register, and Brazil's will have to in
+phases from mid-2027. Those lists belong to the platforms. A fund abroad that buys Indian invoices and pays in USDC is not one of
+them. We built this [for that fund first](docs/market.md#the-first-user).
 
 It has to be a shared ledger for two reasons. Lenders who compete with each other can all write to it, and nobody can
 quietly change an entry. And the check moves the money: locking the invoice and paying the seller are one transaction, so no
 second lender fits in between.
 
 ## Try it in one minute
+
+On **[/twice](https://pledge.prashantthakur.dev/twice)** you are a dishonest seller. You sell an invoice to two lending apps that keep
+their own lists, and both pay. Then you try it on the same two apps with the register switched on.
 
 On **[/try](https://pledge.prashantthakur.dev/try)** you play all four parts with one button each:
 
@@ -93,6 +110,8 @@ invoice is taken, unknown, disputed, too weakly proven, or worth less than the a
 ```rust
 register.lock(&me, &key, &owner, &advance, &usdc, &3);
 ```
+
+[A complete contract that does it](docs/integrate.md#from-a-soroban-contract) is about 50 lines long.
 
 Not every country signs its invoices, so each record says how much the contract could prove:
 
@@ -216,7 +235,7 @@ transaction exists with the outcome we wrote down, and that every number in thes
 | Testnet decides like the test | 2,000 of 2,000 decisions the same | `node eval/testnet_sample.ts local 200` |
 | The signature check alone fits in one transaction | 8.26% of its instruction limit | `node eval/bench_rs256.ts testnet` |
 | So does a zero-knowledge proof | 28.6% of the limit | `node eval/private_check.ts testnet` |
-| The contracts on testnet are the code here | 10 of 11, and the register once its waiting upgrade has run | `node scripts/verify-wasm.ts` |
+| The contracts on testnet are the code here | 13 of 14, and the register once its waiting upgrade has run | `node scripts/verify-wasm.ts` |
 | GitHub built that code from this repository | 10 of 11 run a file that GitHub signed | `node scripts/signed-build.ts` |
 <!-- /numbers -->
 
@@ -260,7 +279,8 @@ Every page runs against the contracts on testnet. The desks open an account for 
 | Page | What it is for | What you can do there |
 | --- | --- | --- |
 | [Home](https://pledge.prashantthakur.dev) | The problem and the answer, in one scroll | Watch testnet answer the replay, change one character of an invoice that India's tax portal signed, or check one of your own |
-| [Try it](https://pledge.prashantthakur.dev/try) | The whole story in about a minute | Play the seller, two financiers and the buyer with one button each, and see the second sale refused |
+| [Sell it twice](https://pledge.prashantthakur.dev/twice) | What the register changes | Sell one invoice to two lending apps, first without the register and then with it |
+| [Try it](https://pledge.prashantthakur.dev/try) | The life of one invoice, in about a minute | Play the seller, two financiers and the buyer with one button each, and see the second sale refused |
 | [Check a pile](https://pledge.prashantthakur.dev/check) | For a lender with many Indian e-invoices | Drop in PDFs or photos. Your browser checks each signature, finds copies and altered amounts, asks the register who holds them, and gives you a spreadsheet. The files stay on your computer |
 | [How it works](https://pledge.prashantthakur.dev/how) | The life of one record | Follow the steps from a signed document to money, and the four levels of proof |
 | [Fraud](https://pledge.prashantthakur.dev/fraud) | What the register catches, and what it cannot | Read the fraud test per kind of fraud, against four other checks, with the honest requests that were stopped and the misses |
@@ -297,6 +317,9 @@ Every page runs against the contracts on testnet. The desks open an account for 
 <td><a href="https://pledge.prashantthakur.dev/evidence"><img src="docs/images/pages/evidence.jpg" alt="Evidence: check it yourself"></a><br><b>Evidence</b></td>
 <td><a href="https://pledge.prashantthakur.dev/check"><img src="docs/images/pages/check.jpg" alt="Check a pile of invoices: signed, altered, taken or sent twice"></a><br><b>Check a pile</b></td>
 </tr>
+<tr>
+<td><a href="https://pledge.prashantthakur.dev/twice"><img src="docs/images/pages/twice.jpg" alt="Cheat two lenders: sell one invoice to two lending apps"></a><br><b>Sell it twice</b></td>
+</tr>
 </table>
 
 </details>
@@ -310,7 +333,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 | Rupee exchange rate | MOCK, a fixed rate. No oracle on testnet has a rupee price. Real and euro rates are live |
 | The seller on the financier desk | A demo account, so that one person can try that side alone |
 | Withdrawals | A public TEST ANCHOR. No bank is contacted |
-| Example pool | EXAMPLE, written for this project |
+| The four lending apps | EXAMPLES with test money, written for this project. All run one code, two with the register and two without |
 | Money | Circle's testnet USDC, without value |
 
 The signature check is not simulated, and neither are the [government's keys](#how-it-works).

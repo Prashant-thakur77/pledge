@@ -2,7 +2,7 @@
 // show itself, and nothing may throw.
 import { type Page, expect, test } from '@playwright/test';
 
-const PAGES = ['/', '/try', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
+const PAGES = ['/', '/try', '/twice', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
 
 const FAULTS: Record<string, (page: Page) => Promise<unknown>> = {
   'the browser blocks storage': (page) => page.addInitScript(() => {

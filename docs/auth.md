@@ -7,7 +7,7 @@ signature is made.
 |---|---|---|
 | Passkey smart account | Fingerprint, face or device PIN. There is no seed phrase | The default on the site |
 | Ordinary Stellar account | A browser wallet or a key | Financiers, scripts, the underwriting program |
-| Contract | The call itself, because the contract is the caller | The example pool |
+| Contract | The call itself, because the contract is the caller | The example lending apps, the vault |
 
 ## One approval can cover several calls
 

@@ -32,14 +32,16 @@ the register takes it once. It would not have helped a factor who bought without
 
 ## Registers are becoming law
 
-- **India.** Since June 2026, platforms that auction trade receivables must file each assignment with a
+- **India.** Three licensed platforms have [checked each other's invoices since 2018](https://www.gtreview.com/news/fintech/blockchain-solution-to-prevent-trade-finance-fraud-goes-live-in-india/),
+  so that one invoice is not financed on two of them. Since June 2026, platforms that auction trade receivables must file each assignment with a
   [central registry](https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026).
 - **Brazil.** Registered electronic invoices become mandatory for credit
   [in phases from mid-2027](https://www.infomoney.com.br/business/duplicata-escritural-promete-destravar-r-11-trilhoes-em-credito-empresarial/),
   starting with large companies.
 
-Each of these covers one country and its licensed platforms. A lender that pays in USDC, or that funds a seller abroad,
-has nowhere to look.
+So the idea of a shared list is not new, and the people who know this trade best already use one. Each of these covers one country
+and its licensed platforms. We found nothing that lets a fund abroad or a smart contract ask them, and nothing that makes the check
+and the payment one step. If you know of one, [please tell us](https://github.com/Prashant-thakur77/pledge/issues).
 
 ## The first user
 
@@ -50,6 +52,13 @@ must already get a government signature on
 use the strongest check from the first day, without asking anyone else to join.
 
 Nobody outside this project uses PLEDGE yet. It runs on testnet, and no lender has tested it for us.
+
+### Can the seller receive USDC?
+
+We do not know, and it has to be settled before the first real invoice. We found no rule that lets an Indian company take an
+advance in a stablecoin, and we have not asked a lawyer. The careful way is that the fund pays USDC to a licensed payment company,
+which pays the seller in rupees. The register allows it: the account that sells can belong to such a company, and the
+[withdraw page](https://pledge.prashantthakur.dev/withdraw) shows the step from USDC to a bank with a test anchor.
 
 After that:
 

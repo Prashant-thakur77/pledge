@@ -95,6 +95,10 @@ if (!vault || !cover) {
 for (const [pool, amount] of [['vault', '200'], ['cover', '500']] as const) {
   if (!loadDeployment('local')[`${pool}_seed`]) run('scripts/seed-market.ts', 'local', pool, amount);
 }
+if (!loadDeployment('local').lenders) {
+  step('Deploying the four example lending apps');
+  run('scripts/deploy-lenders.ts', 'local', '200');
+}
 
 // 3. The site.
 process.argv[2] = 'local';
@@ -102,6 +106,7 @@ process.argv[3] = PORT;
 await import('../services/api/src/node.ts');
 console.log(`
   Home       http://localhost:${PORT}
+  Twice      http://localhost:${PORT}/twice
   Seller     http://localhost:${PORT}/seller
   Financier  http://localhost:${PORT}/factor
   Buyer      http://localhost:${PORT}/buyer
