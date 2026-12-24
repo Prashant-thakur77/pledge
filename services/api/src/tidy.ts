@@ -16,8 +16,9 @@ const CLAIMED = 1;
 /** Ledger time can trail the clock. */
 const MARGIN = 300;
 const CLOSED = new Set<number>([Status.Paid, Status.Released, Status.Cancelled]);
-/** Each check costs one call to the network, and a Worker has a limited number. */
-const DEBTS = 8;
+/** Each check costs one call to the network, and a Worker has a limited number: the newest invoices, and older ones in turn. */
+const NEWEST = 4;
+const IN_TURN = 4;
 
 type Entry = { key: Uint8Array; due: bigint };
 const bytes = (key: string) => xdr.ScVal.scvBytes(Buffer.from(key, 'hex'));
@@ -30,9 +31,12 @@ export async function tidy(
   const done: Tidied = { ended: [], settled: [], failed: [] };
   /** Invoices of `owner` on which the contract still counts another debt than the register shows. */
   const paidSince = async (owner: string, counted: (key: xdr.ScVal) => Promise<bigint | undefined>) => {
-    const rows = await db.all<{ key: string; status: number; owed: string; paid: string }>(
+    const all = await db.all<{ key: string; status: number; owed: string; paid: string }>(
       `SELECT key, status, owed, paid FROM records WHERE owner = ? AND status IN (${[Status.PartiallyPaid, ...CLOSED].join()})
-       ORDER BY last_event DESC LIMIT ?`, owner, DEBTS);
+       ORDER BY last_event DESC LIMIT 1000`, owner);
+    const older = all.slice(NEWEST);
+    const turn = Math.floor(now / 3_600) % Math.max(Math.ceil(older.length / IN_TURN), 1) * IN_TURN;
+    const rows = [...all.slice(0, NEWEST), ...older.slice(turn, turn + IN_TURN)];
     const debts = await Promise.all(rows.map((r) => counted(bytes(r.key))));
     return rows.filter((r, i) => debts[i] !== undefined && debts[i] !== (CLOSED.has(r.status) ? 0n : BigInt(r.owed) - BigInt(r.paid)))
       .map((r) => r.key).slice(0, limit);

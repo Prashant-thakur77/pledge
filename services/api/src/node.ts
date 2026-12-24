@@ -7,9 +7,10 @@ import { loadDeployment } from '../../../scripts/lib/deployment.ts';
 import { loadKeys } from '../../../scripts/lib/keys.ts';
 import { networkArg, networks, root } from '../../../scripts/lib/net.ts';
 import { createApp } from './app.ts';
+import { payOldest } from './buyer.ts';
 import { Chain } from './chain.ts';
 import type { Context } from './context.ts';
-import { sync } from './indexer.ts';
+import { markLoadTests, sync } from './indexer.ts';
 import { keep } from './keeper.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
 import { channelsRelay, sponsorRelay } from './relay.ts';
@@ -62,11 +63,14 @@ serve({ fetch: app.fetch, port }, () => console.log(`Running against ${name} on 
 // On testnet the hosted service keeps the passport; elsewhere this one does.
 const passport = name !== 'testnet' && typeof deployment.passport === 'string' ? deployment.passport : undefined;
 // It pays from the same account as the visitors' calls, so it must share their relay: two would use the same sequence number.
-const update = () => sync(context.db, context.rpc, deployment.registry, deployment.ledger, 50)
+const update = () => markLoadTests(context.db, deployment.load_test_sellers)
+  .then(() => sync(context.db, context.rpc, deployment.registry, deployment.ledger, 50))
   .then(() => (passport ? keep(context.db, context.relay, passport, { skip: deployment.load_test_sellers }) : undefined))
   .catch((e: Error) => console.error(e.message));
 /** Runs `work` again `ms` after it ends, so that a slow run never meets the next one. */
 const repeat = (work: () => Promise<unknown>, ms: number) => setTimeout(() => void work().finally(() => repeat(work, ms)), ms);
 await update();
 repeat(update, 10_000);
-if (passport) repeat(() => tidy(context.db, chain, context.relay, deployment).catch((e: Error) => console.error(e.message)), 600_000);
+if (passport) repeat(() => tidy(context.db, chain, context.relay, deployment)
+  .then(() => payOldest(context.db, chain, context.relay, context.demo!.treasury, deployment))
+  .catch((e: Error) => console.error(e.message)), 600_000);

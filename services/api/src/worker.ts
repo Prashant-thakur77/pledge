@@ -3,10 +3,11 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import deployment from '../../../deployments/testnet.json' with { type: 'json' };
 import { createApp } from './app.ts';
+import { payOldest } from './buyer.ts';
 import { Chain } from './chain.ts';
 import type { Context } from './context.ts';
 import type { Db, Value } from './db.ts';
-import { sync } from './indexer.ts';
+import { markLoadTests, sync } from './indexer.ts';
 import { keep } from './keeper.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
 import { type Relay, channelsRelay, sponsorRelay, withBackup } from './relay.ts';
@@ -104,13 +105,20 @@ export default {
   fetch: app.fetch,
   /** The RPC forgets events after a week, so the index may not wait for visitors. */
   async scheduled({ cron }: { cron: string }, env: Env) {
-    const { db, rpc, chain } = context(env);
+    const { db, rpc, chain, demo } = context(env);
     if (cron === HOURLY) {
       const payer = sponsorOf(env);
+      // A run may make fifty calls to the network, so the two jobs take turns when there is something to pay.
+      if (payer && demo && new Date().getUTCHours() % 2) {
+        const paid = await payOldest(db, chain, payer, demo.treasury, deployment).catch((e: unknown) => ({ paid: [], failed: [String(e)] }));
+        console.log('buyer', JSON.stringify(paid));
+        if (paid.paid.length || paid.failed.length) return;
+      }
       if (payer) console.log('tidy', JSON.stringify(await tidy(db, chain, payer, deployment).catch((e: unknown) => String(e))));
       return;
     }
-    const failed = await sync(db, rpc, deployment.registry, deployment.ledger, 3).then(() => undefined, (e: unknown) => e);
+    const failed = await markLoadTests(db, deployment.load_test_sellers)
+      .then(() => sync(db, rpc, deployment.registry, deployment.ledger, 3)).then(() => undefined, (e: unknown) => e);
     // The passport only learns what it is shown: read the invoices that changed. Due dates pass even when the sync fails.
     const relay = sponsorOf(env);
     if (relay && deployment.passport) {

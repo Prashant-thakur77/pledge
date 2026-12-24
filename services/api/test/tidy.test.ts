@@ -81,6 +81,14 @@ describe('tidy', () => {
     expect(sent).toEqual(['vault settle 2']);
   });
 
+  it('comes round to every invoice, also when many newer ones were closed since', async () => {
+    for (let n = 1; n <= 30; n++) await invoice(db, n, 3, { owner: VAULT, paid: 100 });
+    await db.batch([["UPDATE records SET last_event = key"]]);
+    const written_off = (n: number) => (n === 1 ? { owed: 100n } : undefined);
+    for (let hour = 0; hour < 7; hour++) await tidy(db, chain({ positions: [], written_off }), relay, { vault: VAULT }, { now: NOW + hour * 3_600 });
+    expect(sent).toEqual(['vault settle 1']);
+  });
+
   it('reports a refusal and goes on', async () => {
     await invoice(db, 1, 3);
     await invoice(db, 2, 3);
