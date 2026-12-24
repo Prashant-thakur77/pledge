@@ -12,7 +12,7 @@ test('a depositor puts test USDC into the vault and takes it out', async ({ page
   const problems = watch(page);
   await page.goto('/market');
   const panel = page.locator('section[aria-labelledby=try-vault]');
-  await expect(panel.getByRole('definition').filter({ hasText: 'USDC that one share is worth now' })).toBeVisible();
+  await expect(panel.getByRole('definition').filter({ hasText: 'USDC that one share pays out now' })).toBeVisible();
   await panel.getByRole('button', { name: 'Use a throwaway test key' }).click();
   await expect(panel.getByText('25.00 USDC')).toBeVisible();
   await panel.getByLabel('USDC to put in').fill('5');

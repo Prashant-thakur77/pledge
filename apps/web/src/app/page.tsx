@@ -54,7 +54,7 @@ export default function Home() {
       </section>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="replay">
-        <SectionHead tag="Replay on testnet" id="replay">Try to sell it twice here</SectionHead>
+        <SectionHead tag="Live replay" id="replay">Try to sell it twice here</SectionHead>
         <p className="lead mt-5 mb-10 max-w-[52ch] text-ink-2">The test contract answers each step while you watch.</p>
         <Replay />
       </Reveal>

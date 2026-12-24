@@ -3,7 +3,8 @@
 // the press reported it. The parties are stand-ins and the invoice is signed
 // with a TEST key.
 // Without the keys of the deployment, the public demo service links the seller and signs the invoice.
-// Usage: node eval/replay.ts [local|testnet]
+// Usage: node eval/replay.ts [local|testnet] [record]
+// `record` keeps a testnet run as the published one, eval/results/replay.json.
 import { Keypair } from '@stellar/stellar-sdk';
 import { Jurisdiction, Level, explorerLink, parseIndiaQr, registryError, toHex, utf8 } from '@pledge/sdk';
 import { networkArg, read, writeResult } from '../scripts/lib/net.ts';
@@ -95,7 +96,7 @@ const owed = pledged.value.owed;
 const paid = await s.send(s.as(buyer).pay({ payer: buyer.publicKey(), key, amount: owed, token }));
 log(`The buyer pays ${usdc(owed)} USDC, which goes to Factor A`, 'PAID', paid.hash);
 
-writeResult(net.name === 'testnet' ? 'replay' : 'replay_local', {
+if (net.name === 'local' || process.argv.includes('record')) writeResult(net.name === 'testnet' ? 'replay' : 'replay_local', {
   network: net.name, registry: d.registry, invoice: toHex(key), government_sample: government,
   financing_attempts: 3, blocked: 2, steps,
 });

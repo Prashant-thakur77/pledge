@@ -159,11 +159,11 @@ export function OwnRecord({ address, rules }: { address: string; rules: RateRule
         the rate the cover pool charges your suppliers&rsquo; financiers; each one seen unpaid after its date adds {points(rules.late_charge_bps)}. While one is still unpaid, the pool sells no cover on you at all.
       </p>
       {mine.length === 0 ? <p className="mt-4" role="status">No financed invoice of yours has been read yet, so a financier insuring one pays the rate for a new buyer, {bps(rules.base_rate_bps)}.</p> : (
-        <dl className="mt-5 grid max-w-3xl grid-cols-2 border-t-2 border-ink sm:grid-cols-4" role="status">
+        <div role="status"><dl className="mt-5 grid max-w-3xl grid-cols-2 border-t-2 border-ink sm:grid-cols-4">
           {([['Financed', sum('financed')], ['Paid by the date', h.paid_by_due], ['Seen overdue', h.overdue], ['Cover rate now', lateNow ? 'No cover' : bps(rate)]] as const).map(([k, v]) => (
             <div key={k} className="border-b border-rule py-3 pr-4"><dt className="text-[0.9rem] text-ink-2">{k}</dt><dd className="figure text-[1.6rem]">{v}</dd></div>
           ))}
-        </dl>
+        </dl></div>
       )}
       <p className="mt-4"><Link className="link" href="/market#price">How the rate is worked out</Link></p>
     </section>

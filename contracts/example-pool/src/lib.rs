@@ -25,7 +25,7 @@ pub trait Register {
     fn record(env: Env, key: BytesN<32>) -> Option<Map<Symbol, Val>>;
 }
 
-/// Signed by a government.
+/// Signed by a government, or by the TEST key that stands in for one on testnet. A real pool also refuses `test_key`.
 const MIN_LEVEL: u32 = 3;
 
 #[contracttype]

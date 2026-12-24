@@ -23,6 +23,8 @@ const Out = ({ href, children }: { href: string; children: ReactNode }) => <a cl
 
 function Table({ label, head, rows }: { label: string; head: string[]; rows: ReactNode[][] }) {
   return (
+    <>
+    {head.length > 3 && <p className="mt-6 -mb-3 text-[0.9rem] text-ink-2 sm:hidden" aria-hidden="true">Swipe the table sideways for the rest &rarr;</p>}
     <div className="sheet scrolls mt-6 overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
       <table className={`w-full text-left ${head.length > 3 ? 'min-w-xl' : 'min-w-md'}`}>
         <thead><tr>{head.map((h) => <th key={h} scope="col" className="head border-b border-rule px-3 py-3 md:px-5">{h}</th>)}</tr></thead>
@@ -31,6 +33,7 @@ function Table({ label, head, rows }: { label: string; head: string[]; rows: Rea
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 const age = (seconds: number) => (seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${Math.round(seconds / 3600)} h`);

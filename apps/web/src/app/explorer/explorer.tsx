@@ -8,7 +8,7 @@ import { SimilarInvoices } from '@/components/similar';
 import { PartyLookup, PaymentRecord } from '@/components/standing';
 import { Id, Notice, Spinner, Verdict } from '@/components/ui';
 import { amount, count, moment, short } from '@/lib/format';
-import { type Blocked, type Row, type Similar, type TimelineEvent, get, useApi } from '@/lib/records';
+import { type Blocked, type Row, type Similar, type TimelineEvent, get, useApi, inOrder } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 interface Stats {
@@ -91,7 +91,7 @@ function Detail({ id }: { id: string }) {
           <div><dt className="head">Advance paid by</dt><dd>{!r.owner ? 'Nobody' : r.external ? 'Another contract' : 'This register, in one transaction'}</dd></div>
         </dl>
         <ol className="rows border-t border-rule">
-          {events.map((e) => (
+          {inOrder(events).map((e) => (
             <li key={e.id} className="grid gap-x-6 px-5 py-3 sm:grid-cols-[10rem_1fr_auto]">
               <time dateTime={e.at} className="text-ink-2">{moment(e.at)}</time><span>{describe(e)}</span><Id value={e.tx} kind="tx" />
             </li>

@@ -8,6 +8,12 @@ export interface Row {
   external: number; registered_at: string; buyer_ref: string | null; issued: number | null; due: number | null;
 }
 export interface TimelineEvent { id: string; type: string; tx: string; ledger: number; at: string; data: Record<string, string | number | boolean | null> }
+/** The contract announces that it closed an invoice before the payment that closed it. Readers expect the payment first. */
+export const inOrder = (events: TimelineEvent[]) => events.map((e, i) => {
+  const [before, after] = [events[i - 1], events[i + 1]];
+  if (e.type === 'closed' && after?.type === 'paid' && after.tx === e.tx) return after;
+  return e.type === 'paid' && before?.type === 'closed' && before.tx === e.tx ? before : e;
+});
 /** Another invoice that may stand for the same sale. */
 export interface Similar { key: string; status: number; level: number; why: 'same_buyer_and_day' | 'other_proof' }
 export interface Blocked { at: string; fn: string; code: number; name: string; message: string; key: string | null }

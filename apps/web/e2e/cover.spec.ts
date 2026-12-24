@@ -9,7 +9,7 @@ async function addPasskeyDevice(page: Page) {
   });
 }
 
-// Runs where a cover pool is deployed, which is testnet. The invoice falls due three minutes after it is made.
+// The invoice falls due three minutes after it is made.
 test('a financier insures an invoice, the buyer is late, and the claim pays; an underwriter puts money in and takes it out', async ({ page, request }) => {
   const config = await (await request.get('/api/config')).json();
   test.skip(!config.cover || !config.demo, 'No cover pool on this network.');
@@ -31,7 +31,7 @@ test('a financier insures an invoice, the buyer is late, and the claim pays; an 
   await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeVisible();
 
   const held = page.locator('section[aria-labelledby=held]').getByRole('article').filter({ has: page.locator(`a[href$="${key}"]`) });
-  await expect(held.getByText(/^Insure it: the pool pays up to .* USDC if the buyer does not pay/)).toBeVisible();
+  await expect(held.getByText(/^Insure it: the pool pays up to .* USDC of your advance if the buyer does not pay/)).toBeVisible();
   await held.getByRole('button', { name: 'Insure it' }).click();
   await expect(page.getByText(/^Insured for .* USDC\./)).toBeVisible();
   await expect(held.getByText(/A claim opens in/)).toBeVisible();
@@ -45,7 +45,7 @@ test('a financier insures an invoice, the buyer is late, and the claim pays; an 
   await expect(pool.getByText(/^Took out .* USDC\./)).toBeVisible();
 
   // The due date and the pool's waiting time pass.
-  await expect(held.getByText('The buyer is late. You can claim now.')).toBeVisible({ timeout: 300_000 });
+  await expect(held.getByText(/^The buyer is late\. You can claim until /)).toBeVisible({ timeout: 300_000 });
   await held.getByRole('button', { name: 'Claim the cover' }).click();
   await expect(page.getByText(/^Claimed\. .* USDC came to your account, and the pool now holds the invoice/)).toBeVisible();
 

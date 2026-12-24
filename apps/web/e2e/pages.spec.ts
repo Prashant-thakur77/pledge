@@ -103,7 +103,7 @@ test('the explorer shows the payment record of a financed invoice, and what cove
   await page.goto(`/explorer?key=${key}`);
   const panel = page.locator('section[aria-labelledby=payment-record]');
   await expect(panel.getByRole('row', { name: 'Paid by the date 3 7' })).toBeVisible();
-  await expect(panel.getByText('Up to 8.99 USDC for 0.22 USDC, a rate of 2.50% set by this buyer’s record.')).toBeVisible();
+  await expect(panel.getByText('Up to 8.99 USDC for 0.23 USDC, a rate of 2.50% set by this buyer’s record.')).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).include('section[aria-labelledby=payment-record]').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
   late = true;
@@ -138,8 +138,8 @@ test('a buyer sees their own payment record and the cover rate it earns', async 
   await expect(own.getByText('takes 0.5 points off')).toBeVisible();
   await expect(own.getByRole('status')).toContainText('Financed5Paid by the date3Seen overdue1Cover rate now5.50%');
   history.late_now = 1;
+  // The browser keeps the test key, so the desk opens on the same account.
   await page.reload();
-  await page.getByRole('button', { name: 'Use a throwaway test key' }).click().catch(() => undefined);
   await expect(own.getByRole('status')).toContainText('Cover rate nowNo cover');
 });
 
