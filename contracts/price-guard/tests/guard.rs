@@ -6,8 +6,9 @@ use pledge_registry::{Error as RegisterError, Feed as RegisterFeed, Registry, Re
 use price_guard::*;
 use proptest::prelude::*;
 use soroban_sdk::{
-    contract, contractimpl, map, symbol_short, testutils::Address as _, vec, Address, BytesN, Env,
-    Symbol, Vec, I256,
+    contract, contractimpl, map, symbol_short,
+    testutils::{storage::Instance as _, Address as _, Ledger},
+    vec, Address, BytesN, Env, Symbol, Vec, I256,
 };
 
 const E14: i128 = 100_000_000_000_000;
@@ -224,6 +225,11 @@ fn bad_rules_are_refused() {
         assets: map![env, (symbol_short!("EUR"), sources)],
         ..good.clone()
     };
+    let edited = |change: &dyn Fn(&mut Source)| {
+        let mut first = list.get(0).unwrap();
+        change(&mut first);
+        vec![env, first, list.get(1).unwrap(), list.get(2).unwrap()]
+    };
     let bad = [
         Rules {
             min_providers: 1,
@@ -251,6 +257,8 @@ fn bad_rules_are_refused() {
         },
         with(list.slice(..2)), // one provider
         with(vec![env, list.get(2).unwrap(), list.get(0).unwrap()]), // no history
+        with(edited(&|s| s.max_age = 0)),
+        with(edited(&|s| s.decimals = 19)),
     ];
     for rules in bad {
         let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -327,4 +335,21 @@ proptest! {
             prop_assert_eq!(got, Some(honest));
         }
     }
+}
+
+/// Readers ask for a price. The guard must not leave the ledger while they do.
+#[test]
+fn each_price_keeps_the_guard_for_another_120_days() {
+    const LEDGERS: u32 = 17_280;
+    let d = Desk::new();
+    let env = &d.w.env;
+    env.ledger().with_mut(|l| l.min_persistent_entry_ttl = 100);
+    let guard = PriceGuardClient::new(env, &env.register(PriceGuard, (d.guard.rules(),)));
+    let left = || env.as_contract(&guard.address, || env.storage().instance().get_ttl());
+    assert!(guard.lastprice(&eur()).is_some());
+    assert_eq!(left(), 120 * LEDGERS);
+    env.ledger().with_mut(|l| l.sequence_number += 2 * LEDGERS);
+    assert_eq!(left(), 118 * LEDGERS);
+    assert!(guard.lastprice(&eur()).is_some());
+    assert_eq!(left(), 120 * LEDGERS);
 }

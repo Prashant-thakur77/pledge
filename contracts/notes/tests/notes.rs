@@ -5,9 +5,12 @@ mod common;
 use common::*;
 use pledge_note::NoteClient;
 use pledge_notes::{Error, Notes, NotesClient};
-use pledge_registry::Status;
+use pledge_registry::{Level, Status};
 use soroban_sdk::{
-    testutils::{Address as _, AuthorizedFunction, Events as _, Ledger},
+    testutils::{
+        storage::{Instance as _, Persistent as _},
+        Address as _, AuthorizedFunction, Events as _, Ledger,
+    },
     Address, BytesN, IntoVal, MuxedAddress, Symbol,
 };
 
@@ -186,4 +189,43 @@ fn notes_redeem_after_a_default() {
     // The buyer may still pay the rest, so the last note stays out.
     assert!(note.try_redeem(&w.factor, &OWED).is_err());
     assert_eq!(note.redeem(&w.factor, &(OWED / 2)), 125 * UNIT);
+}
+
+/// Which note belongs to an invoice has to stay readable for as long as people
+/// issue notes.
+#[test]
+fn issuing_keeps_the_factory_and_the_note_for_120_days() {
+    const LEDGERS: u32 = 17_280;
+    let w = World::new();
+    w.env
+        .ledger()
+        .with_mut(|l| l.min_persistent_entry_ttl = 100);
+    let notes = factory(&w);
+    let left = |key: &BytesN<32>| {
+        w.env.as_contract(&notes.address, || {
+            let slot = (Symbol::new(&w.env, "Note"), key.clone());
+            (
+                w.env.storage().persistent().get_ttl(&slot),
+                w.env.storage().instance().get_ttl(),
+            )
+        })
+    };
+    let first = w.pledged();
+    notes.issue(&w.factor, &first);
+    assert_eq!(left(&first), (120 * LEDGERS, 120 * LEDGERS));
+    w.env
+        .ledger()
+        .with_mut(|l| l.sequence_number += 2 * LEDGERS);
+    assert_eq!(left(&first).1, 118 * LEDGERS);
+    let second = w.ack(2, 100_000);
+    w.reg.ask(&w.seller, &second, &w.terms(UNIT));
+    w.reg.pledge(
+        &w.factor,
+        &second,
+        &(800 * UNIT),
+        &w.usdc,
+        &Level::BuyerAcked,
+    );
+    notes.issue(&w.factor, &second);
+    assert_eq!(left(&second), (120 * LEDGERS, 120 * LEDGERS));
 }
