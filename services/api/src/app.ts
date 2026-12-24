@@ -6,7 +6,7 @@ import { cors } from 'hono/cors';
 import { NoAnswer, address, codeOf, describeError, invoiceOf, invoke, readCall } from './chain.ts';
 import type { Context } from './context.ts';
 import { type Db, type Value, first } from './db.ts';
-import { GIFT, GIFTS_PER_DAY, demoBind, demoFund, demoInvoice, demoOffer } from './demo.ts';
+import { GIFT, GIFTS_PER_DAY, demoBind, demoFund, demoInvoice, demoOffer, offersOver } from './demo.ts';
 import type { Event } from './fold.ts';
 import { type DetailedRow, type Late, markLoadTests, readLate, sync } from './indexer.ts';
 import { answer } from './paid.ts';
@@ -401,14 +401,16 @@ export function createApp(make: Make) {
     const code = await ctx.chain.refusal(func);
     if (code === undefined) return c.json({ blocked: false });
     const at = new Date().toISOString();
-    const key = call.fn === 'register' || call.fn === 'bind' ? null : invoiceOf(call);
+    const nameless = call.fn === 'register' || call.fn === 'bind';
+    const key = nameless ? null : invoiceOf(call);
     // Anyone can make up refused calls. So the invoice must exist, one about the same invoice and reason counts
-    // once a minute, and there is an end to it each day.
+    // once a minute, and there is an end to it each day. Calls that name no invoice cannot use up more than half of it.
+    const most = nameless ? REFUSALS_PER_DAY / 2 : REFUSALS_PER_DAY;
     const id = createHash('sha256').update([call.fn, code, key, at.slice(0, 16)].join()).digest('hex');
     await fresh(c).then(({ late: { records } }) => ctx.db.batch([[
       `INSERT OR IGNORE INTO blocked SELECT ?, ?, ?, ?, ? WHERE (? OR EXISTS (SELECT 1 FROM records WHERE key = ?))
         AND (SELECT count(*) FROM (SELECT 1 FROM blocked WHERE at >= ? LIMIT ?)) < ?`,
-      id, at, call.fn, code, key, Number(key === null || records.has(key)), key, at.slice(0, 10), REFUSALS_PER_DAY, REFUSALS_PER_DAY,
+      id, at, call.fn, code, key, Number(nameless || (key !== null && records.has(key))), key, at.slice(0, 10), most, most,
     ]])).catch((e) => console.error(e)); // The visitor still gets the reason.
     return c.json({ blocked: true, ...describeError(code) });
   });
@@ -536,6 +538,8 @@ export function createApp(make: Make) {
     if (only !== undefined && !(typeof only === 'string' && (StrKey.isValidEd25519PublicKey(only) || StrKey.isValidContract(only)))) {
       return c.json({ error: 'That is not an account.' }, 400);
     }
+    const over = await offersOver(make(c).db, visitor(c));
+    if (over) return c.json({ mock: true, success: false, error: over }, 422);
     const result = await demoOffer(make(c), { soon: soon === true, only: only as string | undefined });
     return c.json({ mock: true, ...result }, result.success ? 200 : 422);
   });

@@ -7,7 +7,7 @@ import { REFUSALS_PER_DAY, createApp, network } from '../src/app.ts';
 import { Chain, address, i128, invoke, readCall } from '../src/chain.ts';
 import type { Context } from '../src/context.ts';
 import type { Db, Statement } from '../src/db.ts';
-import { GIFT, GIFTS_PER_VISITOR, KEEP_BACK } from '../src/demo.ts';
+import { GIFT, GIFTS_PER_DAY, GIFTS_PER_VISITOR, KEEP_BACK, OFFERS_PER_VISITOR } from '../src/demo.ts';
 import { markLoadTests } from '../src/indexer.ts';
 import { sponsorRelay } from '../src/relay.ts';
 import { openSqlite } from '../src/sqlite.ts';
@@ -123,6 +123,26 @@ describe('gifts of test money', () => {
     expect((await post(app, '/api/demo/fund', { account: anyone() }, '2001:db8:1:3::9')).status).toBe(200);
   });
 
+  it('keep to their limits when many requests come at the same moment', async () => {
+    const plain = openSqlite();
+    // A real database answers after a while, and other requests get in between.
+    const slow = { all: async (...a: Parameters<Db['all']>) => { await new Promise((done) => setTimeout(done, 2)); return plain.all(...a); }, batch: async (s: Statement[]) => { await new Promise((done) => setTimeout(done, 2)); return plain.batch(s); } } as Db;
+    let gifts = 0;
+    const app = serve(context({ db: slow, chain: chain(), relay: async () => { gifts++; return sent(); } }));
+    const ask = (n: number, account: () => string, from: (i: number) => string) =>
+      Promise.all(Array.from({ length: n }, (_, i) => post(app, '/api/demo/fund', { account: account() }, from(i))).map(async (r) => (await (await r).json()) as { error?: string }));
+    const one = anyone();
+    const answers = await ask(15, () => one, () => '1.2.3.4');
+    expect(gifts).toBe(1);
+    expect(answers.filter((a) => a.error === 'This account already received test money.')).toHaveLength(14);
+    await ask(GIFTS_PER_VISITOR + 20, anyone, () => '1.2.3.4');
+    expect(gifts).toBe(GIFTS_PER_VISITOR);
+    // Accounts that were turned away can ask again from elsewhere, and the day has one end for everybody.
+    await ask(GIFTS_PER_DAY + 20, anyone, (i) => `10.0.${i >> 5}.1`);
+    expect(gifts).toBe(GIFTS_PER_DAY);
+    expect(await plain.all('SELECT * FROM faucet')).toHaveLength(GIFTS_PER_DAY);
+  }, 20_000);
+
   it('do not count when the transfer failed', async () => {
     const db = openSqlite();
     const app = serve(context({ db, chain: chain(), relay: async () => ({ success: false, error: 'busy' }) }));
@@ -131,7 +151,10 @@ describe('gifts of test money', () => {
   });
 
   it.each([
-    ['takes no more writes', (db: Db) => ({ all: db.all, batch: async () => { throw new Error('D1_ERROR: exceeded daily write limit'); } })],
+    ['takes no more writes', (db: Db) => {
+      const full = () => { throw new Error('D1_ERROR: exceeded daily write limit'); };
+      return { all: async (sql: string, ...args: never[]) => (/^\s*(INSERT|UPDATE|DELETE)/.test(sql) ? full() : db.all(sql, ...args)), batch: async () => full() } as Db;
+    }],
     ['is out altogether', () => ({ all: async () => { throw new Error('D1_ERROR'); }, batch: async () => { throw new Error('D1_ERROR'); } })],
   ])('go on while the database %s, but never empty the treasury', async (_, broken) => {
     let held = KEEP_BACK + 3n * GIFT;
@@ -146,6 +169,14 @@ describe('gifts of test money', () => {
     console.error = error;
     expect(given).toBe(3);
   });
+});
+
+it('makes a limited number of demo offers for each visitor', async () => {
+  const app = serve(context({ deployment: { ...deployment, showcase: { ...deployment.showcase, seller_gstin: undefined } } }));
+  const offer = async (from: string) => ((await (await post(app, '/api/demo/offer', {}, from)).json()) as { error: string }).error;
+  const answers = await Promise.all(Array.from({ length: OFFERS_PER_VISITOR + 5 }, () => offer('1.2.3.4')));
+  expect(answers.filter((a) => /network address/.test(a))).toHaveLength(5);
+  expect(await offer('1.2.3.5')).toBe('The demo seller is not available.');
 });
 
 describe('the relay', () => {
@@ -225,6 +256,21 @@ describe('the public count of refusals', () => {
     const { report, count } = refusing();
     for (let i = 1; i <= 50; i++) await report(randomBytes(32), i);
     expect(await count()).toBe(0);
+  });
+  it('takes a call about no invoice only if visitors make such calls, and keeps room for the others', async () => {
+    const { db, report, count } = refusing();
+    const app = serve(context({ db, chain: { refusal: async () => 2 } }));
+    const about = (fn: string) => post(app, '/api/blocked', { func: invoke(registry, fn, address(treasury.publicKey())).toXdr('base64') });
+    for (const fn of ['propose', 'execute', 'bump', 'x']) expect((await about(fn)).status).toBe(200);
+    expect(await count()).toBe(0);
+    await about('register');
+    expect(await count()).toBe(1);
+    await db.batch(invoices(1, () => 'S'));
+    await db.batch(Array.from({ length: REFUSALS_PER_DAY / 2 }, (_, i): Statement => ['INSERT INTO blocked VALUES (?, ?, ?, 2, NULL)', String(i), new Date().toISOString(), 'register']));
+    await about('bind');
+    expect(await count()).toBe(REFUSALS_PER_DAY / 2 + 1);
+    await report(Buffer.alloc(32), 1);
+    expect(await count()).toBe(REFUSALS_PER_DAY / 2 + 2);
   });
   it('ends for the day at some point', async () => {
     const { report, count, db } = refusing();

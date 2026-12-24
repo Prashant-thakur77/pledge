@@ -7,7 +7,7 @@ import { nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { testGstin, testQr } from '../../../scripts/lib/invoices.ts';
 import { address, codeOf, i128, invoke, readCall, signerOf, type Submission } from './chain.ts';
 import type { Context } from './context.ts';
-import { type Db, first } from './db.ts';
+import { type Db, type Statement, first } from './db.ts';
 import type { RelayResult } from './relay.ts';
 
 /** Enough for several demo invoices, which are worth about 10 USDC each. */
@@ -15,6 +15,9 @@ export const GIFT = 25_0000000n;
 export const GIFTS_PER_DAY = 200;
 /** One person trying the whole story takes two gifts, and an office shares one address. */
 export const GIFTS_PER_VISITOR = 40;
+/** Demo offers. The cover pool's demo and the desks ask for one at a time. */
+export const OFFERS_PER_VISITOR = 40;
+export const OFFERS_PER_DAY = 400;
 /** While the database cannot note a gift, the treasury gives only what it holds above this. */
 export const KEEP_BACK = 10_000_0000000n;
 
@@ -117,26 +120,45 @@ export async function demoOffer(ctx: Context, { soon = false, only }: { soon?: b
   return { ...offered, key: toHex(key), seller: demo.seller.publicKey(), document, due };
 }
 
+/** What a visitor is called in the day's counts: not by address, and by another name each day. */
+const nameToday = (visitor: string, day: string) => createHash('sha256').update(`${day} ${visitor}`).digest('hex');
+
+/** Counts one more of `what` today, unless that would be more than `most`. It is one statement, so requests at the same moment cannot share the last one. */
+const countOne = async (db: Db, what: string, day: string, most: number): Promise<boolean> => (await first(db,
+  'INSERT INTO gifts VALUES (?, ?, 1) ON CONFLICT (visitor, day) DO UPDATE SET n = n + 1 WHERE n < ? RETURNING n', what, day, most)) !== undefined;
+
 /** Notes a gift before it is paid, so that two requests at once cannot both be. Says why not, or answers how to take the note back. */
 async function noteGift(db: Db, account: string, visitor: string): Promise<{ refused: string } | { undo: () => Promise<void>; paid: (tx: string) => Promise<void> }> {
   const at = new Date().toISOString();
   const day = at.slice(0, 10);
-  const who = createHash('sha256').update(`${day} ${visitor}`).digest('hex');
-  if (await first(db, 'SELECT 1 FROM faucet WHERE account = ?', account)) return { refused: 'This account already received test money.' };
-  const { n } = (await first<{ n: number }>(db, 'SELECT count(*) AS n FROM faucet WHERE at > ?', day))!;
-  if (n >= GIFTS_PER_DAY) return { refused: 'The demo treasury is empty for today.' };
-  if (((await first<{ n: number }>(db, 'SELECT n FROM gifts WHERE visitor = ? AND day = ?', who, day))?.n ?? 0) >= GIFTS_PER_VISITOR) {
+  const who = nameToday(visitor, day);
+  const noted = await first(db, `INSERT INTO faucet SELECT ?, ?, '' WHERE (SELECT count(*) FROM faucet WHERE at > ?) < ?
+    ON CONFLICT DO NOTHING RETURNING account`, account, at, day, GIFTS_PER_DAY);
+  if (!noted) {
+    return { refused: await first(db, 'SELECT 1 FROM faucet WHERE account = ?', account)
+      ? 'This account already received test money.' : 'The demo treasury is empty for today.' };
+  }
+  const forget: Statement = ['DELETE FROM faucet WHERE account = ?', account];
+  if (!(await countOne(db, who, day, GIFTS_PER_VISITOR))) {
+    await db.batch([forget]);
     return { refused: 'Your network address has had its share of test money for today. Try again tomorrow.' };
   }
-  await db.batch([
-    ["INSERT INTO faucet VALUES (?, ?, '')", account, at],
-    ['DELETE FROM gifts WHERE day <> ?', day],
-    ['INSERT INTO gifts VALUES (?, ?, 1) ON CONFLICT (visitor, day) DO UPDATE SET n = n + 1', who, day],
-  ]);
   return {
-    undo: () => db.batch([['DELETE FROM faucet WHERE account = ?', account], ['UPDATE gifts SET n = n - 1 WHERE visitor = ? AND day = ?', who, day]]),
-    paid: (tx) => db.batch([['UPDATE faucet SET tx = ? WHERE account = ?', tx, account]]),
+    undo: () => db.batch([forget, ['UPDATE gifts SET n = n - 1 WHERE visitor = ? AND day = ?', who, day]]),
+    paid: (tx) => db.batch([['UPDATE faucet SET tx = ? WHERE account = ?', tx, account], ['DELETE FROM gifts WHERE day <> ?', day]]),
   };
+}
+
+/** Why this visitor gets no more demo offers today, or nothing. Each offer costs the service two transactions. */
+export async function offersOver(db: Db, visitor: string): Promise<string | undefined> {
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    if (!(await countOne(db, nameToday(`offers ${visitor}`, day), day, OFFERS_PER_VISITOR))) return 'Your network address has had its share of demo offers for today. Register an invoice at the seller desk instead.';
+    if (!(await countOne(db, 'offers', day, OFFERS_PER_DAY))) return 'The demo seller has made enough offers for today. Register an invoice at the seller desk instead.';
+  } catch (e) {
+    console.error(e); // Without the database, the limit for each minute still holds.
+  }
+  return undefined;
 }
 
 /** Gives an account test money, once. */
