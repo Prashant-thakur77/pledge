@@ -234,6 +234,8 @@ const blocks: Record<string, () => string> = {
       i + 1, `${(r.sent_within_ms / 1000).toFixed(1)} s`, r.ledgers.map(n).join(' and '), r.paid, r.refused, tx(r.entries.find((e) => e.outcome === 'PLEDGED')!.hash),
     ])) + `\n\nTogether the lenders offered ${race.offered_usdc.toFixed(2)} USDC, and the seller got ${race.moved_usdc.toFixed(2)}. A refused lender paid only the network fee, at most ${race.highest_fee_of_a_refusal_xlm.toFixed(4)} XLM.`;
   },
+  race_line: () => `${race.lenders} lenders sent money for one invoice at the same moment, ${race.races} times over. Each time one was accepted and ${race.lenders - 1} were refused, and no refused lender lost its money.`,
+  bugs_line: () => `We put ${n(mutants.bugs)} small bugs into the contracts, one at a time, and the tests noticed ${mutants.noticed === mutants.bugs ? 'every one' : n(mutants.noticed)}.`,
   with_without: () => {
     const [a, b] = ['without', 'with'].map((part) => lend.steps.filter((s: { part: string }) => s.part === part)) as { outcome: string; hash: string }[][];
     const paid = (s: { hash: string }) => `paid ${lend.with.paid_usdc.toFixed(2)} USDC (${tx(s.hash)})`;
