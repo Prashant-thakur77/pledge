@@ -7,6 +7,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { root } from './lib/net.ts';
 
 const site = join(root, 'apps/web/out');
@@ -36,15 +37,20 @@ createServer(async (req, res) => {
       const answer = await fetch(service + pathname + search, { method: req.method, headers, ...(chunks.length && { body: Buffer.concat(chunks) }) });
       const kept = ['content-type', 'payment-required', 'payment-response'].flatMap((h) => (answer.headers.get(h) ? [[h, answer.headers.get(h)!]] : []));
       res.writeHead(answer.status, Object.fromEntries(kept));
-      if (answer.body) Readable.fromWeb(answer.body as import('node:stream/web').ReadableStream).pipe(res); else res.end();
+      // Awaited, so that an answer cut off half way ends this request and not the server.
+      if (answer.body) await pipeline(Readable.fromWeb(answer.body as import('node:stream/web').ReadableStream), res); else res.end();
       return;
     }
     const file = fileFor(pathname);
     res.writeHead(file ? 200 : 404, { 'content-type': TYPES[extname(file ?? '.html')] ?? 'application/octet-stream' });
-    createReadStream(file ?? join(site, '404.html')).pipe(res);
+    await pipeline(createReadStream(file ?? join(site, '404.html')), res);
   } catch (e) {
     console.error(`${req.method} ${pathname}: ${(e as Error).message}`);
-    if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' });
+    if (res.headersSent) { res.destroy(); return; }
+    res.writeHead(502, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: 'The hosted service did not answer. Try again in a minute.' }));
   }
+}).on('error', (e: NodeJS.ErrnoException) => {
+  console.error(e.code === 'EADDRINUSE' ? `Port ${port} is taken. Choose another: PORT=3100 pnpm start` : e.message);
+  process.exit(1);
 }).listen(port, () => console.log(`PLEDGE is on http://localhost:${port}\nContracts: Stellar testnet. Fees and test money: ${service}`));

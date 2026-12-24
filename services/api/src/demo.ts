@@ -92,7 +92,9 @@ export async function demoOffer(ctx: Context, soon = false): Promise<RelayResult
   const gstin = deployment.showcase?.seller_gstin;
   if (!demo || !gstin) return { success: false, error: 'The demo seller is not available.' };
   const seller = address(demo.seller.publicKey());
-  const { document } = demoInvoice('IN', randomInt(40_000, 150_000) / 100, demo.invoiceKey, gstin);
+  // The cover pool risks a set share of its money on one seller, and every visitor's claim is on this one. Small amounts leave room for many.
+  const total = soon ? randomInt(25_000, 35_000) : randomInt(40_000, 150_000);
+  const { document } = demoInvoice('IN', total / 100, demo.invoiceKey, gstin);
   const now = Math.floor(Date.now() / 1000);
   const days = (n: number) => nativeToScVal(BigInt(now + n * 86_400), { type: 'u64' });
   const due = soon ? now + SOON : now + 60 * 86_400;

@@ -1,0 +1,53 @@
+// The cover pool and the vault each value a limited number of open entries, so
+// one that is over should leave the list. Anyone may ask the contracts to do
+// that; the service asks once an hour.
+import { xdr } from '@stellar/stellar-sdk';
+import { type Chain, invoke } from './chain.ts';
+import type { Db } from './db.ts';
+import type { Relay } from './relay.ts';
+
+const DAY = 86_400;
+/** The vault lets a position be written off this long after its due date. */
+const GRACE = 30 * DAY;
+/** Ledger time can trail the clock. */
+const MARGIN = 300;
+/** Paid, released and cancelled invoices. */
+const CLOSED = new Set([3, 5, 6]);
+/** Both contracts keep an entry while its invoice is disputed. */
+const DISPUTED = 4;
+
+type Entry = { key: Uint8Array; due: bigint };
+export interface Tidied { ended: string[]; settled: string[]; failed: { key: string; error: string }[] }
+
+export async function tidy(
+  db: Db, chain: Pick<Chain, 'read'>, relay: Relay, contracts: { cover?: string; vault?: string },
+  { now = Math.floor(Date.now() / 1000), limit = 3 }: { now?: number; limit?: number } = {},
+): Promise<Tidied> {
+  const done: Tidied = { ended: [], settled: [], failed: [] };
+  const over = async (entries: Entry[], after: number) => {
+    const keys = entries.map((e) => Buffer.from(e.key).toString('hex'));
+    if (!keys.length) return [];
+    const status = new Map((await db.all<{ key: string; status: number }>(
+      'SELECT key, status FROM records WHERE key IN (SELECT value FROM json_each(?))', JSON.stringify(keys),
+    )).map((r) => [r.key, r.status]));
+    const late = (e: Entry) => Number(e.due) + after < now - MARGIN;
+    return keys.filter((k, i) => CLOSED.has(status.get(k)!) || (status.get(k) !== DISPUTED && late(entries[i]!))).slice(0, limit);
+  };
+  const ask = async (contract: string, fn: string, keys: string[], into: string[]) => {
+    for (const key of keys) {
+      const result = await relay({ func: invoke(contract, fn, xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))), auth: [] });
+      if (result.success) into.push(key);
+      else done.failed.push({ key, error: result.error });
+    }
+  };
+  const { cover, vault } = contracts;
+  if (cover) {
+    const [open, rules] = await Promise.all([
+      chain.read<Entry[]>(invoke(cover, 'promises')),
+      chain.read<{ wait: bigint; claim_window: bigint }>(invoke(cover, 'rules')),
+    ]);
+    await ask(cover, 'end', await over(open, Number(rules.wait + rules.claim_window)), done.ended);
+  }
+  if (vault) await ask(vault, 'settle', await over(await chain.read<Entry[]>(invoke(vault, 'positions')), GRACE), done.settled);
+  return done;
+}

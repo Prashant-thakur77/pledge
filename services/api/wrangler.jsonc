@@ -17,7 +17,7 @@
     { "name": "DEMO_LIMIT", "namespace_id": "7302", "simple": { "limit": 15, "period": 60 } },
     { "name": "READ_LIMIT", "namespace_id": "7303", "simple": { "limit": 300, "period": 60 } }
   ],
-  "triggers": { "crons": ["*/5 * * * *"] },
+  "triggers": { "crons": ["*/5 * * * *", "7 * * * *"] },
   "observability": { "enabled": true },
   "vars": {
     "RPC_URL": "https://soroban-testnet.stellar.org",

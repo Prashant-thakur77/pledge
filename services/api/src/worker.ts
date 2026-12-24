@@ -11,6 +11,7 @@ import { keep } from './keeper.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
 import { type Relay, channelsRelay, sponsorRelay, withBackup } from './relay.ts';
 import { Rpc } from './rpc.ts';
+import { tidy } from './tidy.ts';
 
 interface Limiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
@@ -94,13 +95,21 @@ function context(env: Env): Context {
   });
 }
 
+/** The run that clears finished entries, as written in wrangler.jsonc. The others follow the ledger. */
+const HOURLY = '7 * * * *';
+
 const app = createApp((c) => context(c.env as Env));
 
 export default {
   fetch: app.fetch,
   /** The RPC forgets events after a week, so the index may not wait for visitors. */
-  async scheduled(_: unknown, env: Env) {
-    const { db, rpc } = context(env);
+  async scheduled({ cron }: { cron: string }, env: Env) {
+    const { db, rpc, chain } = context(env);
+    if (cron === HOURLY) {
+      const payer = sponsorOf(env);
+      if (payer) console.log('tidy', JSON.stringify(await tidy(db, chain, payer, deployment).catch((e: unknown) => String(e))));
+      return;
+    }
     const failed = await sync(db, rpc, deployment.registry, deployment.ledger, 3).then(() => undefined, (e: unknown) => e);
     // The passport only learns what it is shown: read the invoices that changed. Due dates pass even when the sync fails.
     const relay = sponsorOf(env);

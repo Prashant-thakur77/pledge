@@ -15,6 +15,7 @@ import { PaidCheck, facilitatorAt } from './paid.ts';
 import { channelsRelay, sponsorRelay } from './relay.ts';
 import { Rpc } from './rpc.ts';
 import { openSqlite } from './sqlite.ts';
+import { tidy } from './tidy.ts';
 
 if (existsSync(`${root}.env`)) process.loadEnvFile(`${root}.env`);
 const name = networkArg();
@@ -60,9 +61,12 @@ serve({ fetch: app.fetch, port }, () => console.log(`Running against ${name} on 
 
 // On testnet the hosted service keeps the passport; elsewhere this one does.
 const passport = name !== 'testnet' && typeof deployment.passport === 'string' ? deployment.passport : undefined;
-const keeper = passport ? sponsorRelay(chain, keys.account('deployer')) : undefined;
+// It pays from the same account as the visitors' calls, so it must share their relay: two would use the same sequence number.
 const update = () => sync(context.db, context.rpc, deployment.registry, deployment.ledger, 50)
-  .then(() => (passport ? keep(context.db, keeper!, passport, { skip: deployment.load_test_sellers }) : undefined))
-  .catch((e) => console.error(e.message));
+  .then(() => (passport ? keep(context.db, context.relay, passport, { skip: deployment.load_test_sellers }) : undefined))
+  .catch((e: Error) => console.error(e.message));
+/** Runs `work` again `ms` after it ends, so that a slow run never meets the next one. */
+const repeat = (work: () => Promise<unknown>, ms: number) => setTimeout(() => void work().finally(() => repeat(work, ms)), ms);
 await update();
-setInterval(update, 10_000);
+repeat(update, 10_000);
+if (passport) repeat(() => tidy(context.db, chain, context.relay, deployment).catch((e: Error) => console.error(e.message)), 600_000);
