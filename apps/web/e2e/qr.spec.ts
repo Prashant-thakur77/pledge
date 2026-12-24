@@ -16,7 +16,8 @@ test('reads the code from a photo, from a phone\'s full-size photo, and from a s
 
   // Twelve million pixels, with the code in one part of it.
   const redraw = (width: number, height: number, turn: number) => page.evaluate(async ({ source, width, height, turn }) => {
-    const image = await createImageBitmap(await (await fetch(source)).blob());
+    const image = Object.assign(new Image(), { src: source });
+    await image.decode();
     const canvas = Object.assign(document.createElement('canvas'), { width, height });
     const draw = canvas.getContext('2d')!;
     draw.fillStyle = '#b9b4aa';

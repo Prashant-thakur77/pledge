@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/assets.ts && next dev",
-    "build": "node scripts/assets.ts && next build",
+    "build": "node scripts/assets.ts && next build && node scripts/policy.ts",
     "typecheck": "next typegen && tsc -p .",
     "test": "vitest run",
     "e2e": "playwright test"

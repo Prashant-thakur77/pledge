@@ -79,7 +79,15 @@ real register would give the steward keys to different institutions, and the bin
   ever signed another kind of document with the same field names, the proof would accept it and the QR code would not.
 - **Privacy.** Registering a signed QR code publishes both tax numbers, the invoice number and the amount. A proof hides the
   buyer and the invoice number, but not the amount or the time of signing.
+- **Test keys in the browser.** The site can make a throwaway key and keeps it in the browser, where any script on the page could
+  read it. So each page carries a content policy: only the site's own scripts run, and the page can call only the addresses it needs
+  (`apps/web/scripts/policy.ts`). A library that we ship ourselves would still count as our own script. For real money use a passkey
+  or a wallet, which never hand out the key.
 - **The explorer and the API are conveniences.** They read the chain but could be wrong or offline. A contract or a
   lender should call the register itself, as `lock` does.
 - **No audit.** The tests, the fuzzing and the reviews are ours. That includes the circuit, and the proof verifier is a beta
   version.
+<!-- numbers:size_line -->
+- **Little room for new rules.** Version 3 of the register takes 126,114 of the 131,072 bytes that the network allows for one contract.
+  A larger change must move something into a contract of its own, as the price guard and the cover pool are.
+<!-- /numbers -->

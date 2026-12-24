@@ -235,6 +235,8 @@ const blocks: Record<string, () => string> = {
     ])) + `\n\nTogether the lenders offered ${race.offered_usdc.toFixed(2)} USDC, and the seller got ${race.moved_usdc.toFixed(2)}. A refused lender paid only the network fee, at most ${race.highest_fee_of_a_refusal_xlm.toFixed(4)} XLM.`;
   },
   race_line: () => `${race.lenders} lenders sent money for one invoice at the same moment, ${race.races} times over. Each time one was accepted and ${race.lenders - 1} were refused, and no refused lender lost its money.`,
+  size_line: () => `- **Little room for new rules.** Version 3 of the register takes ${n(hidden.register.wasm_bytes)} of the ${n(hidden.register.wasm_limit)} bytes that the network allows for one contract.\n`
+    + '  A larger change must move something into a contract of its own, as the price guard and the cover pool are.',
   bugs_line: () => `We put ${n(mutants.bugs)} small bugs into the contracts, one at a time, and the tests noticed ${mutants.noticed === mutants.bugs ? 'every one' : n(mutants.noticed)}.`,
   with_without: () => {
     const [a, b] = ['without', 'with'].map((part) => lend.steps.filter((s: { part: string }) => s.part === part)) as { outcome: string; hash: string }[][];
@@ -277,7 +279,7 @@ const blocks: Record<string, () => string> = {
 };
 
 const DOCUMENTS = ['README.md', 'docs/evaluation.md', 'docs/auth.md', 'docs/integrate.md', 'docs/mainnet.md', 'docs/soroswap.md', 'docs/market.md', 'docs/cover.md',
-  'docs/notes-and-vault.md', 'docs/privacy.md', 'docs/extras.md', 'docs/contracts.md', 'submission/buidl.md'];
+  'docs/notes-and-vault.md', 'docs/privacy.md', 'docs/extras.md', 'docs/contracts.md', 'docs/threat-model.md', 'submission/buidl.md'];
 const check = process.argv.includes('--check');
 let outdated = 0;
 for (const path of DOCUMENTS) {

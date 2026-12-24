@@ -60,6 +60,20 @@ test('the live replay gives the five expected answers', async ({ page }) => {
   await expect(rows.nth(3)).toContainText('Another financier already owns this invoice.');
 });
 
+test('a page runs no foreign script and calls no address it does not need', async ({ page }) => {
+  await page.goto('/seller');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const got = await page.evaluate(async () => {
+    const refused: string[] = [];
+    document.addEventListener('securitypolicyviolation', (e) => refused.push(e.effectiveDirective));
+    document.body.append(Object.assign(document.createElement('script'), { textContent: 'window.foreign = true' }));
+    const sent = await fetch('https://example.com/', { mode: 'no-cors' }).then(() => true, () => false);
+    await new Promise((done) => setTimeout(done, 100));
+    return { ran: 'foreign' in window, sent, refused };
+  });
+  expect(got).toEqual({ ran: false, sent: false, refused: ['script-src-elem', 'connect-src'] });
+});
+
 for (const width of [1280, 375]) {
   for (const path of PAGES) {
     test(`${path} at ${width} px is accessible, quiet and fits`, async ({ page }) => {

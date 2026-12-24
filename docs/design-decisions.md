@@ -296,3 +296,7 @@ everyone cannot be taken this way.
 **75. Sixty-four characters are an IRN until somebody says otherwise.** An Indian invoice number and a register key look the same. The
 explorer first asked about both, and so it sent the bare IRN of whoever typed one, although the page promised to send only a hash. Now it
 sends the hash, and the visitor can say that the text was a key. The terminal check wants `key:` in front of one.
+
+**76. The site locks its own doors.** A visitor can play with a throwaway key that lives in the browser, and any script on the page could read
+it. So every exported page names the few scripts it may run, by their hashes, and the addresses it may call. The build writes that
+policy into the page itself and not into a header, so it holds wherever the files are served, and every browser test runs under it.
