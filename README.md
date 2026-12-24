@@ -103,8 +103,8 @@ Not every country signs its invoices, so each record says how much the contract 
 The government keys are the real ones. The contract on testnet holds the public keys that India's two government portals have
 signed with since September 2024, [as they publish them](https://einvoice1.gst.gov.in/Others/Publickeys), the current ones
 included. So it accepts the e-invoice that the portal publishes as a sample: a real key signed it. On the
-[home page](https://pledge.prashantthakur.dev/#tamper) you can change one character of it, or check an Indian e-invoice of your
-own. Nothing is stored.
+home page you can [change one character of it](https://pledge.prashantthakur.dev/#tamper), or
+[check a real Indian e-invoice of your own](https://pledge.prashantthakur.dev/#your-own). Nothing is stored.
 
 <details>
 <summary>Every state of a record, and the call that leads to it</summary>
