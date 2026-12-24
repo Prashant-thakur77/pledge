@@ -278,12 +278,15 @@ describe('reading', () => {
     const PASSPORT = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
     const COVER = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';
     const asked: string[] = [];
+    let late = false;
     const read = async (func: xdr.HostFunction) => {
       const call = readCall(func)!;
       const subject = call.fn === 'history' ? String(scValToNative(call.args[0]!)[0]) : '';
       asked.push(`${call.contract === PASSPORT ? 'passport' : 'cover'}.${call.fn}${subject && `(${subject})`}`);
       if (call.fn === 'history') return { financed: subject === 'Buyer' ? 2 : 5, paid_by_due: 1, first: 1_800_000_000n };
-      if (call.fn === 'seen') return { counted: true, overdue: false, disputed: false, done: false };
+      if (call.fn === 'names_buyer') return true;
+      if (call.fn === 'seen') return { first: 1_799_000_000n, overdue: false, disputed: false, done: false };
+      if (call.fn === 'quote' && late) throw new Error('HostError: Error(Contract, #24)');
       if (call.fn === 'quote') return { covered: 8_990_000n, premium: 224_750n, rate_bps: 250 };
       throw new Error('HostError: Error(Contract, #3)');
     };
@@ -301,10 +304,12 @@ describe('reading', () => {
     expect(await r.json()).toEqual({
       passport: PASSPORT, cover: COVER,
       buyer: { financed: 2, paid_by_due: 1, first: '1800000000' }, seller: { financed: 5, paid_by_due: 1, first: '1800000000' },
-      seen: { counted: true, overdue: false, disputed: false, done: false },
-      held: null, quote: { covered: '8990000', premium: '224750', rate_bps: 250 }, kept: null,
+      buyer_named: true, seen: { first: '1799000000', overdue: false, disputed: false, done: false },
+      held: null, quote: { covered: '8990000', premium: '224750', rate_bps: 250 }, refused: null, kept: null,
     });
-    expect(asked.sort()).toEqual(['cover.cover', 'cover.quote', 'passport.history(Buyer)', 'passport.history(Seller)', 'passport.seen']);
+    expect(asked.sort()).toEqual(['cover.cover', 'cover.quote', 'passport.history(Buyer)', 'passport.history(Seller)', 'passport.names_buyer', 'passport.seen']);
+    late = true;
+    expect(await (await app.request(`/api/records/${key}/standing`)).json()).toMatchObject({ quote: null, refused: 24 });
   });
   it('says how many financed invoices the passport has read', async () => {
     const { app, ctx } = setup();

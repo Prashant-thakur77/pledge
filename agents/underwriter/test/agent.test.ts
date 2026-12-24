@@ -25,7 +25,8 @@ describe('credit rules', () => {
     ['weak proof', check({ level: 1 }), /level 1/],
     ['an advance above the limit', { ...good, maxAdvance: 6.99 }, /allows 6\.99/],
     ['an invoice that is due too soon', { ...good, dueInDays: 2.5 }, /due in 2 days/],
-    ['a buyer who was often late', { ...good, buyerRecord: { financed: 4, paid_by_due: 2, overdue: 1, paid_late: 1, disputed: 1 } }, /late or disputed on 2 of 4/],
+    ['a buyer who was often late', { ...good, buyerRecord: { financed: 4, paid_by_due: 2, overdue: 1, late_now: 0, paid_late: 1, disputed: 1 } }, /late or disputed on 2 of 4/],
+    ['a buyer who is late right now', { ...good, buyerRecord: { financed: 9, paid_by_due: 8, overdue: 1, late_now: 1, paid_late: 0, disputed: 0 } }, /1 overdue invoice that nobody has seen paid/],
   ])('decline %s', (_, facts, why) => {
     const decision = decide(application, facts, rules);
     expect(decision.accept).toBe(false);
@@ -35,7 +36,7 @@ describe('credit rules', () => {
 
 describe('the buyer\'s payment record', () => {
   it('counts for the buyer when it is good, and says so when there is none', () => {
-    const record = (r: Partial<NonNullable<Facts['buyerRecord']>>) => ({ financed: 4, paid_by_due: 4, overdue: 0, paid_late: 0, disputed: 0, ...r });
+    const record = (r: Partial<NonNullable<Facts['buyerRecord']>>) => ({ financed: 4, paid_by_due: 4, overdue: 0, late_now: 0, paid_late: 0, disputed: 0, ...r });
     expect(decide(application, { ...good, buyerRecord: record({}) }, rules).reasons).toContain('The buyer paid 4 of 4 financed invoices by the due date.');
     expect(decide(application, { ...good, buyerRecord: record({ overdue: 1, paid_by_due: 3 }) }, rules).accept).toBe(true);
     expect(decide(application, { ...good, buyerRecord: record({ financed: 0, paid_by_due: 0 }) }, rules).reasons).toContain('The buyer has no payment record yet.');

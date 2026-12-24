@@ -132,7 +132,7 @@ export class Underwriter {
     const sim = await simulate(this.#net, hostCall(passport, 'history', [subject])).catch(() => undefined);
     if (!sim?.result) return undefined;
     const h = scValToNative(sim.result.retval) as Record<string, number>;
-    return { financed: h.financed!, paid_by_due: h.paid_by_due!, overdue: h.overdue!, paid_late: h.paid_late!, disputed: h.disputed! };
+    return { financed: h.financed!, paid_by_due: h.paid_by_due!, overdue: h.overdue!, late_now: h.late_now ?? 0, paid_late: h.paid_late!, disputed: h.disputed! };
   }
 
   async run(a: Application): Promise<Outcome> {

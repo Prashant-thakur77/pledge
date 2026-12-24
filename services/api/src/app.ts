@@ -284,19 +284,29 @@ export function createApp(make: Make) {
     if (!record?.buyer_ref) return c.json({ error: describeError(20).message }, 404);
     const bytes = (hex: string) => xdr.ScVal.scvBytes(Buffer.from(hex, 'hex'));
     const subject = (kind: string, value: xdr.ScVal) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), value]);
-    // A call the contract refuses, such as a quote on a closed invoice, reads as nothing.
     const read = (contract: string | undefined, fn: string, ...args: xdr.ScVal[]) => contract
       ? chain.read<unknown>(invoke(contract, fn, ...args)).catch(() => null)
       : Promise.resolve(null);
-    const [buyer, seller, seen, held, quote] = await Promise.all([
+    // The number of the pool's error says why it sells no cover.
+    const price = async () => {
+      if (!cover) return { quote: null, refused: null };
+      try {
+        return { quote: await chain.read<unknown>(invoke(cover, 'quote', bytes(key))), refused: null };
+      } catch (e) {
+        const code = /Error\(Contract, #(\d+)\)/.exec((e as Error).message)?.[1];
+        return { quote: null, refused: code ? Number(code) : null };
+      }
+    };
+    const [buyer_named, buyer, seller, seen, held, { quote, refused }] = await Promise.all([
+      read(passport, 'names_buyer', bytes(record.buyer_ref)),
       read(passport, 'history', subject('Buyer', bytes(record.buyer_ref))),
       read(passport, 'history', subject('Seller', address(record.seller))),
       read(passport, 'seen', bytes(key)),
       read(cover, 'cover', bytes(key)),
-      read(cover, 'quote', bytes(key)),
+      price(),
     ]);
     const kept = await first(db, 'SELECT status, late, at, tx FROM watch WHERE key = ?', key);
-    return c.json(plain({ passport, cover: cover ?? null, buyer, seller, seen, held, quote, kept: kept ?? null }) as object);
+    return c.json(plain({ passport, cover: cover ?? null, buyer_named, buyer, seller, seen, held, quote, refused, kept: kept ?? null }) as object);
   });
 
   app.get('/api/seller/:account/exposure', limited('read'), async (c) => {

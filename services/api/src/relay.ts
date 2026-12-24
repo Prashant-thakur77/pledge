@@ -23,8 +23,8 @@ const REGISTRY_CALLS = new Set([
 /** Calls on the vault and the notes factory. */
 export const VAULT_CALLS = ['deposit', 'redeem', 'finance', 'settle'] as const;
 export const NOTES_CALLS = ['issue'] as const;
-/** Calls on the cover pool. Some calls here need no signature (`finance`, `settle`, `end`), but each succeeds once per
- * invoice. The registry's `bump` and the passport's `observe` are not paid for: anyone could repeat them forever at the
+/** Calls on the cover pool. Some calls here need no signature (`finance`, `settle`, `end`), but each succeeds only once
+ * after something about the invoice changed. The registry's `bump` and the passport's `observe` are not paid for: anyone could repeat them forever at the
  * relay's cost. The service makes the passport's readings itself. */
 export const COVER_CALLS = ['buy', 'claim', 'end', 'deposit', 'redeem'] as const;
 /** Calls on a note, which the factory deploys for each invoice, so only its code identifies it. */

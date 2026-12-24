@@ -25,7 +25,7 @@ export interface Facts {
   maxAdvance?: number;
   dueInDays?: number;
   /** What the passport contract has counted for the buyer on financed invoices. Free to read. */
-  buyerRecord?: { financed: number; paid_by_due: number; overdue: number; paid_late: number; disputed: number };
+  buyerRecord?: { financed: number; paid_by_due: number; overdue: number; late_now: number; paid_late: number; disputed: number };
 }
 
 export interface Rules {
@@ -56,6 +56,7 @@ export function decide(a: Application, f: Facts, rules: Rules): Decision {
   else if (a.advance > f.maxAdvance) against.push(`The seller asks for ${a.advance} USDC. The contract allows ${f.maxAdvance.toFixed(2)}.`);
   if (f.dueInDays !== undefined && f.dueInDays < rules.minDays) against.push(`The invoice is due in ${Math.floor(f.dueInDays)} days.`);
   const record = f.buyerRecord;
+  if (record && record.late_now > 0) against.push(`The buyer has ${record.late_now} overdue ${record.late_now === 1 ? 'invoice' : 'invoices'} that nobody has seen paid.`);
   // An invoice both overdue and disputed counts in both; the record does not say which overlap.
   const late = record ? Math.min(record.overdue + record.disputed, record.financed) : 0;
   if (record && record.financed > 0 && rules.maxLateShare !== undefined && late / record.financed > rules.maxLateShare) {
