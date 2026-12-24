@@ -20,10 +20,10 @@
     "@pledge/sdk": "workspace:*",
     "@pledge/wallet": "workspace:*",
     "@stellar/stellar-sdk": "17.5.0",
-    "jsqr": "^1.4.0",
     "next": "16.5.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
