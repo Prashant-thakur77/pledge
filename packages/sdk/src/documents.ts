@@ -6,6 +6,12 @@ import { concat, fromBase64Url, sha256, utf8 } from './bytes.ts';
 
 export class DocumentError extends Error {
   override name = 'DocumentError';
+  /** The document is sound, but of a kind that the registry does not take. */
+  readonly unsupported: boolean;
+  constructor(message: string, unsupported = false) {
+    super(message);
+    this.unsupported = unsupported;
+  }
 }
 
 export interface IndiaInvoice {
@@ -23,6 +29,7 @@ export interface IndiaInvoice {
 }
 
 const IST_OFFSET = 5.5 * 3600;
+const FIELDS = ['SellerGstin', 'BuyerGstin', 'DocTyp', 'TotInvVal', 'Irn', 'IrnDt'];
 
 /** Parses the signed QR code of an Indian e-invoice. */
 export function parseIndiaQr(token: string): IndiaInvoice {
@@ -40,10 +47,16 @@ export function parseIndiaQr(token: string): IndiaInvoice {
   if (header?.alg !== 'RS256' || typeof header.kid !== 'string' || typeof payload?.data !== 'string') {
     throw new DocumentError('This is not a signed e-invoice QR code.');
   }
+  const inside: string = payload.data;
   let data: Record<string, unknown>;
   try {
-    data = JSON.parse(payload.data);
+    data = JSON.parse(inside);
   } catch {
+    throw new DocumentError('The invoice inside the QR code is damaged.');
+  }
+  // The contract takes only a flat list in which each of these stands once.
+  const once = (name: string) => inside.match(new RegExp(`"${name}"\\s*:`, 'g'))?.length === 1;
+  if (!FIELDS.every(once) || Object.values(data).some((v) => v && typeof v === 'object')) {
     throw new DocumentError('The invoice inside the QR code is damaged.');
   }
   const text = (name: string): string => {
@@ -51,7 +64,8 @@ export function parseIndiaQr(token: string): IndiaInvoice {
     if (typeof v !== 'string') throw new DocumentError(`The QR code has no ${name}.`);
     return v;
   };
-  if (text('DocTyp') !== 'INV') throw new DocumentError('Credit and debit notes cannot be financed.');
+  if (text('DocTyp') !== 'INV') throw new DocumentError('Credit and debit notes cannot be financed.', true);
+  if (text('SellerGstin').length !== 15) throw new DocumentError('The seller has no Indian tax number of its own.', true);
   const irn = text('Irn');
   if (!/^[0-9a-f]{64}$/.test(irn)) throw new DocumentError('The invoice reference number is malformed.');
   return {
@@ -61,7 +75,8 @@ export function parseIndiaQr(token: string): IndiaInvoice {
     buyerGstin: text('BuyerGstin'),
     documentNumber: text('DocNo'),
     irn,
-    face: minorUnits(data.TotInvVal),
+    // As written, because reading it as a number would also take 1e3.
+    face: minorUnits(/"TotInvVal"\s*:\s*"?([^",}\s]*)/.exec(inside)?.[1]),
     issued: indianTime(text('IrnDt')),
     key: indiaKey(irn),
   };
@@ -78,7 +93,8 @@ function minorUnits(value: unknown): bigint {
 function indianTime(text: string): number {
   const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/.exec(text);
   const ms = m ? Date.parse(`${m[1]}T${m[2]}Z`) : NaN;
-  if (Number.isNaN(ms)) throw new DocumentError('The invoice date is malformed.');
+  // Some browsers turn 30 February or 24:00 into the next day.
+  if (Number.isNaN(ms) || new Date(ms).toISOString() !== `${m![1]}T${m![2]}.000Z`) throw new DocumentError('The invoice date is malformed.');
   return ms / 1000 - IST_OFFSET;
 }
 
