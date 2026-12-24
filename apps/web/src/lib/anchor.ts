@@ -21,6 +21,20 @@ export interface AnchorTransaction {
   more_info_url?: string;
 }
 
+/** Where a withdrawal stands: 0 not begun, 1 the form, 2 waiting for the USDC, 3 at work, 4 paid out. */
+export const stageOf = (t?: { status: string }) =>
+  !t ? 0 : t.status === 'incomplete' ? 1 : t.status === 'pending_user_transfer_start' ? 2 : t.status === 'completed' ? 4 : 3;
+
+/** Why a withdrawal will never be paid out, if it ended that way. SEP-24 lists these states. */
+export const endedBadly = (t?: { status: string }): string | undefined => ({
+  error: 'The test anchor stopped this withdrawal.',
+  expired: 'This withdrawal took too long, so the test anchor closed it.',
+  refunded: 'The test anchor sent the USDC back.',
+  no_market: 'The test anchor cannot change this amount at the moment.',
+  too_small: 'The amount is too small for the test anchor.',
+  too_large: 'The amount is too large for the test anchor.',
+})[t?.status ?? ''];
+
 async function json<T>(response: Response): Promise<T> {
   const body = (await response.json().catch(() => ({}))) as T & { error?: string };
   if (!response.ok) throw new Error(`The test anchor answered: ${body.error ?? response.status}`);

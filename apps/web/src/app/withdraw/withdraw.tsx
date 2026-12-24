@@ -3,13 +3,11 @@ import type { Wallet } from '@pledge/wallet';
 import { useEffect, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { Id, Notice, TaskButton, Verdict, useTask } from '@/components/ui';
-import { type AnchorTransaction, payAnchor, signIn, startWithdrawal, withdrawal } from '@/lib/anchor';
+import { type AnchorTransaction, endedBadly, payAnchor, signIn, stageOf, startWithdrawal, withdrawal } from '@/lib/anchor';
 import { amount, atMost, parseAmount } from '@/lib/format';
 import { type Session, relay } from '@/lib/session';
 
 const STEPS = ['Sign in to the anchor', 'Fill in its form', 'Send the USDC', 'Paid out'];
-const stage = (t: AnchorTransaction | undefined) =>
-  !t ? 0 : t.status === 'incomplete' ? 1 : t.status === 'pending_user_transfer_start' ? 2 : t.status === 'completed' ? 4 : 3;
 
 export function Withdraw() {
   return (
@@ -25,15 +23,19 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   const [open, setOpen] = useState<{ token: string; id: string; url: string }>();
   const [state, setState] = useState<AnchorTransaction>();
   const [paid, setPaid] = useState<string>();
+  const [silent, setSilent] = useState(false);
   const sending = useRef(false);
   const units = parseAmount(text, 2);
   const allowed = units !== undefined && units >= 100n && units <= 1000n;
 
+  const ended = endedBadly(state);
+  const over = ended !== undefined || state?.status === 'completed';
+
   useEffect(() => {
-    if (!open || state?.status === 'completed') return;
-    const timer = setInterval(() => { void withdrawal(open.token, open.id).then(setState, () => undefined); }, 3000);
+    if (!open || over) return;
+    const timer = setInterval(() => { void withdrawal(open.token, open.id).then((t) => { setState(t); setSilent(false); }, () => setSilent(true)); }, 3000);
     return () => clearInterval(timer);
-  }, [open, state?.status]);
+  }, [open, over]);
 
   const begin = async () => {
     // Opened before any waiting, or the browser would block the window.
@@ -56,7 +58,8 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
       refresh();
     } finally { sending.current = false; }
   };
-  const at = paid && stage(state) === 2 ? 3 : stage(state);
+  const again = () => { setOpen(undefined); setState(undefined); setPaid(undefined); };
+  const at = open && !state ? 1 : paid && stageOf(state) === 2 ? 3 : stageOf(state);
   return (
     <section className="wrap mt-10">
       <div className="sheet grid gap-8 p-6 md:grid-cols-[16rem_1fr] md:p-8">
@@ -82,8 +85,13 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
               <div><TaskButton task={task} name="pay" busyText="Sending…" onRun={pay}>Send {state.amount_in} USDC</TaskButton></div>
             </>
           )}
-          {at === 3 && <p>The anchor is processing your payment. This takes up to a minute.</p>}
-          {at === 4 && <div><Verdict ok>Completed</Verdict><p className="mt-2">The test anchor reports that it paid out {state?.amount_out ?? state?.amount_in}. A real anchor would have sent local money to your bank.</p></div>}
+          {ended && (
+            <Notice tone="bad">{ended}{state?.message && <> It says: &ldquo;{state.message}&rdquo;.</>}</Notice>
+          )}
+          {silent && !over && <Notice>The test anchor does not answer at the moment. This page keeps asking.</Notice>}
+          {at === 3 && !ended && <p>The anchor is processing your payment. This takes up to a minute.</p>}
+          {at === 4 && <div><Verdict ok>Completed</Verdict><p className="mt-2">The test anchor took {state?.amount_in} USDC and reports a payout of {state?.amount_out ?? state?.amount_in}. The difference is its fee. A real anchor would have sent local money to your bank.</p></div>}
+          {over && <div><button type="button" className="btn btn-line" onClick={again}>Withdraw again</button></div>}
           {paid && <p className="text-ink-2">Your payment: <Id value={paid} kind="tx" n={8} /></p>}
           {task.error && <Notice tone="bad">{task.error}</Notice>}
         </div>
