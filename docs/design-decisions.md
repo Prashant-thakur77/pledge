@@ -249,3 +249,13 @@ never signs as the payer. `services/api/test/abuse.test.ts` tries each of these.
 **65. The demo treasury plays the buyers (MOCK).** The vault and the cover pool refuse small invoices once half of their 64 places
 are taken, and nobody comes back in 60 days to pay a made-up invoice. After some thirty visitors the demo would have stopped. The
 contracts are right to refuse, so the service pays the oldest demo invoices instead. The money goes back to the pools.
+
+**66. Ask for the one number, not for the ledger.** A signature needs the number of the latest ledger. The library's usual call for
+it answers with everything that the ledger holds, which the service and every visitor's browser then had to unpack. Both now ask
+for the server's state, which carries the same number, and a browser test fails if any page goes back to the old call. The service
+signs with the platform's own Ed25519, and a test compares its signatures with the library's byte for byte.
+
+**67. Visitors can check an e-invoice of their own.** The contract holds the keys of India's two government portals, so it can
+answer about real invoices and not only about our samples. A real one names two companies. So the browser asks Stellar's public
+server directly, by simulation: our server never sees the code, and nothing reaches the ledger. The box says all of this before it
+takes anything. Private invoice portals sign with keys that the contract does not hold, and it refuses their invoices.
