@@ -16,7 +16,7 @@ interface Report {
 const median = (n: number[]) => n.sort((a, b) => a - b)[Math.floor(n.length / 2)]!;
 const pages: Record<string, Record<string, number>> = {};
 let version = '';
-for (const path of ['/', '/how', '/fraud', '/market', '/build', '/seller', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw']) {
+for (const path of ['/', '/twice', '/try', '/check', '/how', '/fraud', '/market', '/build', '/seller', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw', '/notice']) {
   const runs = Array.from({ length: RUNS }, () => {
     const file = `${root}target/lighthouse.json`;
     execFileSync('npx', ['-y', 'lighthouse@13', site + path, '--quiet', '--chrome-flags=--headless=new --no-sandbox',

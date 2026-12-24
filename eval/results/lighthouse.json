@@ -1,11 +1,13 @@
 {
-  "generated_at": "2026-12-17T16:30:17.972Z",
+  "generated_at": "2026-12-24T18:12:50.666Z",
+  "commit": "83d30cf568a97d715ef8f2534baa6ea5dfc6c1c0",
+  "uncommitted_changes": true,
   "site": "https://pledge.prashantthakur.dev",
-  "lighthouse": "13.9.0",
+  "lighthouse": "13.9.1",
   "runs_per_page": 3,
   "device": "emulated phone",
   "lowest": {
-    "performance": 98,
+    "performance": 97,
     "accessibility": 100
   },
   "pages": {
@@ -16,12 +18,33 @@
       "seo": 100,
       "layout_shift": 0
     },
-    "/how": {
+    "/twice": {
       "performance": 99,
       "accessibility": 100,
       "best_practices": 100,
       "seo": 100,
-      "layout_shift": 0.001
+      "layout_shift": 0
+    },
+    "/try": {
+      "performance": 100,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0
+    },
+    "/check": {
+      "performance": 100,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0.009
+    },
+    "/how": {
+      "performance": 100,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0
     },
     "/fraud": {
       "performance": 100,
@@ -31,35 +54,35 @@
       "layout_shift": 0
     },
     "/market": {
-      "performance": 100,
+      "performance": 99,
       "accessibility": 100,
       "best_practices": 100,
       "seo": 100,
       "layout_shift": 0
     },
     "/build": {
-      "performance": 99,
+      "performance": 100,
       "accessibility": 100,
       "best_practices": 100,
       "seo": 100,
       "layout_shift": 0
     },
     "/seller": {
-      "performance": 99,
+      "performance": 100,
       "accessibility": 100,
       "best_practices": 100,
       "seo": 100,
       "layout_shift": 0
     },
     "/factor": {
-      "performance": 99,
+      "performance": 100,
       "accessibility": 100,
       "best_practices": 100,
       "seo": 100,
       "layout_shift": 0
     },
     "/buyer": {
-      "performance": 99,
+      "performance": 100,
       "accessibility": 100,
       "best_practices": 100,
       "seo": 100,
@@ -73,14 +96,21 @@
       "layout_shift": 0
     },
     "/evidence": {
-      "performance": 99,
+      "performance": 97,
       "accessibility": 100,
       "best_practices": 100,
       "seo": 100,
       "layout_shift": 0
     },
     "/withdraw": {
-      "performance": 99,
+      "performance": 100,
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "layout_shift": 0
+    },
+    "/notice": {
+      "performance": 100,
       "accessibility": 100,
       "best_practices": 100,
       "seo": 100,

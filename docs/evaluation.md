@@ -140,8 +140,9 @@ result is kept in [`soak_run1.json`](../eval/results/soak_run1.json).
 ## Twenty lenders at once
 
 A list that only answers questions fails here: twenty lenders ask, all twenty hear "it is free", and all twenty pay. So we did that on
-testnet. Twenty accounts asked the register about one invoice, and every one was told that it could have it. Each signed a payment, and
-all payments were sent right after a ledger closed.
+testnet. Twenty accounts asked the register about one invoice, and every one was told that it could have it. Each signed a payment. The
+script waited for a ledger to close and then sent them all. The table shows how many seconds that took. Where it names two ledgers, some
+of the refusals came one ledger after the winner.
 
 <!-- numbers:race -->
 | Race | Sent within | Ledgers | Paid | Refused | The payment that won |
@@ -219,14 +220,14 @@ the `local` command shown.
 | An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | testnet, version 1 | `node eval/accounts_check.ts testnet` |
 | Register an invoice by a zero-knowledge proof | 28.6% of the limit, 0.016 XLM; 10.6 s to make the first proof in a browser | testnet, a register of its own | `node eval/private_check.ts testnet` |
 | Euro price that several oracles agree on | 3 sources, 0.08% apart; with a MOCK source at twice the price: no price | testnet | `node eval/price_guard_check.ts testnet` |
-| The tests notice when a contract is wrong | 1,667 of 1,667 small bugs, put in one at a time | this machine | `node eval/mutants.ts` |
-| Live pages, Lighthouse | accessibility 100, performance 98 or better | the live site | `node eval/lighthouse.ts <url>` |
+| The tests notice when a contract is wrong | 1,668 of 1,668 small bugs, put in one at a time | this machine | `node eval/mutants.ts` |
+| Live pages, Lighthouse | accessibility 100, performance 97 or better | the live site | `node eval/lighthouse.ts <url>` |
 <!-- /numbers -->
 
 ## Tests
 
 <!-- numbers:checks -->
-246 contract tests, 146 tests of the packages and services, and 45 browser tests. 96.8% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 10,385 runs of contract operations, 11,434 of whole documents and 2,324,389 of the parsers alone. We also broke the contracts on purpose, 1,667 times, one small bug at a time. The tests noticed every bug.
+246 contract tests, 146 tests of the packages and services, and 45 browser tests. 96.8% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 10,385 runs of contract operations, 11,434 of whole documents and 2,324,389 of the parsers alone. We also broke the contracts on purpose, 1,668 times, one small bug at a time. The tests noticed every bug.
 <!-- /numbers -->
 
 Repeat it: `node eval/checks.ts`.
@@ -237,7 +238,7 @@ Coverage says that a line ran, not that anyone looked at the answer. So we break
 fails.
 
 <!-- numbers:mutants -->
-1,667 small bugs were put into the contracts, one at a time: a comparison turned around, a step left out, a sum made a product. The tests noticed every one. A bug that makes the code run without end counts as noticed.
+1,668 small bugs were put into the contracts, one at a time: a comparison turned around, a step left out, a sum made a product. The tests noticed every one. A bug that makes the code run without end counts as noticed.
 
 | Contract | Bugs put in | Noticed |
 | --- | --- | --- |
@@ -253,7 +254,7 @@ fails.
 | `pledge-note` | 53 | 53 |
 | `pledge-notes` | 9 | 9 |
 | `price-guard` | 93 | 93 |
-| `example-lender` | 83 | 83 |
+| `example-lender` | 84 | 84 |
 
 Another 17 changes are not in the table, because the changed code does the same thing and no test could tell:
 
