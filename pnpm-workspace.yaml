@@ -3,9 +3,11 @@ packages:
   - "services/*"
   - "apps/*"
   - "agents/*"
-# Optional speed-ups of wallet libraries. None is needed here.
+# Install scripts of libraries. All are optional speed-ups or checks.
 allowBuilds:
   "@reown/appkit": false
   bufferutil: false
+  esbuild: false
+  msgpackr-extract: false
   secp256k1: false
   utf-8-validate: false

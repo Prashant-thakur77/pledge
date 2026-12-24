@@ -1,0 +1,30 @@
+{
+  "name": "@pledge/prover",
+  "version": "1.0.0",
+  "description": "Proves a signed e-invoice to the PLEDGE register without showing it",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "circuit": "node scripts/circuit.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aztec-foundation/bb.js": "6.1.0",
+    "@noir-lang/noir_js": "1.0.0",
+    "@pledge/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@noir-lang/noir_wasm": "1.0.0",
+    "esbuild": "^0.28.0",
+    "vitest": "^5.1.2"
+  }
+}
