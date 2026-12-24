@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exact, points, price, rateBps } from '../src/lib/cover-math';
-import { amount, cost } from '../src/lib/format';
+import { atMost, cost } from '../src/lib/format';
 import { cover } from '../src/lib/results';
 
 const r = cover.rules;
@@ -12,7 +12,7 @@ describe('the premium, worked out as the cover pool does', () => {
     expect(rateBps(r, none)).toBe(cover.cover.new_buyer_rate_bps);
     const q = price(r, advance, 0n, cover.history.after_first_payment);
     expect(q.rate).toBe(cover.cover.rate_bps);
-    expect(amount(q.covered)).toBe(cover.cover.covered_usdc);
+    expect(atMost(q.covered)).toBe(cover.cover.covered_usdc);
     // The result file keeps hundredths.
     expect(Math.abs(Number(q.premium) / 1e7 - Number(cover.cover.premium_usdc))).toBeLessThan(0.01);
   });

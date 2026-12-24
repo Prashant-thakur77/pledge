@@ -5,7 +5,7 @@ import { exact, price } from '../src/lib/cover-math';
 
 const result = (name: string) => JSON.parse(readFileSync(new URL(`../../../eval/results/${name}.json`, import.meta.url), 'utf8'));
 
-const PAGES = ['/', '/try', '/how', '/fraud', '/market', '/build', '/seller', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
+const PAGES = ['/', '/try', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
 
 test('the contract refuses a signature after one character changes', async ({ page }) => {
   await page.goto('/');
@@ -183,7 +183,7 @@ test('the evidence page shows what the demo has left to give', async ({ page }) 
   const demo = page.locator('section[aria-labelledby=demo-title]');
   await expect(demo.getByRole('status')).toContainText('Test USDC left to give4,000.00 USDC');
   await expect(demo.getByRole('status')).toContainText('Gifts given today3 of 100, 25.00 USDC each');
-  await expect(demo.getByRole('status')).toContainText('Cover pool, not yet promised to a cover463.07 USDC');
+  await expect(demo.getByRole('status')).toContainText('Cover pool, not yet promised to a cover463.08 USDC');
   await expect(demo.getByRole('status')).toContainText('Vault capitalnot readable now');
 });
 

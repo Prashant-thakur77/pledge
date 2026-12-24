@@ -98,7 +98,7 @@ export default function Fraud() {
               <h3>{name}</h3>
               <p className="mt-2">PLEDGE caught <span className="figure font-semibold">{percent(systems.pledge_signed.by_kind[kind].percent)}</span> of these.
                 {kind === 'reissued' && ' A seller who makes a second genuine invoice for one sale gets a new government signature and a new key.'}
-                {kind === 'collusion' && ' When the buyer signs for a sale that never happened, every check passes.'}</p>
+                {kind === 'collusion' && ' The government signs what the seller reports. If the sale never happened, the signature is genuine all the same. Ask the buyer before you pay.'}</p>
             </div>
           ))}
         </div>

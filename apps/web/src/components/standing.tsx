@@ -40,7 +40,7 @@ const BUYER_LATE = 24;
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
 
 /** The buyer's and the seller's payment record, read from the passport contract, and what cover on this invoice costs. */
-export function PaymentRecord({ id, token, level }: { id: string; token: string | null; level: number }) {
+export function PaymentRecord({ id, token, level, financed }: { id: string; token: string | null; level: number; financed: boolean }) {
   const { session } = useSession();
   // Networks without a passport, such as a local one, have nothing to show.
   const { data, error } = useApi<Standing>(session?.config.passport ? `/api/records/${id}/standing` : undefined, 30);
@@ -72,7 +72,7 @@ export function PaymentRecord({ id, token, level }: { id: string; token: string 
         </table>
       </div>}
       <p className="mt-3 text-[0.95rem] text-ink-2">
-        {kept?.at && kept.tx
+        {!financed ? <>Nobody has financed this invoice, so the passport has not read it.</> : kept?.at && kept.tx
           ? <>Last read {moment(kept.at)}, in <Id value={kept.tx} kind="tx" />.</>
           : level === Level.Unverified ? 'This invoice is not read: the passport refuses one that only its seller vouches for.'
           : 'This invoice has not been read yet. The service reads the newest invoices first, a few every five minutes, and leaves out the load tests.'}

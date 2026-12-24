@@ -185,7 +185,7 @@ export default function Evidence() {
         <ul className="mt-6 grid max-w-[68ch] list-disc gap-3 pl-5 text-lg">
           <li>A signed QR code stays valid after the invoice is cancelled with the tax office. The contract cannot see that, so it waits 24 hours, the time in which India allows a cancellation.</li>
           <li>It stops a second sale only among financiers who check this register.</li>
-          <li>It cannot tell whether goods were delivered. Two companies that collude can still obtain a signed invoice.</li>
+          <li>It cannot tell whether a sale happened. The government signs what the seller reports, so a fake sale gets a genuine signature. Ask the buyer before you pay.</li>
           <li>Checking a signature on-chain publishes the invoice&rsquo;s contents. Use test invoices here.</li>
         </ul>
       </Section>

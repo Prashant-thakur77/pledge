@@ -62,7 +62,7 @@ test.describe.serial('one invoice', () => {
     await expect(line.getByLabel('Advance in USDC')).toHaveValue(amount);
     await line.getByRole('button', { name: 'Take it and pay' }).click();
     await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeInViewport();
-    await page.getByRole('button', { name: 'Finance it as a second financier' }).click();
+    await page.getByRole('button', { name: 'Try to finance it again' }).click();
     await expect(page.getByText('Refused. Another financier already owns this invoice.')).toBeVisible();
     await expect(line.getByText('Financed', { exact: true })).toBeVisible();
   });

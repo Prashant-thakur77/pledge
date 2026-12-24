@@ -9,7 +9,7 @@ import { InvoiceLine } from '@/components/invoice-line';
 import { QrInput } from '@/components/qr-input';
 import { Done, LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { bytes32, call, explainVault } from '@/lib/market';
-import { amount, day, money, parseAmount, short } from '@/lib/format';
+import { amount, atMost, day, money, parseAmount, short } from '@/lib/format';
 import { PROOF_VERSION, keepBuyer, provePrivately } from '@/lib/private';
 import { useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
@@ -272,7 +272,7 @@ function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet;
       </>}
       {row.offered > 0 && !toVault && <><span>On offer to every financier.</span><TaskButton task={task} name="ask" busyText="Withdrawing…" className="btn btn-line btn-small" onRun={ask(false)}>Withdraw offer</TaskButton></>}
       {!row.offered && <>
-        <span>{quote ? `Worth up to ${amount(quote)} USDC today.` : 'Reading the exchange rate…'}</span>
+        <span>{quote ? `Worth up to ${atMost(quote)} USDC today.` : 'Reading the exchange rate…'}</span>
         <TaskButton task={task} name="ask" busyText="Offering…" className="btn btn-small" disabled={!quote} onRun={ask(true)}>Offer it</TaskButton>
         {vault && <TaskButton task={task} name="vault" busyText="Offering…" className="btn btn-line btn-small" disabled={!quote} onRun={ask(true, vault)}>Offer it to the vault</TaskButton>}
       </>}

@@ -63,7 +63,8 @@ After that:
 
 A register is worth most when every lender uses it, which is a hard start. PLEDGE is useful to the first one:
 
-1. **The signature check needs no other lender.** An invented or altered Indian e-invoice fails for the first user too.
+1. **The signature check needs no other lender.** A forged or altered Indian e-invoice fails for the first user too, and
+   [a pile of them](https://pledge.prashantthakur.dev/check) can be checked in the browser.
 2. **A claim protects the lender who makes it.** The buyer's payment goes through the contract to the owner on record.
 3. **The exposure total** shows how much a seller already owes on weakly proven invoices that were financed here.
 

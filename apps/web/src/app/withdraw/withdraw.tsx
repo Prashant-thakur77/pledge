@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { Id, Notice, TaskButton, Verdict, useTask } from '@/components/ui';
 import { type AnchorTransaction, payAnchor, signIn, startWithdrawal, withdrawal } from '@/lib/anchor';
-import { amount, parseAmount } from '@/lib/format';
+import { amount, atMost, parseAmount } from '@/lib/format';
 import { type Session, relay } from '@/lib/session';
 
 const STEPS = ['Sign in to the anchor', 'Fill in its form', 'Send the USDC', 'Paid out'];
@@ -71,7 +71,7 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
           {at === 0 && (
             <>
               <label className="field max-w-60"><span>Amount in USDC</span><input className="input figure" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} />
-                <small className="text-ink-2">The test anchor takes 1 to 10. You have {amount(usdc)}.</small></label>
+                <small className="text-ink-2">The test anchor takes 1 to 10. You have {atMost(usdc)}.</small></label>
               <div><TaskButton task={task} name="begin" busyText="Signing in…" disabled={!allowed || usdc < units * 100_000n} onRun={begin}>Sign in and continue</TaskButton></div>
             </>
           )}

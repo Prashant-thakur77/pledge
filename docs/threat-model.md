@@ -60,8 +60,9 @@ real register would give the steward keys to different institutions, and the bin
   price when they disagree. The register reads it once a waiting proposal has run; the README says whether it has. For other
   currencies one oracle is both the source and, through its earlier rounds, the check, so a steady error would pass. The cap on
   advances limits the loss.
-- **A cancelled invoice** whose seller waited more than a day, and **a fake sale** that both companies confirm. The
-  contract cannot see either.
+- **A cancelled invoice** whose seller waited more than a day, and **a sale that never
+  happened**. The government signs what the seller reports, without the buyer's word, so the signature is genuine in both
+  cases. The contract cannot see either. A financier should ask the buyer before paying.
 - **A hidden or foreign buyer cannot dispute.** The register does not know who the buyer is, so it cannot take a dispute
   from them. Nor does such an invoice show the buyer's earlier late payments. The cover pool therefore charges its highest
   rate for these buyers and gives all of them together one limit. A financier should ask the seller who the buyer is.

@@ -1,6 +1,7 @@
 'use client';
 import { Seal } from '@/components/seal';
 import { Level, Status, indiaKey, parseChave, parseIndiaQr, toHex } from '@pledge/sdk';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { HiddenBuyer } from '@/components/hidden-buyer';
@@ -33,13 +34,15 @@ export function Explorer() {
   const key = (useSearchParams().get('key') ?? '').trim().toLowerCase();
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
+  const [missing, setMissing] = useState(false);
   const search = async () => {
     setError(undefined);
+    setMissing(false);
     try {
       for (const k of keysFor(text)) {
         if (await isRegistered(k)) { router.push(`/explorer?key=${k}`); return; }
       }
-      setError('This invoice is not in the register.');
+      setMissing(true);
     } catch (e) { setError(explain(e)); }
   };
   return (
@@ -49,6 +52,7 @@ export function Explorer() {
         <button className="btn" type="submit">Look it up</button>
       </form>
       {error && <div className="mt-4"><Notice tone="bad">{error}</Notice></div>}
+      {missing && <div className="mt-4"><Notice>Nobody has registered this invoice here, so the register cannot say whether it was sold. Before you pay, ask the seller to register it and offer it to you. You can check its signature <Link className="link" href="/check">in your browser</Link>.</Notice></div>}
       {/^[0-9a-f]{64}$/.test(key) ? <Detail key={key} id={key} />
         : key && <div className="mt-8"><Notice tone="bad">The key in this link is not an invoice key. A key has 64 characters: digits and the letters a to f.</Notice></div>}
       <Overview />
@@ -103,7 +107,7 @@ function Detail({ id }: { id: string }) {
       </div>
       {blocked.length > 0 && <p className="mt-4">The contract refused {count(blocked.length)} attempt{blocked.length > 1 ? 's' : ''} on this invoice.</p>}
       {isHidden(r.buyer_ref) && <HiddenBuyer buyerRef={r.buyer_ref} />}
-      {r.owner && <PaymentRecord id={id} token={r.token} level={r.level} />}
+      {(r.owner || r.status === Status.Registered) && <PaymentRecord id={id} token={r.token} level={r.level} financed={!!r.owner} />}
     </section>
   );
 }

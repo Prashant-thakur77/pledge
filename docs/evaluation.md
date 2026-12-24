@@ -52,10 +52,10 @@ PLEDGE runs twice: once with the document number alone, as for Brazil, and once 
 | Resold with a higher amount | 100% | 100% | 100% | 100% | 100% |
 | Amount raised before the first sale | 81.2% | 0% | 6.3% | 0% | 100% |
 | Copy with a changed number | 100% | 0% | 100% | 0% | 100% |
-| Invented, invalid number | 98.5% | 0% | 18% | 90.9% | 100% |
-| Invented, valid number | 98.6% | 0% | 16.6% | 0% | 100% |
+| Forged, invalid number | 98.5% | 0% | 18% | 90.9% | 100% |
+| Forged, valid number | 98.6% | 0% | 16.6% | 0% | 100% |
 | Same sale, second genuine invoice | 100% | 0% | 100% | 0% | 0% |
-| Fake sale confirmed by the buyer | 97.8% | 0% | 18.6% | 0% | 0% |
+| Fake sale, genuine papers | 97.8% | 0% | 18.6% | 0% | 0% |
 <!-- /numbers -->
 
 <!-- numbers:exact -->
@@ -69,7 +69,7 @@ No honest request was stopped in 60,724. With 95% confidence the true rate is be
 ### Where PLEDGE is weak
 
 <!-- numbers:weak -->
-- With a signed invoice, PLEDGE missed 4,000 of 18,000 frauds. All of them were second genuine invoices for one sale, or fake sales that both companies confirmed.
+- With a signed invoice, PLEDGE missed 4,000 of 18,000 frauds. All of them were second genuine invoices for one sale, or sales that never happened, with genuine papers.
 - Warning about similar invoices raises the share caught from 77.8% to 88.9%, but the warning also appears on 9.4% of honest requests. The site shows the warning to financiers. The contract does not act on it.
 - Without a government signature, as in Brazil, PLEDGE alone caught 43.4%. The simpler fingerprint of similar invoices caught 62.2%, and stopped 15.1% of honest requests. With the warning, PLEDGE refused or flagged 65.7% of the fraud and refused no honest request; it flagged 9.4% of them for a second look. That is the setup to use in Brazil, if financiers act on the warning.
 - The company lien search caught more fraud than any other method. It also stopped 79.8% of honest requests.
@@ -82,7 +82,9 @@ No honest request was stopped in 60,724. With 95% confidence the true rate is be
 - **The fraud is injected.** Nobody publishes labelled cases of double financing. The mix of fraud kinds is our choice,
   so the total depends on it. The rows for each kind do not.
 - **The other methods are models.** They believe the document they are shown. A service that also asks the tax office
-  about each document would stop the invented and altered ones.
+  about each document would stop the forged and altered ones.
+- **"Forged" means that the government never signed it.** A seller who reports a sale that never happened gets a genuine
+  signature. Those cases are in the row "Fake sale, genuine papers", and PLEDGE caught none of them.
 - **Everyone takes part.** The test assumes that all ten lenders use the same register. A lender outside it is not protected.
 
 ### January, used to choose the settings
@@ -99,10 +101,10 @@ No honest request was stopped in 60,724. With 95% confidence the true rate is be
 | Resold with a higher amount | 100% | 100% | 100% | 100% | 100% |
 | Amount raised before the first sale | 87.5% | 0% | 8.7% | 0% | 100% |
 | Copy with a changed number | 100% | 0% | 100% | 0% | 100% |
-| Invented, invalid number | 98.8% | 0% | 19.9% | 90.2% | 100% |
-| Invented, valid number | 98.7% | 0% | 18.6% | 0% | 100% |
+| Forged, invalid number | 98.8% | 0% | 19.9% | 90.2% | 100% |
+| Forged, valid number | 98.7% | 0% | 18.6% | 0% | 100% |
 | Same sale, second genuine invoice | 100% | 0% | 100% | 0% | 0% |
-| Fake sale confirmed by the buyer | 99.3% | 0% | 20.8% | 0% | 0% |
+| Fake sale, genuine papers | 99.3% | 0% | 20.8% | 0% | 0% |
 <!-- /numbers -->
 
 Repeat it: `eval/fraud/run.sh`, or `eval/fraud/run.sh --smoke` for 1,000 invoices. It needs Python 3, Rust and stellar-cli.

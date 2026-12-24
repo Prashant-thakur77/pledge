@@ -67,10 +67,10 @@ const KINDS: [string, string][] = [
   ['raised_and_resold', 'Resold with a higher amount'],
   ['raised_before_sale', 'Amount raised before the first sale'],
   ['renumbered', 'Copy with a changed number'],
-  ['invented', 'Invented, invalid number'],
-  ['invented_valid_key', 'Invented, valid number'],
+  ['invented', 'Forged, invalid number'],
+  ['invented_valid_key', 'Forged, valid number'],
   ['reissued', 'Same sale, second genuine invoice'],
-  ['collusion', 'Fake sale confirmed by the buyer'],
+  ['collusion', 'Fake sale, genuine papers'],
 ];
 const SYSTEMS: [string, string][] = [
   ['b1', 'Company lien search'], ['b2_number', 'Shared list: seller and number'], ['b2_similar', 'Fingerprint: similar invoices'],
@@ -114,7 +114,7 @@ const blocks: Record<string, () => string> = {
   fraud_january: () => `${n(fraud.months['202401'].requests)} requests, ${n(fraud.months['202401'].honest)} of them honest.\n\n${fraudTable('202401')}`,
   exact: () => `An exact fingerprint of seller, buyer, number, date and amount caught ${pct(feb.systems.b2_exact.caught_percent)} of the fraud. `
     + `It stopped ${n(feb.systems.b2_exact.false_blocks)} honest requests.`,
-  weak: () => `- With a signed invoice, PLEDGE missed ${n(signed.missed)} of ${n(signed.caught + signed.missed)} frauds. All of them were second genuine invoices for one sale, or fake sales that both companies confirmed.\n`
+  weak: () => `- With a signed invoice, PLEDGE missed ${n(signed.missed)} of ${n(signed.caught + signed.missed)} frauds. All of them were second genuine invoices for one sale, or sales that never happened, with genuine papers.\n`
     + `- Warning about similar invoices raises the share caught from ${pct(signed.caught_percent)} to ${pct(warned.caught_percent)}, but the warning also appears on ${pct(warned.false_block_percent)} of honest requests. The site shows the warning to financiers. The contract does not act on it.\n`
     + `- Without a government signature, as in Brazil, PLEDGE alone caught ${pct(feb.systems.pledge_access_key.caught_percent)}. The simpler fingerprint of similar invoices caught ${pct(feb.systems.b2_similar.caught_percent)}, and stopped ${pct(feb.systems.b2_similar.false_block_percent)} of honest requests. `
     + `With the warning, PLEDGE refused or flagged ${pct(feb.systems.pledge_access_key_with_warning.caught_percent)} of the fraud and refused no honest request; it flagged ${pct(feb.systems.pledge_access_key_with_warning.false_block_percent)} of them for a second look. That is the setup to use in Brazil, if financiers act on the warning.\n`
@@ -157,8 +157,8 @@ const blocks: Record<string, () => string> = {
     return table(['Signed invoices, sent to the compiled contract', 'Refused'], [
       ['The same invoice sold a second time', caught('sold_twice')],
       ['The amount raised before the first sale', caught('raised_before_sale')],
-      ['An invented invoice with a valid number', caught('invented_valid_key')],
-      ['A fake sale that both companies confirm: PLEDGE cannot see it', caught('collusion')],
+      ['A forged invoice with a valid number: the government never signed it', caught('invented_valid_key')],
+      ['A sale that never happened, with genuine papers: PLEDGE cannot see it', caught('collusion')],
       ['**Honest requests**', `**${n(signed.false_blocks)}** of ${n(feb.honest)}`],
     ]) + `\n\nThe test had ${KINDS.length} kinds of fraud. PLEDGE caught ${pct(signed.caught_percent)} of all of it: every case of ${KINDS.filter(([k]) => signed.by_kind[k].percent === 100).length} kinds and none of the other ${KINDS.filter(([k]) => signed.by_kind[k].percent === 0).length}. `
       + `A shared list of sellers and invoice numbers stops no honest seller either, but it caught ${pct(feb.systems.b2_number.caught_percent)}: nobody checks what is written into it.`;

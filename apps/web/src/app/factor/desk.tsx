@@ -7,7 +7,7 @@ import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
 import { Done, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
-import { LEVELS, amount, cost, moment, money, parseAmount, short } from '@/lib/format';
+import { LEVELS, amount, atMost, cost, day, moment, money, parseAmount, short } from '@/lib/format';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
 import { type Session, act, explain, useSession } from '@/lib/session';
@@ -87,7 +87,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
         {won && (
           <div className="mt-5 grid gap-3">
             <Done hash={won.hash} next={{ href: `/buyer?key=${won.row.key}`, text: 'Next: pay it as the buyer' }}>{won.text}</Done>
-            <div className="sheet px-5 py-4"><p className="mb-3">Now let the seller try to sell it to someone else.</p><Again s={s} wallet={wallet} row={won.row} text="Finance it as a second financier" /></div>
+            <div className="sheet px-5 py-4"><p className="mb-3">Now try to finance the same invoice once more. Whoever asks, the contract refuses.</p><Again s={s} wallet={wallet} row={won.row} text="Try to finance it again" /></div>
           </div>
         )}
         <div className="sheet rows mt-6">
@@ -153,25 +153,32 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   );
 }
 
+const percentOver = (more: bigint, less: bigint) => `${(Number(more - less) / Number(less) * 100).toFixed(1)}%`;
+
 function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wallet; row: Row; usdc: bigint; minLevel: number; done: (text: string, hash: string, advance: string) => void }) {
   const task = useTask();
   const [quote, setQuote] = useState<bigint>();
+  /** What the buyer will owe whoever takes the invoice now. */
+  const [owed, setOwed] = useState<bigint>();
   const [text, setText] = useState('');
   const [exposure, setExposure] = useState<string>();
   // Undefined until the service answered, false if it did not.
   const [similar, setSimilar] = useState<Similar[] | false>();
   const token = s.config.tokens.USDC;
   useEffect(() => {
-    s.registry.quote_max_advance({ key: fromHex(row.key), token }).then((t) => {
-      if (!t.result.isOk()) return;
-      setQuote(t.result.unwrap());
-      setText(amount(t.result.unwrap(), 7, 7).replace(/,/g, ''));
+    Promise.all([s.registry.quote_max_advance({ key: fromHex(row.key), token }), s.registry.config()]).then(([{ result }, { result: rules }]) => {
+      if (!result.isOk()) return;
+      const most = result.unwrap();
+      setQuote(most);
+      setOwed((most * 10_000n) / BigInt(rules.advance_bps));
+      setText(amount(most, 7, 7).replace(/,/g, ''));
     }, () => undefined);
     get<{ exposure: Record<string, string> }>(`/api/seller/${row.seller}/exposure`).then(({ exposure: e }) =>
       setExposure(Object.entries(e).filter(([, v]) => v !== '0').map(([c, v]) => money(v, c)).join(', ') || 'none'), () => undefined);
     get<{ similar: Similar[] }>(`/api/records/${row.key}`).then((d) => setSimilar(d.similar ?? []), () => setSimilar(false));
   }, [s, row.key, row.seller, token]);
   const advance = parseAmount(text, 7);
+  const days = row.due ? Math.ceil(row.due / 86_400 - Date.now() / 86_400_000) : 0;
   const take = (units: bigint | undefined) => async () => {
     const { value, hash } = await act<Receipt>(s, wallet, 'pledge', { factor: wallet.address, key: fromHex(row.key), advance: units, token, min_level: minLevel });
     done(`Yours. ${amount(value.advance)} USDC went to the seller, and the buyer now owes you ${amount(value.owed)} USDC.`, hash, String(value.advance));
@@ -181,12 +188,24 @@ function Take({ s, wallet, row, usdc, minLevel, done }: { s: Session; wallet: Wa
       {similar === false
         ? <p role="alert" className="text-[0.95rem] text-red">Nobody could check now whether another invoice stands for the same sale. Reload the page before you pay.</p>
         : similar && <SimilarInvoices list={similar} />}
-      <p className="text-[0.95rem]">Seller&rsquo;s other unproven debts: <strong>{exposure ?? '…'}</strong>. Largest advance today: <strong className="figure">{quote ? `${amount(quote)} USDC` : '…'}</strong>.</p>
+      <p className="text-[0.95rem]">Seller&rsquo;s other unproven debts: <strong>{exposure ?? '…'}</strong>. Largest advance today: <strong className="figure">{quote ? `${atMost(quote)} USDC` : '…'}</strong>.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="field"><span>Advance in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
         <TaskButton task={task} name="take" busyText="Taking it…" disabled={!advance || usdc === 0n} onRun={take(advance)}>Take it and pay</TaskButton>
         <TaskButton task={task} name="twice" busyText="Asking the contract…" className="link flex min-h-11 items-center gap-2" disabled={!quote} onRun={take(quote && quote * 2n)}>Try twice the amount</TaskButton>
       </div>
+      {advance && owed && advance <= owed && (
+        <p className="text-[0.95rem]">You pay <strong className="figure">{amount(advance)} USDC</strong>, and the buyer owes you <strong className="figure">{amount(owed)} USDC</strong>
+          {days > 0 && row.due ? <> on {day(row.due)}: {percentOver(owed, advance)} more, in {days} {days === 1 ? 'day' : 'days'}</> : `: ${percentOver(owed, advance)} more`}. A real lender would give most of that difference back to the seller.</p>
+      )}
+      <details>
+        <summary className="link min-h-11 w-fit cursor-pointer content-center">Before you pay: what the contract cannot tell you</summary>
+        <ul className="mt-1 grid max-w-[68ch] list-disc gap-1.5 pl-5 text-[0.95rem]">
+          <li>Whether the sale happened. The government signs what the seller reports, so ask the buyer.</li>
+          <li>Whether the seller cancelled it at the government&rsquo;s portal on the first day. Its QR code stays valid. Ask the seller to show it to you there.</li>
+          <li>Whether this buyer pays on time. See <Link className="link" href={`/explorer?key=${row.key}#payment-record`}>what the ledger has seen of this buyer</Link>.</li>
+        </ul>
+      </details>
       {usdc === 0n && <p className="text-[0.95rem] text-ink-2">Your test USDC is on its way. If it does not come, ask for it at the top of the page.</p>}
       {task.error && <p role="alert" className="text-red">{task.refused && 'Refused. '}{task.error}</p>}
     </div>
@@ -354,11 +373,11 @@ function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usd
           <div><dt className="head">In the pool</dt><dd className="figure text-[1.1rem]">{amount(state.cash)} USDC</dd></div>
           <div><dt className="head">Set aside for open cover</dt><dd className="figure text-[1.1rem]">{amount(state.reserved)} USDC</dd></div>
           <div><dt className="head">Your share is worth</dt><dd className="figure text-[1.1rem]">{amount(state.worth)} USDC</dd></div>
-          <div><dt className="head">You can take out now</dt><dd className="figure text-[1.1rem]">{amount(state.freeUsdc)} USDC</dd></div>
+          <div><dt className="head">You can take out now</dt><dd className="figure text-[1.1rem]">{atMost(state.freeUsdc)} USDC</dd></div>
         </dl>
       )}
       <div className="mt-5 flex flex-wrap items-end gap-3">
-        <label className="field"><span>Amount in USDC</span><input className="input figure w-32!" inputMode="decimal" value={text} placeholder={amount(usdc < 50_000_000n ? usdc : 50_000_000n)} onChange={(e) => setText(e.target.value)} /></label>
+        <label className="field"><span>Amount in USDC</span><input className="input figure w-32!" inputMode="decimal" value={text} placeholder={atMost(usdc < 50_000_000n ? usdc : 50_000_000n)} onChange={(e) => setText(e.target.value)} /></label>
         <TaskButton task={task} name="deposit" busyText="Putting it in…" className="btn btn-line" disabled={!units || units > usdc} onRun={async () => {
           await putIn(s, wallet, pool, units!, explainCover);
           changed(`Put ${amount(units!)} USDC into the cover pool.`);
@@ -425,7 +444,7 @@ function NoteActions({ s, wallet, held, done }: { s: Session; wallet: Wallet; he
     <div className="grid gap-3">
       <p className="text-[0.95rem]">You hold <strong className="figure">{amount(held.mine)}</strong> of <span className="figure">{amount(held.supply)}</span> notes. Paid into the note so far: <strong className="figure">{amount(held.cash)} USDC</strong>.</p>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="field"><span>Notes</span><input className="input figure w-28!" inputMode="decimal" value={text} placeholder={amount(held.mine)} onChange={(e) => setText(e.target.value)} /></label>
+        <label className="field"><span>Notes</span><input className="input figure w-28!" inputMode="decimal" value={text} placeholder={atMost(held.mine)} onChange={(e) => setText(e.target.value)} /></label>
         <label className="field grow"><span>Send to account</span><input className="input mono text-[0.85rem]!" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <TaskButton task={task} name="send" busyText="Sending…" className="btn btn-line" disabled={!units || !/^[GC][A-Z2-7]{55}$/.test(to.trim())} onRun={async () => {
           await call(s, wallet, held.note, 'transfer', [me, address(to.trim()), i128(units!)], explainNote);

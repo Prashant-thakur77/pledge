@@ -8,8 +8,8 @@ export const LADDER = [
 
 export const KINDS = [
   ['sold_twice', 'Same invoice sold twice'], ['sold_after_part_payment', 'Sold again after a part payment'], ['raised_and_resold', 'Resold with a higher amount'],
-  ['raised_before_sale', 'Amount raised before the first sale'], ['renumbered', 'Copy with a changed number'], ['invented', 'Invented, invalid number'],
-  ['invented_valid_key', 'Invented, valid number'], ['reissued', 'Same sale, second genuine invoice'], ['collusion', 'Fake sale confirmed by the buyer'],
+  ['raised_before_sale', 'Amount raised before the first sale'], ['renumbered', 'Copy with a changed number'], ['invented', 'Forged, invalid number'],
+  ['invented_valid_key', 'Forged, valid number'], ['reissued', 'Same sale, second genuine invoice'], ['collusion', 'Fake sale, genuine papers'],
 ] as const;
 export const SYSTEMS = ['pledge_signed', 'pledge_access_key', 'b2_number', 'b2_similar', 'b1'] as const;
 /** The last three are models of what lenders can use today. */

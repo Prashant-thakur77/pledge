@@ -22,12 +22,15 @@ document.
 | --- | --- |
 | The same invoice sold a second time | **100%** of 2,000 |
 | The amount raised before the first sale | **100%** of 2,000 |
-| An invented invoice with a valid number | **100%** of 2,000 |
-| A fake sale that both companies confirm: PLEDGE cannot see it | **0%** of 2,000 |
+| A forged invoice with a valid number: the government never signed it | **100%** of 2,000 |
+| A sale that never happened, with genuine papers: PLEDGE cannot see it | **0%** of 2,000 |
 | **Honest requests** | **0** of 60,724 |
 
 The test had 9 kinds of fraud. PLEDGE caught 77.8% of all of it: every case of 7 kinds and none of the other 2. A shared list of sellers and invoice numbers stops no honest seller either, but it caught 33.3%: nobody checks what is written into it.
 <!-- /numbers -->
+
+The government signs what the seller reports. Its signature does not show that the buyer agreed, so ask the buyer before you
+pay.
 
 ## One invoice, offered three times
 
@@ -104,7 +107,8 @@ The government keys are the real ones. The contract on testnet holds the public 
 signed with since September 2024, [as they publish them](https://einvoice1.gst.gov.in/Others/Publickeys), the current ones
 included. So it accepts the e-invoice that the portal publishes as a sample: a real key signed it. On the
 home page you can [change one character of it](https://pledge.prashantthakur.dev/#tamper), or
-[check a real Indian e-invoice of your own](https://pledge.prashantthakur.dev/#your-own). Nothing is stored.
+[check a real Indian e-invoice of your own](https://pledge.prashantthakur.dev/#your-own), or
+[a pile of them](https://pledge.prashantthakur.dev/check). Nothing is stored.
 
 <details>
 <summary>Every state of a record, and the call that leads to it</summary>
@@ -143,7 +147,7 @@ key, because nobody publishes a data set of signed ones. [Method and caveats](do
 ![Fraud caught and honest requests stopped by each method](docs/images/charts/fraud-tradeoff.svg)
 
 <!-- numbers:weak -->
-- With a signed invoice, PLEDGE missed 4,000 of 18,000 frauds. All of them were second genuine invoices for one sale, or fake sales that both companies confirmed.
+- With a signed invoice, PLEDGE missed 4,000 of 18,000 frauds. All of them were second genuine invoices for one sale, or sales that never happened, with genuine papers.
 - Warning about similar invoices raises the share caught from 77.8% to 88.9%, but the warning also appears on 9.4% of honest requests. The site shows the warning to financiers. The contract does not act on it.
 - Without a government signature, as in Brazil, PLEDGE alone caught 43.4%. The simpler fingerprint of similar invoices caught 62.2%, and stopped 15.1% of honest requests. With the warning, PLEDGE refused or flagged 65.7% of the fraud and refused no honest request; it flagged 9.4% of them for a second look. That is the setup to use in Brazil, if financiers act on the warning.
 - The company lien search caught more fraud than any other method. It also stopped 79.8% of honest requests.
@@ -164,10 +168,10 @@ key, because nobody publishes a data set of signed ones. [Method and caveats](do
 | Resold with a higher amount | 100% | 100% | 100% | 100% | 100% |
 | Amount raised before the first sale | 81.2% | 0% | 6.3% | 0% | 100% |
 | Copy with a changed number | 100% | 0% | 100% | 0% | 100% |
-| Invented, invalid number | 98.5% | 0% | 18% | 90.9% | 100% |
-| Invented, valid number | 98.6% | 0% | 16.6% | 0% | 100% |
+| Forged, invalid number | 98.5% | 0% | 18% | 90.9% | 100% |
+| Forged, valid number | 98.6% | 0% | 16.6% | 0% | 100% |
 | Same sale, second genuine invoice | 100% | 0% | 100% | 0% | 0% |
-| Fake sale confirmed by the buyer | 97.8% | 0% | 18.6% | 0% | 0% |
+| Fake sale, genuine papers | 97.8% | 0% | 18.6% | 0% | 0% |
 <!-- /numbers -->
 
 ![Share of each kind of fraud caught by each method](docs/images/charts/fraud-by-kind.svg)
@@ -257,6 +261,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 | --- | --- | --- |
 | [Home](https://pledge.prashantthakur.dev) | The problem and the answer, in one scroll | Watch testnet answer the replay, change one character of an invoice that India's tax portal signed, or check one of your own |
 | [Try it](https://pledge.prashantthakur.dev/try) | The whole story in about a minute | Play the seller, two financiers and the buyer with one button each, and see the second sale refused |
+| [Check a pile](https://pledge.prashantthakur.dev/check) | For a lender with many Indian e-invoices | Drop in PDFs or photos. Your browser checks each signature, finds copies and altered amounts, asks the register who holds them, and gives you a spreadsheet. The files stay on your computer |
 | [How it works](https://pledge.prashantthakur.dev/how) | The life of one record | Follow the steps from a signed document to money, and the four levels of proof |
 | [Fraud](https://pledge.prashantthakur.dev/fraud) | What the register catches, and what it cannot | Read the fraud test per kind of fraud, against four other checks, with the honest requests that were stopped and the misses |
 | [Market](https://pledge.prashantthakur.dev/market) | What a financed invoice can become | Put test USDC in the vault, see who got what when an invoice was split, and [work out a cover premium](https://pledge.prashantthakur.dev/market#price) |
@@ -264,7 +269,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 | [Seller](https://pledge.prashantthakur.dev/seller) | Get paid for an invoice | Paste a signed QR code or make a test invoice, register it, and offer it to financiers or to the vault |
 | [Financier](https://pledge.prashantthakur.dev/factor) | Check, take and pay once | Take an invoice, be refused one that is held, split one into notes, insure one and claim |
 | [Buyer](https://pledge.prashantthakur.dev/buyer) | Pay the right person | Confirm a debt, pay whoever owns the invoice now, and see your own payment record |
-| [Explorer](https://pledge.prashantthakur.dev/explorer) | Is this invoice taken? | Look up any invoice by its number, signed QR text or key, and see every refused attempt |
+| [Explorer](https://pledge.prashantthakur.dev/explorer) | Is this invoice taken? | Look up any invoice by its number, signed QR text or key, and see the attempts refused on this site |
 | [Evidence](https://pledge.prashantthakur.dev/evidence) | Check it yourself | Every contract, transaction and measurement, and a button that compares each transaction with Stellar's own servers |
 | [Withdraw](https://pledge.prashantthakur.dev/withdraw) | From USDC to a bank account | Sign in to a public test anchor and cash out. No real bank is contacted |
 
@@ -290,7 +295,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 <tr>
 <td><a href="https://pledge.prashantthakur.dev/explorer"><img src="docs/images/pages/explorer.jpg" alt="Explorer: is this invoice taken?"></a><br><b>Explorer</b></td>
 <td><a href="https://pledge.prashantthakur.dev/evidence"><img src="docs/images/pages/evidence.jpg" alt="Evidence: check it yourself"></a><br><b>Evidence</b></td>
-<td><a href="https://pledge.prashantthakur.dev/withdraw"><img src="docs/images/pages/withdraw.jpg" alt="Withdraw: from USDC to a bank account"></a><br><b>Withdraw</b></td>
+<td><a href="https://pledge.prashantthakur.dev/check"><img src="docs/images/pages/check.jpg" alt="Check a pile of invoices: signed, altered, taken or sent twice"></a><br><b>Check a pile</b></td>
 </tr>
 </table>
 
@@ -314,7 +319,10 @@ The signature check is not simulated, and neither are the [government's keys](#h
 
 - It protects only financiers who check it. Nobody outside this project uses it yet. If you finance invoices,
   [tell us how you check one today](https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml).
-- Two companies that collude can still get a signed invoice for a sale that never happened.
+- The government signs what the seller reports. A seller can get a genuine signature for a sale that never happened, and
+  the contract cannot see that. Ask the buyer before you pay.
+- It holds the keys of the government's two invoice portals. An invoice signed by a private portal gets the answer "unknown
+  signer".
 - One sale can be registered once for each kind of proof. Where the country signs its invoices, accept only level 3.
 - At levels 2 and 0, the amount and the buyer are the seller's word.
 - A signed QR code stays valid after its invoice is cancelled at the tax office, and the contract cannot see that. It waits

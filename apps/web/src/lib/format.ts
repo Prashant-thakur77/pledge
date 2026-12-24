@@ -1,12 +1,15 @@
 import { Jurisdiction, Level, Status } from '@pledge/sdk';
 
-/** Writes an amount of `decimals` implied decimals, without rounding it up. */
+/** Writes an amount of `decimals` implied decimals, rounded so that the parts of a sum still add up. */
 export function amount(units: bigint | string, decimals = 7, places = 2): string {
   const n = BigInt(units);
-  const digits = (n < 0n ? -n : n).toString().padStart(decimals + 1, '0');
+  const half = decimals > places ? 5n * 10n ** BigInt(decimals - places - 1) : 0n;
+  const digits = ((n < 0n ? -n : n) + half).toString().padStart(decimals + 1, '0');
   const whole = digits.slice(0, -decimals).replace(/\B(?=(\d{3})+$)/g, ',');
   return `${n < 0n ? '−' : ''}${whole}.${digits.slice(-decimals).slice(0, places).padEnd(places, '0')}`;
 }
+/** Writes a limit in hundredths, cut off so that the written number itself is allowed. */
+export const atMost = (units: bigint | string) => amount((BigInt(units) / 100_000n) * 100_000n);
 /** Writes a price to pay in hundredths, rounded up so that nobody is charged more than they read. */
 export const cost = (units: bigint | string) => amount(((BigInt(units) + 99_999n) / 100_000n) * 100_000n);
 export const money = (units: bigint | string, currency: string) => `${amount(units, 2)} ${currency}`;
