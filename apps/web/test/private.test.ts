@@ -1,6 +1,7 @@
-import { hiddenBuyerRef, toHex, identifierHash } from '@pledge/sdk';
+import { concat, fromHex, hiddenBuyerRef, toHex, identifierHash, utf8 } from '@pledge/sdk';
+import { StrKey } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
-import { buyerFrom, buyerLink, holds, isBuyer, isHidden } from '../src/lib/private';
+import { buyerFrom, buyerLink, forms, holds, isBuyer, isHidden } from '../src/lib/private';
 
 const secret = new Uint8Array(32).fill(7);
 const id = '00AAAAA0000A1Z5';
@@ -36,4 +37,12 @@ describe('the search of a transaction', () => {
   it('does not find what is not there, what runs over the end, or nothing', () => {
     for (const value of [[4], [2, 2], [3, 9, 9], [...bytes, 1], []]) expect(holds(bytes, new Uint8Array(value)), String(value)).toBe(false);
   });
+});
+
+it('finds what a visitor types, however they write it', () => {
+  const account = StrKey.encodeEd25519PublicKey(secret as Buffer);
+  const ledger = concat(utf8('total 1897.62, number AB-1'), fromHex(key), new Uint8Array(StrKey.decodeEd25519PublicKey(account)));
+  const found = (words: string) => forms(words).some((bytes) => holds(ledger, bytes));
+  for (const there of ['1897.62', '1,897.62 INR', ' 1897.62 inr ', 'AB-1', key, key.toUpperCase(), account]) expect([there, found(there)]).toEqual([there, true]);
+  for (const absent of ['1897.63 INR', '00AAAAA0000A1Z5', 'cd'.repeat(32), 'number 9']) expect([absent, found(absent)]).toEqual([absent, false]);
 });

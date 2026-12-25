@@ -1,5 +1,6 @@
 // Registering an invoice without showing its buyer, and showing the buyer to one person later.
 import { type Evidence, concat, fromHex, hiddenBuyerRef, namesBuyer, parseIndiaQr, toHex, utf8 } from '@pledge/sdk';
+import { StrKey } from '@stellar/stellar-sdk';
 import { kept } from './keep';
 import { pause } from './play';
 import type { Session } from './session';
@@ -65,6 +66,19 @@ export async function readBack(s: Session, hash: string): Promise<Uint8Array> {
     await pause(1000);
   }
   throw new Error('Stellar’s server does not show the transaction yet.');
+}
+
+/** What a visitor's words may look like inside a transaction: as text, as a plain amount, and as the bytes behind a hash or an account. */
+export function forms(words: string): Uint8Array[] {
+  const text = words.trim();
+  const plain = text.replace(/\s*[A-Z]{3}$/i, '').replace(/,/g, '');
+  return [
+    utf8(text),
+    ...(/^\d+(\.\d+)?$/.test(plain) && plain !== text ? [utf8(plain)] : []),
+    ...(/^([0-9a-f]{2}){16,}$/i.test(text) ? [fromHex(text.toLowerCase())] : []),
+    ...(StrKey.isValidEd25519PublicKey(text) ? [new Uint8Array(StrKey.decodeEd25519PublicKey(text))] : []),
+    ...(StrKey.isValidContract(text) ? [new Uint8Array(StrKey.decodeContract(text))] : []),
+  ];
 }
 
 /** Whether `bytes` hold `value` anywhere. */

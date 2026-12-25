@@ -1,7 +1,9 @@
 'use client';
 // What the guided pages share: throwaway accounts for each part, a made-up invoice, and patience with a network server that is a ledger behind.
-import { type ErrorCode, Jurisdiction, fromHex, identifierHash } from '@pledge/sdk';
+import { type ErrorCode, Jurisdiction, fromHex, identifierHash, toHex } from '@pledge/sdk';
 import { CallError, type Sent, type Submit, type Wallet, postTo, send } from '@pledge/wallet';
+import { scValToNative } from '@stellar/stellar-sdk';
+import { type TimelineEvent, get } from './records';
 import { type Desk, type Session, balanceOf, createTestKey, giveTestMoney, registryCall, relay } from './session';
 
 export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -40,14 +42,29 @@ export const callRegister = <T,>(s: Session, wallet: Wallet, fn: string, args: o
   patiently(late, () => send<T>(s.net, wallet, registryCall(s, fn, args), submit));
 
 /** Sends a call that an earlier try may have got through without an answer. The `refusal` it then meets is no failure if `through` finds its work on the ledger. */
-export async function onceMore<T>(refusal: ErrorCode, through: () => Promise<T | undefined>, work: () => Promise<Sent<T>>): Promise<{ value: T; hash?: string }> {
+export async function onceMore<T, D extends { value: T }>(refusal: number, through: () => Promise<D | undefined>, work: () => Promise<Sent<T>>): Promise<D | Sent<T>> {
   try {
     return await work();
   } catch (e) {
-    const value = e instanceof CallError && e.code === refusal ? await through() : undefined;
-    if (value === undefined) throw e;
-    return { value };
+    const done = e instanceof CallError && e.code === refusal ? await through() : undefined;
+    if (!done) throw e;
+    return done;
   }
+}
+
+/** The call behind the last `event` in an invoice's history, with what the contract gave back. */
+export async function earlier<T>(s: Session, key: Uint8Array, event: string): Promise<Sent<T> | undefined> {
+  for (let tries = 0; tries < 8; tries++) {
+    // The history can be a few seconds behind the ledger.
+    if (tries) await pause(1000);
+    try {
+      const { events = [] } = await get<{ events?: TimelineEvent[] }>(`/api/records/${toHex(key)}`);
+      const hash = events.filter((e) => e.type === event).at(-1)?.tx;
+      const done = hash && await s.net.server.getTransaction(hash);
+      if (done && done.status === 'SUCCESS' && done.returnValue) return { hash, value: scValToNative(done.returnValue) as T };
+    } catch { /* No answer yet. */ }
+  }
+  return undefined;
 }
 
 /** An Indian invoice signed with the TEST key, and a second one from the same seller. */

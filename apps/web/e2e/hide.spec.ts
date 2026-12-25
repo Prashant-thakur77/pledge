@@ -47,6 +47,9 @@ test('a visitor hides the customer, looks for it on the ledger, and cannot regis
   await expect(page.getByText(`${customer} is not in it.`)).toBeVisible();
   await search.fill('TEST-PLEDGE-1');
   await expect(page.getByText('TEST-PLEDGE-1 is in it.')).toBeVisible();
+  // The amount is there as the page writes it too, and the key as whoever knows it would paste it.
+  await search.fill(await page.locator('li', { hasText: /^The amount/ }).locator('.mono').innerText());
+  await expect(page.getByText(/ INR is in it\.$/)).toBeVisible();
   expect(leaked).toEqual([]);
 
   await page.getByRole('button', { name: 'Register the same invoice with its QR code' }).click();

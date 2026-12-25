@@ -2,7 +2,7 @@
 // Network, contract client and the three desks' accounts, shared by all pages.
 import { Address, Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { type Registry, connect, registryError } from '@pledge/sdk';
-import { CallError, LocalStorageAdapter, MemoryStorage, type Network, Passkeys, type Sent, type Submit, type Wallet, hostCall, keyWallet, postTo, send, simulate } from '@pledge/wallet';
+import { CallError, LocalStorageAdapter, MemoryStorage, type Network, Passkeys, type Sent, type Submit, type Wallet, askAgain, hostCall, keyWallet, postTo, send, simulate, steady } from '@pledge/wallet';
 import { type ReactNode, createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { kept, remembers } from './keep';
 import { plain } from './plain';
@@ -61,18 +61,36 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const kits = useRef(new Map<Desk, Passkeys>());
 
   useEffect(() => {
-    fetch('/api/config')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then(setConfig, () => setError('The service is not answering. Reload the page in a minute.'));
+    let timer: ReturnType<typeof setTimeout>;
+    let over = false;
+    const ask = async () => {
+      try {
+        const answer = await askAgain(async () => {
+          const r = await fetch('/api/config');
+          if (!r.ok) throw new Error(String(r.status));
+          return r.json() as Promise<SiteConfig>;
+        });
+        if (over) return;
+        setConfig(answer);
+        setError(undefined);
+      } catch {
+        if (over) return;
+        setError('The service is not answering. This page keeps asking.');
+        timer = setTimeout(() => void ask(), 5_000);
+      }
+    };
+    void ask();
+    return () => { over = true; clearTimeout(timer); };
   }, []);
 
   const base = useMemo(() => {
     if (!config) return undefined;
     const allowHttp = config.rpc_url.startsWith('http://');
+    const server = steady(new rpc.Server(config.rpc_url, { allowHttp }));
     return {
       config,
-      net: { server: new rpc.Server(config.rpc_url, { allowHttp }), passphrase: config.passphrase },
-      registry: connect({ contractId: config.registry, rpcUrl: config.rpc_url, networkPassphrase: config.passphrase, allowHttp }),
+      net: { server, passphrase: config.passphrase },
+      registry: connect({ contractId: config.registry, rpcUrl: config.rpc_url, networkPassphrase: config.passphrase, allowHttp, server }),
       passkeys: (desk: Desk) => {
         let kit = kits.current.get(desk);
         if (!kit) {

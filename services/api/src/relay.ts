@@ -162,7 +162,7 @@ export function sponsorRelay(chain: Chain, sponsor: Keypair): Relay {
 
 const failure = (text: string, func: xdr.HostFunction): RelayResult => {
   if (/Error\(Auth, ExistingValue\)/.test(text)) {
-    return { success: false, refused: true, earlier: true, error: 'This approval was used a moment ago, so the call most likely went through. Reload the page to see the result.' };
+    return { success: false, refused: true, earlier: true, error: 'This approval was used a moment ago, so the call most likely went through.' };
   }
   const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1];
   if (code === undefined) return { success: false, error: text.split('\n')[0]!.trim().slice(0, 300), ...(/HostError|^FAILED/.test(text) && { refused: true }) };

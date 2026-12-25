@@ -11,6 +11,8 @@ test('one visitor plays every part, and the second sale is refused', async ({ pa
   await page.getByRole('button', { name: 'Make and register an invoice' }).click();
   await expect(page.getByText(/^Offered to every financier/)).toBeVisible();
   await expect(slip.getByText('Free', { exact: true })).toBeVisible();
+  // A keyboard stays on the steps, although the button it pressed is gone.
+  await expect(page.getByRole('button', { name: 'Finance it as Financier A' })).toBeFocused();
 
   await page.getByRole('button', { name: 'Finance it as Financier A' }).click();
   await expect(page.getByText(/USDC went to the seller, and the record now names Financier A/)).toBeVisible();
@@ -20,7 +22,7 @@ test('one visitor plays every part, and the second sale is refused', async ({ pa
   await expect(page.getByText('Another financier already owns this invoice.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Pay it as the buyer' }).click();
-  await expect(page.getByRole('heading', { name: 'That was the whole register' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'That was the whole register' })).toBeFocused();
   await expect(page.getByText(/^5 transactions and one refusal in \d+ seconds\./)).toBeVisible();
   await expect(slip.getByText('Paid', { exact: true })).toBeVisible();
   await expect(slip).toContainText('0.00 USDC');
@@ -28,5 +30,6 @@ test('one visitor plays every part, and the second sale is refused', async ({ pa
 
   // The same browser can go round again without new accounts.
   await page.getByRole('button', { name: 'Start again' }).click();
-  await expect(page.getByRole('button', { name: 'Make and register an invoice' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Make and register an invoice' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Make and register an invoice' })).toBeInViewport();
 });

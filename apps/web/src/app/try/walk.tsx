@@ -8,10 +8,10 @@ import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
 import { Seal } from '@/components/seal';
 import { type Step, StepList, useSteps } from '@/components/steps';
-import { LevelChip, Mock, Notice, StatusChip, Verdict } from '@/components/ui';
+import { LevelChip, Mock, Notice, RecordLink, StatusChip, Verdict } from '@/components/ui';
 import type { InvoiceRecord, Receipt } from '@/lib/contract';
 import { amount, money } from '@/lib/format';
-import { callRegister, inTwoMonths, linkSeller, onceMore, pause, player, testInvoice } from '@/lib/play';
+import { callRegister, earlier, inTwoMonths, linkSeller, onceMore, pause, player, testInvoice } from '@/lib/play';
 import { type Session, act, balanceOf, useSession } from '@/lib/session';
 
 type Part = 'register' | 'finance' | 'again' | 'pay';
@@ -105,11 +105,11 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
     const id = new Uint8Array(record!.key);
     say('finance', 'Locking the invoice and paying the seller');
     const advance = (await s.registry.quote_max_advance({ key: id, token })).result.unwrap();
-    const mine = async (): Promise<Receipt | undefined> => {
-      const r = (await s.registry.record({ key: id })).result;
-      return r?.owner === a.address ? { advance: r.advance, owed: r.owed, key: id, level: r.level, owner: r.owner } : undefined;
+    const mine = async () => {
+      const sale = await earlier<Receipt>(s, id, 'pledged');
+      return sale?.value.owner === a.address ? sale : undefined;
     };
-    const { value, hash } = await onceMore<Receipt>(2, mine, () => callRegister<Receipt>(s, a, 'pledge', { factor: a.address, key: id, advance, token, min_level: Level.GovSigned }, [20, 21]));
+    const { value, hash } = await onceMore(2, mine, () => callRegister<Receipt>(s, a, 'pledge', { factor: a.address, key: id, advance, token, min_level: Level.GovSigned }, [20, 21]));
     receipt.current = value;
     sent('finance', `${amount(value.advance)} USDC went to the seller, and the record now names Financier A`, hash);
     await reread(id, Status.Pledged);
@@ -136,7 +136,8 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
     const buyer = await cast.current.buyer!;
     say('pay', 'Paying the invoice');
     const id = new Uint8Array(record!.key);
-    const { value, hash } = await callRegister<bigint>(s, buyer, 'pay', { payer: buyer.address, key: id, amount: receipt.current!.owed, token: s.config.tokens.USDC }, [17]);
+    const { value, hash } = await onceMore(17, () => earlier<bigint>(s, id, 'paid'), () =>
+      callRegister<bigint>(s, buyer, 'pay', { payer: buyer.address, key: id, amount: receipt.current!.owed, token: s.config.tokens.USDC }, [17]));
     sent('pay', `${amount(value)} USDC went straight to Financier A, who holds the invoice`, hash);
     await reread(id, Status.Paid);
   });
@@ -166,7 +167,7 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
   return (
     <div className="wrap grid items-start gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
       <div>
-        <StepList steps={PARTS} of={steps} ready={!!session} />
+        <StepList steps={PARTS} of={steps} ready={!!session} restart={restart} />
         {/* On a phone the record is far below the buttons, so what changed is kept in sight. */}
         {record && now && (
           <div className="sticky bottom-0 z-20 -mx-5 grid grid-cols-3 gap-x-3 border-t border-ink bg-sheet px-5 py-3 text-[0.85rem] lg:hidden" aria-hidden="true">
@@ -177,12 +178,12 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
         )}
         {!now && (
           <section className="mt-8 border-l-4 border-ok bg-ok-wash px-5 py-5" aria-labelledby="after">
-            <h2 id="after" className="font-sans! text-[1.25rem]! leading-snug! font-semibold!">That was the whole register</h2>
+            <h2 id="after" tabIndex={-1} className="font-sans! text-[1.25rem]! leading-snug! font-semibold!">That was the whole register</h2>
             <p className="mt-2 max-w-[60ch]">
               {steps.transactions} transactions and one refusal in {Math.round(steps.seconds)} seconds. Financier A paid {amount(receipt.current!.advance)} USDC and got {amount(receipt.current!.owed)} USDC back. Financier B lost nothing.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Link className="btn" href={`/explorer?key=${key}`}>See its record</Link>
+              <RecordLink id={key!} />
               <Link className="btn btn-line" href="/build">Add the check to your contract</Link>
               <button type="button" className="btn btn-line" onClick={restart}>Start again</button>
             </div>

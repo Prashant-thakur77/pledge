@@ -85,6 +85,11 @@ export function Done({ hash, next, children }: { hash?: string; next?: { href: s
   );
 }
 
+/** From the end of a trial page to the invoice's record, in a tab of its own: the finished run lives only in this one. */
+export const RecordLink = ({ id }: { id: string }) => (
+  <a className="btn" href={`/explorer?key=${id}`} target="_blank" rel="noreferrer">See its record<span className="sr-only"> (opens in a new tab)</span></a>
+);
+
 /** Says that a list did not load. An empty box would read as "nothing here". */
 export const Unread = ({ of }: { of: { data?: unknown; error?: string } }) => (
   of.error && !of.data ? <p role="alert" className="px-5 py-6 text-red">{of.error}</p> : null
@@ -123,9 +128,20 @@ export function useTask() {
 }
 
 /** Why a step of a trial page failed, and what to do about it. */
-export function Failed({ task }: { task: ReturnType<typeof useTask> }) {
+export function Failed({ task, restart }: { task: ReturnType<typeof useTask>; restart: () => void }) {
   if (!task.error) return null;
-  return <Notice tone="bad">{task.error} {/today|tomorrow/.test(task.error) ? <>Until then, the <a className="link" href="/evidence">recorded runs</a> show the rest.</> : 'You can press the button again.'}</Notice>;
+  return (
+    <Notice tone="bad">{task.error} {/today|tomorrow/.test(task.error)
+      ? <>Until then, the <a className="link" href="/evidence">recorded runs</a> show the rest.</>
+      : <>You can press the button again, or <button type="button" className="link" onClick={restart}>start again from step 1</button>.</>}</Notice>
+  );
+}
+
+/** What a running step says. After a while it says that the wait is long, so that nobody thinks the page has stopped. */
+function Busy({ text }: { text: string }) {
+  const [late, setLate] = useState<string>();
+  useEffect(() => { const timer = setTimeout(() => setLate(text), 40_000); return () => clearTimeout(timer); }, [text]);
+  return <>{late === text ? 'Slower than usual, still waiting…' : text}</>;
 }
 
 export function TaskButton({ task, name, busyText, onRun, className = 'btn', disabled, children }: {
@@ -134,8 +150,9 @@ export function TaskButton({ task, name, busyText, onRun, className = 'btn', dis
 }) {
   const mine = task.busy === name;
   return (
-    <button type="button" className={className} disabled={disabled || task.busy !== undefined} aria-busy={mine} onClick={() => task.run(name, onRun)}>
-      {mine ? <><Spinner />{busyText}</> : children}
+    // A button that is disabled loses the focus. The one that was pressed only looks disabled, and pressing it again does nothing.
+    <button type="button" className={className} disabled={!mine && (disabled || task.busy !== undefined)} aria-disabled={mine || undefined} aria-busy={mine} onClick={() => task.run(name, onRun)}>
+      {mine ? <><Spinner /><Busy text={busyText} /></> : children}
     </button>
   );
 }

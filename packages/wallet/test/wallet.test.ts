@@ -1,6 +1,6 @@
 import { Account, Address, Keypair, Networks, SorobanDataBuilder, rpc, xdr } from '@stellar/stellar-sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { CallError, type Meanings, type Network, type Submit, keyWallet, rulesFor, send, signerOf } from '../src/index.ts';
+import { CallError, type Meanings, type Network, type Submit, askAgain, keyWallet, rulesFor, send, signerOf, steady } from '../src/index.ts';
 
 const CONTRACT = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
 const [me, binder] = [Keypair.random(), Keypair.random()];
@@ -60,7 +60,7 @@ describe('send', () => {
       expect(await outcome()).toEqual({ hash: 'ab', value: 7 });
       asked = 0;
       late(Infinity);
-      expect(await outcome()).toMatch(/has not confirmed this call/);
+      expect(await outcome()).toMatch(/has not confirmed this call yet/);
       expect(asked).toBeGreaterThan(120);
     } finally { vi.useRealTimers(); }
   });
@@ -104,6 +104,46 @@ describe('send', () => {
     const net = network(ok(me.publicKey()));
     const submit: Submit = async () => ({ success: false, error: 'Too many requests.' });
     await expect(send(net, keyWallet(me, net.server, net.passphrase), func, submit)).rejects.toThrow('Too many requests.');
+  });
+});
+
+describe('a connection that drops', () => {
+  it('does not fail a question that a moment later has an answer', async () => {
+    vi.useFakeTimers();
+    try {
+      const said = async (...answers: unknown[]) => {
+        const ask = vi.fn(async () => { const a = answers.shift(); if (typeof a === 'object') throw a; return a; });
+        const result = askAgain(ask).catch((e: unknown) => ({ failed: e }));
+        await vi.advanceTimersByTimeAsync(5_000);
+        return [await result, ask.mock.calls.length];
+      };
+      const gone = new TypeError('fetch failed');
+      expect(await said(gone, gone, 'yes')).toEqual(['yes', 3]);
+      expect(await said({ status: 503 }, 'yes')).toEqual(['yes', 2]);
+      expect(await said({ response: { status: 429 } }, 'yes')).toEqual(['yes', 2]);
+      expect(await said(gone, gone, gone, 'too late')).toEqual([{ failed: gone }, 3]);
+      // A plain no is an answer.
+      expect(await said({ status: 404 }, 'yes')).toEqual([{ failed: { status: 404 } }, 1]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('is hidden from everything that reads the network, but nothing is sent to it twice', async () => {
+    const server = steady(new rpc.Server('https://rpc.example'));
+    const asked: string[] = [];
+    const plain = new rpc.Server('https://rpc.example');
+    let down = true;
+    plain.httpClient.post = (async (_: string, body: { method: string }) => {
+      asked.push(body.method);
+      down = !down;
+      if (!down) throw new TypeError('fetch failed');
+      return { data: { result: { status: 'healthy', latestLedger: 5 } } };
+    }) as never;
+    const flaky = steady(plain);
+    expect(server).toBeInstanceOf(rpc.Server);
+    expect(await flaky.getHealth()).toMatchObject({ latestLedger: 5 });
+    expect(asked).toEqual(['getHealth', 'getHealth']);
+    await expect(flaky.httpClient.post('https://rpc.example', { method: 'sendTransaction' })).rejects.toThrow('fetch failed');
+    expect(asked).toHaveLength(3);
   });
 });
 

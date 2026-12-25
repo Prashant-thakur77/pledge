@@ -5,7 +5,7 @@ import { Client } from './generated/client.ts';
 export type Registry = Client;
 export type RegistryOptions = Pick<
   ClientOptions,
-  'contractId' | 'rpcUrl' | 'networkPassphrase' | 'publicKey' | 'signTransaction' | 'signAuthEntry' | 'allowHttp'
+  'contractId' | 'rpcUrl' | 'networkPassphrase' | 'publicKey' | 'signTransaction' | 'signAuthEntry' | 'allowHttp' | 'server'
 >;
 
 /** The register on Stellar's test network. */

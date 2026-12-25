@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { type Buyer, buyerFrom, buyerLink, isBuyer, keptBuyer } from '@/lib/private';
 import { Notice } from './ui';
 
-/** For the seller: a link that shows one financier who the buyer is. */
-export function ShareBuyer({ id }: { id: string }) {
+/** For the seller: a link that shows one financier who the buyer is. With `buyerRef`, only if that is the buyer this browser remembers. */
+export function ShareBuyer({ id, buyerRef }: { id: string; buyerRef?: string | null }) {
   const [buyer, setBuyer] = useState<Buyer>();
   const [copied, setCopied] = useState(false);
   useEffect(() => setBuyer(keptBuyer(id)), [id]);
-  if (!buyer) return null;
+  if (!buyer || (buyerRef && !isBuyer(buyerRef, buyer))) return null;
   const link = buyerLink(location.origin, id, buyer);
   return (
     <div className="mb-3 grid gap-2">

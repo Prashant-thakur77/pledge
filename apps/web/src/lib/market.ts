@@ -84,10 +84,10 @@ export const explainVault = meaning(VAULT);
 export const explainNotes = meaning(NOTES);
 export const explainNote = meaning(NOTE);
 export const explainCover = meaning(COVER);
-/** A missing invoice has the register's own code, because it may only be too new for the server that was asked. */
+/** Its codes start at 101, so that they never look like the register's. A missing invoice gets the register's code: it may only be too new for the server that was asked. */
 export const explainLender: Meaning = (code) => {
   const why = meaning(LENDER)(code);
-  return why && code === 103 ? { ...why, code: 20 } : why;
+  return why && { ...why, code: code === 103 ? 20 : code };
 };
 
 /** Has `wallet` approve a call on `contract`; the site pays the fee. The register behind it may refuse too, in its own words. */

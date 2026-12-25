@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { askAgain } from '@pledge/wallet';
 import { plain } from './plain';
 
 /** An invoice as the index has it. Amounts are decimal strings. */
@@ -25,13 +26,15 @@ export class ServiceError extends Error {
   constructor(message: string, status: number) { super(message); this.status = status; }
 }
 
-export async function get<T>(path: string): Promise<T> {
+async function read<T>(path: string): Promise<T> {
   const r = await fetch(path);
   // An error page is not JSON.
   const body = (await r.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
   if (!r.ok || !body) throw new ServiceError(body?.error ?? 'The service is not answering. Try again in a minute.', r.status);
   return body;
 }
+
+export const get = <T>(path: string): Promise<T> => askAgain(() => read<T>(path));
 
 /** Whether the register has this invoice. Only its own "no" counts: anything else throws. */
 export const isRegistered = (key: string): Promise<boolean> => get(`/api/records/${key}`)

@@ -6,10 +6,11 @@ import { CallError, type Wallet } from '@pledge/wallet';
 import Link from 'next/link';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Seal } from '@/components/seal';
-import { Failed, Id, Mock, Notice, Spinner, TaskButton, Verdict, useTask } from '@/components/ui';
+import { useFollow, useTop } from '@/components/steps';
+import { Failed, Id, Mock, Notice, RecordLink, Spinner, TaskButton, Verdict, useTask } from '@/components/ui';
 import { amount, money } from '@/lib/format';
 import { address, bytes32, call, explainLender, i128, read } from '@/lib/market';
-import { callRegister, inTwoMonths, linkSeller, onceMore, patiently, pause, player, testInvoice } from '@/lib/play';
+import { callRegister, earlier, inTwoMonths, linkSeller, onceMore, patiently, pause, player, testInvoice } from '@/lib/play';
 import { type Session, balanceOf, useSession } from '@/lib/session';
 
 type Round = 'alone' | 'shared';
@@ -34,6 +35,7 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
   const s = session!;
   const apps = s?.config.lenders!;
   const task = useTask();
+  const [list, toTop] = useTop();
   const [papers, setPapers] = useState<Paper[]>([]);
   /** How many of the four things that make an invoice ready are done. */
   const [ready, setReady] = useState(0);
@@ -57,8 +59,7 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
   }, [s, apps]);
   useEffect(() => { void look(); }, [look]);
 
-  const register = (me: Wallet, { document, invoice }: Paper) => onceMore(1,
-    async () => ((await s.registry.record({ key: invoice.key })).result?.seller === me.address ? invoice.key : undefined),
+  const register = (me: Wallet, { document, invoice }: Paper) => onceMore(1, () => earlier<Uint8Array>(s, invoice.key, 'registered'),
     () => callRegister<Uint8Array>(s, me, 'register', { seller: me.address, evidence: { tag: 'IndiaQr', values: [utf8(document)] }, due: inTwoMonths() }, [18]));
 
   const prepare = async () => {
@@ -94,9 +95,14 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
         await pause(1000);
       }
     }
+    // The app's own list says so if an earlier try went through without an answer.
+    const bought = async (): Promise<{ value: bigint; hash?: string } | undefined> => {
+      const deal = await read<{ advance: bigint } | undefined>(s, appOf(spot), 'deal', [bytes32(toHex(invoice.key))]);
+      return deal && { value: deal.advance, hash: shared ? (await earlier(s, invoice.key, 'pledged'))?.hash : undefined };
+    };
     try {
-      const { value, hash } = await patiently([20], () =>
-        call<bigint>(s, me, appOf(spot), 'sell', [address(me.address), bytes32(toHex(invoice.key)), i128(1n)], explainLender));
+      const { value, hash } = await onceMore(102, bought, () => patiently([20], () =>
+        call<bigint>(s, me, appOf(spot), 'sell', [address(me.address), bytes32(toHex(invoice.key)), i128(1n)], explainLender)));
       setSales((all) => ({ ...all, [spot]: { paid: value, hash } }));
     } catch (e) {
       if (!(spot === 'shared-1' && e instanceof CallError && e.code === 2)) throw e;
@@ -108,16 +114,17 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
   const pay = async () => {
     const payer = await openBuyer();
     const { key } = papers[1]!.invoice;
-    const { value: rest, hash } = await patiently([17], () =>
-      call<bigint>(s, payer, apps.shared[0], 'pay', [address(payer.address), bytes32(toHex(key))], explainLender));
+    const { value: rest, hash } = await onceMore(17, () => earlier<bigint>(s, key, 'paid'), () => patiently([17], () =>
+      call<bigint>(s, payer, apps.shared[0], 'pay', [address(payer.address), bytes32(toHex(key))], explainLender)));
     const { owed } = (await s.registry.record({ key })).result!;
     setShare({ owed, rest, fee: owed - sales['shared-0']!.paid! - rest, hash });
     void pause(1500).then(look);
   };
 
-  const again = () => { setPapers([]); setReady(0); setSales({}); setShare(undefined); second.current = undefined; buyer.current = undefined; };
+  const again = () => { setPapers([]); setReady(0); setSales({}); setShare(undefined); second.current = undefined; buyer.current = undefined; task.clear(); toTop(); };
 
   const next = ready < 4 ? undefined : SPOTS.find((spot) => !sales[spot]);
+  useFollow(list, ready < 4 ? 'invoice' : next ?? (share ? 'over' : 'pay'));
   const got = SPOTS.reduce((sum, spot) => sum + (sales[spot]?.paid ?? 0n), 0n) + (share?.rest ?? 0n);
   const twice = sales['alone-0']?.paid !== undefined && sales['alone-1']?.paid !== undefined ? sales['alone-0'].paid + sales['alone-1'].paid : undefined;
   const face = papers[0]?.invoice;
@@ -139,7 +146,7 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
         <div className="mt-4 grow" aria-live="polite">
           {sale?.paid !== undefined && (
             <p className={bad ? 'stamp' : ''}><Verdict ok={!bad}>{bad ? 'Paid you again' : 'Paid you'}</Verdict>
-              <span className="mt-1.5 block"><strong className="figure">{amount(sale.paid)} USDC</strong>, <Id value={sale.hash!} kind="tx" n={4} /></span></p>
+              <span className="mt-1.5 block"><strong className="figure">{amount(sale.paid)} USDC</strong>{sale.hash && <>, <Id value={sale.hash} kind="tx" n={4} /></>}</span></p>
           )}
           {sale?.refusal && (
             <div className="stamp"><Verdict ok={false}>Refused</Verdict>
@@ -147,7 +154,7 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
               <p className="mt-1 text-[0.92rem] text-ink-2">Its payment belongs to the same transaction, so its money stays.{recordedRefusal && <> A refusal that was forced onto the ledger is <a className="link" href={recordedRefusal} target="_blank" rel="noreferrer">recorded here</a>.</>}</p></div>
           )}
           {spot === next && <TaskButton task={task} name={spot} busyText="Selling…" onRun={sell(spot)}>{i ? `Sell it to ${NAMES[i]} too` : `Sell it to ${NAMES[i]}`}</TaskButton>}
-          {spot === next && task.error && <div className="mt-3"><Failed task={task} /></div>}
+          {spot === next && task.error && <div className="mt-3"><Failed task={task} restart={again} /></div>}
         </div>
       </div>
     );
@@ -163,7 +170,7 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
 
   return (
     <div className="wrap grid items-start gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <ol className="sheet rows">
+      <ol ref={list} className="sheet rows scroll-mt-28">
         {part(1, 'Get an invoice to sell', <>It is made up and signed with a <Mock>TEST key</Mock> in place of the tax authority&rsquo;s. The contract checks the signature all the same. This takes about half a minute; each later step takes some seconds.</>, ready < 4, (
           <>
             {ready > 0 && (
@@ -177,7 +184,7 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
               </ul>
             )}
             {ready < 4 && <div className="mt-5"><TaskButton task={task} name="prepare" busyText="Making it ready…" disabled={!session} onRun={prepare}>{session ? 'Get an invoice' : <><Spinner />Connecting…</>}</TaskButton></div>}
-            {ready < 4 && task.error && <div className="mt-4"><Failed task={task} /></div>}
+            {ready < 4 && task.error && <div className="mt-4"><Failed task={task} restart={again} /></div>}
           </>
         ))}
         {part(2, 'Round one: each app keeps its own list', 'Both apps make sure that a government signed the invoice, and that it is not on their own list. That is all an app on its own can do. Each pays the largest advance that the register allows, at a MOCK rate for the rupee.', next?.startsWith('alone') ?? false, ready === 4 && (
@@ -202,10 +209,10 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
         {part(4, 'The buyer pays', <>App A&rsquo;s price is {terms.fee_percent_for_30_days}% of the advance for 30 days. When the buyer pays, the contract gives the app its advance and its fee, and you the rest.</>, !next && ready === 4 && !share, sales['shared-1'] && (
           <>
             {!share && <div className="mt-5"><TaskButton task={task} name="pay" busyText="Paying…" onRun={pay}>Pay it as the buyer</TaskButton></div>}
-            {!share && task.error && <div className="mt-4"><Failed task={task} /></div>}
+            {!share && task.error && <div className="mt-4"><Failed task={task} restart={again} /></div>}
             {share && (
               <>
-                <dl className="mt-5 grid max-w-[30rem] grid-cols-[1fr_auto] gap-x-6 gap-y-1.5" aria-live="polite">
+                <dl id="after" tabIndex={-1} className="mt-5 grid max-w-[30rem] grid-cols-[1fr_auto] gap-x-6 gap-y-1.5" aria-live="polite">
                   <dt>The buyer paid</dt><dd className="figure text-right font-semibold">{amount(share.owed)} USDC</dd>
                   <dt className="text-ink-2">App A&rsquo;s advance, back</dt><dd className="figure text-right">{amount(share.owed - share.rest - share.fee)} USDC</dd>
                   <dt className="text-ink-2">App A&rsquo;s fee for one day</dt><dd className="figure text-right">{amount(share.fee, 7, 4)} USDC</dd>
@@ -213,7 +220,7 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
                 </dl>
                 <p className="mt-3 text-[0.95rem]">One transaction: <Id value={share.hash} kind="tx" />.</p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Link className="btn" href={`/explorer?key=${toHex(papers[1]!.invoice.key)}`}>See its record</Link>
+                  <RecordLink id={toHex(papers[1]!.invoice.key)} />
                   <Link className="btn btn-line" href="/build">Add the check to your contract</Link>
                   <button type="button" className="btn btn-line" onClick={again}>Start again</button>
                 </div>

@@ -1,9 +1,9 @@
 'use client';
 import { Jurisdiction, Status, type Evidence, fromHex, identifierHash, parseChave, parseIndiaQr, sha256, toHex, utf8 } from '@pledge/sdk';
-import { type Wallet, postTo } from '@pledge/wallet';
+import { CallError, type Wallet, postTo } from '@pledge/wallet';
 import { StrKey } from '@stellar/stellar-sdk';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { ShareBuyer } from '@/components/hidden-buyer';
 import { InvoiceLine } from '@/components/invoice-line';
@@ -12,7 +12,8 @@ import { Fold } from '@/components/run';
 import { Done, Id, LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { bytes32, call, explainVault } from '@/lib/market';
 import { amount, atMost, day, money, parseAmount, short } from '@/lib/format';
-import { PROOF_VERSION, keepBuyer, provePrivately } from '@/lib/private';
+import { earlier, onceMore } from '@/lib/play';
+import { PROOF_VERSION, keepBuyer, keptBuyer, provePrivately } from '@/lib/private';
 import { useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
 import { privateRegister } from '@/lib/results';
@@ -86,7 +87,7 @@ function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
         {paid && <div className="mt-4"><Notice tone="good">The vault paid you {paid.usdc} USDC for invoice <span className="mono">{paid.key.slice(0, 8)}</span>. It now holds the invoice, and the buyer&rsquo;s payment will go to its depositors.</Notice></div>}
         <div className="sheet rows mt-6">
           {invoices?.length === 0 && <p className="px-5 py-6">Nothing here yet. Register an invoice above, and offer it from this list.</p>}
-          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}><ShareBuyer id={r.key} />{byBank(s.config, r) && r.status !== Status.Paid && <p className="max-w-[68ch] text-[0.95rem]">Taken by <Id value={r.owner!} kind={r.owner!.startsWith('C') ? 'contract' : 'account'} />, who pays you outside the register. We cannot see whether they did, so look at your bank account.</p>}{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} financed={(usdc) => setPaid({ key: r.key, usdc })} />}</InvoiceLine>)}
+          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}><ShareBuyer id={r.key} buyerRef={r.buyer_ref} />{byBank(s.config, r) && r.status !== Status.Paid && <p className="max-w-[68ch] text-[0.95rem]">Taken by <Id value={r.owner!} kind={r.owner!.startsWith('C') ? 'contract' : 'account'} />, who pays you outside the register. We cannot see whether they did, so look at your bank account.</p>}{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} financed={(usdc) => setPaid({ key: r.key, usdc })} />}</InvoiceLine>)}
         </div>
       </section>
     </>
@@ -104,7 +105,9 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
   const [text, setText] = useState('');
   const [face, setFace] = useState('');
   const [made, setMade] = useState<string>();
-  const [result, setResult] = useState<{ key: string; hash: string }>();
+  const [result, setResult] = useState<{ key: string; hash?: string }>();
+  /** The invoice whose registration got no answer. Its next refusal may only mean that the first try went through. */
+  const unsure = useRef<Uint8Array>(undefined);
   const currency = { IN: 'INR', BR: 'BRL', NONE: 'USD' }[kind];
   const [canHide, setCanHide] = useState(false);
   const [hide, setHide] = useState(false);
@@ -142,8 +145,11 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
   const register = async () => {
     if (!good?.face) return;
     setResult(undefined);
-    const secret = crypto.getRandomValues(new Uint8Array(32));
-    const proof = hide && good.buyer ? await provePrivately(s, text, secret, setStep).finally(() => setStep(undefined)) : undefined;
+    const hidden = hide && good.buyer ? { id: good.buyer, key: toHex(good.key) } : undefined;
+    // One secret for each invoice: the ledger may already have a proof made with it.
+    const before = hidden && keptBuyer(hidden.key)?.secret;
+    const secret = before ? fromHex(before) : crypto.getRandomValues(new Uint8Array(32));
+    const proof = hidden && await provePrivately(s, text, secret, setStep).finally(() => setStep(undefined));
     if (good.id) {
       const jurisdiction = kind === 'IN' ? Jurisdiction.India : Jurisdiction.Brazil;
       const id = identifierHash(fromHex(s.config.id_salt), good.id);
@@ -155,9 +161,12 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
     const evidence: Evidence = proof ? proof : kind === 'IN' ? { tag: 'IndiaQr', values: [utf8(text.trim())] }
       : kind === 'BR' ? { tag: 'BrazilNfe', values: [{ chave: utf8(text.replace(/\s/g, '')), buyer_ref: crypto.getRandomValues(new Uint8Array(32)), face: good.face }] }
         : { tag: 'Unverified', values: [{ commitment: sha256(secret, utf8(text.trim())), buyer_ref: crypto.getRandomValues(new Uint8Array(32)), face: good.face, currency }] };
-    const { value, hash } = await act<Uint8Array>(s, wallet, 'register', { seller: wallet.address, evidence, due: inDays(60) });
+    // Before it is sent: without the secret nobody can ever be shown who the buyer is.
+    if (hidden) keepBuyer(hidden.key, { id: hidden.id, secret: toHex(secret) });
+    const lost = async () => (unsure.current && unsure.current === good.key ? earlier<Uint8Array>(s, unsure.current, 'registered') : undefined);
+    const { value, hash } = await onceMore(1, lost, () => act<Uint8Array>(s, wallet, 'register', { seller: wallet.address, evidence, due: inDays(60) }))
+      .catch((e: unknown) => { if (!(e instanceof CallError && e.code)) unsure.current = good.key; throw e; });
     const key = toHex(new Uint8Array(value));
-    if (proof) keepBuyer(key, { id: good.buyer!, secret: toHex(secret) });
     await done(key);
     setResult({ key, hash });
     setText('');

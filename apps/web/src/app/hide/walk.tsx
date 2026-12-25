@@ -8,10 +8,10 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ShareBuyer } from '@/components/hidden-buyer';
 import { Seal } from '@/components/seal';
 import { type Step, StepList, useSteps } from '@/components/steps';
-import { LevelChip, Mock, Notice, Struck, Verdict } from '@/components/ui';
+import { LevelChip, Mock, Notice, RecordLink, Struck, Verdict } from '@/components/ui';
 import { count, moment, money, short } from '@/lib/format';
-import { callRegister, inTwoMonths, linkSeller, player, testInvoice } from '@/lib/play';
-import { PROOF_VERSION, holds, keepBuyer, provePrivately, readBack } from '@/lib/private';
+import { callRegister, earlier, inTwoMonths, linkSeller, onceMore, player, testInvoice } from '@/lib/play';
+import { PROOF_VERSION, forms, holds, keepBuyer, provePrivately, readBack } from '@/lib/private';
 import { type Session, useSession } from '@/lib/session';
 
 type Part = 'paper' | 'prove' | 'look' | 'open';
@@ -52,12 +52,15 @@ function Steps({ session, waits, megabytes, seconds }: { session?: Session; wait
   const [words, setWords] = useState('');
   const [refusal, setRefusal] = useState<string>();
   const seller = useRef<Wallet>(undefined);
+  /** One for each invoice: the ledger may already have the first proof when a second one is made. */
+  const secret = useRef<Uint8Array>(undefined);
   const evidence = useRef<Extract<Evidence, { tag: 'IndiaProof' }>>(undefined);
   const invoice = paper?.invoice;
 
   const get = step('paper', async () => {
     say('paper', 'Making an invoice and signing it with the TEST key');
     const made = await testInvoice(500 + Math.random() * 400);
+    secret.current = crypto.getRandomValues(new Uint8Array(32));
     setPaper({ document: made.document, invoice: parseIndiaQr(made.document) });
     did('paper', 'The invoice is signed');
     say('paper', 'Opening a throwaway account for you, the seller');
@@ -69,11 +72,10 @@ function Steps({ session, waits, megabytes, seconds }: { session?: Session; wait
   });
 
   const prove = step('prove', async () => {
-    const secret = crypto.getRandomValues(new Uint8Array(32));
     const start = performance.now();
     say('prove', 'Loading the prover');
     let last = 'Loading the prover…';
-    const proof = await provePrivately(s, paper!.document, secret, (text) => {
+    const proof = await provePrivately(s, paper!.document, secret.current!, (text) => {
       if (text === last) return;
       last = text;
       did('prove', 'The prover is here');
@@ -84,9 +86,11 @@ function Steps({ session, waits, megabytes, seconds }: { session?: Session; wait
     const proofSeconds = (performance.now() - start) / 1000;
     did('prove', `The proof took ${proofSeconds.toFixed(1)} seconds`);
     say('prove', 'The contract is checking the proof');
-    const { value, hash } = await callRegister<Uint8Array>(s, seller.current!, 'register', { seller: seller.current!.address, evidence: proof, due: inTwoMonths() }, [18]);
-    const key = toHex(new Uint8Array(value));
-    keepBuyer(key, { id: invoice!.buyerGstin, secret: toHex(secret) });
+    const key = toHex(invoice!.key);
+    // Before it is sent: without the secret nobody can ever be shown who the buyer is.
+    keepBuyer(key, { id: invoice!.buyerGstin, secret: toHex(secret.current!) });
+    const { hash } = await onceMore(1, () => earlier<Uint8Array>(s, invoice!.key, 'registered'), () =>
+      callRegister<Uint8Array>(s, seller.current!, 'register', { seller: seller.current!.address, evidence: proof, due: inTwoMonths() }, [18]));
     sent('prove', 'Proof checked, invoice registered', hash);
     setRecord({ key, hash, proofBytes: proof.values[0].proof.length, proofSeconds });
   });
@@ -132,6 +136,9 @@ function Steps({ session, waits, megabytes, seconds }: { session?: Session; wait
   const restart = () => { steps.reset(); setPaper(undefined); setRecord(undefined); setKept(undefined); setWords(''); setRefusal(undefined); };
 
   const wanted = words.trim();
+  // Some values are shown shortened, or as this page writes them. Those were searched already.
+  const listed = kept && [...kept.hidden, ...kept.open].find((r) => r.shown.toLowerCase() === wanted.toLowerCase());
+  const isIn = listed ? listed.found : !!kept && forms(wanted).some((bytes) => holds(kept.bytes, bytes));
   const leaks = kept?.hidden.filter((r) => r.found).length;
   const PARTS: Step<Part>[] = [
     { part: 'paper', who: 'Seller', title: 'Get a signed invoice', about: <>It is made up, and signed with a <Mock>TEST key</Mock> in place of the tax authority&rsquo;s. It names your customer, the buyer who has to pay it.</>, button: 'Get an invoice', busy: 'Making it ready…', run: get },
@@ -149,7 +156,7 @@ function Steps({ session, waits, megabytes, seconds }: { session?: Session; wait
         <label className="field mt-5 max-w-md"><span>Search it for anything else</span>
           <input className="input" value={words} onChange={(e) => setWords(e.target.value)} spellCheck={false} autoComplete="off" placeholder="A name, a number, a word" />
         </label>
-        {wanted && <p className="mt-2" aria-live="polite"><strong className="wrap-anywhere">{wanted}</strong> is {holds(kept.bytes, utf8(wanted)) ? <span className="font-medium">in it</span> : <span className="font-medium text-ok">not in it</span>}.</p>}
+        {wanted && <p className="mt-2" aria-live="polite"><strong className="wrap-anywhere">{wanted}</strong> is {isIn ? <span className="font-medium">in it</span> : <span className="font-medium text-ok">not in it</span>}.</p>}
       </div>
     ) },
     { part: 'open', who: 'Seller', title: 'Now cheat: register it again, openly', about: 'Hiding the customer is no use if the invoice can then be sold a second time in the open. This step shows the whole QR code to the network’s server, which none of the steps before it did.', button: 'Register the same invoice with its QR code', busy: 'Asking the contract…', run: again, result: refusal && (
@@ -166,7 +173,7 @@ function Steps({ session, waits, megabytes, seconds }: { session?: Session; wait
   return (
     <div className="wrap grid items-start gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
       <div>
-        <StepList steps={PARTS} of={steps} ready={!!session} waiting={waits ? 'Opens with version 3' : undefined} />
+        <StepList steps={PARTS} of={steps} ready={!!session} restart={restart} waiting={waits ? 'Opens with version 3' : undefined} />
         {waits && (
           <div className="mt-6"><Notice>
             The register on this network does not take proofs yet. Version 3 of its contract does. Every change to the contract waits two days in public first, and this one is waiting. The run below was recorded on a register of its own with the same code.
@@ -174,11 +181,11 @@ function Steps({ session, waits, megabytes, seconds }: { session?: Session; wait
         )}
         {!now && (
           <section className="mt-8 border-l-4 border-ok bg-ok-wash px-5 py-5" aria-labelledby="after">
-            <h2 id="after" className="font-sans! text-[1.25rem]! leading-snug! font-semibold!">One record, and no customer list</h2>
+            <h2 id="after" tabIndex={-1} className="font-sans! text-[1.25rem]! leading-snug! font-semibold!">One record, and no customer list</h2>
             <p className="mt-2 max-w-[60ch]">A financier who wants to buy this invoice will ask who has to pay it. You can show that one financier, and nobody else.</p>
             <div className="mt-4"><ShareBuyer id={record!.key} /></div>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Link className="btn" href={`/explorer?key=${record!.key}`}>See its record</Link>
+              <RecordLink id={record!.key} />
               <Link className="btn btn-line" href="/seller">Hide one at the seller desk</Link>
               <button type="button" className="btn btn-line" onClick={restart}>Start again</button>
             </div>

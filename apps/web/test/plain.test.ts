@@ -36,7 +36,8 @@ describe('asking whether an invoice is registered', () => {
     }
     vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch'); });
     await expect(isRegistered(KEY)).rejects.toThrow('Failed to fetch');
-  });
+  // It asks three times before it gives up.
+  }, 15_000);
   it('does not take an error page with a good status for an answer', async () => {
     answers(200, '<h1>Sign in to this network</h1>');
     await expect(get('/api/stats')).rejects.toThrow('not answering');

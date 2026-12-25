@@ -9,6 +9,7 @@ test('one visitor sells an invoice twice to apps with their own lists, and once 
 
   const without = (app: string) => page.getByRole('group', { name: `${app}, without the register` });
   const having = (app: string) => page.getByRole('group', { name: `${app}, with the register` });
+  await expect(page.getByRole('button', { name: 'Sell it to App A' })).toBeFocused();
   await page.getByRole('button', { name: 'Sell it to App A' }).click();
   await expect(without('App A').getByText('Paid you')).toBeVisible();
   await page.getByRole('button', { name: 'Sell it to App B too' }).click();
@@ -29,5 +30,6 @@ test('one visitor sells an invoice twice to apps with their own lists, and once 
 
   // The same browser can go round again without a new account.
   await page.getByRole('button', { name: 'Start again' }).click();
-  await expect(page.getByRole('button', { name: 'Get an invoice' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Get an invoice' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Get an invoice' })).toBeInViewport();
 });

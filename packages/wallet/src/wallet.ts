@@ -1,5 +1,5 @@
 import { Account, Address, BASE_FEE, Keypair, Operation, TransactionBuilder, authorizeEntry, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
-import { type ErrorCode, meaningOf, refusalOf, tokenMeaning } from '@pledge/sdk';
+import { meaningOf, refusalOf, tokenMeaning } from '@pledge/sdk';
 
 /** Anyone who can approve a contract call. Nobody here pays network fees. */
 export interface Wallet {
@@ -12,15 +12,39 @@ export interface Wallet {
 
 export class CallError extends Error {
   override name = 'CallError';
-  /** Set when the registry itself refused. */
-  readonly code: ErrorCode | undefined;
+  /** Set when the registry refused, or a contract whose refusals the caller explains with a code. */
+  readonly code: number | undefined;
   /** True if a contract said no. A service or a network that did not answer has refused nothing. */
   readonly refused: boolean;
-  constructor(message: string, code?: ErrorCode, refused = code !== undefined) {
+  constructor(message: string, code?: number, refused = code !== undefined) {
     super(message);
     this.code = code;
     this.refused = refused;
   }
+}
+
+/** Asks again when no answer comes back, because a connection can drop for a moment. Only for questions: a lost answer does not say whether something was done. */
+export async function askAgain<T>(ask: () => Promise<T>, tries = 3): Promise<T> {
+  for (let left = tries - 1; ; left--) {
+    try {
+      return await ask();
+    } catch (e) {
+      const { status, response } = (e ?? {}) as { status?: number; response?: { status?: number } };
+      const said = status ?? response?.status;
+      // A server that said no will say it again. One that was busy or broken may not.
+      if (!left || (said !== undefined && said < 500 && said !== 429)) throw e;
+      await new Promise((done) => setTimeout(done, 800));
+    }
+  }
+}
+
+/** Makes a server's reads survive a dropped connection. A browser never sends transactions to it: the relay does. */
+export function steady(server: rpc.Server): rpc.Server {
+  const http = server.httpClient;
+  const post = http.post.bind(http);
+  http.post = ((url: string, data?: { method?: string }, config?: object) =>
+    askAgain(() => post(url, data, config), data?.method === 'sendTransaction' ? 1 : 3)) as typeof http.post;
+  return server;
 }
 
 /** Simulations need a source account, but not an existing one. */
@@ -58,7 +82,7 @@ export const hostCall = (contract: string, fn: string, args: xdr.ScVal[]): xdr.H
   }));
 
 /** What a contract's error codes mean: a sentence, and the code if the contract is the registry. */
-export type Meaning = (code: number) => { message: string; code?: ErrorCode } | undefined;
+export type Meaning = (code: number) => { message: string; code?: number } | undefined;
 /** The meanings for each contract that a call may reach, by address. */
 export type Meanings = { [contract: string]: Meaning };
 
@@ -111,7 +135,7 @@ async function confirmed(server: rpc.Server, hash: string) {
     // A server that does not answer has not said no.
     const found = await server.getTransaction(hash).catch(() => undefined);
     if (found && found.status !== 'NOT_FOUND') return found;
-    if (Date.now() > end) throw new CallError('The network has not confirmed this call. Reload the page to see whether it went through.');
+    if (Date.now() > end) throw new CallError('The network has not confirmed this call yet. It may still go through.');
     await new Promise((done) => setTimeout(done, 1_000));
   }
 }
@@ -126,7 +150,7 @@ export async function send<T>(net: Network, wallet: Wallet, func: xdr.HostFuncti
     (signerOf(entry) === wallet.address ? wallet.approve(entry) : entry)));
   const answer = await submit({ func: func.toXdr('base64'), auth: auth.map((a) => a.toXdr('base64')) });
   if (!answer.success || !answer.hash) {
-    throw new CallError(answer.error ?? 'The call was not accepted.', answer.code as ErrorCode | undefined);
+    throw new CallError(answer.error ?? 'The call was not accepted.', answer.code);
   }
   const done = await confirmed(net.server, answer.hash);
   if (done.status !== 'SUCCESS') throw new CallError(`The network did not confirm the call (${done.status}).`);

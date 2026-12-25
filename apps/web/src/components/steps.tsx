@@ -1,6 +1,6 @@
 'use client';
 // The numbered steps of a guided page. One step is open at a time, and each keeps the transactions it sent.
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { Failed, Id, Spinner, TaskButton, useTask } from './ui';
 
 interface Line { text: string; hash?: string; over?: true }
@@ -12,16 +12,41 @@ export interface Step<P extends string> {
   result?: ReactNode;
 }
 
+/** Shows the first step after a reset. The page just got shorter, so the visitor would be looking at its end. */
+export function useTop(): [RefObject<HTMLOListElement | null>, () => void] {
+  const list = useRef<HTMLOListElement>(null);
+  const [resets, setResets] = useState(0);
+  useEffect(() => {
+    if (!resets) return;
+    list.current?.scrollIntoView({ block: 'start' });
+    list.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [resets]);
+  return [list, () => setResets((n) => n + 1)];
+}
+
+/** The button of a finished step is gone, and the keyboard's place on the page would go with it. This gives it to the next one, or to the summary. */
+export function useFollow(list: RefObject<HTMLOListElement | null>, now: string | undefined) {
+  const before = useRef(now);
+  useEffect(() => {
+    if (before.current === now) return;
+    before.current = now;
+    if (document.activeElement !== document.body) return;
+    const next = list.current?.querySelector<HTMLElement>('[aria-current=step] button.btn') ?? document.getElementById('after');
+    next?.focus({ preventScroll: true });
+  }, [list, now]);
+}
+
 /** Which steps are done and what they said. */
 export function useSteps<P extends string>() {
   const task = useTask();
   const [done, setDone] = useState<P[]>([]);
   const [lines, setLines] = useState<Partial<Record<P, Line[]>>>({});
   const [seconds, setSeconds] = useState(0);
+  const [list, toTop] = useTop();
 
   const change = (part: P, how: (now: Line[]) => Line[]) => setLines((all) => ({ ...all, [part]: how(all[part] ?? []) }));
   return {
-    task, done, lines, seconds,
+    task, done, lines, seconds, list,
     transactions: Object.values<Line[] | undefined>(lines).flat().filter((l) => l?.hash).length,
     next: (steps: Step<P>[]) => steps.find((s) => !done.includes(s.part))?.part,
 
@@ -42,17 +67,18 @@ export function useSteps<P extends string>() {
       setSeconds((n) => n + (performance.now() - start) / 1000);
       setDone((d) => [...d, part]);
     },
-    reset: () => { setDone([]); setLines({}); setSeconds(0); },
+    reset: () => { setDone([]); setLines({}); setSeconds(0); task.clear(); toTop(); },
   };
 }
 
 /** `ready` is false until the network has answered. The steps are on the page before that. `waiting` says why they cannot start at all. */
-export function StepList<P extends string>({ steps, of: { task, done, lines, next }, ready, waiting }: {
-  steps: Step<P>[]; of: ReturnType<typeof useSteps<P>>; ready: boolean; waiting?: string;
+export function StepList<P extends string>({ steps, of: { task, done, lines, list, next }, ready, waiting, restart }: {
+  steps: Step<P>[]; of: ReturnType<typeof useSteps<P>>; ready: boolean; waiting?: string; restart: () => void;
 }) {
   const now = next(steps);
+  useFollow(list, now);
   return (
-    <ol className="sheet rows">
+    <ol ref={list} className="sheet rows scroll-mt-28">
       {steps.map(({ part, who, title, about, button, busy, run, result }, i) => {
         const open = part === now;
         const over = done.includes(part);
@@ -75,7 +101,7 @@ export function StepList<P extends string>({ steps, of: { task, done, lines, nex
               )}
               {result}
               {open && <div className="mt-5"><TaskButton task={task} name={part} busyText={busy} disabled={!ready} onRun={run}>{ready ? button : waiting ?? <><Spinner />Connecting…</>}</TaskButton></div>}
-              {open && task.error && <div className="mt-4"><Failed task={task} /></div>}
+              {open && task.error && <div className="mt-4"><Failed task={task} restart={restart} /></div>}
             </div>
           </li>
         );

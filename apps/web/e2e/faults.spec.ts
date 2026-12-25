@@ -82,6 +82,15 @@ test('the demos on the home page do not call a dead network a refusal', async ({
   await expect(page.getByText(/The contract answered all five in/)).toHaveCount(0);
 });
 
+test('a page that found no service goes on by itself when it is back', async ({ page }) => {
+  await page.route('**/api/config', (r) => r.abort());
+  await page.goto('/try');
+  await expect(page.getByText('The service is not answering. This page keeps asking.').first()).toBeVisible();
+  await page.unroute('**/api/config');
+  await expect(page.getByRole('button', { name: 'Make and register an invoice' })).toBeEnabled();
+  await expect(page.getByText('The service is not answering.')).toHaveCount(0);
+});
+
 test('a page that breaks says so, and the rest of the site stays', async ({ page }) => {
   // A shape the page does not expect, from a service it trusts.
   await page.route('**/api/records?**', (r) => r.fulfill({ json: { records: [null] } }));
