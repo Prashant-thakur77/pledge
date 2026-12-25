@@ -222,10 +222,13 @@ async function noteGift(
       over &&
       (await first(
         db,
-        "UPDATE faucet SET at = ? WHERE account = ? AND tx = '' AND at = ? RETURNING account",
+        `UPDATE faucet SET at = ? WHERE account = ? AND tx = '' AND at = ?
+        AND (SELECT count(*) FROM faucet WHERE at > ?) < ? RETURNING account`,
         at,
         account,
         old.at,
+        day,
+        GIFTS_PER_DAY,
       ));
     if (!mine) return { refused: 'Each account gets test money once. Use another account to go on.' };
   }

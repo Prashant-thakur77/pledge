@@ -177,6 +177,20 @@ describe('relay', () => {
       ).body,
     ).toMatchObject({ success: true, hash: 'h' });
   });
+  it.each([
+    ['down', { unsent: true }],
+    ['rejected', { unsent: true }],
+    ['lost', {}],
+    ['refused', { refused: true }],
+    ['earlier', { refused: true, earlier: true }],
+  ])('says of a call that ended as %s whether anything left', async (why, more) => {
+    const { post } = setup({
+      relay: async () => ({ success: false, why, error: 'No.' }),
+    } as unknown as Partial<Context>);
+    const func = invoke(REGISTRY, 'pay');
+    const answer = await post('/api/relay', { func: b64(func), auth: [signedBy(someone, func).toXdr('base64')] });
+    expect(answer).toEqual({ status: 422, body: { success: false, error: 'No.', ...more } });
+  });
   it('pays for the vault, the notes factory, the cover pool and the example lending apps, and for notes only by their code, but not for passport readings', async () => {
     const PASSPORT = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
     const COVER = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';

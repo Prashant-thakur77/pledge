@@ -38,6 +38,9 @@ export type Relay = (call: Submission) => Promise<RelayResult>;
 export const onItsWay = (result: RelayResult): RelayResult =>
   !result.success && result.why === 'pending' ? { success: true, hash: result.sent, status: 'on its way' } : result;
 
+/** Whether nothing of a call left. Whoever keeps count of money can then count it as still there. */
+export const unsent = (r: RelayResult): boolean => !r.success && (r.why === 'down' || r.why === 'rejected');
+
 /** A result as the service answers it. An approval that was used before is refused too: sending it again is no use either. */
 export function asJson(result: RelayResult): object {
   if (result.success) return result;
@@ -101,11 +104,17 @@ export function policyOf(d: Deployment): RelayPolicy {
   };
 }
 
-/** Says why the relay will not pay for a call, or nothing if it will. */
-export function refusedBy(policy: RelayPolicy, { func, auth }: Submission): string | undefined {
+/** What is wrong with the signatures of a call, whichever contract it is for. */
+function misSigned({ auth }: Submission): string | undefined {
   if (auth.length > 4) return 'Too many signatures.';
   // Source credentials would act as the relay's own account.
-  if (auth.some((a) => signerOf(a) === undefined)) return 'Every signature must name its account.';
+  return auth.some((a) => signerOf(a) === undefined) ? 'Every signature must name its account.' : undefined;
+}
+
+/** Says why the relay will not pay for a call, or nothing if it will. */
+export function refusedBy(policy: RelayPolicy, { func, auth }: Submission): string | undefined {
+  const wrong = misSigned({ func, auth });
+  if (wrong) return wrong;
   if (func.type === 'hostFunctionTypeCreateContractV2') {
     const code = func.createContractV2.executable;
     const allowed = code.type === 'contractExecutableWasm' && toHex(code.wasmHash.value) === policy.accountWasm;
@@ -128,6 +137,7 @@ export async function isNoteCall(
 ): Promise<boolean> {
   const call = readCall(func);
   if (!call || !NOTE_CALLS.has(call.fn) || !auth.length || !notes || !note_wasm_hash) return false;
+  if (misSigned({ func, auth })) return false;
   if ((await codeOf(chain, call.contract)) !== note_wasm_hash) return false;
   const invoice = xdr.ScVal.scvBytes(Buffer.from(await chain.read<Uint8Array>(invoke(call.contract, 'invoice'))));
   return (await chain.read<string | undefined>(invoke(notes, 'note_of', invoice))) === call.contract;
@@ -224,6 +234,13 @@ export function channelsRelay(url: string, apiKey: string): Relay {
   };
 }
 
+/** Whether a second try of a call that went through is refused for its used approval, and not for what the first try did. */
+const signedFirst = ({ func, auth }: Submission) => {
+  const fn = readCall(func)?.fn;
+  // The example lending app looks for the deal first. A second account at one address is refused for being there.
+  return auth.length > 0 && fn !== undefined && fn !== 'buy_back';
+};
+
 /**
  * Uses the backup when the first relayer takes no calls or gives no clear answer. A call that the network refused is
  * never sent twice. One that the first relayer sent without saying so cannot go through twice either: both send the
@@ -234,7 +251,7 @@ export function withBackup(first: Relay, backup: Relay): Relay {
     const result = await first(call).catch((e): RelayResult => ({ success: false, why: 'lost', error: messageOf(e) }));
     if (result.success || (result.why !== 'down' && result.why !== 'lost')) return result;
     const second = await backup(call);
-    const open = !second.success && (second.why === 'down' || second.why === 'rejected');
+    const open = unsent(second) || (!second.success && second.why === 'refused' && !signedFirst(call));
     return result.why === 'lost' && open ? { success: false, why: 'lost', error: MAY_STILL_COME } : second;
   };
 }

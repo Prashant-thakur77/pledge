@@ -1,3 +1,4 @@
+import { Status } from '@pledge/sdk';
 import { type Db, type Statement, first } from './db.ts';
 import { type Event, type RecordRow, fold, readEvent } from './fold.ts';
 import type { Rpc } from './rpc.ts';
@@ -53,6 +54,8 @@ export interface Gap {
   found_at: string;
 }
 
+const STILL_OPEN = [Status.Registered, Status.Pledged, Status.PartiallyPaid, Status.Disputed];
+
 /** The next page of events. */
 async function next(db: Db, rpc: Rpc, contract: string, startLedger: number, cursor: string | undefined) {
   if (cursor) {
@@ -70,6 +73,7 @@ async function next(db: Db, rpc: Rpc, contract: string, startLedger: number, cur
       console.error(`The events between ledgers ${gap.after} and ${gap.before} are gone from the RPC.`);
       await db.batch([
         ["INSERT INTO meta VALUES ('gap', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify(gap)],
+        [`UPDATE records SET buyer_ref = NULL WHERE status IN (${STILL_OPEN})`],
       ]);
     }
   }
@@ -85,7 +89,7 @@ export async function sync(db: Db, rpc: Rpc, contract: string, startLedger: numb
   for (let page = 1; ; page++) {
     const batch = await next(db, rpc, contract, startLedger, cursor);
     const events = batch.events.map(readEvent).filter((e) => e !== undefined);
-    await store(db, rpc, contract, events, batch.cursor);
+    await store(db, rpc, contract, events, batch);
     count += events.length;
     // A page also ends when the RPC has scanned enough ledgers, so only an
     // unchanged cursor or the newest ledger means that nothing is left.
@@ -154,7 +158,14 @@ async function refold(db: Db, events: Event[]): Promise<RecordRow[]> {
 /** A cursor starts with ledger, transaction and operation packed into 64 bits. */
 const ledgerOf = (cursor: string) => Number(BigInt(cursor.split('-')[0]!) >> 32n);
 
-async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor: string) {
+async function store(
+  db: Db,
+  rpc: Rpc,
+  contract: string,
+  events: Event[],
+  { cursor, latestLedger }: { cursor: string; latestLedger: number },
+) {
+  const gap = await first(db, "SELECT v FROM meta WHERE k = 'gap'");
   const statements: Statement[] = [];
   if (events.length > 0) {
     // Tells the service that answers built from the invoice table are out of date.
@@ -186,6 +197,12 @@ async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor
          WHERE excluded.last_event >= records.last_event`,
         JSON.stringify(rows),
       ]);
+      // A history with a gap does not say how an invoice stands. The ledger does.
+      if (gap)
+        statements.push([
+          'UPDATE records SET buyer_ref = NULL WHERE key IN (SELECT value FROM json_each(?))',
+          JSON.stringify(rows.map((r) => r.key)),
+        ]);
     }
   }
   statements.push(
@@ -193,34 +210,34 @@ async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor
     ["INSERT INTO meta VALUES ('synced_at', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", String(Date.now())],
   );
   await db.batch(statements);
-  await addDetails(db, rpc, contract);
+  await addDetails(db, rpc, contract, gap ? latestLedger : undefined);
 }
 
 /** The latest time that JavaScript can write as a date. The contract takes any due date up to 2^64 seconds. */
 const LAST_DATE = 8_640_000_000_000;
 const dueOf = (due: unknown) => Math.min(Number(due), LAST_DATE);
 
-/** Adds what the events leave out: the buyer and the dates. Also for older invoices, when the network did not give them before. */
-async function addDetails(db: Db, rpc: Rpc, contract: string) {
+/**
+ * Adds what the events leave out: the buyer and the dates. Also for older invoices, when the network did not give them
+ * before. After a gap in the events it takes the state of the invoice too, as it stands in ledger `since` or later.
+ */
+async function addDetails(db: Db, rpc: Rpc, contract: string, since?: number) {
   const missing = await db.all<{ key: string }>('SELECT key FROM records WHERE buyer_ref IS NULL LIMIT 100');
   const records = await rpc.records(
     contract,
     missing.map((r) => r.key),
+    since,
   );
   if (records.size === 0) return;
+  const state = ['status', 'owner', 'token', 'advance', 'owed', 'paid'].map((c) => `${c} = d.value ->> '${c}', `);
+  const offered = `offered = CASE d.value ->> 'status' WHEN ${Status.Registered} THEN offered ELSE 0 END, `;
   await db.batch([
     ["UPDATE meta SET v = v || '+' WHERE k = 'changed'"],
     [
-      `UPDATE records SET buyer_ref = d.value ->> 'buyer_ref', issued = d.value ->> 'issued', due = d.value ->> 'due'
+      `UPDATE records SET ${since === undefined ? '' : state.join('') + offered}
+       buyer_ref = d.value ->> 'buyer_ref', issued = d.value ->> 'issued', due = d.value ->> 'due'
      FROM json_each(?) AS d WHERE records.key = d.value ->> 'key'`,
-      JSON.stringify(
-        [...records.values()].map(({ key, buyer_ref, issued, due }) => ({
-          key,
-          buyer_ref,
-          issued: Number(issued),
-          due: dueOf(due),
-        })),
-      ),
+      JSON.stringify([...records.values()].map((r) => ({ ...r, issued: Number(r.issued), due: dueOf(r.due) }))),
     ],
   ]);
 }

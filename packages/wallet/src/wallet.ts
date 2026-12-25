@@ -142,7 +142,12 @@ export type Submit = (body: { func: string; auth: string[] }) => Promise<{
   refused?: boolean;
   /** It said no because these approvals were used before, so the call went through in another transaction. */
   earlier?: boolean;
+  /** Nothing was sent, so the call will not go through later either. */
+  unsent?: boolean;
 }>;
+
+/** The service turned the request away: it could not read it, does not pay for it, or got too many. */
+const TURNED_AWAY = [400, 403, 429];
 
 export const postTo =
   (url: string, extra: object = {}, ask: typeof fetch = fetch): Submit =>
@@ -152,7 +157,8 @@ export const postTo =
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ...body, ...extra }),
     });
-    return (await response.json()) as Awaited<ReturnType<Submit>>;
+    const answer = (await response.json()) as Awaited<ReturnType<Submit>>;
+    return TURNED_AWAY.includes(response.status) ? { ...answer, unsent: true } : answer;
   };
 
 /** How long a call may still enter a ledger, in seconds: the relay gives each transaction two minutes. */

@@ -221,13 +221,16 @@ for (const name of unknown) console.log(`       ${name} looks like a transaction
 const { refusals } = json('eval/results/refusals.json') as {
   refusals: { hash: string; code: number; outcome: string; event: string }[];
 };
-const kept = await each(refusals, async ({ hash }) => codeOf(await patiently(() => server.getTransaction(hash)))?.code);
+const kept = await each(refusals, async ({ hash }) => {
+  const tx = await patiently(() => server.getTransaction(hash));
+  return tx.status === 'NOT_FOUND' ? 'gone' : codeOf(tx)?.code;
+});
 const same = refusals.filter(
   (r, i) =>
     kept[i] === r.code &&
     codeOf({ diagnosticEventsXdr: [xdr.DiagnosticEvent.fromXdr(r.event, 'base64')] })?.code === r.code,
 ).length;
-const gone = kept.filter((code) => code === undefined).length;
+const gone = kept.filter((code) => code === 'gone').length;
 const nameOf = Object.fromEntries(
   [...text('contracts/registry/src/errors.rs').matchAll(/(\w+) = (\d+),/g)].map(([, name, code]) => [code, name]),
 );

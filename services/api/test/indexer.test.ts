@@ -41,12 +41,19 @@ const history = [
   }),
 ];
 
+/** How the register has the invoice in a ledger. */
+const stateIn = (ledger: number) => ({
+  ...(ledger < 13
+    ? { status: 0, owner: null, token: null, advance: '0', owed: '0' }
+    : { status: ledger < 14 ? 1 : 2, owner: 'FACTOR', token: 'USDC', advance: '800', owed: '1000' }),
+  paid: ledger < 14 ? '0' : '400',
+});
 /** Serves `history` up to `latest`, at most `size` events at a time. */
 const fakeRpc = (latest: number, size = 100): Rpc =>
   ({
     health: async () => ({ latestLedger: latest, oldestLedger: 1 }),
     records: async (_: string, keys: string[]) =>
-      new Map(keys.map((key) => [key, { key, buyer_ref: 'ff', issued: '1', due: '2' }])),
+      new Map(keys.map((key) => [key, { key, buyer_ref: 'ff', issued: '1', due: '2', ...stateIn(latest) }])),
     events: async (_: string, from: { cursor?: string }) => {
       const events = history.filter((e) => e.ledger <= latest && e.id > (from.cursor ?? '')).slice(0, size);
       const end =
@@ -152,6 +159,17 @@ describe('sync', () => {
       expect(await health()).toMatchObject({ ok: true, gap: { after: 11, before: 13 } });
       // It does not start over the next time.
       expect(await sync(db, forgetful(14, 12), 'C', 5)).toMatchObject({ events: 0, complete: true });
+    });
+
+    it('takes from the ledger what the missed events did to an invoice', async () => {
+      await sync(db, fakeRpc(12), 'C', 5);
+      expect(await record()).toMatchObject({ status: 0, offered: 1 });
+      // The sale is among the lost events, and nothing came after it.
+      await sync(db, forgetful(13, 13), 'C', 5);
+      expect(await record()).toMatchObject({ status: 1, offered: 0, owner: 'FACTOR', owed: '1000' });
+      // Its history here has no sale, so the events alone would call it paid by the first part payment.
+      await sync(db, forgetful(14, 12), 'C', 5);
+      expect(await record()).toMatchObject({ status: 2, owner: 'FACTOR', owed: '1000', paid: '400' });
     });
 
     it('does not take every error of the RPC for that', async () => {

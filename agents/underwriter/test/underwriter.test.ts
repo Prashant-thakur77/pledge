@@ -162,6 +162,24 @@ describe('the budget for advances', () => {
     expect(agent.spent.advances).toBe(0);
   });
 
+  it.each<[string, () => Response]>([
+    ['counts too many calls', () => json({ error: 'Too many requests. Try again in a minute.' }, 429)],
+    [
+      'does not pay for such calls',
+      () => json({ success: false, error: 'This service only pays for contract calls.' }, 403),
+    ],
+    [
+      'says that it sent nothing',
+      () => json({ success: false, error: 'The account that pays the fees is busy.', unsent: true }, 422),
+    ],
+  ])('gets back what was never sent, when the service %s', async (_, answer) => {
+    const { w, start } = world();
+    const agent = await start();
+    w.relay = answer;
+    expect((await agent.run(application)).financed).toEqual({ refused: expect.any(String) });
+    expect(agent.spent.advances).toBe(0);
+  });
+
   it.each<[string, (w: ReturnType<typeof world>['w']) => void]>([
     [
       'the answer of the relay was lost',

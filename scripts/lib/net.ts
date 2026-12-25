@@ -54,6 +54,8 @@ export class Net {
   readonly server: rpc.Server;
   readonly name: NetworkName;
   readonly passphrase: string;
+  /** The ledger of the last transaction sent from here. */
+  #last = 0;
   constructor(name: NetworkName) {
     this.name = name;
     this.passphrase = networks[name].passphrase;
@@ -82,10 +84,23 @@ export class Net {
     return tx.setTimeout(120).build();
   }
 
+  /** Never answers from before our own last transaction: one of the network's servers can be a ledger behind another. */
   async simulate(source: string, op: xdr.Operation) {
-    const sim = await this.server.simulateTransaction(await this.#build(source, [op]));
-    if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
-    return sim;
+    for (let tries = 1; ; tries++) {
+      const sim = await this.server.simulateTransaction(await this.#build(source, [op]));
+      if (sim.latestLedger >= this.#last) {
+        if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+        return sim;
+      }
+      if (tries === 20) throw new Error(`the network's server stays behind ledger ${this.#last}`);
+      await sleep(1_000);
+    }
+  }
+
+  async #outcome(hash: string) {
+    const done = await this.server.pollTransaction(hash, { attempts: 60 });
+    if (done.status !== 'NOT_FOUND') this.#last = Math.max(this.#last, done.ledger);
+    return done;
   }
 
   /** Sends one contract call, or any number of classic operations. */
@@ -96,7 +111,7 @@ export class Net {
     keys.forEach((k) => tx.sign(k));
     const sent = await this.server.sendTransaction(tx);
     if (sent.status !== 'PENDING') throw new Error(`rejected: ${JSON.stringify(sent.errorResult ?? sent.status)}`);
-    const done = await this.server.pollTransaction(sent.hash, { attempts: 60 });
+    const done = await this.#outcome(sent.hash);
     if (done.status !== 'SUCCESS') throw new Error(`${done.status}: ${sent.hash}`);
     return { ...done, hash: sent.hash };
   }
@@ -139,7 +154,7 @@ export class Net {
     tx.sign(signer);
     const sent = await this.server.sendTransaction(tx);
     if (sent.status !== 'PENDING') throw new Error(`rejected: ${JSON.stringify(sent.errorResult ?? sent.status)}`);
-    const done = await this.server.pollTransaction(sent.hash, { attempts: 60 });
+    const done = await this.#outcome(sent.hash);
     if (done.status !== 'FAILED') throw new Error(`expected a refusal, got ${done.status}: ${sent.hash}`);
     const said = codeOf(done)?.code;
     if (said !== code) throw new Error(`refused with ${said ?? 'no code'}, not ${code}: ${sent.hash}`);

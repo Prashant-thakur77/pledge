@@ -414,6 +414,14 @@ describe('the relay', () => {
     expect(await redeem(ours)).toBe(200);
     expect(await redeem(copy)).toBe(403);
     expect(await redeem(ours, [])).toBe(403);
+    // The rules for signatures hold here too: none in the name of the relay's own account, and not too many.
+    const signed = signedBy(treasury.publicKey(), invoke(ours, 'redeem'));
+    const nameless = new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+      rootInvocation: signed.rootInvocation,
+    });
+    expect(await redeem(ours, [nameless.toXdr('base64')])).toBe(403);
+    expect(await redeem(ours, Array(5).fill(signed.toXdr('base64')))).toBe(403);
   });
 });
 

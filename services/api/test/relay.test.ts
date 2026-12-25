@@ -8,6 +8,7 @@ import type { Context } from '../src/context.ts';
 import { GIFT_IS_OPEN_MS } from '../src/demo.ts';
 import { type Relay, type RelayResult, channelsRelay, sponsorRelay, withBackup } from '../src/relay.ts';
 import { openSqlite } from '../src/sqlite.ts';
+import { signedBy } from './signed.ts';
 
 const REGISTRY = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
 const USDC = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
@@ -90,6 +91,25 @@ describe('the hosted relayer, with our own key behind it', () => {
     const { result, backups } = await through(answer);
     expect(result).toMatchObject({ success: false, ...expected });
     expect(backups).toBe(0);
+  });
+
+  it('does not take the no of the backup for the end of a call that may have gone through', async () => {
+    const late = said(504, { success: false, error: 'timed out', data: { code: 'WAIT_TIMEOUT' } });
+    const after = async (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) => {
+      answers(() => late.clone());
+      const no: RelayResult = { success: false, why: 'refused', error: 'The contract refused this call.' };
+      return withBackup(channelsRelay(HOSTED, 'key'), async () => no)({ func, auth });
+    };
+    const signed = (func: xdr.HostFunction) => [signedBy(someone, func)];
+    // Whoever settles an invoice needs no signature, so a second try is refused as settled, not as signed before.
+    const settle = invoke(REGISTRY, 'settle');
+    expect(await after(settle, [])).toMatchObject({ why: 'lost' });
+    // The example app looks for the deal before the signature.
+    const back = invoke(REGISTRY, 'buy_back');
+    expect(await after(back, signed(back))).toMatchObject({ why: 'lost' });
+    // The register looks at the signature first. It was not used, so the first try did not go through.
+    const sale = invoke(REGISTRY, 'pledge');
+    expect(await after(sale, signed(sale))).toMatchObject({ why: 'refused' });
   });
 
   it("does not show a visitor the relayer's data", async () => {

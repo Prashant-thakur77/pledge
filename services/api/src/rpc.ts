@@ -42,17 +42,18 @@ export class Rpc {
 
   health = () => this.call<{ latestLedger: number; oldestLedger: number }>('getHealth');
 
-  /** The registry's own records, keyed by invoice. */
-  async records(contract: string, keys: string[]): Promise<Map<string, { [field: string]: Plain }>> {
+  /** The registry's own records, keyed by invoice, as they stand in ledger `since` or later. */
+  async records(contract: string, keys: string[], since = 0): Promise<Map<string, { [field: string]: Plain }>> {
     const found = new Map<string, { [field: string]: Plain }>();
     if (keys.length === 0) return found;
-    const { entries } = await this.call<{ entries: { dataJson: { contract_data?: { val: ScJson } } }[] }>(
-      'getLedgerEntries',
-      {
-        xdrFormat: 'json',
-        keys: keys.map((key) => invoiceKey(contract, key)),
-      },
-    );
+    const { entries, latestLedger } = await this.call<{
+      entries: { dataJson: { contract_data?: { val: ScJson } } }[];
+      latestLedger: number;
+    }>('getLedgerEntries', {
+      xdrFormat: 'json',
+      keys: keys.map((key) => invoiceKey(contract, key)),
+    });
+    if (latestLedger < since) throw new Error(`RPC getLedgerEntries: this server has not seen ledger ${since} yet`);
     for (const { dataJson } of entries) {
       const record = dataJson.contract_data && (plain(dataJson.contract_data.val) as { [field: string]: Plain });
       if (record) found.set(record.key as string, record);

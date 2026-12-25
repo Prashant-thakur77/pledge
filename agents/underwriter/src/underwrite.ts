@@ -259,9 +259,11 @@ export class Underwriter {
       return { ...outcome, financed: { refused: 'The budget for advances is used up.' } };
     const relay = postTo(`${this.#o.api}/api/relay`, {}, this.#fetch);
     let left = false;
-    const submit: Submit = (body) => {
+    const submit: Submit = async (body) => {
       left = true;
-      return relay(body);
+      const answer = await relay(body);
+      left = !answer.unsent;
+      return answer;
     };
     try {
       const wallet = keyWallet(this.#o.key, this.#net.server, this.#net.passphrase);
