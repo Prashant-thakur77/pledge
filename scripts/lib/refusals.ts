@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-export { codeOf } from '@pledge/sdk';
+// From the source, so that `pnpm verify` runs right after an install.
+export { codeOf } from '../../packages/sdk/src/errors.ts';
 
 /** An outcome in capitals happened. A refusal has the name of the contract's error, or its number. */
 export const succeeds = (o: { outcome?: unknown; code?: unknown }) =>

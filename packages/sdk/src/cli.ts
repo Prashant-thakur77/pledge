@@ -2,8 +2,9 @@
 import { fromHex, toHex, utf8 } from './bytes.ts';
 import { checkIndiaQr } from './check.ts';
 import { DocumentError, indiaKey, parseChave } from './documents.ts';
+import { meaningOf } from './errors.ts';
 import type { Record as InvoiceRecord } from './generated/types.ts';
-import { type Registry, meaningOf } from './registry.ts';
+import type { Registry } from './registry.ts';
 
 export const HELP = `Asks the PLEDGE register on Stellar testnet whether invoices were financed already.
 

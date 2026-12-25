@@ -3,8 +3,8 @@
 // both to the same answers.
 import { concat, fromBase64Url, utf8 } from './bytes.ts';
 import { DocumentError, type IndiaInvoice, parseIndiaQr } from './documents.ts';
+import type { ErrorCode } from './errors.ts';
 import type { GovKey } from './generated/types.ts';
-import type { ErrorCode } from './registry.ts';
 
 export type Checked =
   | { ok: true; invoice: IndiaInvoice; /** Signed with a key made for demonstrations. */ test: boolean }

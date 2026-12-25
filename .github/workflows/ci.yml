@@ -92,6 +92,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # First, because it has to work in a fresh clone where nothing is built yet.
+      - name: The claims hold, checked against Stellar's public servers
+        run: pnpm verify
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

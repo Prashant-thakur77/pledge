@@ -251,7 +251,7 @@ const call = envelope.operations[0] as Operation.InvokeHostFunction;
 const again = await simulate(Operation.invokeHostFunction({ func: call.func, auth: [] }), envelope.source);
 say(
   again.error !== undefined,
-  'The second lender of the comparison is refused again when its call is repeated now',
+  'The second lender of the comparison would be refused again now: its call, simulated',
   again.error === undefined
     ? 'the call would go through'
     : `error ${again.error}, ${nameOf[again.error]}${nameOf[again.error] === 'Closed' ? ': the buyer has paid the invoice since' : ''}`,
