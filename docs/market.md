@@ -13,7 +13,9 @@ other factors know.
   ([November 2026](https://investmentguruindia.com/newsdetail/annual-treds-financing-expected-to-reach-rs-8-10-lakh-crore-by-fy30-careedge-advisory799292)).
   The FY30 figure is a projection.
 
-Each of these invoices could be sold twice by a seller who wanted to.
+Each of these invoices could be sold twice by a seller who wanted to. The regulator sees it the same way: India's central bank
+orders factors to tell banks which debts they have bought, so that nobody [finances one twice](https://www.rbi.org.in/scripts/BS_ViewMasDirections.aspx?id=12931)
+(paragraph 52).
 
 ## What happens without a shared answer
 
@@ -33,7 +35,7 @@ the register takes it once. It would not have helped a factor who bought without
 ## Registers are becoming law
 
 - **India.** The licensed platforms, three at the time, have [checked each other's invoices since 2018](https://www.gtreview.com/news/fintech/blockchain-solution-to-prevent-trade-finance-fraud-goes-live-in-india/),
-  so that one invoice is not financed on two of them. [Every factor](https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf)
+  so that one invoice is not financed on two of them. A private company runs that check and now sells it to other lenders too. [Every factor](https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf)
   has to register what it buys with a central registry, and since June 2026
   [platforms that auction trade receivables](https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026)
   must file each assignment there. [Anyone may search it](https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php) for a fee.
@@ -42,10 +44,19 @@ the register takes it once. It would not have helped a factor who bought without
   starting with large companies.
 
 So the idea of a shared list is not new, and the people who know this trade best already use one. A lender in India should search the
-central registry too, because that is where the other factors file. What is different here is when the answer comes. A filing is made
-after the sale: it shows who bought an invoice, and does not stop a second lender from paying for it. In this register the check and the
-payment are one transaction. None of the registers above works that way, as far as we found, and we found no way for a
-smart contract to ask them. If you know of one, [please tell us](https://github.com/Prashant-thakur77/pledge/issues).
+central registry too, because that is where the other factors file. What is different here is when the answer comes.
+
+**A filing is made after the sale, and the days in between are the gap.** A committee of India's central bank wrote in 2019 that filing an invoice took
+[about 30 days](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924) (paragraph 7.6.2), and that it could be financed twice in that time.
+Since 2022 the platforms have [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0). A filing shows who bought an invoice, and does not
+stop a second lender from paying for it meanwhile. In this register the check and the payment are one transaction, so the gap is gone.
+None of the registers above works that way, as far as we found, and we found no way for a smart contract to ask them. If you know
+of one, [please tell us](https://github.com/Prashant-thakur77/pledge/issues).
+
+**A shared list has to keep customers private.** The same platforms shared a list in 2018 only after it could not show one of them
+[the customers of another](https://www.gtreview.com/news/digital-trade/blockchain-solution-to-prevent-trade-finance-fraud-goes-live-in-india/),
+according to the company that built it. Lenders and sellers compete, and a customer list is worth a lot to a rival. That is why this register
+also takes [a proof in place of the invoice](privacy.md).
 
 ## The first user
 
@@ -57,6 +68,14 @@ must already get a government signature on
 use the strongest check from the first day, without asking anyone else to join.
 
 Nobody outside this project uses PLEDGE yet. It runs on testnet, and no lender has tested it for us.
+
+### Is such a fund allowed to buy these invoices?
+
+There is a described way, as far as we can read it without a lawyer. Platforms in GIFT City, India's international financial centre, may take on
+financiers that are not Indian factors. The [rules](https://ifsca.gov.in/Document/Legal/itfs-circular-23-12-202424122024120306.pdf) (clause 12) ask for
+a company that does factoring and has at least 5 million US dollars of capital. Deals are settled in a listed foreign currency such as the dollar, and the list
+we read has no stablecoin. Such a fund can use the register today by its second route: it takes the invoice here, and pays by bank.
+Whether it may also buy directly from an Indian exporter, without a platform or an Indian factor, we could not find in writing.
 
 ### Can the seller receive USDC?
 
@@ -96,9 +115,30 @@ proof level, size and exposure pays for each answer. The contract itself takes n
 On testnet, registering a signed Indian invoice cost 0.059 XLM in network fees and claiming it for a financier 0.007 XLM. A paid check costs 0.001 USDC; the agent that bought 25 of them spent 0 XLM, because the payment service paid the network fee.
 <!-- /numbers -->
 
+## How a lender can start
+
+**Today, on its own computer.** Drop a month of Indian e-invoices, as PDFs or photos, into [the pile check](https://pledge.prashantthakur.dev/check). It
+says which signatures are genuine, which amounts were changed and which invoices came in twice. The files stay in the browser, and nobody has to sign
+anything. A lender learns from its own papers whether it has this problem.
+
+**Then beside its own process.** The lender goes on paying by bank, and also takes each invoice in the register, which never touches the money. After a few
+weeks it can count how often the register would have refused what its own checks let through. This needs the changes below first, because
+testnet is public and its records are worth nothing.
+
+**Then as a condition of payment.** One call, in the transaction that pays.
+
 ## What would have to change for real use
+
+Before the second step:
 
 - A verification provider that links accounts to tax numbers. On testnet a MOCK binder does this.
 - Audited contracts, and stewards from more than one organisation.
 - An audit of the [private way to register an invoice](privacy.md), which hides the buyer.
-- Legal advice in each country on whether a record here counts as notice of an assignment.
+- The public keys of the private invoice portals, so that no genuine invoice is turned away.
+
+Before the third:
+
+- Legal advice in each country on whether a record here counts as notice of an assignment, and on how the seller may be paid.
+- A search of the central registry beside this one, for invoices sold before the lender joined or to lenders who have not.
+- The buyer's confirmation as a normal step before paying, because a signed invoice does not show that the buyer agreed.
+- A second lender. The first one gets the signature check and its own duplicates; the refusal of another lender's invoice needs both.
