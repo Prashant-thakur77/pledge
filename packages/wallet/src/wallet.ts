@@ -10,7 +10,19 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
-import { meaningOf, refusalOf, tokenMeaning } from '@pledge/sdk';
+import {
+  NOBODY,
+  type Refusal,
+  codeOf,
+  hostCall,
+  meaningOf,
+  refusalOf,
+  signerOf,
+  tokenMeaning,
+  usedBefore,
+} from '@pledge/sdk';
+
+export { hostCall, signerOf };
 
 /** Anyone who can approve a contract call. Nobody here pays network fees. */
 export interface Wallet {
@@ -25,7 +37,7 @@ export class CallError extends Error {
   override name = 'CallError';
   /** Set when the registry refused, or a contract whose refusals the caller explains with a code. */
   readonly code: number | undefined;
-  /** True if a contract said no. A service or a network that did not answer has refused nothing. */
+  /** True if a contract or the ledger said no, so that the call did nothing. A service or a network that did not answer has refused nothing. */
   readonly refused: boolean;
   constructor(message: string, code?: number, refused = code !== undefined) {
     super(message);
@@ -58,23 +70,6 @@ export function steady(server: rpc.Server): rpc.Server {
   return server;
 }
 
-/** Simulations need a source account, but not an existing one. */
-const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
-
-/** Who must sign an entry, unless it is the transaction's own source. */
-export function signerOf(entry: xdr.SorobanAuthorizationEntry): string | undefined {
-  const c = entry.credentials;
-  const named =
-    c.type === 'sorobanCredentialsAddress'
-      ? c.address
-      : c.type === 'sorobanCredentialsAddressV2'
-        ? c.addressV2
-        : c.type === 'sorobanCredentialsAddressWithDelegates'
-          ? c.addressWithDelegates.addressCredentials
-          : undefined;
-  return named && Address.fromScAddress(named.address).toString();
-}
-
 export const keyWallet = (key: Keypair, server: rpc.Server, passphrase: string): Wallet => ({
   address: key.publicKey(),
   kind: 'test',
@@ -91,15 +86,6 @@ export interface Network {
   passphrase: string;
 }
 
-export const hostCall = (contract: string, fn: string, args: xdr.ScVal[]): xdr.HostFunction =>
-  xdr.HostFunction.hostFunctionTypeInvokeContract(
-    new xdr.InvokeContractArgs({
-      contractAddress: Address.fromString(contract).toScAddress(),
-      functionName: fn,
-      args,
-    }),
-  );
-
 /** What a contract's error codes mean: a sentence, and the code if the contract is the registry. */
 export type Meaning = (code: number) => { message: string; code?: number } | undefined;
 /** The meanings for each contract that a call may reach, by address. */
@@ -114,21 +100,25 @@ export async function simulate(net: Network, func: xdr.HostFunction, meanings?: 
   const sim = await net.server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) {
     const refusal = refusalOf(sim);
-    if (!refusal) throw new CallError(explain(sim.error), undefined, true);
-    const called =
-      func.type === 'hostFunctionTypeInvokeContract'
-        ? Address.fromScAddress(func.invokeContract.contractAddress).toString()
-        : '';
-    const by = refusal.contract ?? called;
-    const why = (meanings ?? { [called]: meaningOf })[by]?.(refusal.code);
-    if (why) throw new CallError(why.message, why.code, true);
-    throw new CallError(
-      (by !== called && tokenMeaning(refusal.code)) || `The contract refused this call with its error ${refusal.code}.`,
-      undefined,
-      true,
-    );
+    throw refusal ? refusedCall(func, refusal, meanings) : new CallError(explain(sim.error), undefined, true);
   }
   return sim;
+}
+
+/** A contract's refusal in words. */
+function refusedCall(func: xdr.HostFunction, { contract, code }: Refusal, meanings?: Meanings): CallError {
+  const called =
+    func.type === 'hostFunctionTypeInvokeContract'
+      ? Address.fromScAddress(func.invokeContract.contractAddress).toString()
+      : '';
+  const by = contract ?? called;
+  const why = (meanings ?? { [called]: meaningOf })[by]?.(code);
+  if (why) return new CallError(why.message, why.code, true);
+  return new CallError(
+    (by !== called && tokenMeaning(code)) || `The contract refused this call with its error ${code}.`,
+    undefined,
+    true,
+  );
 }
 
 function explain(error: string): string {
@@ -142,15 +132,22 @@ export interface Sent<T> {
 }
 
 /** Posts a prepared call to an address that pays for it. */
-export type Submit = (body: {
-  func: string;
-  auth: string[];
-}) => Promise<{ success: boolean; hash?: string; error?: string; code?: number }>;
+export type Submit = (body: { func: string; auth: string[] }) => Promise<{
+  success: boolean;
+  hash?: string;
+  error?: string;
+  /** The registry's error. */
+  code?: number;
+  /** The network said no, so sending the same call again is no use. */
+  refused?: boolean;
+  /** It said no because these approvals were used before, so the call went through in another transaction. */
+  earlier?: boolean;
+}>;
 
 export const postTo =
-  (url: string, extra: object = {}): Submit =>
+  (url: string, extra: object = {}, ask: typeof fetch = fetch): Submit =>
   async (body) => {
-    const response = await fetch(url, {
+    const response = await ask(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ...body, ...extra }),
@@ -173,6 +170,30 @@ async function confirmed(server: rpc.Server, hash: string) {
   }
 }
 
+/** Who refuses a call that had passed its simulation. As a rule somebody else was faster, and the contract says so now. */
+const refusedNow = (net: Network, func: xdr.HostFunction, meanings?: Meanings): Promise<CallError | undefined> =>
+  simulate(net, func, meanings).then(
+    () => undefined,
+    (e: unknown) => (e instanceof CallError ? e : undefined),
+  );
+
+/** Why a call failed on the ledger. The ledger's own events say it, but not every server keeps them. */
+async function whyFailed(
+  net: Network,
+  func: xdr.HostFunction,
+  done: rpc.Api.GetTransactionResponse,
+  meanings?: Meanings,
+): Promise<CallError> {
+  if (usedBefore(done))
+    return new CallError('This approval was used a moment ago, so the call most likely went through.');
+  const refusal = codeOf(done);
+  if (refusal) return refusedCall(func, refusal, meanings);
+  return (
+    (await refusedNow(net, func, meanings)) ??
+    new CallError(`The network did not confirm the call (${done.status}).`, undefined, true)
+  );
+}
+
 /**
  * Simulates a call, lets `wallet` approve its part, has `submit` pay for it and
  * waits until the ledger has it. A refused call throws before anyone signs.
@@ -190,10 +211,13 @@ export async function send<T>(
   );
   const answer = await submit({ func: func.toXdr('base64'), auth: auth.map((a) => a.toXdr('base64')) });
   if (!answer.success || !answer.hash) {
-    throw new CallError(answer.error ?? 'The call was not accepted.', answer.code);
+    const refused = answer.code !== undefined || (answer.refused === true && !answer.earlier);
+    // The relay knows the registry's errors only. The caller may know those of the contract that refused.
+    const why = refused && answer.code === undefined ? await refusedNow(net, func, meanings) : undefined;
+    throw why ?? new CallError(answer.error ?? 'The call was not accepted.', answer.code, refused);
   }
   const done = await confirmed(net.server, answer.hash);
-  if (done.status !== 'SUCCESS') throw new CallError(`The network did not confirm the call (${done.status}).`);
+  if (done.status !== 'SUCCESS') throw await whyFailed(net, func, done, meanings);
   return { hash: answer.hash, value: (done.returnValue ? scValToNative(done.returnValue) : undefined) as T };
 }
 
@@ -237,8 +261,5 @@ export async function refuseOnLedger(
   );
   if (sent.status !== 'PENDING') return undefined;
   const done = await confirmed(net.server, sent.hash);
-  if (done.status !== 'FAILED') return undefined;
-  return (done.diagnosticEventsXdr ?? []).some((e) => JSON.stringify(e.toJson()).includes(`"contract":${code}}`))
-    ? sent.hash
-    : undefined;
+  return done.status === 'FAILED' && codeOf(done)?.code === code ? sent.hash : undefined;
 }

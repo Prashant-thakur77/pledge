@@ -1,5 +1,6 @@
 export * from './bucket.ts';
 export * from './bytes.ts';
+export * from './calls.ts';
 export * from './check.ts';
 export * from './documents.ts';
 export * from './registry.ts';

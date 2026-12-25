@@ -1,4 +1,4 @@
-import { rpc } from '@stellar/stellar-sdk';
+import { rpc, type xdr } from '@stellar/stellar-sdk';
 import type { ClientOptions } from '@stellar/stellar-sdk/contract';
 import { Client } from './generated/client.ts';
 
@@ -99,19 +99,54 @@ export interface Refusal {
 }
 
 /**
- * Reads who refused a simulated call. The error text has only the code. The diagnostic events end with the error's
- * way up through the contracts, and the first of these names the contract that raised it.
+ * The errors that ended a call, newest first: its failure on the way up through the contracts, so the last one names
+ * the contract that raised it. An error from before the last call, answer or event of a contract was dealt with there.
  */
+function failure(answer: Parameters<typeof rpc.inspectDiagnosticEvents>[0]) {
+  const way: { at: number; contract: string | undefined; error: unknown }[] = [];
+  const events = rpc.inspectDiagnosticEvents(answer);
+  for (let at = events.length - 1; at >= 0; at--) {
+    const { type, topics, contractId } = events[at]!;
+    if (type !== 'diagnostic' || topics[0] === 'fn_call' || topics[0] === 'fn_return') break;
+    if (topics[0] === 'error') way.push({ at, contract: contractId, error: topics[1] });
+  }
+  return way;
+}
+
+/** Reads who refused a simulated call. The error text has only the code, and the diagnostic events the contract. */
 export function refusalOf(sim: rpc.Api.SimulateTransactionErrorResponse): Refusal | undefined {
   const code = codeIn(sim.error);
-  if (code === undefined) return undefined;
-  let contract: string | undefined;
-  for (const { topics, contractId } of rpc.inspectDiagnosticEvents(sim).reverse()) {
-    if (topics[0] === 'error') contract = contractId ?? contract;
-    else if (topics[0] !== 'log') break;
-  }
-  return { contract, code };
+  return code === undefined ? undefined : { contract: failure(sim).findLast((e) => e.contract)?.contract, code };
 }
+
+/** An answer about a transaction, or the diagnostic events that were kept of one. */
+type Sent = rpc.Api.GetTransactionResponse | { diagnosticEventsXdr: xdr.DiagnosticEvent[] };
+const eventsOf = (tx: Sent) => ('diagnosticEventsXdr' in tx && tx.diagnosticEventsXdr) || [];
+
+/**
+ * Reads who refused a call that failed on the ledger, and the event that says so. A transaction can pass simulation and
+ * still be refused, when somebody else was faster. Nothing without a contract's error, or if the server kept no events.
+ */
+export function codeOf(tx: Sent): (Refusal & { event: xdr.DiagnosticEvent }) | undefined {
+  const diagnosticEventsXdr = eventsOf(tx);
+  let found: (Refusal & { event: xdr.DiagnosticEvent }) | undefined;
+  for (const { at, contract, error } of failure({ diagnosticEventsXdr } as rpc.Api.GetTransactionResponse)) {
+    const { type, code } = (error ?? {}) as { type?: string; code?: number };
+    if (type !== 'contract' || code === undefined) continue;
+    // A contract that answers another's error with one of its own is the one that refused.
+    if (found && found.code !== code) break;
+    found = { contract: contract ?? found?.contract, code, event: diagnosticEventsXdr[at]! };
+  }
+  return found;
+}
+
+/** Whether a transaction failed because one of its approvals had been used before: the call then went through earlier, in another transaction. */
+export const usedBefore = (tx: Sent): boolean =>
+  eventsOf(tx).some(({ event: { body } }) =>
+    body.value.topics.some(
+      (t) => t.type === 'scvError' && t.error.type === 'sceAuth' && t.error.code.name === 'scecExistingValue',
+    ),
+  );
 
 const TOKEN_ERRORS: { [code: number]: string } = {
   10: 'There is not enough money in this account.',

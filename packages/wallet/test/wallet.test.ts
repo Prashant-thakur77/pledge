@@ -13,6 +13,7 @@ import {
   signerOf,
   steady,
 } from '../src/index.ts';
+import { refused as says, used } from '../../sdk/test/events.ts';
 
 const CONTRACT = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
 const [me, binder] = [Keypair.random(), Keypair.random()];
@@ -159,6 +160,89 @@ describe('send', () => {
   });
 });
 
+describe('a call that passed its simulation and was refused after all', () => {
+  const TOKEN = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
+  const taken = { code: 2, refused: true, message: 'Another financier already owns this invoice.' };
+  /** Simulations answer in turn; the last one goes on. The ledger says `outcome`. */
+  const run = async (
+    outcome: object,
+    {
+      then = ok(me.publicKey()) as object,
+      submit = accepts() as Submit,
+      meanings,
+    }: {
+      then?: object;
+      submit?: Submit;
+      meanings?: Meanings;
+    } = {},
+  ) => {
+    const net = network(then);
+    const answers = [ok(me.publicKey())];
+    net.server.simulateTransaction = (async () => answers.shift() ?? then) as never;
+    net.server.getTransaction = (async () => outcome) as never;
+    return send(net, keyWallet(me, net.server, net.passphrase), func, submit, meanings).then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+  };
+  const failed = (...diagnosticEventsXdr: xdr.DiagnosticEvent[]) => ({ status: 'FAILED', diagnosticEventsXdr });
+
+  it('says who won the race, from the events of the ledger', async () => {
+    const error = await run(failed(says(CONTRACT, 2)));
+    expect(error).toBeInstanceOf(CallError);
+    expect(error).toMatchObject(taken);
+  });
+
+  it('explains the refusal of another contract as a simulation does', async () => {
+    expect(await run(failed(says(TOKEN, 10)))).toMatchObject({
+      code: undefined,
+      refused: true,
+      message: 'There is not enough money in this account.',
+    });
+    const meanings = { [CONTRACT]: (code: number) => ({ message: `The vault says ${code}.` }) };
+    expect(await run(failed(says(CONTRACT, 4)), { meanings })).toMatchObject({ message: 'The vault says 4.' });
+  });
+
+  it('asks the contract again when the server kept no events', async () => {
+    const then = { error: 'HostError: Error(Contract, #2)', events: [says(CONTRACT, 2)] };
+    expect(await run({ status: 'FAILED' }, { then })).toMatchObject(taken);
+    // It failed on the ledger all the same, and did nothing.
+    expect(await run({ status: 'FAILED' })).toMatchObject({
+      code: undefined,
+      refused: true,
+      message: 'The network did not confirm the call (FAILED).',
+    });
+  });
+
+  it('does not call an approval that was used before a refusal', async () => {
+    const message = expect.stringContaining('most likely went through');
+    expect(await run(failed(used(CONTRACT)))).toMatchObject({ code: undefined, refused: false, message });
+    const submit: Submit = async () => ({
+      success: false,
+      error: 'This approval was used a moment ago, so the call most likely went through.',
+      refused: true,
+      earlier: true,
+    });
+    expect(await run({}, { submit })).toMatchObject({ code: undefined, refused: false, message });
+  });
+
+  it("puts the relay's report of a refusal in the words of the contract", async () => {
+    const answer = { success: false, error: 'The contract refused this call with its error 4.', refused: true };
+    const submit: Submit = async () => answer;
+    const then = { error: 'HostError: Error(Contract, #4)', events: [says(CONTRACT, 4)] };
+    const meanings = { [CONTRACT]: () => ({ message: 'The vault holds enough of this seller.' }) };
+    expect(await run({}, { submit, then, meanings })).toMatchObject({
+      refused: true,
+      message: 'The vault holds enough of this seller.',
+    });
+    expect(await run({}, { submit })).toMatchObject({ code: undefined, refused: true, message: answer.error });
+    expect(await run({}, { submit: async () => ({ ...answer, code: 2, error: taken.message }) })).toMatchObject(taken);
+    // A relay that did not send the call has refused nothing.
+    const busy: Submit = async () => ({ success: false, error: 'Too many requests.' });
+    expect(await run({}, { submit: busy })).toMatchObject({ refused: false, message: 'Too many requests.' });
+  });
+});
+
 describe('a refusal that is put on the ledger', () => {
   const other = new xdr.InvokeContractArgs({
     contractAddress: Address.fromString(CONTRACT).toScAddress(),
@@ -176,21 +260,6 @@ describe('a refusal that is put on the ledger', () => {
               function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(c),
               subInvocations: [],
             }),
-        ),
-      }),
-    });
-  const says = (code: number) =>
-    new xdr.DiagnosticEvent({
-      inSuccessfulContractCall: false,
-      event: new xdr.ContractEvent({
-        ext: xdr.ExtensionPoint.v0(),
-        type: xdr.ContractEventType.diagnostic,
-        contractId: null,
-        body: xdr.ContractEventBody.v0(
-          new xdr.ContractEventV0({
-            topics: [xdr.ScVal.scvSymbol('error'), xdr.ScVal.scvError(xdr.ScError.sceContract(code))],
-            data: xdr.ScVal.scvVoid(),
-          }),
         ),
       }),
     });
@@ -224,7 +293,9 @@ describe('a refusal that is put on the ledger', () => {
   };
 
   it('is sent and paid by the wallet itself, with the price and the approvals of the rehearsal', async () => {
-    const { hash, tx } = await run({ status: 'FAILED', diagnosticEventsXdr: [says(2)] }, [approval(args, [other])]);
+    const { hash, tx } = await run({ status: 'FAILED', diagnosticEventsXdr: [says(CONTRACT, 2)] }, [
+      approval(args, [other]),
+    ]);
     expect(hash).toBe('cd');
     expect(tx).toBeInstanceOf(Object);
     expect([tx.source, tx.signatures.length]).toEqual([me.publicKey(), 1]);
@@ -233,15 +304,17 @@ describe('a refusal that is put on the ledger', () => {
   });
 
   it('approves only its own call when the rehearsal was of another one', async () => {
-    const { tx } = await run({ status: 'FAILED', diagnosticEventsXdr: [says(2)] }, [approval(other)]);
+    const { tx } = await run({ status: 'FAILED', diagnosticEventsXdr: [says(CONTRACT, 2)] }, [approval(other)]);
     expect(tx.operations[0]!.auth!.map((a) => a.toXdr('base64'))).toEqual([approval(args).toXdr('base64')]);
   });
 
   it('counts only if the ledger shows this very refusal', async () => {
-    expect((await run({ status: 'FAILED', diagnosticEventsXdr: [says(12)] })).hash).toBeUndefined();
+    expect((await run({ status: 'FAILED', diagnosticEventsXdr: [says(CONTRACT, 12)] })).hash).toBeUndefined();
     expect((await run({ status: 'FAILED' })).hash).toBeUndefined();
-    expect((await run({ status: 'SUCCESS', diagnosticEventsXdr: [says(2)] })).hash).toBeUndefined();
-    expect((await run({ status: 'FAILED', diagnosticEventsXdr: [says(2)] }, [], 'ERROR')).hash).toBeUndefined();
+    expect((await run({ status: 'SUCCESS', diagnosticEventsXdr: [says(CONTRACT, 2)] })).hash).toBeUndefined();
+    expect(
+      (await run({ status: 'FAILED', diagnosticEventsXdr: [says(CONTRACT, 2)] }, [], 'ERROR')).hash,
+    ).toBeUndefined();
   });
 });
 
