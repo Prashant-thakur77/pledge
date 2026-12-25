@@ -111,7 +111,7 @@ const context = (chain: unknown) =>
     },
     chain,
     friendbot: 'http://127.0.0.1:1',
-    relay: async () => ({ success: false, error: 'offline' }),
+    relay: async () => ({ success: false, why: 'down', error: 'offline' }),
     demo: { binder: Keypair.random(), treasury: Keypair.random(), seller: Keypair.random(), invoiceKey },
     allow: async () => true,
   }) as unknown as Context;

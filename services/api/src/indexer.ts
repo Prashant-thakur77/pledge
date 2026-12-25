@@ -46,20 +46,44 @@ export async function markLoadTests(db: Db, sellers: readonly string[] = []): Pr
   ]);
 }
 
+/** Ledgers whose events the RPC had dropped before this service read them. */
+export interface Gap {
+  after: number;
+  before: number;
+  found_at: string;
+}
+
+/** The next page of events. */
+async function next(db: Db, rpc: Rpc, contract: string, startLedger: number, cursor: string | undefined) {
+  if (cursor) {
+    try {
+      return await rpc.events(contract, { cursor }, PAGE);
+    } catch (e) {
+      // The RPC keeps about a week of events, and takes no cursor from before that. A service that slept longer would
+      // never read again, so it goes on from the oldest event there is, and says which ones it missed.
+      const { oldestLedger } = await rpc.health().catch(() => {
+        throw e;
+      });
+      const after = ledgerOf(cursor);
+      if (after >= oldestLedger) throw e;
+      const gap: Gap = { after, before: oldestLedger + 1, found_at: new Date().toISOString() };
+      console.error(`The events between ledgers ${gap.after} and ${gap.before} are gone from the RPC.`);
+      await db.batch([
+        ["INSERT INTO meta VALUES ('gap', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify(gap)],
+      ]);
+    }
+  }
+  // It refuses to start before the oldest ledger it has.
+  const { oldestLedger } = await rpc.health();
+  return rpc.events(contract, { startLedger: Math.max(startLedger, oldestLedger + 1) }, PAGE);
+}
+
 /** Copies new contract events into the database. */
 export async function sync(db: Db, rpc: Rpc, contract: string, startLedger: number, maxPages = 5): Promise<Progress> {
   let cursor = (await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'cursor'"))?.v;
   let count = 0;
   for (let page = 1; ; page++) {
-    let from: { cursor: string } | { startLedger: number };
-    if (cursor) {
-      from = { cursor };
-    } else {
-      // The RPC keeps about a week of events and refuses to start earlier.
-      const { oldestLedger } = await rpc.health();
-      from = { startLedger: Math.max(startLedger, oldestLedger + 1) };
-    }
-    const batch = await rpc.events(contract, from, PAGE);
+    const batch = await next(db, rpc, contract, startLedger, cursor);
     const events = batch.events.map(readEvent).filter((e) => e !== undefined);
     await store(db, rpc, contract, events, batch.cursor);
     count += events.length;

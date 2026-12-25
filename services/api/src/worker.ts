@@ -4,7 +4,7 @@ import deployment from '../../../deployments/testnet.json' with { type: 'json' }
 import { createApp } from './app.ts';
 import { payOldest } from './buyer.ts';
 import { Chain } from './chain.ts';
-import type { Context } from './context.ts';
+import type { Context, Deployment } from './context.ts';
 import type { Db, Value } from './db.ts';
 import { markLoadTests, sync } from './indexer.ts';
 import { keep } from './keeper.ts';
@@ -71,7 +71,11 @@ const kept: Context['kept'] = {
 
 let ready: Context | undefined;
 let sponsor: Relay | undefined;
-/** One relay for the service's own key, so that every call it pays for waits its turn for the sequence number. */
+/**
+ * One relay for the service's own key in each copy of the Worker, so that the calls of that copy wait their turn for the
+ * sequence number. Another copy may use the key at the same moment. The network then turns one call away, and the relay
+ * makes it again.
+ */
 const sponsorOf = (env: Env) =>
   env.SPONSOR_SECRET
     ? (sponsor ??= sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), keyOf(env.SPONSOR_SECRET)))
@@ -79,7 +83,7 @@ const sponsorOf = (env: Env) =>
 /** Built once for every copy of the Worker. */
 function context(env: Env): Context {
   return (ready ??= {
-    deployment,
+    deployment: deployment as Deployment,
     rpcUrl: env.RPC_URL,
     friendbot: 'https://friendbot.stellar.org',
     db: d1(env),

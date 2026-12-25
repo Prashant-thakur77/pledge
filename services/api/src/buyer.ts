@@ -19,6 +19,8 @@ const LOSS_SHOWS = 86_400;
 const MOST = 50_0000000n;
 const OPEN = `${Status.Pledged}, ${Status.PartiallyPaid}`;
 
+const leftOn = (r: Pick<Row, 'owed' | 'paid'>) => BigInt(r.owed) - BigInt(r.paid);
+
 interface Contracts {
   registry: string;
   tokens: { USDC: string };
@@ -57,9 +59,10 @@ export async function payOldest(
       tokens.USDC,
     );
     const before = new Date((now - BUSY) * 1000).toISOString();
+    // Those that nobody pays are left out here, or a few of them would take every turn below for good.
     return rows
       .slice(STAY_OPEN)
-      .filter((r) => r.registered_at < before)
+      .filter((r) => r.registered_at < before && leftOn(r) <= MOST)
       .reverse();
   };
   const jobs: [pool: string, close: string, rows: Row[]][] = [];
@@ -70,10 +73,12 @@ export async function payOldest(
       cover,
       'end',
       await db.all<Row>(
-        `SELECT key, owed, paid FROM records WHERE owner = ? AND ${TEST} AND due < ? ORDER BY due LIMIT ?`,
+        `SELECT key, owed, paid FROM records WHERE owner = ? AND ${TEST} AND due < ?
+           AND CAST(owed AS INTEGER) - CAST(paid AS INTEGER) <= ? ORDER BY due LIMIT ?`,
         cover,
         tokens.USDC,
         now - LOSS_SHOWS,
+        Number(MOST),
         limit,
       ),
     ]);
@@ -84,11 +89,10 @@ export async function payOldest(
     jobs.flatMap(([pool, close, rows]) => (rows[i] ? [{ pool, close, row: rows[i] }] : [])),
   ).flat();
   for (const { pool, close, row } of turns) {
-    const left = BigInt(row.owed) - BigInt(row.paid);
-    if (left > MOST || seen.has(row.key) || seen.size >= limit) continue;
+    if (seen.has(row.key) || seen.size >= limit) continue;
     seen.add(row.key);
     const key = xdr.ScVal.scvBytes(Buffer.from(row.key, 'hex'));
-    const pay = invoke(registry, 'pay', address(treasury.publicKey()), key, i128(left), address(tokens.USDC));
+    const pay = invoke(registry, 'pay', address(treasury.publicKey()), key, i128(leftOn(row)), address(tokens.USDC));
     const result = await chain
       .signed(pay, treasury)
       .then(relay, (e: Error) => ({ success: false as const, error: e.message.split('\n')[0]! }));

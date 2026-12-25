@@ -233,7 +233,7 @@ describe('people who mean harm', () => {
     const app = make({
       db: openSqlite(),
       demo: { binder: Keypair.random() },
-      relay: async () => ({ success: false, error: 'offline' }),
+      relay: async () => ({ success: false, why: 'down', error: 'offline' }),
     });
     const size = nativeToScVal(50_000_000, { type: 'u32' });
     const func = invoke(REGISTRY, 'bind', address(BUYER), nativeToScVal(0, { type: 'u32' }), size).toXdr('base64');

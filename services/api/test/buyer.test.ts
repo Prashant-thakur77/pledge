@@ -127,6 +127,16 @@ describe('payOldest', () => {
     expect(sent).toEqual(['pay 1 100000000', 'cover end 1']);
   });
 
+  it('is not held up by large invoices that it never pays', async () => {
+    const large = { owed: 51_0000000n };
+    lists.positions = range(STAY_OPEN + 4);
+    for (const n of lists.positions) await invoice(db, n, n > STAY_OPEN + 1 ? large : {});
+    for (const n of [101, 102, 103]) await invoice(db, n, { ...large, owner: COVER, due: NOW - 9 * DAY });
+    await invoice(db, 104, { owed: 90_0000000n, paid: 80_0000000n, status: 2, owner: COVER, due: NOW - 2 * DAY });
+    await run();
+    expect(sent.filter((s) => s.startsWith('pay'))).toEqual(['pay 9 100000000', 'pay 104 100000000']);
+  });
+
   it('goes on after a payment that fails', async () => {
     lists.positions = range(STAY_OPEN + 2);
     for (const n of lists.positions) await invoice(db, n);

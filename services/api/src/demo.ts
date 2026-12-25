@@ -9,14 +9,16 @@ import {
   identifierHash,
   parseChave,
   parseIndiaQr,
+  signerOf,
   toHex,
   tokenMeaning,
 } from '@pledge/sdk';
-import { nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { testGstin, testQr } from '../../../scripts/lib/invoices.ts';
-import { address, codeOf, i128, invoke, readCall, signerOf, type Submission } from './chain.ts';
+import { address, codeOf, i128, invoke, readCall, type Submission } from './chain.ts';
 import type { Context } from './context.ts';
 import { type Db, type Statement, first } from './db.ts';
+import { BadRequest } from './http.ts';
 import { type RelayResult, onItsWay } from './relay.ts';
 
 /** Enough for several demo invoices, which are worth about 10 USDC each. */
@@ -31,6 +33,8 @@ export const OFFERS_PER_DAY = 400;
 export const REQUESTS_PER_VISITOR = 30;
 /** While the database cannot note a gift, the treasury gives only what it holds above this. */
 export const KEEP_BACK = 10_000_0000000n;
+/** A gift that was cut off or got no clear answer cannot arrive after this: its approval is valid for about ten minutes. */
+export const GIFT_IS_OPEN_MS = 15 * 60_000;
 
 const digits = (n: number) => Array.from({ length: n }, () => randomInt(10)).join('');
 
@@ -84,24 +88,22 @@ export function demoInvoice(country: 'IN' | 'BR', total: number, invoiceKey: str
   return { country, document, identifier };
 }
 
+/** A demo helper that did not get as far as sending anything. */
+const no = (error: string): RelayResult => ({ success: false, why: 'rejected', error });
+
 /** Adds the binder's signature to a visitor's `bind` call and sends it. */
 export async function demoBind(ctx: Context, call: Submission, identifier: string): Promise<RelayResult> {
   const { deployment, demo, chain } = ctx;
   const bind = readCall(call.func);
-  if (!demo || bind?.contract !== deployment.registry || bind.fn !== 'bind') {
-    return { success: false, error: 'This is not a link request.' };
-  }
+  if (!demo || bind?.contract !== deployment.registry || bind.fn !== 'bind') return no('This is not a link request.');
   // A number here would become the length of an array, and could take all the memory there is.
-  const hash = bind.args[2];
-  if (hash?.type !== 'scvBytes' || hash.bytes.value.length !== 32)
-    return { success: false, error: 'This is not a link request.' };
-  const jurisdiction = scValToNative(bind.args[1]!) as unknown;
-  if (!isMadeUp(Number(jurisdiction), identifier)) {
-    return { success: false, error: 'The demo only links made-up identifiers, to protect real companies.' };
-  }
-  if (toHex(identifierHash(fromHex(deployment.id_salt), identifier)) !== toHex(hash.bytes.value)) {
-    return { success: false, error: 'The identifier does not match the request.' };
-  }
+  const [, jurisdiction, hash] = bind.args;
+  if (jurisdiction?.type !== 'scvU32' || hash?.type !== 'scvBytes' || hash.bytes.value.length !== 32)
+    return no('This is not a link request.');
+  if (!isMadeUp(jurisdiction.u32, identifier))
+    return no('The demo only links made-up identifiers, to protect real companies.');
+  if (toHex(identifierHash(fromHex(deployment.id_salt), identifier)) !== toHex(hash.bytes.value))
+    return no('The identifier does not match the request.');
   const binder = demo.binder.publicKey();
   const auth = await Promise.all(
     call.auth.map(async (entry) => {
@@ -112,7 +114,7 @@ export async function demoBind(ctx: Context, call: Submission, identifier: strin
         subInvocations.length === 0 &&
         approved.contractFn.toXdr('base64') ===
           (call.func as { invokeContract: { toXdr(f: 'base64'): string } }).invokeContract.toXdr('base64');
-      if (!exact) throw new TypeError('The binder was asked to approve something else.');
+      if (!exact) throw new BadRequest('The binder was asked to approve something else.');
       return chain.sign(entry, demo.binder);
     }),
   );
@@ -129,7 +131,7 @@ export async function demoOffer(
 ): Promise<RelayResult & { key?: string; seller?: string; document?: string; due?: number }> {
   const { demo, chain, deployment, relay } = ctx;
   const gstin = deployment.showcase?.seller_gstin;
-  if (!demo || !gstin) return { success: false, error: 'The demo seller is not available.' };
+  if (!demo || !gstin) return no('The demo seller is not available.');
   const seller = address(demo.seller.publicKey());
   // The cover pool risks a set share of its money on one seller, and every visitor's claim is on this one. Small amounts leave room for many.
   const total = soon ? randomInt(25_000, 35_000) : randomInt(40_000, 150_000);
@@ -147,8 +149,14 @@ export async function demoOffer(
     ),
   );
   if (!registered.success) return registered;
-  // The relay may answer before the ledger closes.
-  await chain.server.pollTransaction(registered.hash, { attempts: 20 });
+  // The relay may answer before the ledger closes, and an invoice that is not in the register cannot be offered.
+  const made = await chain.server.pollTransaction(registered.hash, { attempts: 20 }).catch(() => undefined);
+  if (made?.status !== 'SUCCESS')
+    return no(
+      made?.status === 'FAILED'
+        ? "The register did not take the demo seller's invoice. Try again in a minute."
+        : "The network is slow, and the demo seller's invoice is not in the register yet. Try again in a minute.",
+    );
   const key = parseIndiaQr(document).key;
   const ask = xdr.ScVal.scvMap(
     [
@@ -182,13 +190,19 @@ const countOne = async (db: Db, what: string, day: string, most: number): Promis
     most,
   )) !== undefined;
 
-/** Notes a gift before it is paid, so that two requests at once cannot both be. Says why not, or answers how to take the note back. */
+/**
+ * Notes a gift before it is paid, so that two requests at once cannot both be. Says why not, or answers how to end the
+ * note. One that stays without a transaction belongs to a gift that was cut off, or that got no clear answer. Once that
+ * can no longer arrive, an account that is still `empty` may ask again.
+ */
 async function noteGift(
   db: Db,
   account: string,
   visitor: string,
+  empty: () => Promise<boolean>,
 ): Promise<{ refused: string } | { undo: () => Promise<void>; paid: (tx: string) => Promise<void> }> {
-  const at = new Date().toISOString();
+  const now = Date.now();
+  const at = new Date(now).toISOString();
   const day = at.slice(0, 10);
   const who = nameToday(visitor, day);
   const noted = await first(
@@ -201,11 +215,19 @@ async function noteGift(
     GIFTS_PER_DAY,
   );
   if (!noted) {
-    return {
-      refused: (await first(db, 'SELECT 1 FROM faucet WHERE account = ?', account))
-        ? 'Each account gets test money once. Use another account to go on.'
-        : 'The demo treasury is empty for today.',
-    };
+    const old = await first<{ at: string; tx: string }>(db, 'SELECT at, tx FROM faucet WHERE account = ?', account);
+    if (!old) return { refused: 'The demo treasury is empty for today.' };
+    const over = !old.tx && old.at < new Date(now - GIFT_IS_OPEN_MS).toISOString() && (await empty());
+    const mine =
+      over &&
+      (await first(
+        db,
+        "UPDATE faucet SET at = ? WHERE account = ? AND tx = '' AND at = ? RETURNING account",
+        at,
+        account,
+        old.at,
+      ));
+    if (!mine) return { refused: 'Each account gets test money once. Use another account to go on.' };
   }
   const forget: Statement = ['DELETE FROM faucet WHERE account = ?', account];
   if (!(await countOne(db, who, day, GIFTS_PER_VISITOR))) {
@@ -245,41 +267,50 @@ export const requestsOver = async (db: Db, visitor: string): Promise<boolean> =>
 /** Gives an account test money, once. */
 export async function demoFund(ctx: Context, account: string, visitor = 'local'): Promise<RelayResult> {
   const { db, demo, chain, deployment } = ctx;
-  if (!demo) return { success: false, error: 'The demo treasury is not available.' };
+  if (!demo) return no('The demo treasury is not available.');
   const {
     tokens: { USDC },
     smart_account,
   } = deployment;
   // Anyone can make up the address of a contract. Only a passkey account that was really made gets money.
-  if (account.startsWith('C') && smart_account && !(await runs(ctx, account, smart_account.wasm_hash))) {
-    return { success: false, error: 'There is no passkey account at this address.' };
-  }
-  const note = await noteGift(db, account, visitor).catch((e) => (console.error(e), undefined));
-  if (note && 'refused' in note) return { success: false, error: note.refused };
-  let result: RelayResult;
-  try {
-    const holds = (who: string) => chain.read<bigint>(invoke(USDC, 'balance', address(who)));
-    // Without a note of earlier gifts, only an empty account may have one, and the treasury keeps a reserve.
-    if (!note && (await holds(account)) > 0n) return { success: false, error: 'This account already has test money.' };
-    if (!note && (await holds(demo.treasury.publicKey())) - GIFT < KEEP_BACK)
-      return { success: false, error: 'The demo treasury is empty for today.' };
-    result = onItsWay(
-      await ctx.relay(
-        await chain.signed(
-          invoke(USDC, 'transfer', address(demo.treasury.publicKey()), address(account), i128(GIFT)),
-          demo.treasury,
-        ),
-      ),
+  if (account.startsWith('C') && smart_account && !(await runs(ctx, account, smart_account.wasm_hash)))
+    return no('There is no passkey account at this address.');
+  const holds = (who: string) => chain.read<bigint>(invoke(USDC, 'balance', address(who)));
+  const empty = () =>
+    holds(account).then(
+      (n) => n === 0n,
+      () => false,
     );
-  } catch (e) {
+  const note = await noteGift(db, account, visitor, empty).catch((e) => (console.error(e), undefined));
+  if (note && 'refused' in note) return no(note.refused);
+  /** The approved payment, or why there is none. */
+  const approve = async (): Promise<Submission | string> => {
+    // Without a note of earlier gifts, only an empty account may have one, and the treasury keeps a reserve.
+    if (!note && (await holds(account)) > 0n) return 'This account already has test money.';
+    if (!note && (await holds(demo.treasury.publicKey())) - GIFT < KEEP_BACK)
+      return 'The demo treasury is empty for today.';
+    const pay = invoke(USDC, 'transfer', address(demo.treasury.publicKey()), address(account), i128(GIFT));
+    return chain.signed(pay, demo.treasury);
+  };
+  const call = await approve().catch((e: unknown) => {
     const text = e instanceof Error ? e.message : String(e);
     // The token numbers its errors itself. A page would read a bare number as one of the register's.
     const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1];
-    result = { success: false, error: (code && tokenMeaning(Number(code))) || text.split('\n')[0]! };
+    return (code && tokenMeaning(Number(code))) || text.split('\n')[0]!;
+  });
+  const result = typeof call === 'string' ? no(call) : onItsWay(await ctx.relay(call));
+  const settle = (work?: Promise<void>) => work?.catch((e) => console.error(e));
+  if (result.success) {
+    await settle(note?.paid(result.hash));
+    return result;
   }
-  // The first relayer sent the money and could not say so. It must not be sent twice, and there is no transaction to name.
-  if (!result.success && result.earlier) return { success: true, hash: '', status: 'sent earlier' };
-  if (note) await (result.success ? note.paid(result.hash) : note.undo()).catch((e) => console.error(e));
+  // The first relayer sent the money and could not say so. There is no transaction to name.
+  if (result.why === 'earlier') {
+    await settle(note?.paid('sent earlier'));
+    return { success: true, hash: '', status: 'sent earlier' };
+  }
+  // A new gift would carry a new approval. So while this one may still arrive, the note stays, and nobody signs another.
+  if (result.why !== 'lost') await settle(note?.undo());
   return result;
 }
 

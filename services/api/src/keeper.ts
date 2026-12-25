@@ -5,12 +5,12 @@
 // service pays their fees from its testnet key.
 import { xdr } from '@stellar/stellar-sdk';
 import { invoke } from './chain.ts';
-import { Level } from '@pledge/sdk';
+import { Level, Status } from '@pledge/sdk';
 import { type Db, first } from './db.ts';
 import type { Relay } from './relay.ts';
 
-const PLEDGED = 1;
-const PARTIALLY_PAID = 2;
+/** Financed, and not all of it paid. */
+const OPEN: Status[] = [Status.Pledged, Status.PartiallyPaid];
 /** Ledger time can trail the clock, so a due date counts as passed a little later. */
 const MARGIN = 300;
 /** Being paid by the date can only be seen while the date is still ahead, so an invoice this close to it goes first. */
@@ -45,9 +45,9 @@ export async function keep(db: Db, relay: Relay, passport: string, options: Keep
   const watched = (await startOver(db, passport, skip)) + (await watchNew(db, new Set(skip), page));
   await tryAgainTomorrow(db, new Date(now * 1000).toISOString().slice(0, 10));
 
-  const due = await db.all<{ key: string; status: number; late: number; record: number; due: number | null }>(
+  const due = await db.all<{ key: string; status: number; late: number; record: Status; due: number | null }>(
     `SELECT w.key, w.status, w.late, r.status AS record, r.due FROM watch w JOIN records r ON r.key = w.key
-     WHERE w.tries < ? AND r.level > ${Level.Unverified} AND (w.status <> r.status OR (r.status IN (${PLEDGED}, ${PARTIALLY_PAID}) AND r.due < ? AND w.late = 0))
+     WHERE w.tries < ? AND r.level > ${Level.Unverified} AND (w.status <> r.status OR (r.status IN (${OPEN.join()}) AND r.due < ? AND w.late = 0))
      ORDER BY w.status = -1, coalesce(r.due BETWEEN ? AND ?, 0) DESC, CASE WHEN r.due BETWEEN ? AND ? THEN r.due END, r.registered_at DESC, w.key LIMIT ?`,
     MAX_TRIES,
     now - MARGIN,
@@ -62,11 +62,7 @@ export async function keep(db: Db, relay: Relay, passport: string, options: Keep
   for (const row of due) {
     const result = await relay(observeCall(passport, row.key));
     if (result.success) {
-      const late =
-        row.late ||
-        ((row.record === PLEDGED || row.record === PARTIALLY_PAID) && row.due !== null && row.due < now - MARGIN)
-          ? 1
-          : 0;
+      const late = row.late || (OPEN.includes(row.record) && row.due !== null && row.due < now - MARGIN) ? 1 : 0;
       await db.batch([
         [
           'UPDATE watch SET status = ?, late = ?, tries = 0, at = ?, tx = ? WHERE key = ?',
@@ -79,7 +75,7 @@ export async function keep(db: Db, relay: Relay, passport: string, options: Keep
       ]);
       kept.observed.push({ key: row.key, tx: result.hash });
     } else {
-      refused ||= result.refused === true;
+      refused ||= result.why === 'refused' || result.why === 'earlier';
       kept.failed.push({ key: row.key, error: result.error });
     }
   }

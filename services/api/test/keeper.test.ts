@@ -108,7 +108,7 @@ describe('keep', () => {
     await invoice(db, 1, {});
     const { relay, asked } = fakeRelay(() => ({
       success: false,
-      refused: true,
+      why: 'refused',
       error: 'The contract refused this call with its error 4.',
     }));
     for (let i = 0; i < 7; i++) await keep(db, relay, PASSPORT, { now: NOW });
@@ -129,7 +129,7 @@ describe('keep', () => {
 
   it('does not give up on any invoice because the network was down', async () => {
     for (const n of [1, 2]) await invoice(db, n, {});
-    const down = fakeRelay(() => ({ success: false, error: 'relayer answered 502' }));
+    const down = fakeRelay(() => ({ success: false, why: 'lost', error: 'relayer answered 502' }));
     for (let i = 0; i < 9; i++) await keep(db, down.relay, PASSPORT, { now: NOW });
     expect(down.asked).toHaveLength(18);
     const { relay, asked } = fakeRelay();
@@ -139,7 +139,9 @@ describe('keep', () => {
     await invoice(db, 1, { status: 3 });
     await invoice(db, 2, { status: 3 });
     const partly = fakeRelay((k) =>
-      k === key(1) ? { success: false, error: 'odd' } : { success: true, hash: 'h', status: 'confirmed' },
+      k === key(1)
+        ? { success: false, why: 'rejected', error: 'odd' }
+        : { success: true, hash: 'h', status: 'confirmed' },
     );
     await keep(db, partly.relay, PASSPORT, { now: NOW });
     expect(await db.all('SELECT tries FROM watch ORDER BY key')).toEqual([{ tries: 1 }, { tries: 0 }]);

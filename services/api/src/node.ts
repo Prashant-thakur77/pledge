@@ -21,7 +21,7 @@ import { tidy } from './tidy.ts';
 
 if (existsSync(`${root}.env`)) process.loadEnvFile(`${root}.env`);
 const name = networkArg();
-const deployment = loadDeployment(name) as unknown as Context['deployment'];
+const deployment = loadDeployment(name);
 const keys = loadKeys(name);
 const { rpcUrl, friendbot, passphrase } = networks[name];
 const signer = (role: Parameters<typeof keys.account>[0]) => keyOf(keys.account(role).secret());
@@ -71,7 +71,7 @@ const port = Number(process.argv[3] ?? 8787);
 serve({ fetch: app.fetch, port }, () => console.log(`Running against ${name} on http://localhost:${port}`));
 
 // On testnet the hosted service keeps the passport; elsewhere this one does.
-const passport = name !== 'testnet' && typeof deployment.passport === 'string' ? deployment.passport : undefined;
+const passport = name !== 'testnet' ? deployment.passport : undefined;
 // It pays from the same account as the visitors' calls, so it must share their relay: two would use the same sequence number.
 const update = () =>
   markLoadTests(context.db, deployment.load_test_sellers)

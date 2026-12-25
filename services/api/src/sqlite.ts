@@ -1,36 +1,58 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { Db } from './db.ts';
 
-const schema = new URL('../migrations/0001_init.sql', import.meta.url);
-const later = ['0002_list_indexes.sql', '0003_watch.sql'].map((f) => new URL(`../migrations/${f}`, import.meta.url));
-/** Changes a table, so it runs once. */
-const visitors = new URL('../migrations/0004_visitors.sql', import.meta.url);
+/** The migrations that D1 runs too, in their order. A file's number is the version of the schema after it. */
+const folder = new URL('../migrations/', import.meta.url);
+const migrations = readdirSync(folder)
+  .filter((f) => /^\d+.*\.sql$/.test(f))
+  .sort()
+  .map((f) => ({ version: parseInt(f, 10), file: new URL(f, folder) }));
+
+/** The version of a schema. Databases made before the number was written down are known by their tables. */
+function versionOf(db: DatabaseSync): number {
+  const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  if (user_version) return user_version;
+  const has = (table: string) => db.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(table) !== undefined;
+  // The second and the third migration can run again without harm.
+  const version = has('gifts') ? 4 : has('events') ? 1 : 0;
+  db.exec(`PRAGMA user_version = ${version}`);
+  return version;
+}
+
+/** Runs a group of statements whole or not at all. */
+function atomically(db: DatabaseSync, work: () => void) {
+  db.exec('BEGIN');
+  try {
+    work();
+    db.exec('COMMIT');
+  } catch (e) {
+    // SQLite ends the transaction itself after some errors, and then this fails too. The first error is the one to report.
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      /* already ended */
+    }
+    throw e;
+  }
+}
 
 export function openSqlite(path = ':memory:'): Db {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL');
-  const fresh = db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'events'").all().length === 0;
-  if (fresh) db.exec(readFileSync(schema, 'utf8'));
-  for (const file of later) db.exec(readFileSync(file, 'utf8'));
-  if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'gifts'").all().length === 0)
-    db.exec(readFileSync(visitors, 'utf8'));
+  const before = versionOf(db);
+  for (const { version, file } of migrations) {
+    if (version > before)
+      atomically(db, () => {
+        db.exec(readFileSync(file, 'utf8'));
+        db.exec(`PRAGMA user_version = ${version}`);
+      });
+  }
   return {
     all: async (sql, ...args) => db.prepare(sql).all(...args) as never,
-    batch: async (statements) => {
-      db.exec('BEGIN');
-      try {
+    batch: async (statements) =>
+      atomically(db, () => {
         for (const [sql, ...args] of statements) db.prepare(sql).run(...args);
-        db.exec('COMMIT');
-      } catch (e) {
-        // SQLite ends the transaction itself after some errors, and then this fails too. The first error is the one to report.
-        try {
-          db.exec('ROLLBACK');
-        } catch {
-          /* already ended */
-        }
-        throw e;
-      }
-    },
+      }),
   };
 }

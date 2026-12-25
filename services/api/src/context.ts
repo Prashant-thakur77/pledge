@@ -1,32 +1,15 @@
 import type { Keypair } from '@stellar/stellar-sdk';
+import type { Deployment } from '../../../scripts/lib/deployment.ts';
 import type { Chain } from './chain.ts';
 import type { Db } from './db.ts';
 import type { PaidCheck } from './paid.ts';
 import type { Relay } from './relay.ts';
 import type { Rpc } from './rpc.ts';
 
-/** Public facts about the deployment that the site needs. */
-export interface Deployment {
-  network: string;
-  passphrase: string;
-  ledger: number;
-  registry: string;
-  tokens: { USDC: string; EURC: string };
-  usdc_issuer: string;
-  id_salt: string;
-  showcase?: { seller_gstin: string };
-  load_test_sellers?: string[];
-  smart_account?: { wasm_hash: string; webauthn_verifier: string };
-  /** Contracts built on the registry: the notes factory, the code of each note, and the vault. */
-  notes?: string;
-  note_wasm_hash?: string;
-  vault?: string;
-  /** The EXAMPLE lending apps. */
-  lenders?: Record<'alone' | 'shared', string[]>;
-  [other: string]: unknown;
-}
+export type { Deployment };
 
 export interface Context {
+  /** Public facts about the deployment, which the site needs too. */
   deployment: Deployment;
   rpcUrl: string;
   friendbot: string;

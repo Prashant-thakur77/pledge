@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import type { Context } from '../src/context.ts';
 import type { Db } from '../src/db.ts';
@@ -116,5 +116,62 @@ describe('sync', () => {
     expect(one.record).toMatchObject({ paid: '400' });
     expect(one.events).toHaveLength(4);
     expect(await db.all('SELECT * FROM records')).toHaveLength(0);
+  });
+
+  describe('after a long sleep', () => {
+    /** The RPC has dropped everything up to `oldest`, and refuses a cursor from before it. */
+    const forgetful = (latest: number, oldest: number): Rpc => {
+      const rpc = fakeRpc(latest);
+      return {
+        ...rpc,
+        health: async () => ({ latestLedger: latest, oldestLedger: oldest }),
+        events: async (contract: string, from: { cursor?: string; startLedger?: number }) => {
+          const start = from.cursor ? Number(BigInt(from.cursor.split('-')[0]!) >> 32n) : from.startLedger!;
+          if (start <= oldest) throw new Error('RPC getEvents: startLedger must be within the ledger range');
+          return rpc.events(contract, from.cursor ? { cursor: from.cursor } : { cursor: id(start - 1, 9) }, 100);
+        },
+      } as unknown as Rpc;
+    };
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+    const health = async () => {
+      const ctx = { db, rpc: fakeRpc(14), deployment: { registry: 'C', ledger: 5 }, allow: async () => true };
+      const r = await createApp(() => ctx as unknown as Context).request('/api/health');
+      return (await r.json()) as { ok: boolean; gap?: object };
+    };
+
+    it('goes on from the oldest events there are, and says which ones it missed', async () => {
+      await sync(db, fakeRpc(11), 'C', 5);
+      expect(await record()).toMatchObject({ status: 0 });
+      expect(await sync(db, forgetful(14, 12), 'C', 5)).toMatchObject({ events: 2, complete: true });
+      expect(await record()).toMatchObject({ status: 2, paid: '400' });
+      expect(await health()).toMatchObject({ ok: true, gap: { after: 11, before: 13 } });
+      // It does not start over the next time.
+      expect(await sync(db, forgetful(14, 12), 'C', 5)).toMatchObject({ events: 0, complete: true });
+    });
+
+    it('does not take every error of the RPC for that', async () => {
+      await sync(db, fakeRpc(14), 'C', 5);
+      const broken = {
+        ...fakeRpc(14),
+        events: async () => {
+          throw new Error('RPC getEvents: HTTP 503');
+        },
+      } as unknown as Rpc;
+      await expect(sync(db, broken, 'C', 5)).rejects.toThrow('503');
+      expect(await health()).not.toHaveProperty('gap');
+    });
+
+    it('is seen in the health of the service', async () => {
+      expect(await health()).toEqual({ ok: false });
+      await sync(db, fakeRpc(14), 'C', 5);
+      expect(await health()).toMatchObject({ ok: true });
+      await db.batch([["UPDATE meta SET v = ? WHERE k = 'synced_at'", String(Date.now() - 16 * 60_000)]]);
+      expect(await health()).toMatchObject({ ok: false });
+    });
   });
 });

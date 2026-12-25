@@ -3,13 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { Account, Keypair, SorobanDataBuilder, StrKey, xdr } from '@stellar/stellar-sdk';
 import { randomBytes } from 'node:crypto';
 import deployment from '../../../deployments/testnet.json' with { type: 'json' };
-import { REFUSALS_PER_DAY, createApp, network } from '../src/app.ts';
+import { createApp } from '../src/app.ts';
 import { Chain, address, i128, invoke, readCall } from '../src/chain.ts';
 import type { Context } from '../src/context.ts';
 import type { Db, Statement } from '../src/db.ts';
 import { GIFT, GIFTS_PER_DAY, GIFTS_PER_VISITOR, KEEP_BACK, OFFERS_PER_VISITOR } from '../src/demo.ts';
+import { network } from '../src/http.ts';
 import { markLoadTests } from '../src/indexer.ts';
 import { sponsorRelay } from '../src/relay.ts';
+import { REFUSALS_PER_DAY } from '../src/routes/notices.ts';
 import { openSqlite } from '../src/sqlite.ts';
 import { signedBy } from './signed.ts';
 
@@ -237,7 +239,9 @@ describe('gifts of test money', () => {
 
   it('do not count when the transfer failed', async () => {
     const db = openSqlite();
-    const app = serve(context({ db, chain: chain(), relay: async () => ({ success: false, error: 'busy' }) }));
+    const app = serve(
+      context({ db, chain: chain(), relay: async () => ({ success: false, why: 'down', error: 'busy' }) }),
+    );
     for (let i = 0; i < GIFTS_PER_VISITOR + 5; i++)
       expect(await (await post(app, '/api/demo/fund', { account: anyone() }, '1.2.3.4')).json()).toMatchObject({
         error: 'busy',

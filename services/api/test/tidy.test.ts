@@ -116,7 +116,7 @@ describe('tidy', () => {
     const flaky: Relay = async (call) => {
       if (first) {
         first = false;
-        return { success: false, error: 'no' };
+        return { success: false, why: 'rejected', error: 'no' };
       }
       return relay(call);
     };

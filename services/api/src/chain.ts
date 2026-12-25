@@ -11,10 +11,7 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
-import { type ErrorCode, ERRORS, meaningOf, refusalOf, toHex } from '@pledge/sdk';
-
-/** Simulations need a source account, but not an existing one. */
-const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
+import { type ErrorCode, ERRORS, NOBODY, hostCall, meaningOf, refusalOf, toHex } from '@pledge/sdk';
 
 export interface Submission {
   func: xdr.HostFunction;
@@ -35,30 +32,10 @@ export function readCall(func: xdr.HostFunction): Call | undefined {
 }
 
 export const invoke = (contract: string, fn: string, ...args: xdr.ScVal[]): xdr.HostFunction =>
-  xdr.HostFunction.hostFunctionTypeInvokeContract(
-    new xdr.InvokeContractArgs({
-      contractAddress: Address.fromString(contract).toScAddress(),
-      functionName: fn,
-      args,
-    }),
-  );
+  hostCall(contract, fn, args);
 
 export const address = (a: string) => Address.fromString(a).toScVal();
 export const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
-
-/** The account an authorization entry speaks for. */
-export function signerOf(entry: xdr.SorobanAuthorizationEntry): string | undefined {
-  const c = entry.credentials;
-  const named =
-    c.type === 'sorobanCredentialsAddress'
-      ? c.address
-      : c.type === 'sorobanCredentialsAddressV2'
-        ? c.addressV2
-        : c.type === 'sorobanCredentialsAddressWithDelegates'
-          ? c.addressWithDelegates.addressCredentials
-          : undefined;
-  return named && Address.fromScAddress(named.address).toString();
-}
 
 /** The network did not answer. That is not a no, so nothing may report it as one. */
 export class NoAnswer extends Error {
