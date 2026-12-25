@@ -14,7 +14,7 @@ import { markLoadTests, sync } from './indexer.ts';
 import { keep } from './keeper.ts';
 import { keyOf } from './key.ts';
 import { PaidCheck, facilitatorAt } from './paid.ts';
-import { channelsRelay, sponsorRelay } from './relay.ts';
+import { channelsRelay, sponsorRelay, withBackup } from './relay.ts';
 import { Rpc } from './rpc.ts';
 import { openSqlite } from './sqlite.ts';
 import { tidy } from './tidy.ts';
@@ -26,6 +26,7 @@ const keys = loadKeys(name);
 const { rpcUrl, friendbot, passphrase } = networks[name];
 const signer = (role: Parameters<typeof keys.account>[0]) => keyOf(keys.account(role).secret());
 const chain = new Chain(rpcUrl, passphrase);
+const sponsor = sponsorRelay(chain, signer('deployer'));
 const { RELAYER_URL, RELAYER_API_KEY, INDEXER_DB_URL, X402_FACILITATOR_URL, CHECK_API_PRICE_USD } = process.env;
 
 const context: Context = {
@@ -35,9 +36,10 @@ const context: Context = {
   db: openSqlite(INDEXER_DB_URL || `${root}.local/${name}-${deployment.registry.slice(0, 8)}.db`),
   rpc: new Rpc(rpcUrl),
   chain,
+  // As on the live site: when the outside relayer is down, the service pays the fee from its own testnet key.
   relay: name === 'testnet' && RELAYER_API_KEY
-    ? channelsRelay(RELAYER_URL || 'https://channels.openzeppelin.com/testnet', RELAYER_API_KEY)
-    : sponsorRelay(chain, signer('deployer')),
+    ? withBackup(channelsRelay(RELAYER_URL || 'https://channels.openzeppelin.com/testnet', RELAYER_API_KEY), sponsor)
+    : sponsor,
   demo: {
     binder: signer('binder'), treasury: signer('treasury'), seller: signer('seller'),
     invoiceKey: keys.testInvoiceKey,

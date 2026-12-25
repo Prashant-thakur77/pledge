@@ -9,7 +9,9 @@ import { SimilarInvoices } from '@/components/similar';
 import { AddressHint, AmountHint, Done, FieldRow, Id, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
 import { DISPUTED, LEVELS, STATUSES, amount, atMost, cost, day, moment, money, parseAmount, short, tidy } from '@/lib/format';
 import { exact } from '@/lib/cover-math';
+import { few } from '@/lib/few';
 import { kept } from '@/lib/keep';
+import { noteAddress } from '@/lib/note-address';
 import { useOpenOffers } from '@/lib/offers';
 import { ByBank } from './bank';
 import { BuyerSeen } from './seen';
@@ -38,6 +40,15 @@ export function FactorDesk() {
     {session && !session.wallets.factor && <Preview s={session} />}
     </>
   );
+}
+
+/** The register's own rules, asked once for all lines of the desk. */
+const rules = new WeakMap<Session, Promise<{ advance_bps: number }>>();
+function rulesOf(s: Session) {
+  const asked = rules.get(s) ?? s.registry.config().then(({ result }) => result);
+  rules.set(s, asked);
+  asked.catch(() => rules.delete(s));
+  return asked;
 }
 
 /** The load tests left hundreds of offers. They are in the explorer, not here. One invoice is kept free for the home page. */
@@ -234,7 +245,7 @@ function Take({ s, wallet, row, stay, usdc, minLevel, named, reload, done }: {
   const [similar, setSimilar] = useState<Similar[] | false>();
   const token = s.config.tokens.USDC;
   useEffect(() => {
-    Promise.all([s.registry.quote_max_advance({ key: fromHex(row.key), token }), s.registry.config()]).then(([{ result }, { result: rules }]) => {
+    Promise.all([s.registry.quote_max_advance({ key: fromHex(row.key), token }), rulesOf(s)]).then(([{ result }, rules]) => {
       if (!result.isOk()) return;
       const most = result.unwrap();
       setQuote(most);
@@ -514,23 +525,24 @@ function Notes({ s, wallet, split, done }: { s: Session; wallet: Wallet; /** The
   const wanted = useRef<string>(undefined);
   const [looking, setLooking] = useState(false);
   const [error, setError] = useState<string>();
+  /** Notes of which this account held none, and when that was read. */
+  const none = useRef(new Map<string, number>());
   // Kept here, not in the note's row: redeeming every note removes the row.
   const [notice, setNotice] = useState<string>();
   const load = useCallback(async () => {
-    const skip = new Set([s.config.vault, ...(s.config.lenders?.shared ?? []), wallet.address]);
     const name = notedIn(s, wallet.address);
     const known = [...new Set([wanted.current, ...(kept.get(name) ?? '').split(',')])].filter((key) => !!key) as string[];
     const own = await Promise.all(known.map((key) => fromContract(s, key)));
     const rows = [...own.filter((r) => r !== undefined), ...(owned.data?.records ?? []).filter((r) => !known.includes(r.key))];
-    const candidates = rows.filter((r) => r.owner?.startsWith('C') && !skip.has(r.owner));
-    const found = await Promise.all(candidates.map(async (row) => {
-      const note = await read<string | undefined>(s, s.config.notes!, 'note_of', [bytes32(row.key)]);
-      if (note !== row.owner) return undefined;
+    const found = await few(rows.filter((r) => r.owner?.startsWith('C') && r.owner === noteAddress(s.config.notes!, r.key, s.config.passphrase)), async (row) => {
+      const note = row.owner!;
+      const asked = `${note}.${wallet.address}`;
+      if (!known.includes(row.key) && Date.now() - (none.current.get(asked) ?? 0) < 60_000) return undefined;
       const mine = await read<bigint>(s, note, 'balance', [address(wallet.address)]);
-      if (mine === 0n) return undefined;
+      if (mine === 0n) { none.current.set(asked, Date.now()); return undefined; }
       const [cash, supply] = await read<[bigint, bigint, unknown]>(s, note, 'backing');
       return { row, note, mine, supply, cash };
-    }));
+    });
     const all = found.filter((h): h is Held => !!h);
     kept.set(name, all.map((h) => h.row.key).join());
     setHeld(all);

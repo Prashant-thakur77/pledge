@@ -137,3 +137,18 @@ test('a financier splits a held invoice into notes, is refused early and redeems
   await expect(notes.getByText(/^Redeemed\. [\d.,]+ USDC came to your account\./)).toBeVisible();
   await expect(notes.getByText(/^You hold no notes/)).toBeVisible({ timeout: 1_000 });
 });
+
+test('an open financier desk asks the public server for little', async ({ page, request }) => {
+  const { rpc_url } = await (await request.get('/api/config')).json();
+  let asked = 0;
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().startsWith(rpc_url)) asked++; });
+  await page.goto('/factor');
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+  await expect(page.locator('section[aria-labelledby=notes]').getByText(/^You hold no notes/)).toBeVisible();
+  await page.waitForTimeout(5_000);
+  // Two refreshes of every list on the page.
+  asked = 0;
+  await page.waitForTimeout(31_000);
+  expect(asked).toBeLessThan(12);
+});
