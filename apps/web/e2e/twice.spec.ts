@@ -14,8 +14,13 @@ test('one visitor sells an invoice twice to apps with their own lists, and once 
   const without = (app: string) => page.getByRole('group', { name: `${app}, without the register` });
   const having = (app: string) => page.getByRole('group', { name: `${app}, with the register` });
   await expect(page.getByRole('button', { name: 'Sell it to App A' })).toBeFocused();
+  const money = without('App A').getByRole('definition').first();
+  await expect(money).toHaveText(/^[\d.,]+ USDC$/);
+  const before = await money.textContent();
   await page.getByRole('button', { name: 'Sell it to App A' }).click();
   await expect(without('App A').getByText('Paid you')).toBeVisible();
+  // The app's money goes down in the same moment, not some seconds later.
+  await expect(money).not.toHaveText(before!, { timeout: 400 });
   await page.getByRole('button', { name: 'Sell it to App B too' }).click();
   await expect(without('App B').getByText('Paid you again')).toBeVisible();
   await expect(page.getByText(/^You were paid twice: \d+\.\d{3} USDC for one invoice\.$/)).toBeVisible();
