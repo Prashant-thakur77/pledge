@@ -58,7 +58,7 @@ pay.
 | Does it work? | Play [/twice](https://pledge.prashantthakur.dev/twice): your own sales and your own refusal are transactions that you can open. `pnpm verify` compares testnet with this repository | It runs on testnet, with [these parts simulated](#what-is-simulated) |
 | What is new? | The contract checks a government's RSA-2048 signature itself ([`rs256.rs`](contracts/crypto/src/rs256.rs)), and the payment is what takes the invoice ([`lib.rs`](contracts/registry/src/lib.rs)) | A shared list is not new. [India's platforms have one](docs/market.md#shared-lists-exist) |
 | Who needs it? | [Lenders abroad who finance exporters in India](https://pledge.prashantthakur.dev/market): seven were active from July to September 2026, by the regulator's count. One of them can [check its own pile](https://pledge.prashantthakur.dev/check) today, alone | Nobody outside this project uses it yet. A signed export invoice [does not name the buyer](docs/market.md#what-does-not-fit-yet), and a register needs [a second lender](docs/market.md#what-would-stop-it) |
-| Is the code sound? | [Tests and what they found](#check-our-claims), [invariants](docs/invariants.md), [threat model](docs/threat-model.md) | No audit. This project holds every governing key on testnet |
+| Is the code sound? | The product is one contract, [`contracts/registry`](contracts/registry/src/lib.rs); every other contract here only calls it. [Tests and what they found](#check-our-claims), [invariants](docs/invariants.md), [threat model](docs/threat-model.md) | No audit. This project holds every governing key on testnet |
 
 ## How to run
 
@@ -299,7 +299,7 @@ with the network's own record, and then it simulates the second lender's call to
 [Invariants](docs/invariants.md) · [Threat model](docs/threat-model.md) · [Design decisions](docs/design-decisions.md)
 
 <!-- numbers:checks -->
-298 contract tests, 379 tests of the packages and services, and 113 browser tests. 97.13% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 11,335 runs of contract operations, 14,715 of whole documents and 2,488,560 of the parsers alone. We also broke the contracts on purpose, 1,668 times, one small bug at a time. The tests noticed every bug.
+298 contract tests, 393 tests of the packages and services, and 113 browser tests. 97.13% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 11,335 runs of contract operations, 14,715 of whole documents and 2,488,560 of the parsers alone. We also broke the contracts on purpose, 1,668 times, one small bug at a time. The tests noticed every bug.
 <!-- /numbers -->
 
 Every page, `/try` and `/twice` are tested in Chromium, Firefox and WebKit, which is Safari's engine. The desks need simulated passkeys, so
