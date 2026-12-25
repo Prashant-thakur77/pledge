@@ -1,0 +1,856 @@
+{
+ "generated_at": "2026-12-25T18:04:26.849Z",
+ "network": "testnet",
+ "what": "The answer of the contract in each refused transaction, read from the diagnostic events of a public RPC server. `event` is the event as the server returned it.",
+ "not_kept": 6,
+ "refusals": [
+  {
+   "hash": "726f34243d0fe24d8cb1853ea13ca0a1d876b7af1f46d13e3cf323e898711610",
+   "ledger": 6416436,
+   "code": 31,
+   "outcome": "REFUSED: BadProof",
+   "from": "private_register.json",
+   "event": "AAAAAAAAAAAAAAABleZ1jno7WWgUvq8ls4QeTZMvRjSobuShH+K0jXreDKMAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAfAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "01d8f686d109c5d6109f68cf3688445552431c59118fc72d3fd9fe9700c19620",
+   "ledger": 6416438,
+   "code": 1,
+   "outcome": "REFUSED: AlreadyRegistered",
+   "from": "private_register.json",
+   "event": "AAAAAAAAAAAAAAABleZ1jno7WWgUvq8ls4QeTZMvRjSobuShH+K0jXreDKMAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAABAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "d1277a6a79165b81486f2312060f8f5664b0a0091b5ae4382a4f2f4f56ab1639",
+   "ledger": 6416440,
+   "code": 1,
+   "outcome": "REFUSED: AlreadyRegistered",
+   "from": "private_register.json",
+   "event": "AAAAAAAAAAAAAAABleZ1jno7WWgUvq8ls4QeTZMvRjSobuShH+K0jXreDKMAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAABAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "3bc694978ee5f472b2eecf2631d6f3f4f852c0c29b2da4ad25fb6ebdda46b6fc",
+   "ledger": 6416443,
+   "code": 2,
+   "outcome": "REFUSED: AlreadyPledged",
+   "from": "private_register.json",
+   "event": "AAAAAAAAAAAAAAABleZ1jno7WWgUvq8ls4QeTZMvRjSobuShH+K0jXreDKMAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "549917d9edd77a7e061594b9647837821a73b29160d8dff3e81c2a1645697210",
+   "ledger": 6416939,
+   "code": 4,
+   "outcome": "NotOpen",
+   "from": "notes_vault.json",
+   "event": "AAAAAAAAAAAAAAABkEwLOIXE2tV66qBJippELtrCotdt8xxHJh6oU880KowAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAEAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "539f76b9060b82707a9388f953e0d64ae21d55e2348d0f61f2372522a60006a6",
+   "ledger": 6416948,
+   "code": 4,
+   "outcome": "AlreadyIssued",
+   "from": "notes_vault.json",
+   "event": "AAAAAAAAAAAAAAABznaTteQ5fAEfIgsV9dgsP0YWYvDddWQ5BQFOcYEB9icAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAEAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "12c97088749a441c396deaf2d9e691fb44ac2586be30eee5eafa1b89fece55cd",
+   "ledger": 6416983,
+   "code": 9,
+   "outcome": "AlreadyCovered",
+   "from": "cover.json",
+   "event": "AAAAAAAAAAAAAAABd9GDHT3M0lRkYJy1NcxlfFLxipk6ajnBYVuyXhAiluQAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAJAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "2db7f778bf01c5880c619e1860fc8a466b90012e0e9680dde125c69d76f542a4",
+   "ledger": 6416989,
+   "code": 15,
+   "outcome": "NotEnoughFree",
+   "from": "cover.json",
+   "event": "AAAAAAAAAAAAAAABd9GDHT3M0lRkYJy1NcxlfFLxipk6ajnBYVuyXhAiluQAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAPAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "7723d646c668c4a741f0105c46f5b5a984a8e7e73faa1e44863f1994b5d18bdb",
+   "ledger": 6417239,
+   "code": 4,
+   "outcome": "error 4",
+   "from": "local_pay.json",
+   "event": "AAAAAAAAAAAAAAABFdxlXaTSbcTr0Fd8zPek0iJVSGARScH6ZqDZW2MGwlIAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAEAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "c497ca8e7b4b88c72d9a5217d49b8e05fd8455059f935ef87cb58caffe58d973",
+   "ledger": 6417241,
+   "code": 17,
+   "outcome": "error 17",
+   "from": "local_pay.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAARAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "09fa75d171244f91273a4e31378387e06455042b082e5bcb07be276bf5acd9aa",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "0c83def3ac19d0276a58ac906e683d002c473abbe7fc812b811e1ff4b40ebd38",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "10225647f18c4f3b4327ad9db727bd33fb73452fd4666dd916c46590c1807abf",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "137d4fe8517d3bbef9a65a1ae6f0d20090e1ce325f9af9629dda006dd8333492",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "2d78076d592123898dfd3f77951fce4d228a07d7cb40d494e6e62a01e7003f15",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "40dddbc70bd9d7ef3672cc35d0a01309cf0d5d936c3b7736ff0bbaf82844908a",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "4f58907c5d1e1ca581ee0a69dd52a0307c5d8e5b421aa05300a617f22604bdea",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "5754b209435b3f702b7e50e2c63dbdad0fb22f458a755c9225f9f28dfe596cf2",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "5cc98468a459f96fa0e1449843f8277d52a814e7bdaef08ec3f536372fe8459f",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "61f88506206fa3361c3036c1ecca2c262627b11908bdc15811f46ebfde51f218",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "67891ecafccd89a1d4d37c97edfc6b97b298a258eec18aa537fb6a5094d54817",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "6e77b5f580aabf9ec5c8a1ebc3cbd79c12c7b6da76d1c44c94e1b8445fc2dfe8",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "726598f8589c5afe2a7a966762d8735da1db72864ad7f4b8a8b36712db8f0b36",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "7fcef6b84356a73392159b23a776b9262c3f37e3120121503282f4b2e1f76035",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "8928180c72bc688435bc70b660e5145971b4f9c61595f362c7cb479d22d54a34",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "898e4a7b4f7e90c6aeeb3e989edabadb56e6bd0a5f52891b875fa8ae24141eec",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "c26fa4f762e333cf208211f1cae32baf4cb6935a0e30ea8ae787206323495b08",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "d12359dec7cfe08f963760d9acd59f54d891a623052ac121c99ab827f55c4f6f",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "ffbd28825576bc7ef437da8f6db0fd030e49f042686b54d6563a9808a7c599bb",
+   "ledger": 6420886,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "026b8e55ef4b9e752bc04d3a052df1112ec5f34150f1c36189345d096963f61f",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "419a1076d3938b68688f41e1a9d5691af589de24393abec1d190aa23d644d8d1",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "48a7e1bae763cff2f8bf9d37c2c162a210b274e97d5db6dfed4ce4c7a0a33175",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "4973ec1261e39d6ded0cbe75e6ef82bb531efc4f07f80315665f5340dc016516",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "4d88caf3826d9cdcce3508f6447e5020a07cce6fdcabe747bb62fc6a5f4197c6",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "63467acbad4ce34c93cbbfc163f2df27eed6d7183d061f713f1f33dae3991e7b",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "7b308a90c017d2624848b4277a164fa62169425e69bbea33bfc64b17af2944c2",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "8be73d554a2ea2cea1af08f44b5e725997da3d3308c2202343545df2c0118767",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "8e4e7c9929960be837264a8782a6b6b96672efd4c852cba4624e4eabcf5348bc",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "9359c290f75c57f21e9590d9b7fbf5828968e638b1a73f2a8dc5bf886a0e6d04",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "9e93800740e9afad04bed3f7a1d35b245ac627530cc44469a7f52f7ebff386a1",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "ad8fbc049ec071a55e2918a2c408c2ecc2eec144d406b169d92cf537737cb291",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "baa531dd018616f546a1d835bd7be869575e44e5a65b2a9cd01182f1ea9570f1",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "c3b1e24c298e88804598b451c96029dc05b58ae95da74a8e9ba3e45f3086b747",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "cd344676fefbd1db4c86911414104d0917b6190c1e017747a891f50935f2b3f5",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "f1fdb399cd3de1ab9b41629bb17133c2fba482ac208cc2b005f97f720ff18c84",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "f9bed1dc5750959ac60e0c04db421fb7b7aec830f6c859891f46070dcffcb537",
+   "ledger": 6420894,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "68f84bf5255699ee9e2180b951b513969daaba60e811574b73c213ec937b9867",
+   "ledger": 6420895,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "7d27a3f881ca8a8605c9ad895ebebac9ad3ed2d87b80e400f83dc33f8b2edaaf",
+   "ledger": 6420895,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "1e407b6b34d64068567b1d957d840ed73677ccc847753509f8aa16a968eea5c2",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "32fac31da85d2d878fc08b89b60002e699e3e05c611564bdc5e2109fdfb83261",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "34ff5c393e8c5c7d7c1cbf4cc048d58bc7a60767b707867a75616af6cfaacf86",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "3ab856aa05a240c6a7fdbcaea5b2103e15ecbbded070d5a0572499ff7e6bb3aa",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "5519f5b457ca1dce5dafbba0301059f68177aaf4890bac9abf42d3796f2136f0",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "642796e2932bbc22603f0b6d896e18dd71387da55c6ff928867a635eee9f016b",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "6673d8413476c5f44f380a956af2c10ef6e3217e5725423faf22830ed4376eeb",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "746cfc8ee4e7b371e92a478864038ebe707654a09f59345a7d7136ad10c212a6",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "7cd56d6c25bd8f091f91658fad124b7d32fbfb4636acfd449ef80b9ad3c7e384",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "80c3d53dfab5f4e314ec436583353eec16a4bf237ecb03f22607482cf4213375",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "91f92436db6c33c810c97a7a08d42d43da9811552e16e3c4c7941ac40df01bb7",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "98f7d3632d4b54410c506d2f373a8f0748a08532421387a3594f6c0c935c7a83",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "9f828b3481f580784a608b0020f14836d691a57feb83a96fc2746e9aa8f94637",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "bbf7553ca4d3a46bdeddf540dc17ea51d96bcf88b66f1cfe4591f2ee3c055f16",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "dd92fed5f86a4dffb4884a04c9b5060c189089ec96817675041e4a832ddf5512",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "df28faf5cbec2adc99fca5e7bf519334778bc9d0627690694043b39c641cf904",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "fc6e7033fd4358875015c6362d79fbd2ceb95cb12169c0d0b8690dc79274cf40",
+   "ledger": 6420904,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "8f4571521b2ba36c3e2cf26e10d774dc71c0d4fd758b9d117472a9b6c3efa3df",
+   "ledger": 6420905,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "a37dea6c14366041d5f751496138f4f8795427f90b3d25219fc09e076deb9407",
+   "ledger": 6420905,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "0802a4f37ea758f008d9328bd5465af371ba9511c09d4ba7dca4f2c75ef07ab1",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "26f8036ad0b4543348bca68c46107fbdef1d02d07eca0c8ad48f2dad69a0b48a",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "36c712c109ddb27014f5eff5e083dddaa934b67ff5e29d38b5ceebdf4e08f375",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "517ae9393de8e7e06d942e706f614f52ec1f043d32f662874f09d6aa078e8547",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "5d94ec18166c56ad6139f6f574295574ece24ce3703ee4ccac59a331c4260f90",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "67e41d130d28fb139a60e23f5caaee8c45b8571981adcc50aeaee784caa585d9",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "7622bfa04ed3706c04fdef8a4d4292c147e33620aaf50c25b02b6eb19143d2cb",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "81b93b0d6fec330e9075c54da2b4b24b9c60507cfb056fbb116eca9fe0c1a8b4",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "8b852b76dbe7428e720af14142623fcc162cad4e7370a33694e355aaadd536d7",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "c4a001258cba3f4b39db2bad1b417e3a5ea5c3707d42906af07349e9a3c59751",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "e21b7a33d5c79562f8f062b41b727c86fe7ffce21c2eda927f39366e525ad0c8",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "e2610ceacb57fb65c450e412a4468edff6479e545cc5cfd7e4e488c7ea3d37d7",
+   "ledger": 6420914,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "2a991a2ab70d53200ca98cff25938110ce61ba84531a76eed3f8533a3b21885d",
+   "ledger": 6420915,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "3b8c5564a792f7eb08094a3ccd52b7987fbd5cfc3b4f7dd5659fc854f1aeb880",
+   "ledger": 6420915,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "6dd38b8e155c4cd06a8a2d5d952f21ee097d2aebd9ff3860195d4d80c130ba27",
+   "ledger": 6420915,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "a39fada3a22631fde8b7f8ffdb7fb89a2147d57773d056eb1bb40f33c3579318",
+   "ledger": 6420915,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "dd4e4bf68221b68c29dad06bbcd846bdef7ea4437bb26c94a0cf1ff74deab6fd",
+   "ledger": 6420915,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "e3e80954e09b79c28898aee999ff69c75c892bf1d331f4782427ed4501115a28",
+   "ledger": 6420915,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "f7342f83ce3365b6f1537505fdf9943a3bae9bd582fa0e61ccef48252f0ea290",
+   "ledger": 6420915,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "08936dfe9a2854df37f9df32c6f9d6267ae9ccb044cb21c86bb6bebd066a302d",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "0b60b9c5d0d567955db86244868a88de02dfcf4984fbdf95804d0d0c567aa5f2",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "2a8228b58978d98ab9675477b5909a3cc74b521f38616cf7d3fe7001d0b12cb4",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "5d67bcddf7d8e5b1ce0c8c2073a911318a45208e2dfe04e985f458c4a5c83f48",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "758f437049b7f6a49873dbdcafad4b3156227be9bea84d3855963d7d6d75346c",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "835a810dee9b727364d2bc99bb5125766439d73c180c9bc9511a313334f9a8ec",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "86918ac427eb3d512926e57622cada2dc822125d62ec958d71e85f552e3152b9",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "ac7a5dfd7a2a90fb70be4ded64eba7cca5d3a3de1e02689137c1b151f194ab57",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "bc4c0dc163122a4e11139194e215433bdf6bf773cacc76e28b664ac0f499e60c",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "c001baf2258485e43c6ac2b462fcd78a213038bffbc6f468195aeacb3b5cdd56",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "dbdab7aca1a0620f0b5256101c372d5e9ac5bfb083b0af02e078500337d722ba",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "efcbcc0a736ea6d5e0e7c9174f595a9995f127b91a332a6af8c4a8a5969f3e11",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "faf61ec0bebcf72f3818f00fae2ca88ae09d429e0f268c2c18e5f34f6a641124",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "fedbebfbc9baf04a6f212d7d3281555e55baf6abc7fe924c07c27063d022df7d",
+   "ledger": 6420923,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "36624e7e4c4b512aad4099af659be74d5048cf86e52cc7693042a6c1324e5174",
+   "ledger": 6420924,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "8be50e8b24f07bf2aa5323b71c320de7fbb3cc65d2416ca24177affef5218cba",
+   "ledger": 6420924,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "96c5604a8071d1be1e8a18dbe3fa71d7d04655b6d94972f6cb297f5004a7ec9f",
+   "ledger": 6420924,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "b52e881e999237a5eeac5e984085b78b6ab9f5e4603576d65b51d71f82c12a06",
+   "ledger": 6420924,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "cb01f7df44f139f78997905c18e728f4d02f72ea376e56f4dd77e9e790ff7694",
+   "ledger": 6420924,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "race.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "19664baf744353be085ebc3cc4e4e184c7fdece70577b2697640f391c78b195e",
+   "ledger": 6421460,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "two_lenders.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  }
+ ]
+}

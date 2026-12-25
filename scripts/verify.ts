@@ -4,7 +4,8 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { Account, Address, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Account, Address, Operation, type Transaction, TransactionBuilder, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { codeOf, succeeds } from './lib/refusals.ts';
 
 const root = new URL('..', import.meta.url);
 const text = (path: string) => readFileSync(new URL(path, root), 'utf8');
@@ -39,18 +40,18 @@ async function patiently<T>(ask: () => Promise<T>): Promise<T> {
 }
 
 const d = json('deployments/testnet.json');
+const PASSPHRASE = 'Test SDF Network ; September 2015';
 
-/** What the register answers to a call nobody signs: a value, or the number of its error. */
-async function ask(fn: string, ...args: xdr.ScVal[]): Promise<{ value?: any; error?: number }> {
-  const op = Operation.invokeContractFunction({ contract: d.registry, function: fn, args });
-  const tx = new TransactionBuilder(new Account(NOBODY, '0'), { fee: '100', networkPassphrase: 'Test SDF Network ; September 2015' })
-    .addOperation(op).setTimeout(60).build();
+/** What a contract answers to a call that is simulated and never sent: a value, or the number of its error. */
+async function simulate(op: xdr.Operation, from = NOBODY): Promise<{ value?: any; error?: number }> {
+  const tx = new TransactionBuilder(new Account(from, '0'), { fee: '100', networkPassphrase: PASSPHRASE }).addOperation(op).setTimeout(60).build();
   const sim = await patiently(() => server.simulateTransaction(tx));
   if (!rpc.Api.isSimulationError(sim)) return { value: scValToNative(sim.result!.retval) };
   const error = /Error\(Contract, #(\d+)\)/.exec(sim.error)?.[1];
   if (!error) throw new Error(sim.error.split('\n')[0]);
   return { error: Number(error) };
 }
+const ask = (fn: string, ...args: xdr.ScVal[]) => simulate(Operation.invokeContractFunction({ contract: d.registry, function: fn, args }));
 const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b));
 const invoice = (key: string) => bytes(Buffer.from(key, 'hex'));
 
@@ -102,8 +103,6 @@ const TRANSACTIONS = new Set(['hash', 'tx', 'transaction', 'payment', 'mock_tx',
 const OTHERS = new Set(['key', 'invoice', 'invoice_key', 'unfinanced_invoice', 'buyer_ref', 'financed', 'wasm_hash', 'note_wasm_hash', 'on_chain', 'built_here']);
 const expected = new Map<string, Named>();
 const unknown: string[] = [];
-/** An outcome in capitals happened. A refusal has the name of the contract's error, or its number. */
-const succeeds = (o: { outcome?: unknown; code?: unknown }) => typeof o.code !== 'number' && !/^REFUSED|^[A-Z][a-z]/.test(String(o.outcome ?? 'DONE'));
 function collect(value: unknown, file: string, within = '') {
   if (Array.isArray(value)) { for (const v of value) collect(v, file, within); return; }
   if (!value || typeof value !== 'object') return;
@@ -123,7 +122,7 @@ for (const file of readdirSync(new URL('eval/results/', root)).filter((f) => f.e
 }
 const sampled = text('eval/results/soak_transactions.csv').trim().split('\n').slice(1)
   .map((line) => line.split(',')[3]!).sort(() => Math.random() - 0.5).slice(0, 40);
-interface OnLedger { successful: boolean; ledger: number }
+interface OnLedger { successful: boolean; ledger: number; envelope_xdr: string }
 const lookup = (hash: string) => patiently(async () => {
   const r = await fetch(`${HORIZON}/transactions/${hash}`);
   if (r.status === 404) return undefined;
@@ -141,6 +140,23 @@ list.forEach(([hash, want], i) => {
   if (!holds(want, tx)) console.log(`       ${want.file}, ${hash}: expected ${want.succeeds ? 'success' : 'a refusal'}${want.ledger ? ` in ledger ${want.ledger}` : ''}, found ${tx ? `${tx.successful ? 'success' : 'a refusal'} in ledger ${tx.ledger}` : 'nothing'}`);
 });
 for (const name of unknown) console.log(`       ${name} looks like a transaction, and nothing here checks it`);
+
+// An explorer only shows that a transaction failed. The contract's reason is saved here, and the RPC server keeps it for about a week.
+const { refusals } = json('eval/results/refusals.json') as { refusals: { hash: string; code: number; outcome: string; event: string }[] };
+const kept = await each(refusals, async ({ hash }) => codeOf(await patiently(() => server.getTransaction(hash)))?.code);
+const same = refusals.filter((r, i) => kept[i] === r.code && codeOf({ diagnosticEventsXdr: [xdr.DiagnosticEvent.fromXdr(r.event, 'base64')] })?.code === r.code).length;
+const gone = kept.filter((code) => code === undefined).length;
+const nameOf = Object.fromEntries([...text('contracts/registry/src/errors.rs').matchAll(/(\w+) = (\d+),/g)].map(([, name, code]) => [code, name]));
+const taken = refusals.filter((r) => r.outcome.endsWith('AlreadyPledged') && nameOf[r.code] === 'AlreadyPledged').length;
+say(same + gone === refusals.length, `A refusal has the contract's own reason. ${taken} of the ${refusals.length} saved ones are AlreadyPledged: another financier has the invoice`,
+  `${same} are the same on the RPC server${gone ? `, which no longer keeps the other ${gone}` : ''}`);
+const second = json('eval/results/two_lenders.json').steps.find((s: { outcome: string }) => s.outcome === 'AlreadyPledged').hash;
+const envelope = TransactionBuilder.fromXDR((await lookup(second))!.envelope_xdr, PASSPHRASE) as Transaction;
+const call = envelope.operations[0] as Operation.InvokeHostFunction;
+// Without the old signatures, which the ledger accepts once.
+const again = await simulate(Operation.invokeHostFunction({ func: call.func, auth: [] }), envelope.source);
+say(again.error !== undefined, 'The second lender of the comparison is refused again when its call is repeated now',
+  again.error === undefined ? 'the call would go through' : `error ${again.error}, ${nameOf[again.error]}${nameOf[again.error] === 'Closed' ? ': the buyer has paid the invoice since' : ''}`);
 const soak = await each(sampled, lookup);
 say(soak.every((tx) => tx?.successful), 'The transactions of the load test are on the ledger too',
   `${soak.filter((tx) => tx?.successful).length} of ${sampled.length} drawn at random from ${json('eval/results/soak.json').transactions.toLocaleString('en-US')}`);
