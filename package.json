@@ -12,6 +12,7 @@
     "build:contracts": "stellar contract build",
     "generate": "node scripts/generate-client.ts && node scripts/make-fixtures.ts",
     "typecheck": "pnpm -r build && tsc -p . && pnpm -r typecheck",
+    "lint": "oxlint",
     "agent": "pnpm --filter @pledge/sdk --filter @pledge/wallet build >&2 && node agents/underwriter/src/main.ts",
     "replay": "pnpm --filter @pledge/sdk --filter @pledge/wallet build >&2 && node eval/replay.ts testnet",
     "verify": "node scripts/verify.ts",
@@ -30,6 +31,7 @@
   "devDependencies": {
     "@noble/post-quantum": "0.8.0",
     "@types/node": "^24.19.5",
+    "oxlint": "1.99.0",
     "typescript": "^7.0.2"
   },
   "dependencies": {

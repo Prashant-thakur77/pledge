@@ -1,5 +1,5 @@
 import { StrKey, xdr } from '@stellar/stellar-sdk';
-import { type ErrorCode, ERRORS, Level, Status, accountRef, toHex } from '@pledge/sdk';
+import { type ErrorCode, Level, Status, accountRef, toHex } from '@pledge/sdk';
 import { createHash } from 'node:crypto';
 import { type Context as HttpContext, Hono } from 'hono';
 import { cors } from 'hono/cors';

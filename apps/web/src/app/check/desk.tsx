@@ -66,6 +66,7 @@ export function Desk({ sample }: { sample: string }) {
     known.current = register;
     if (register) void ask(rows.filter((r) => !r.checked && !r.silent));
     // Once, for the rows that waited for the register.
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [register]);
 
   const put = (fresh: Omit<Row, 'id'>[]) => {

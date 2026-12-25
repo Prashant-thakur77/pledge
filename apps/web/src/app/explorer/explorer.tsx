@@ -9,7 +9,7 @@ import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
 import { PartyLookup, PaymentRecord } from '@/components/standing';
 import { Id, Notice, Spinner, Verdict } from '@/components/ui';
-import { amount, count, moment, short } from '@/lib/format';
+import { amount, atMost, count, moment, short } from '@/lib/format';
 import { type Blocked, type Row, type Similar, type TimelineEvent, inOrder, isRegistered, useApi } from '@/lib/records';
 import { isHidden } from '@/lib/private';
 import { byBank, explain, useSession } from '@/lib/session';
@@ -75,7 +75,7 @@ function describe(e: TimelineEvent): string {
   switch (e.type) {
     case 'registered': return `Registered at level ${d.level}`;
     case 'asked': return d.open ? 'Offered to financiers' : 'Offer withdrawn';
-    case 'pledged': return `${d.external ? 'Taken by a financier that pays the seller itself' : 'Financed'}, for ${amount(String(d.advance))}. The buyer owes ${amount(String(d.owed))}`;
+    case 'pledged': return `${d.external ? 'Taken by a financier that pays the seller itself' : 'Financed'}, for ${atMost(String(d.advance))}. The buyer owes ${amount(String(d.owed))}`;
     case 'paid': return `Buyer paid ${amount(String(d.amount))}, ${amount(String(d.total_paid))} in total`;
     case 'transferred': return 'Handed over to a new owner';
     case 'contested': return `Disputed by the buyer: ${d.reason}`;
@@ -158,7 +158,7 @@ function Overview() {
 
       <section className="mt-16" aria-labelledby="blocked">
         <h2 id="blocked">Refused attempts</h2>
-        <p className="mt-3 max-w-[64ch] text-ink-2">A wallet asks the contract before it sends anything, so a refused call costs nothing and leaves no transaction. Visitors&rsquo; browsers report these, and the service asks the contract again before listing one. The refusals on the <a className="link" href="/evidence#replay">evidence page</a> were sent anyway, to put them on the ledger.</p>
+        <p className="mt-3 max-w-[64ch] text-ink-2">A wallet asks the contract before it sends anything, so a refused call costs nothing and leaves no transaction. Visitors&rsquo; browsers report these, and the service asks the contract again before listing one. The refusals on the <Link className="link" href="/evidence#replay">evidence page</Link> were sent anyway, to put them on the ledger.</p>
         <div className="sheet rows mt-6">
           {blocked.length === 0 && <p className="px-5 py-6">None yet. Try to finance an invoice that someone else holds.</p>}
           {blocked.map((b) => (

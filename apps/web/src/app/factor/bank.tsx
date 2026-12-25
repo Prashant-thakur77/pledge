@@ -4,7 +4,7 @@ import { fromHex } from '@pledge/sdk';
 import type { Wallet } from '@pledge/wallet';
 import { Id, Mock, TaskButton, useTask } from '@/components/ui';
 import type { Receipt } from '@/lib/contract';
-import { amount } from '@/lib/format';
+import { atMost } from '@/lib/format';
 import { onceMore, saleTo } from '@/lib/play';
 import type { Row } from '@/lib/records';
 import { type Session, act } from '@/lib/session';
@@ -18,7 +18,7 @@ export function ByBank({ s, wallet, row, task, named, advance, owed, minLevel, r
     const { value, hash } = await onceMore(2, () => saleTo(s, key, wallet.address), () => act<Receipt>(s, wallet, 'lock', {
       caller: wallet.address, key, owner: wallet.address, advance, token: s.config.tokens.USDC, min_level: minLevel,
     }));
-    done(`Yours, and nobody else can take it. No money moved here: pay the seller ${amount(value.advance)} USDC, or the same in their money, by bank. If the buyer pays you by bank too, close the invoice under “Yours”.`, hash, String(value.advance));
+    done(`Yours, and nobody else can take it. No money moved here: pay the seller ${atMost(value.advance)} USDC, or the same in their money, by bank. If the buyer pays you by bank too, close the invoice under “Yours”.`, hash, String(value.advance));
   };
   const offerToMe = async () => {
     const r = await fetch('/api/demo/offer', { method: 'POST', body: JSON.stringify({ only: wallet.address }) });

@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { type NetworkName, root, sleep } from './net.ts';
 
-export async function withApi<T>(network: NetworkName, use: (url: string) => Promise<T>, port = 8799): Promise<T> {
+export async function withApi<T>(network: NetworkName, run: (url: string) => Promise<T>, port = 8799): Promise<T> {
   const child = spawn('node', [`${root}services/api/src/node.ts`, network, String(port)], {
     stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, NODE_NO_WARNINGS: '1' },
   });
@@ -17,7 +17,7 @@ export async function withApi<T>(network: NetworkName, use: (url: string) => Pro
       const config = await fetch(`${url}/api/config`).then((r) => r.json() as Promise<{ network: string }>, () => null);
       if (config?.network === network) break;
     }
-    return await use(url);
+    return await run(url);
   } finally {
     child.kill();
   }

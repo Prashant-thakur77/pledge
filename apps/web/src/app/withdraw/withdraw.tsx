@@ -56,7 +56,8 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   }, [token, id, over]);
 
   const stage = stageOf(state);
-  // The anchor has the money, even if no answer to the payment came back here.
+  // The anchor has the money, even if no answer to the payment came back here. Once for each stage.
+  // oxlint-disable-next-line react/exhaustive-deps
   useEffect(() => { refresh(); if (stage >= 3) task.clear(); }, [stage]);
 
   const begin = async () => {

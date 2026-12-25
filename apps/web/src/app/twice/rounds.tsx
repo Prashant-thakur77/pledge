@@ -35,7 +35,7 @@ export function Rounds(props: { recordedRefusal?: string; terms: { fee_percent_f
 /** The page shows its steps before the network answers. Only the first button waits for the session. */
 function Game({ session, recordedRefusal, terms }: { session?: Session; recordedRefusal?: string; terms: { fee_percent_for_30_days: number } }) {
   const s = session!;
-  const apps = s?.config.lenders!;
+  const apps = session?.config.lenders as NonNullable<Session['config']['lenders']>;
   const task = useTask();
   const [list, toTop] = useTop();
   const [papers, setPapers] = useState<Paper[]>([]);

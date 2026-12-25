@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { Status } from '@pledge/sdk';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { LEVELS, STATUSES, atMost, parseAmount, short } from '@/lib/format';
@@ -162,7 +163,7 @@ export function Failed({ task, restart }: { task: ReturnType<typeof useTask>; re
   if (!task.error) return null;
   return (
     <Notice tone="bad">{task.error} {/today|tomorrow/.test(task.error)
-      ? <>Until then, the <a className="link" href="/evidence">recorded runs</a> show the rest.</>
+      ? <>Until then, the <Link className="link" href="/evidence">recorded runs</Link> show the rest.</>
       : <>You can press the button again, or <button type="button" className="link" onClick={restart}>start again from step 1</button>.</>}</Notice>
   );
 }

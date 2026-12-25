@@ -19,6 +19,7 @@ function run(command: string, args: string[], env: Record<string, string> = {}):
     console.error(text.slice(-4000));
     throw new Error(`${command} ${args[0]} failed`);
   }
+  // oxlint-disable-next-line no-control-regex -- the colours of the terminal
   return text.replace(/\u001b\[[0-9;]*m/g, '');
 }
 const sum = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].reduce((n, m) => n + Number(m[1]), 0);
