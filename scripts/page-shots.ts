@@ -1,5 +1,5 @@
 // Photographs the top of the pages that the README shows.
-// Usage: node scripts/page-shots.ts [site URL]   (default: the live site)
+// Usage: node scripts/page-shots.ts [site URL] [page ...]   (default: the live site, every page)
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { root } from './lib/net.ts';
@@ -9,7 +9,7 @@ interface Page { goto(url: string, o: object): Promise<unknown>; waitForTimeout(
 interface Browser { newPage(o: object): Promise<Page>; close(): Promise<void> }
 const { chromium } = createRequire(`${root}apps/web/package.json`)('@playwright/test') as { chromium: { launch(): Promise<Browser> } };
 const site = (process.argv[2] ?? 'https://pledge.prashantthakur.dev').replace(/\/$/, '');
-const PAGES = ['/', '/try', '/twice', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence'];
+const PAGES = process.argv.length > 3 ? process.argv.slice(3) : ['/', '/try', '/twice', '/hide', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence'];
 const out = `${root}docs/images/pages`;
 mkdirSync(out, { recursive: true });
 

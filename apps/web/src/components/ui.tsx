@@ -94,6 +94,9 @@ export const Mock = ({ children = 'MOCK' }: { children?: ReactNode }) => (
   <span className="chip border-dashed border-ink/50 bg-transparent text-ink-2">{children}</span>
 );
 
+/** Stands where a value would be if the ledger showed it. */
+export const Struck = () => <><span className="struck" aria-hidden="true" /><span className="sr-only">Not shown</span></>;
+
 export const Spinner = () => (
   <svg viewBox="0 0 24 24" className="spin size-4" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6-8.5" /></svg>
 );

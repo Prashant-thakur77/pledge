@@ -16,13 +16,22 @@ export function Mark({ className = 'size-7' }: { className?: string }) {
   );
 }
 
-const STORY = [['/twice', 'Cheat two lenders'], ['/check', 'Check a pile'], ['/how', 'How it works'], ['/fraud', 'Fraud'], ['/build', 'Build'], ['/evidence', 'Evidence']] as const;
+const STORY = [
+  ['/', 'Home', 'The whole idea on one page'],
+  ['/twice', 'Cheat two lenders', 'One invoice, two lending apps, with and without the register'],
+  ['/hide', 'Hide your customer', 'Register an invoice without showing who has to pay it'],
+  ['/check', 'Check a pile', 'Many e-invoices at once, in your browser'],
+  ['/how', 'How it works', 'The life of one record'],
+  ['/build', 'Build', 'Call it from your own contract'],
+  ['/evidence', 'Evidence', 'Every transaction, every measurement'],
+] as const;
 const DESKS = [
   ['/seller', 'Seller', 'Register an invoice and offer it'],
   ['/factor', 'Financier', 'Take an invoice and pay for it'],
   ['/buyer', 'Buyer', 'Confirm a debt and pay the owner'],
 ] as const;
 const MORE = [
+  ['/fraud', 'Fraud', 'What it catches, and what it does not'],
   ['/explorer', 'Explorer', 'Look up any invoice'],
   ['/market', 'Market', 'A vault, notes and cover built on the register'],
   ['/withdraw', 'Withdraw', 'Out to a bank through a test anchor'],
@@ -70,11 +79,11 @@ export function Header() {
           <Mark />PLEDGE
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1">
-          <ul className="hidden items-center gap-1 lg:flex">
-            {STORY.map(([href, name]) => (
+          <ul className="hidden items-center gap-1 min-[72rem]:flex">
+            {STORY.slice(1).map(([href, name]) => (
               <li key={href}>
                 <Link href={href} aria-current={path === href ? 'page' : undefined}
-                  className="flex min-h-11 items-center px-3 font-medium underline-offset-8 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-2">{name}</Link>
+                  className="flex min-h-11 items-center px-3 font-medium whitespace-nowrap underline-offset-8 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-2">{name}</Link>
               </li>
             ))}
             <li>
@@ -85,13 +94,13 @@ export function Header() {
               </button>
             </li>
           </ul>
-          <Link href="/try" className="btn btn-small ml-2" onClick={done}>Try it</Link>
-          <button type="button" className="btn btn-line btn-small ml-2 lg:hidden" aria-expanded={open === 'menu'} aria-controls="menu" onClick={() => setOpen(open === 'menu' ? undefined : 'menu')}>
+          <Link href="/try" className="btn btn-small ml-2 whitespace-nowrap" onClick={done}>Try it</Link>
+          <button type="button" className="btn btn-line btn-small ml-2 min-[72rem]:hidden" aria-expanded={open === 'menu'} aria-controls="menu" onClick={() => setOpen(open === 'menu' ? undefined : 'menu')}>
             {open === 'menu' ? 'Close' : 'Menu'}
           </button>
         </nav>
         {open === 'desks' && (
-          <div id="desks" style={{ right: 'max(2.5rem, calc((100% - 80rem) / 2))' }} className="slip-drop absolute top-full hidden w-[36rem] border border-t-0 border-ink bg-sheet px-6 pt-5 pb-6 shadow-[0_1px_0_var(--color-ink),0_14px_28px_-12px_rgb(33_26_22/0.3)] lg:block">
+          <div id="desks" style={{ right: 'max(2.5rem, calc((100% - 80rem) / 2))' }} className="slip-drop absolute top-full hidden w-[36rem] border border-t-0 border-ink bg-sheet px-6 pt-5 pb-6 shadow-[0_1px_0_var(--color-ink),0_14px_28px_-12px_rgb(33_26_22/0.3)] min-[72rem]:block">
             <div className="grid grid-cols-2 gap-8">
               <Group title="Desks" items={DESKS} here={path} done={done} />
               <Group title="More" items={MORE} here={path} done={done} />
@@ -99,8 +108,8 @@ export function Header() {
           </div>
         )}
         {open === 'menu' && (
-          <div id="menu" className="slip-drop absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-b border-ink bg-sheet px-5 pt-4 pb-8 lg:hidden">
-            <Group title="Story" items={[['/', 'Home', 'The whole idea on one page'], ['/twice', 'Cheat two lenders', 'One invoice, two lending apps, with and without the register'], ['/check', 'Check a pile', 'Many e-invoices at once, in your browser'], ['/how', 'How it works', 'The life of one record'], ['/fraud', 'Fraud', 'What it catches, and what it does not'], ['/build', 'Build', 'Call it from your own contract'], ['/evidence', 'Evidence', 'Every transaction, every measurement']]} here={path} done={done} />
+          <div id="menu" className="slip-drop absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-b border-ink bg-sheet px-5 pt-4 pb-8 min-[72rem]:hidden">
+            <Group title="Story" items={STORY} here={path} done={done} />
             <div className="mt-6"><Group title="Desks" items={DESKS} here={path} done={done} /></div>
             <div className="mt-6"><Group title="More" items={MORE} here={path} done={done} /></div>
             <Link href="/twice" className="btn mt-7 w-full" onClick={done}>Cheat two lenders</Link>
@@ -128,7 +137,7 @@ export function Footer() {
           A financier handed an invoice needs one shared place to ask two questions: is it real, and has someone already bought it?
         </p>
         <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1.4fr]">
-          {col('Story', [['/', 'Home'], ...STORY])}
+          {col('Story', STORY)}
           {col('Try it', [['/try', 'One invoice, start to finish'], ...DESKS])}
           {col('More', [...MORE, ['https://github.com/Prashant-thakur77/pledge', 'Source code']])}
           <div className="text-[0.95rem] text-[#e4dbcf]">

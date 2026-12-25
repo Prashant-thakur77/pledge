@@ -320,3 +320,9 @@ refused it, as it should, but each visitor then had an error in the console. The
 it as we wrote it. In return the host no longer compresses the page itself, only its scripts and styles. That costs a little
 speed, and the scores in [`evaluation.md`](evaluation.md) were measured after the change. The same check showed that our long policy had pushed the page's character set too far down for browsers to
 find it at once, so it now comes first.
+
+**81. The private route has a page of its own.** It was a tick box on the seller desk, so hardly anybody would have found the part that is hardest
+to build. On `/hide` the visitor does not have to believe that the customer is hidden: the page fetches the transaction from Stellar's
+server, searches every byte of it for six private values and four public ones, and takes any other word to look for. The public values are there to
+show that the search works. The last step registers the same invoice openly and is refused, because hiding an invoice must not be a way to sell it
+twice.

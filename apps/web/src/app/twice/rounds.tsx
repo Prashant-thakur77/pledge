@@ -1,16 +1,16 @@
 'use client';
 // One seller, one invoice, two lending apps. The visitor sells it to both: first
 // to apps that keep only their own list, then to the same code with the register.
-import { Jurisdiction, Status, fromHex, identifierHash, parseIndiaQr, toHex, utf8, type IndiaInvoice } from '@pledge/sdk';
-import { CallError, type Wallet, postTo, send } from '@pledge/wallet';
+import { Status, parseIndiaQr, toHex, utf8, type IndiaInvoice } from '@pledge/sdk';
+import { CallError, type Wallet } from '@pledge/wallet';
 import Link from 'next/link';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Seal } from '@/components/seal';
 import { Failed, Id, Mock, Notice, Spinner, TaskButton, Verdict, useTask } from '@/components/ui';
 import { amount, money } from '@/lib/format';
 import { address, bytes32, call, explainLender, i128, read } from '@/lib/market';
-import { patiently, pause, player } from '@/lib/play';
-import { type Session, balanceOf, registryCall, relay, useSession } from '@/lib/session';
+import { callRegister, inTwoMonths, linkSeller, patiently, pause, player, testInvoice } from '@/lib/play';
+import { type Session, balanceOf, useSession } from '@/lib/session';
 
 type Round = 'alone' | 'shared';
 type Spot = `${Round}-${0 | 1}`;
@@ -57,23 +57,17 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
   }, [s, apps]);
   useEffect(() => { void look(); }, [look]);
 
-  const register = async (me: Wallet, { document }: Paper) => patiently([18], () => send(s.net, me, registryCall(s, 'register', {
-    seller: me.address, evidence: { tag: 'IndiaQr', values: [utf8(document)] }, due: BigInt(Math.floor(Date.now() / 1000) + 60 * 86_400),
-  }), relay));
+  const register = (me: Wallet, { document }: Paper) =>
+    callRegister(s, me, 'register', { seller: me.address, evidence: { tag: 'IndiaQr', values: [utf8(document)] }, due: inTwoMonths() }, [18]);
 
   const prepare = async () => {
-    const r = await fetch('/api/demo/invoice', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ country: 'IN', total: 300 + Math.round(Math.random() * 15_000) / 100 }),
-    });
-    const made = (await r.json()) as { document: string; twin: string; identifier: string; error?: string };
-    if (!r.ok) throw new Error(made.error ?? 'The service did not make an invoice.');
+    const made = await testInvoice(300 + Math.random() * 150);
     const both = [made.document, made.twin].map((document) => ({ document, invoice: parseIndiaQr(document) }));
     setPapers(both);
     setReady(1);
     const me = seller.current ??= await player(s, 'seller', false);
     setReady(2);
-    const id = identifierHash(fromHex(s.config.id_salt), made.identifier);
-    await send(s.net, me, registryCall(s, 'bind', { account: me.address, jurisdiction: Jurisdiction.India, id }), postTo('/api/demo/bind', { identifier: made.identifier }));
+    await linkSeller(s, me, made.identifier);
     setReady(3);
     await register(me, both[0]!);
     setReady(4);

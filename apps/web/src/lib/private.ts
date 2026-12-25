@@ -1,6 +1,7 @@
 // Registering an invoice without showing its buyer, and showing the buyer to one person later.
-import { type Evidence, fromHex, hiddenBuyerRef, namesBuyer, parseIndiaQr, toHex, utf8 } from '@pledge/sdk';
+import { type Evidence, concat, fromHex, hiddenBuyerRef, namesBuyer, parseIndiaQr, toHex, utf8 } from '@pledge/sdk';
 import { kept } from './keep';
+import { pause } from './play';
 import type { Session } from './session';
 
 type Prove = (token: string, options: {
@@ -54,4 +55,23 @@ const slot = (key: string) => `pledge.buyer.${key}`;
 export const keepBuyer = (key: string, buyer: Buyer) => kept.set(slot(key), JSON.stringify(buyer));
 export function keptBuyer(key: string): Buyer | undefined {
   try { return (JSON.parse(kept.get(slot(key)) ?? 'null') as Buyer | null) ?? undefined; } catch { return undefined; }
+}
+
+/** All that the network keeps about a transaction: the call as it was sent, its result, and every change it made. */
+export async function readBack(s: Session, hash: string): Promise<Uint8Array> {
+  for (let tries = 0; tries < 10; tries++) {
+    const sent = await s.net.server.getTransaction(hash);
+    if (sent.status === 'SUCCESS') return concat(...[sent.envelopeXdr, sent.resultXdr, sent.resultMetaXdr].map((part) => part.toXdr()));
+    await pause(1000);
+  }
+  throw new Error('Stellar’s server does not show the transaction yet.');
+}
+
+/** Whether `bytes` hold `value` anywhere. */
+export function holds(bytes: Uint8Array, value: Uint8Array): boolean {
+  if (!value.length) return false;
+  for (let i = bytes.indexOf(value[0]!); i !== -1 && i + value.length <= bytes.length; i = bytes.indexOf(value[0]!, i + 1)) {
+    if (value.every((b, n) => bytes[i + n] === b)) return true;
+  }
+  return false;
 }

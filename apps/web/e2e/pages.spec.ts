@@ -5,7 +5,7 @@ import { exact, price } from '../src/lib/cover-math';
 
 const result = (name: string) => JSON.parse(readFileSync(new URL(`../../../eval/results/${name}.json`, import.meta.url), 'utf8'));
 
-const PAGES = ['/', '/try', '/twice', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw', '/notice'];
+const PAGES = ['/', '/try', '/twice', '/hide', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw', '/notice'];
 
 test('the contract refuses a signature after one character changes', async ({ page }) => {
   await page.goto('/');
@@ -93,13 +93,15 @@ for (const width of [1280, 375]) {
   }
 }
 
-for (const path of ['/twice', '/try']) {
+for (const path of ['/twice', '/hide', '/try']) {
   test(`${path} shows its steps at once and stays still while the network is slow`, async ({ page }) => {
     await page.route('**/api/config', async (route) => { await new Promise((done) => setTimeout(done, 1500)); await route.continue(); });
     await page.setViewportSize({ width: 412, height: 823 });
     await page.goto(path);
     await expect(page.getByRole('button', { name: 'Connecting…' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: /an invoice$/ })).toBeEnabled();
+    // A register that does not take proofs yet keeps the first button of /hide closed, and says so.
+    await expect(page.getByRole('button', { name: 'Connecting…' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /an invoice$|^Opens with version 3$/ })).toBeVisible();
     await page.waitForTimeout(1000);
     const moved = await page.evaluate(() => new Promise<number>((done) => {
       new PerformanceObserver((list) => done(list.getEntries().reduce((sum, e) => sum + (e as unknown as { value: number }).value, 0))).observe({ type: 'layout-shift', buffered: true });

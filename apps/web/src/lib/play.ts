@@ -1,8 +1,8 @@
 'use client';
-// What the two guided pages share: throwaway accounts for each part, and patience with a network server that is a ledger behind.
-import type { ErrorCode } from '@pledge/sdk';
-import { CallError, type Wallet } from '@pledge/wallet';
-import { type Desk, type Session, balanceOf, createTestKey, giveTestMoney } from './session';
+// What the guided pages share: throwaway accounts for each part, a made-up invoice, and patience with a network server that is a ledger behind.
+import { type ErrorCode, Jurisdiction, fromHex, identifierHash } from '@pledge/sdk';
+import { CallError, type Sent, type Submit, type Wallet, postTo, send } from '@pledge/wallet';
+import { type Desk, type Session, balanceOf, createTestKey, giveTestMoney, registryCall, relay } from './session';
 
 export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -34,3 +34,24 @@ export async function player(s: Session, desk: Desk, needsMoney: boolean): Promi
   if (needsMoney) await giveTestMoney(s, wallet.address);
   return wallet;
 }
+
+/** Sends a call on the register. */
+export const callRegister = <T,>(s: Session, wallet: Wallet, fn: string, args: object, late: ErrorCode[] = [], submit: Submit = relay): Promise<Sent<T>> =>
+  patiently(late, () => send<T>(s.net, wallet, registryCall(s, fn, args), submit));
+
+/** An Indian invoice signed with the TEST key, and a second one from the same seller. */
+export async function testInvoice(total: number): Promise<{ document: string; twin: string; identifier: string }> {
+  const r = await fetch('/api/demo/invoice', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ country: 'IN', total: Math.round(total * 100) / 100 }),
+  });
+  const made = (await r.json()) as { document: string; twin: string; identifier: string; error?: string };
+  if (!r.ok) throw new Error(made.error ?? 'The service did not make an invoice.');
+  return made;
+}
+
+/** Links a made-up tax number to the seller's account, which the MOCK binder signs too. */
+export const linkSeller = (s: Session, seller: Wallet, identifier: string): Promise<Sent<unknown>> =>
+  callRegister(s, seller, 'bind', { account: seller.address, jurisdiction: Jurisdiction.India, id: identifierHash(fromHex(s.config.id_salt), identifier) }, [], postTo('/api/demo/bind', { identifier }));
+
+/** Two months from now, as the register writes a date. */
+export const inTwoMonths = (): bigint => BigInt(Math.floor(Date.now() / 1000) + 60 * 86_400);

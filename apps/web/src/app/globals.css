@@ -168,9 +168,12 @@
 .reveal .race-stamp { animation: stamp 200ms both; }
 .shackle { animation: shackle 420ms 120ms cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 .write { animation: write 420ms ease-out both; }
+/* Inked out, as on a page that was released with the names removed. */
+.struck { display: inline-block; width: min(100%, 11rem); height: 1.05em; vertical-align: -0.16em; background: var(--color-ink); transform-origin: 0 50%; animation: strike 420ms var(--ease-pull) both; }
 .spin { animation: spin 900ms linear infinite; }
 .logo-slip { transform-box: fill-box; transform-origin: 0% 100%; animation: slip-in 650ms 150ms var(--ease-ink) both; }
 .logo:hover .logo-slip { translate: 0 -2px; transition: translate 140ms var(--ease-ink); }
+@keyframes strike { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }

@@ -1,6 +1,6 @@
 import { hiddenBuyerRef, toHex, identifierHash } from '@pledge/sdk';
 import { describe, expect, it } from 'vitest';
-import { buyerFrom, buyerLink, isBuyer, isHidden } from '../src/lib/private';
+import { buyerFrom, buyerLink, holds, isBuyer, isHidden } from '../src/lib/private';
 
 const secret = new Uint8Array(32).fill(7);
 const id = '00AAAAA0000A1Z5';
@@ -25,5 +25,15 @@ describe('a hidden buyer', () => {
     expect(buyerFrom(link.hash)).toEqual({ id, secret: toHex(secret) });
     expect(buyerFrom('')).toBeUndefined();
     expect(buyerFrom('#buyer=x')).toBeUndefined();
+  });
+});
+
+describe('the search of a transaction', () => {
+  const bytes = new Uint8Array([1, 2, 1, 2, 3, 9]);
+  it('finds a value wherever it stands, also after a false start', () => {
+    for (const value of [[1], [9], [1, 2, 3], [3, 9], [...bytes]]) expect(holds(bytes, new Uint8Array(value)), String(value)).toBe(true);
+  });
+  it('does not find what is not there, what runs over the end, or nothing', () => {
+    for (const value of [[4], [2, 2], [3, 9, 9], [...bytes, 1], []]) expect(holds(bytes, new Uint8Array(value)), String(value)).toBe(false);
   });
 });

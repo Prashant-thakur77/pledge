@@ -38,7 +38,11 @@ Say that it hides **the buyer**. It does not hide that there is an invoice, or h
 **Showing the buyer to a financier.** The seller gives the financier the secret and the buyer's tax number. Anyone who has
 both can work out the hash and compare it with the record: `hiddenBuyerRef(secret, taxNumber)` in the SDK.
 
-**On the site**, the seller desk offers "Hide my buyer" for an Indian invoice as soon as the register it talks to is version 3.
+**On the site**, [/hide](https://pledge.prashantthakur.dev/hide) plays it in four steps. You get a signed test invoice, register it by
+its proof, search the transaction that Stellar's server returns for the customer or for any word you like, and then try to register
+the same invoice with its QR code.
+
+The seller desk offers "Hide my buyer" for an Indian invoice as soon as the register it talks to is version 3.
 The desk then gives the seller a link for the financier. The tax number and the secret are in the part after the `#`, which
 browsers do not send to any server; the record page compares them with the ledger by itself. Send that link like any
 other private document: whoever has it knows the buyer.

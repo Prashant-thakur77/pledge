@@ -72,9 +72,11 @@ These are allegations. No government signs invoices in the US. There, the buyer'
 In India, the tax authority's signature fixes the amount, and the register stops the second sale.
 
 India already has a register: every factor must file what it buys, and [anyone may search it for a fee](docs/market.md#registers-are-becoming-law).
-Brazil follows in phases from mid-2027. But a filing comes after the sale. It shows who bought an invoice, and does not stop a second
-lender from paying for it. Here the check and the payment are one transaction, and a fund abroad that pays in USDC can make it. We
-built this [for that fund first](docs/market.md#the-first-user).
+Brazil follows in phases from mid-2027. But a filing comes after the sale. In 2019 a committee of India's central bank found that it took
+[about 30 days](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924), in which an invoice could be financed twice.
+Since 2022 the licensed platforms have [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0). Here there is no
+gap: the check and the payment are one transaction, and a fund abroad that pays in USDC can make it. We built this
+[for that fund first](docs/market.md#the-first-user).
 
 It has to be a shared ledger for two reasons. Lenders who compete with each other can all write to it, and nobody can
 quietly change an entry. And the check moves the money: locking the invoice and paying the seller are one transaction, so no
@@ -200,10 +202,11 @@ Indian e-invoice and signed it with our TEST key, because nobody publishes a dat
 
 ## What becomes public
 
-Today, registering an Indian invoice publishes its whole QR code: both tax numbers, the invoice number, the date and the
+Registering an Indian invoice with its QR code publishes all of it: both tax numbers, the invoice number, the date and the
 amount. So use test invoices. Version 3 of the contract also takes a zero-knowledge proof, made in the seller's browser,
 that hides the buyer and the invoice number and still blocks a second sale. The amount stays public.
-[How it works, what it costs, and what it does not hide](docs/privacy.md)
+[Try it, and search the ledger for the buyer yourself](https://pledge.prashantthakur.dev/hide), or read
+[how it works, what it costs, and what it does not hide](docs/privacy.md).
 
 <!-- numbers:version -->
 Testnet runs version 2. The source code here is version 3. It is proposed ([ad62d527](https://stellar.expert/explorer/testnet/tx/ad62d52750adc7f5745fb92889401bbb91fbbe27afa7de5f4e43304fbedf3ef8)), waits two days in public like every change, and can run from 2026-12-26 09:52 UTC.
@@ -217,10 +220,11 @@ Testnet runs version 2. The source code here is version 3. It is proposed ([ad62
 | USDC and EURC | Advances and payments | `pledge`, `pay` |
 | BN254 host functions | Check the zero-knowledge proof inside the contract | [`contracts/registry`](contracts/registry), [`circuits`](circuits/private-invoice) |
 | Passkey accounts and sponsored fees | A seller signs with a fingerprint and needs no XLM | [`packages/wallet`](packages/wallet), [`relay.ts`](services/api/src/relay.ts) |
-| Reflector and Chainlink prices | Cap the advance on an invoice in another currency | [`fx.rs`](contracts/registry/src/fx.rs), [`contracts/price-guard`](contracts/price-guard) |
-| x402 | A program buys one answer for a fraction of a cent, without an account | [`paid.ts`](services/api/src/paid.ts), [`agents/underwriter`](agents/underwriter) |
-| Contract events | The explorer rebuilds each invoice from them | [`indexer.ts`](services/api/src/indexer.ts) |
-| SEP-10, SEP-45 and SEP-24 | Turn the advance into a bank transfer through an anchor | [`/withdraw`](https://pledge.prashantthakur.dev/withdraw) |
+
+Around the register: Reflector and Chainlink prices [cap the advance](contracts/registry/src/fx.rs) on an invoice in another
+currency, programs [buy one answer over x402](services/api/src/paid.ts), the explorer [rebuilds each invoice from contract
+events](services/api/src/indexer.ts), and an anchor turns the advance into [a bank transfer](https://pledge.prashantthakur.dev/withdraw)
+with SEP-10, SEP-45 and SEP-24.
 
 ## Check our claims
 
@@ -283,6 +287,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 | --- | --- | --- |
 | [Home](https://pledge.prashantthakur.dev) | The problem and the answer, in one scroll | Watch testnet answer the replay, change one character of an invoice that India's tax portal signed, or check one of your own |
 | [Cheat two lenders](https://pledge.prashantthakur.dev/twice) | What the register changes | Sell one invoice to two lending apps, first without the register and then with it |
+| [Hide your customer](https://pledge.prashantthakur.dev/hide) | A public register without your customer list | Register an invoice by a zero-knowledge proof made in your browser, search the ledger for the customer, and be refused when you register it again openly |
 | [One invoice, start to finish](https://pledge.prashantthakur.dev/try) | The life of one invoice, in about a minute | Play the seller, two financiers and the buyer with one button each, and see the second sale refused |
 | [Check a pile](https://pledge.prashantthakur.dev/check) | For a lender with many Indian e-invoices | Drop in PDFs or photos. Your browser checks each signature, finds copies and altered amounts, asks the register who holds them, and gives you a spreadsheet. The files stay on your computer |
 | [How it works](https://pledge.prashantthakur.dev/how) | The life of one record | Follow the steps from a signed document to money, and the four levels of proof |
@@ -322,6 +327,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 </tr>
 <tr>
 <td><a href="https://pledge.prashantthakur.dev/twice"><img src="docs/images/pages/twice.jpg" alt="Cheat two lenders: sell one invoice to two lending apps"></a><br><b>Cheat two lenders</b></td>
+<td><a href="https://pledge.prashantthakur.dev/hide"><img src="docs/images/pages/hide.jpg" alt="Hide your customer: register an invoice without showing who has to pay it"></a><br><b>Hide your customer</b></td>
 </tr>
 </table>
 

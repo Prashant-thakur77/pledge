@@ -5,9 +5,10 @@ import { Reveal, SectionHead } from '@/components/reveal';
 import { Replay } from '@/components/replay';
 import { Seal } from '@/components/seal';
 import { Tamper } from '@/components/tamper';
+import { Struck } from '@/components/ui';
 import { count } from '@/lib/format';
 import { LADDER } from '@/lib/story';
-import { costs, fraud, replay } from '@/lib/results';
+import { costs, fraud, privateRegister, replay } from '@/lib/results';
 
 const src = (href: string, text: string) => <a className="link" href={href}>{text}</a>;
 
@@ -17,6 +18,8 @@ export default function Home() {
   const feb = fraud.months['202402'];
   const caught = (kind: keyof typeof feb.systems.pledge_signed.by_kind) => `${Number(feb.systems.pledge_signed.by_kind[kind].percent.toFixed(1))}%`;
   const step = (outcome: string) => replay.steps.find((s) => s.outcome === outcome);
+  /** What the contract answered in the recorded run of a private invoice, linked to its transaction. */
+  const refusal = (name: string) => <a className="link font-medium text-red" href={privateRegister.steps.find((s) => s.outcome === `REFUSED: ${name}`)?.link} target="_blank" rel="noreferrer">Refused</a>;
   const usdc = (outcome: string) => step(outcome)?.step.match(/([\d.]+) USDC/)?.[1];
   return (
     <>
@@ -66,6 +69,25 @@ export default function Home() {
           <div className="mt-8 flex items-center gap-5"><Seal id={sample} size={112} engrave label="The seal drawn from the unchanged sample" /><p className="max-w-[22ch] text-[0.95rem] text-ink-2">The seal of the unchanged sample, drawn from every character.</p></div>
         </div>
         <Tamper sample={sample} />
+      </Reveal>
+
+      <Reveal as="section" className="wrap grid items-start gap-x-16 gap-y-10 pt-28 lg:grid-cols-2" aria-labelledby="private">
+        <div>
+          <SectionHead tag="Privacy" id="private" className="max-w-[14ch]">A public register, without your customers</SectionHead>
+          <p className="lead mt-5 max-w-[44ch] text-ink-2">A seller may not want its customers on a public ledger. So its browser can prove that the government signed the invoice, and send the proof in place of the invoice. The contract checks the proof itself, and still refuses the second sale.</p>
+          <p className="mt-6"><Link className="link" href="/hide">Hide a customer, then search the ledger for it</Link></p>
+        </div>
+        <div className="sheet">
+          <p className="tag px-5 pt-5">What the ledger shows</p>
+          <dl className="rows mt-3">
+            {([
+              ['Customer', <Struck key="c" />], ['Invoice number', <Struck key="n" />], ['Amount and time of signing', 'Public'],
+              ['Registered again with its QR code', refusal('AlreadyRegistered')], ['Financed a second time', refusal('AlreadyPledged')],
+            ] as const).map(([what, answer]) => (
+              <div key={what} className="grid grid-cols-[1fr_11rem] items-baseline gap-x-4 px-5 py-3.5"><dt>{what}</dt><dd>{answer}</dd></div>
+            ))}
+          </dl>
+        </div>
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="ladder">
@@ -120,14 +142,14 @@ export default function Home() {
         <div className="mt-10 grid gap-10 text-lg md:grid-cols-2">
           <div className="rise">
             <h3>India</h3>
-            <p className="mt-2 max-w-[48ch]">Since June 2026, platforms that auction trade receivables must file each assignment with a {src('https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026', 'central registry')}. {src('https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf', 'Every factor')} has to register what it buys there, and {src('https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php', 'anyone may search it')} for a fee.</p>
+            <p className="mt-2 max-w-[48ch]">Since June 2026, platforms that auction trade receivables must file each assignment with a {src('https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026', 'central registry')}. {src('https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf', 'Every factor')} has to register what it buys there, and {src('https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php', 'anyone may search it')} for a fee. The platforms have {src('https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0', 'ten days')} to file. In 2019 a committee of the central bank found that filing took {src('https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924', 'about 30 days')}, in which an invoice could be financed twice.</p>
           </div>
           <div className="rise">
             <h3>Brazil</h3>
             <p className="mt-2 max-w-[48ch]">Registered electronic invoices become mandatory for credit {src('https://www.infomoney.com.br/business/duplicata-escritural-promete-destravar-r-11-trilhoes-em-credito-empresarial/', 'in phases from mid-2027')}, starting with large companies.</p>
           </div>
         </div>
-        <p className="lead mt-10 max-w-[60ch] text-ink-2">Those registers are written after the sale. They show who bought an invoice, and do not stop a second lender from paying for it. Here the check and the payment are one transaction. A fund abroad that pays in USDC can make it, and the signature check works for the first fund that does. <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/market.md">Who needs this, and why they would join first</a>. If you finance invoices, <a className="link text-ink" href="#your-own">check an Indian e-invoice of your own</a> above or <Link className="link text-ink" href="/check">a whole pile at once</Link>, and <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">tell us how you check one today</a>.</p>
+        <p className="lead mt-10 max-w-[60ch] text-ink-2">Those registers are written after the sale, and until then a second lender can pay for the same invoice. Here there is no gap, because the check and the payment are one transaction. A fund abroad that pays in USDC can make it, and the signature check works for the first fund that does. <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/market.md">Who needs this, and why they would join first</a>. If you finance invoices, <a className="link text-ink" href="#your-own">check an Indian e-invoice of your own</a> above or <Link className="link text-ink" href="/check">a whole pile at once</Link>, and <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">tell us how you check one today</a>.</p>
       </Reveal>
 
       <nav aria-label="Read on" className="wrap mt-28 grid border-t-2 border-ink md:grid-cols-2 xl:grid-cols-4">
