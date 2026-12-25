@@ -2,15 +2,14 @@
 // their rules: both lend or risk only a share of what they hold on one seller.
 // Each deposit comes from a new account whose key is not kept, so the money stays in.
 // Usage: node scripts/seed-market.ts <local|testnet> <cover|vault> <usdc>
-import { Address, Keypair, nativeToScVal, scValToNative } from '@stellar/stellar-sdk';
+import { Keypair, scValToNative } from '@stellar/stellar-sdk';
+import { address, i128 } from './lib/contract.ts';
 import { loadDeployment, saveDeployment } from './lib/deployment.ts';
 import { call, networkArg } from './lib/net.ts';
 import { Session, USDC, usdc } from './lib/session.ts';
 
 /** A new testnet account holds enough XLM to buy about this much test USDC. */
 const PER_ACCOUNT = 800n * USDC;
-
-const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
 
 const s = new Session(networkArg());
 const pool = process.argv[3];
@@ -22,7 +21,7 @@ if (!contract) throw new Error(`No ${pool} in this deployment. Run node scripts/
 for (let left = amount; left > 0n;) {
   const part = left < PER_ACCOUNT ? left : PER_ACCOUNT;
   const depositor = await s.fund(Keypair.random(), part);
-  const me = Address.fromString(depositor.publicKey()).toScVal();
+  const me = address(depositor.publicKey());
   // Others may move the price of a share a little in between; more than 1% stops the deposit.
   const least =
     ((scValToNative(

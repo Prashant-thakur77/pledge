@@ -11,16 +11,17 @@ const TESTS_ONLY = process.argv[2] === 'tests';
 const MINUTES = TESTS_ONLY ? 0 : Number(process.argv[2] ?? 10);
 const CASES = 10_000;
 
-function run(command: string, args: string[], env: Record<string, string> = {}): string {
+/** Runs a command. One that fails ends everything, unless `found` knows its output: then the failure is a result. */
+function run(command: string, args: string[], env: Record<string, string> = {}, found?: RegExp): string {
   console.log(`${command} ${args.join(' ')}`);
   const r = spawnSync(command, args, { cwd: root, encoding: 'utf8', env: { ...process.env, ...env }, maxBuffer: 1e9 });
-  const text = `${r.stdout}\n${r.stderr}`;
+  // oxlint-disable-next-line no-control-regex -- the colours of the terminal
+  const text = `${r.stdout}\n${r.stderr}`.replace(/\u001b\[[0-9;]*m/g, '');
   if (r.status !== 0) {
     console.error(text.slice(-4000));
-    throw new Error(`${command} ${args[0]} failed`);
+    if (!found?.test(text)) throw new Error(`${command} ${args[0]} failed`);
   }
-  // oxlint-disable-next-line no-control-regex -- the colours of the terminal
-  return text.replace(/\u001b\[[0-9;]*m/g, '');
+  return text;
 }
 const sum = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].reduce((n, m) => n + Number(m[1]), 0);
 
@@ -58,27 +59,45 @@ const coverage = JSON.parse(
     'tests|mock-oracle|example-lender',
   ]).match(/^\{.*\}$/m)![0],
 ).data[0].totals.lines.percent as number;
-run('cargo', ['test', '--release', '--locked', '-p', 'pledge-registry', '--test', 'props'], {
-  PROPTEST_CASES: String(CASES),
-});
+// A sequence that breaks a rule ends its test, so there is one violation for each test that fails.
+const BROKEN = /test result: FAILED\. \d+ passed; (\d+) failed/g;
+const sequences = run(
+  'cargo',
+  ['test', '--release', '--locked', '-p', 'pledge-registry', '--test', 'props'],
+  { PROPTEST_CASES: String(CASES) },
+  new RegExp(BROKEN.source),
+);
+const violations = sum(sequences, BROKEN);
+if (!violations && !sum(sequences, /test result: ok\. (\d+) passed/g)) throw new Error('no random sequence was run');
 const fuzz: Record<string, number> = {};
+let crashes = 0;
 for (const target of ['parsers', 'evidence', 'operations']) {
-  const text = run('cargo', ['+nightly', 'fuzz', 'run', target, '--', `-max_total_time=${MINUTES * 60}`]);
-  fuzz[target] = Number(text.match(/Done (\d+) runs/)![1]);
+  const text = run(
+    'cargo',
+    ['+nightly', 'fuzz', 'run', target, '--', `-max_total_time=${MINUTES * 60}`],
+    {},
+    /ERROR: libFuzzer|SUMMARY: \w*Sanitizer/,
+  );
+  const done = text.match(/Done (\d+) runs/)?.[1];
+  if (!done) crashes++;
+  // After a crash there is no total, only the number of the last run it told of.
+  fuzz[target] = Number(done ?? [...text.matchAll(/^#(\d+)\s/gm)].at(-1)?.[1] ?? 0);
 }
 console.log(
   JSON.stringify(
     writeResult('checks', {
       ...counts,
       contract_line_coverage_percent: Number(coverage.toFixed(2)),
-      random_sequences: CASES,
-      random_sequence_violations: 0,
+      // The run says how far it came before a sequence that broke a rule.
+      random_sequences: violations ? sum(sequences, /successes: (\d+)/g) + violations : CASES,
+      random_sequence_violations: violations,
       fuzz_minutes_per_target: MINUTES,
       fuzz_runs: fuzz,
-      fuzz_crashes: 0,
+      fuzz_crashes: crashes,
       registry_wasm_bytes: statSync(`${root}target/wasm32v1-none/release/pledge_registry.wasm`).size,
     }),
     null,
     2,
   ),
 );
+if (violations || crashes) process.exitCode = 1;

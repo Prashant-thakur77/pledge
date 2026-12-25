@@ -30,51 +30,63 @@ const TESTED_BY: Record<string, string[]> = {
 };
 const JOBS = process.env.MUTANTS_JOBS ?? '3';
 
-/** Changes that no test can notice, because the changed code gives the same answer. */
-const SAME: { file: string; change: RegExp; why: string }[] = [
+/**
+ * Changes that no test can notice, because the changed code gives the same answer. The place alone would excuse
+ * another change once a line is added above it, so the line must also still hold `code`.
+ */
+const SAME: { file: string; change: RegExp; code: RegExp; why: string }[] = [
   {
     file: 'contracts/crypto/src/b64url.rs',
     change: /:(40:23|41:23|42:23|58:40|60:35): replace \| with \^/,
+    code: /<< \d \| \w/,
     why: 'The two halves of a byte share no bit, so OR and XOR give the same byte.',
   },
   {
     file: 'contracts/crypto/src/b64url.rs',
     change: /:51:19: replace \| with \^/,
+    code: /if \(a \| b \| d\) & 0xc0 != 0/,
     why: 'Two characters outside the alphabet at the end cancel out here, but leave spare bits, which are refused with the same error.',
   },
   {
     file: 'contracts/crypto/src/json_min.rs',
     change: /:253:54: replace > with >=/,
+    code: /decimals\.is_none\(\) && int_digits > 0/,
     why: 'A number that starts with a point has no whole digits, and is refused with the same error a few lines later.',
   },
   {
     file: 'contracts/crypto/src/rs256.rs',
     change: /:(41|50):22: replace < with <=/,
+    code: /&& signature < n$/,
     why: 'A signature equal to the modulus is zero modulo it, and zero never matches an encoded hash.',
   },
   {
     file: 'contracts/crypto/src/rs256.rs',
     change: /:163:33: replace \| with \^/,
+    code: /one\[i\] << 1 \| if i == 0/,
     why: 'The shifted limb and the bit carried into it share no bit.',
   },
   {
     file: 'contracts/crypto/src/rs256.rs',
     change: /:165:18: replace \|\| with &&/,
+    code: /if carry \|\| !less\(&r2, &n\)/,
     why: 'Skipping this subtraction leaves a number with the same remainder, and the last product reduces it.',
   },
   {
     file: 'contracts/registry/src/lib.rs',
     change: /:396:42: replace \+ with \*/,
+    code: /set_from\(&env, kind, id \+ 1\)/,
     why: 'The proposal that ran is deleted in the same call, so it cannot run again whether or not its own number is allowed.',
   },
   {
     file: 'contracts/passport/src/lib.rs',
     change: /:(177:29|190:33|195:34|213:33): replace match guard/,
+    code: /Status::\w+ if !seen\.(done|disputed) =>/,
     why: 'The step is recorded only if it changes what was seen, and a step seen before changes nothing.',
   },
   {
     file: 'contracts/kit/src/token.rs',
     change: /:188:15: replace > with >=/,
+    code: /if amount > 0/,
     why: 'Taking nothing from an allowance stores it again unchanged.',
   },
 ];
@@ -104,6 +116,10 @@ const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' 
 if (existsSync(copy)) git('-C', copy, 'pull', '-q', '--ff-only');
 else git('clone', '-q', root, copy);
 const commit = git('-C', copy, 'rev-parse', 'HEAD');
+
+/** The line that a change names, such as `contracts/kit/src/token.rs:188:15: replace > with >=`. */
+const lineOf = (path: string, change: string) =>
+  readFileSync(`${copy}/${path}`, 'utf8').split('\n')[Number(change.slice(path.length + 1).split(':')[0]) - 1] ?? '';
 
 const file = `${root}eval/results/mutants.json`;
 const packages: Record<string, Result> = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).packages : {};
@@ -155,7 +171,8 @@ for (const name of named.length ? named : PACKAGES) {
       result.noticed++;
       continue;
     }
-    const same = SAME.find((s) => scenario.Mutant.file === s.file && s.change.test(change));
+    const { file: at } = scenario.Mutant;
+    const same = SAME.find((s) => at === s.file && s.change.test(change) && s.code.test(lineOf(at, change)));
     if (same) {
       result.same.push({ change, why: same.why });
       continue;

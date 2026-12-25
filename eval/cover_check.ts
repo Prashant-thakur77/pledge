@@ -8,8 +8,9 @@
 // reaches the pool. From then on cover on that buyer costs more.
 // Usage: node eval/cover_check.ts [local|testnet]
 import { randomBytes } from 'node:crypto';
-import { Address, Keypair, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Keypair, xdr } from '@stellar/stellar-sdk';
 import { type Evidence, Level, explorerLink, utf8 } from '@pledge/sdk';
+import { address, bytes, callsOn, i128 } from '../scripts/lib/contract.ts';
 import { testGstin } from '../scripts/lib/invoices.ts';
 import { coverRules, market, plain } from '../scripts/lib/market.ts';
 import { call, networkArg, sleep, writeResult } from '../scripts/lib/net.ts';
@@ -19,7 +20,6 @@ const s = new Session(networkArg());
 const { net, d } = s;
 const token = d.tokens.USDC;
 const steps: { step: string; outcome: string; hash?: string; link?: string }[] = [];
-const costs: Record<string, { instructions: number; fee_xlm: number; tx: string }> = {};
 function log(step: string, outcome: string, hash?: string) {
   steps.push({
     step,
@@ -29,38 +29,7 @@ function log(step: string, outcome: string, hash?: string) {
   });
   console.log(`${outcome.padEnd(20)} ${step}  ${hash ?? '(not sent)'}`);
 }
-const address = (a: string) => Address.fromString(a).toScVal();
-const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
-const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b));
-
-type Done = Awaited<ReturnType<typeof net.submit>>;
-function record(name: string, done: Done) {
-  const env = done.envelopeXdr;
-  const ext = env.type === 'envelopeTypeTx' ? env.v1.tx.ext : undefined;
-  costs[name] = {
-    instructions: ext && 'sorobanData' in ext ? ext.sorobanData.resources.instructions : 0,
-    fee_xlm: Number(done.resultXdr.feeCharged) / 1e7,
-    tx: done.hash,
-  };
-}
-async function run(name: string, signer: Keypair, op: xdr.Operation) {
-  const done = await net.submit(signer, op);
-  record(name, done);
-  return { value: done.returnValue ? scValToNative(done.returnValue) : undefined, hash: done.hash };
-}
-const reader = (await net.fundedKey()).publicKey();
-const view = async (id: string, fn: string, ...args: xdr.ScVal[]) =>
-  scValToNative((await net.simulate(reader, call(id, fn, ...args))).result!.retval);
-/** The simulated refusal must be the contract's own error `code`. */
-async function refusedWith(signer: Keypair, op: xdr.Operation, code: number) {
-  const error = await net.simulate(signer.publicKey(), op).then(
-    () => 'accepted',
-    (e: Error) => e.message,
-  );
-  if (!error.includes(`Error(Contract, #${code})`))
-    throw new Error(`expected contract error ${code}, got ${error.slice(0, 200)}`);
-  return code;
-}
+const { reader, costs, run, view, answer, refusedWith, rentNote } = await callsOn(net);
 
 // --- Contracts: deployed once per network, then reused ---
 
@@ -193,20 +162,17 @@ log('The financier tries to buy cover on the same invoice again', 'AlreadyCovere
 // The pool's error 20 is PartyLimit.
 const third = await financed('LARGE', 1_900, now() + 30n * 86_400n);
 const large = (await view(cover, 'quote', bytes(third.key))) as { covered: bigint; premium: bigint };
-const partyLimit = await refusedWith(
+const asked = await answer(
   factor,
   call(cover, 'buy', address(factor.publicKey()), bytes(third.key), i128(large.premium)),
-  20,
-).then(
-  () => true,
-  () => false,
 );
-// A pool that holds much more than this run put in has room for the invoice.
-if (partyLimit)
+if (asked === 20)
   log(
     `The financier asks for ${usdc(large.covered)} USDC of cover on a third invoice to the same buyer: with the second, more than ${rules.max_party_bps / 100}% of the pool`,
     'PartyLimit',
   );
+// A pool that holds much more than this run put in has room for the invoice. No other answer is right here.
+else if (asked !== 'accepted') throw new Error(`expected contract error 20 or room in the pool, got ${asked}`);
 
 // The pool's error 13 is TooEarly. The refusal comes from the contract in simulation;
 // a claim that cannot succeed yet has no footprint to send it with.
@@ -309,26 +275,6 @@ const redeemed = await run(
 );
 const back = BigInt(redeemed.value);
 log(`The underwriter takes out ${usdc(back)} USDC for the ${usdc(deposit)} put in`, 'REDEEMED', redeemed.hash);
-
-// Calls that pay a new contract's first rent cost far more than the rest; say which ones did in this run.
-function rentNote(): string {
-  const all = Object.entries(costs);
-  const f = (x: number) => String(Number(x.toPrecision(2)));
-  const range = (list: typeof all) => {
-    const fees = list.map(([, c]) => c.fee_xlm);
-    return `${f(Math.min(...fees))} to ${f(Math.max(...fees))} XLM`;
-  };
-  const rent = all.filter(([, c]) => c.fee_xlm >= 1),
-    rest = all.filter(([, c]) => c.fee_xlm < 1);
-  if (!rent.length)
-    return `The contracts already existed, so no call paid a new contract's first rent. The calls charged ${range(rest)}.`;
-  return (
-    `The first call that touches a new contract pays its first rent, which is why ${rent
-      .map(([n]) => n)
-      .join(', ')
-      .replace(/, ([^,]*)$/, ' and $1')} ` + `charged ${range(rent)}. The other calls charged ${range(rest)}.`
-  );
-}
 
 writeResult(net.name === 'testnet' ? 'cover' : 'cover_local', {
   network: net.name,

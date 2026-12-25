@@ -1,20 +1,10 @@
 import { readFileSync } from 'node:fs';
-import type { rpc, xdr } from '@stellar/stellar-sdk';
+
+export { codeOf } from '@pledge/sdk';
 
 /** An outcome in capitals happened. A refusal has the name of the contract's error, or its number. */
 export const succeeds = (o: { outcome?: unknown; code?: unknown }) =>
   typeof o.code !== 'number' && !/^REFUSED|^[A-Z][a-z]/.test(String(o.outcome ?? 'DONE'));
-
-/** The number of the contract's error in a failed transaction, and the event that holds it. */
-export function codeOf(
-  tx: rpc.Api.GetTransactionResponse | { diagnosticEventsXdr: xdr.DiagnosticEvent[] },
-): { code: number; event: xdr.DiagnosticEvent } | undefined {
-  for (const event of ('diagnosticEventsXdr' in tx && tx.diagnosticEventsXdr) || []) {
-    const code = /"contract":(\d+)/.exec(JSON.stringify(event.toJson()))?.[1];
-    if (code) return { code: Number(code), event };
-  }
-  return undefined;
-}
 
 export interface Refusal {
   hash: string;

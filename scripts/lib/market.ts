@@ -1,6 +1,7 @@
 // The contracts built on the register: notes, vault, passport and cover pool.
 // Their rules are fixed when they are made, so they are written down once, here.
-import { Address, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { address, bytes, i128 } from './contract.ts';
 import { type Deployment, loadDeployment, saveDeployment } from './deployment.ts';
 import { wasm } from './net.ts';
 import { type Session, USDC } from './session.ts';
@@ -50,10 +51,8 @@ export const PASSPORT_MIN_TERM = 0;
 export type Market = Required<Pick<Deployment, 'notes' | 'note_wasm_hash' | 'vault' | 'passport' | 'cover'>>;
 export const MARKET = ['notes', 'note_wasm_hash', 'vault', 'passport', 'cover'] as const satisfies (keyof Market)[];
 
-const address = (a: string) => Address.fromString(a).toScVal();
 const u32 = (n: number) => xdr.ScVal.scvU32(n);
 const u64 = (n: number) => nativeToScVal(BigInt(n), { type: 'u64' });
-const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
 const flag = (b: boolean) => xdr.ScVal.scvBool(b);
 /** The ledger refuses a map whose keys are out of order. */
 const struct = (fields: Record<string, xdr.ScVal>) =>
@@ -78,10 +77,7 @@ export async function market(s: Session, need: (keyof Market)[] = [...MARKET]): 
   const registry = address(d.registry);
   if (missing.includes('notes') || missing.includes('note_wasm_hash')) {
     m.note_wasm_hash = (await net.upload(deployer, wasm('pledge_note'))).toString('hex');
-    m.notes = await net.deploy(deployer, wasm('pledge_notes'), [
-      registry,
-      xdr.ScVal.scvBytes(Buffer.from(m.note_wasm_hash, 'hex')),
-    ]);
+    m.notes = await net.deploy(deployer, wasm('pledge_notes'), [registry, bytes(Buffer.from(m.note_wasm_hash, 'hex'))]);
   }
   if (missing.includes('vault')) {
     const p = vaultPolicy;
@@ -103,7 +99,7 @@ export async function market(s: Session, need: (keyof Market)[] = [...MARKET]): 
     // Versions 1 and 2 of the register recorded the hash of "URP" for every foreign buyer, so that reference is nobody's history.
     m.passport = await net.deploy(deployer, wasm('pledge_passport'), [
       registry,
-      xdr.ScVal.scvBytes(Buffer.from(s.hashId('URP'))),
+      bytes(s.hashId('URP')),
       u64(PASSPORT_MIN_TERM),
     ]);
   }

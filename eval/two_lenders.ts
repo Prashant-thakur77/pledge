@@ -6,7 +6,8 @@
 // Usage: node eval/two_lenders.ts [local|testnet]
 import { Keypair, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { explorerLink, registryError, toHex, utf8 } from '@pledge/sdk';
-import { address, fill, i128, lenders, lenderTerms } from '../scripts/lib/lenders.ts';
+import { address, i128 } from '../scripts/lib/contract.ts';
+import { fill, lenders, lenderTerms } from '../scripts/lib/lenders.ts';
 import { call, networkArg, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
 

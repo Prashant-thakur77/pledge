@@ -10,7 +10,6 @@
 //
 // Usage: node eval/soroswap_check.ts testnet [market|local]
 import {
-  Address,
   Asset,
   Keypair,
   Operation,
@@ -21,6 +20,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { Level, explorerLink, toHex, utf8 } from '@pledge/sdk';
+import { address, bytes, callsOn, i128, unchangedBy } from '../scripts/lib/contract.ts';
 import { loadDeployment, saveDeployment } from '../scripts/lib/deployment.ts';
 import { call, networkArg, wasm, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
@@ -45,7 +45,7 @@ if (!['both', 'market', 'local'].includes(part)) throw new Error(`unknown part: 
 const s = new Session(network);
 const { net, d } = s;
 const token = d.tokens.USDC;
-const reader = (await net.fundedKey()).publicKey();
+const { reader, view, refusedWith } = await callsOn(net);
 
 // --- Calls and records ---
 
@@ -85,10 +85,7 @@ function journal() {
     },
   };
 }
-const address = (a: string) => Address.fromString(a).toScVal();
-const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
 const u64 = (n: number) => nativeToScVal(BigInt(n), { type: 'u64' });
-const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b));
 const path = (...ids: string[]) => xdr.ScVal.scvVec(ids.map(address));
 /** The integers of a returned tuple or vector. */
 const ints = (v: unknown) => (v as (bigint | number)[]).map((x) => BigInt(x)) as [bigint, bigint, bigint];
@@ -110,19 +107,7 @@ async function openPair(signer: Keypair, op: () => xdr.Operation, tries = 6): Re
     return openPair(signer, op, tries - 1);
   }
 }
-const view = async (id: string, fn: string, ...args: xdr.ScVal[]) =>
-  scValToNative((await net.simulate(reader, call(id, fn, ...args))).result!.retval);
 const balance = (tokenId: string, who: string) => net.balance(tokenId, who, reader);
-/** Fails unless simulation stops at the contract's own error `code`. */
-async function refusedWith(signer: Keypair, op: xdr.Operation, code: number) {
-  const error = await net.simulate(signer.publicKey(), op).then(
-    () => 'accepted',
-    (e: Error) => e.message,
-  );
-  if (!error.includes(`Error(Contract, #${code})`))
-    throw new Error(`expected contract error ${code}, got ${error.slice(0, 300)}`);
-  return code;
-}
 /** A successful simulation whose footprint also covers what `extra` reads. */
 function widen(similar: rpc.Api.SimulateTransactionSuccessResponse, extra: rpc.Api.SimulateTransactionSuccessResponse) {
   const builder = new SorobanDataBuilder(similar.transactionData.build());
@@ -511,9 +496,6 @@ async function local() {
     pool: await reserves(pair, localToken),
     status: (await owedOn(seller, key)).status,
   });
-  const same = (a: object, b: object) =>
-    JSON.stringify(a, (_, v) => (typeof v === 'bigint' ? v.toString() : v)) ===
-    JSON.stringify(b, (_, v) => (typeof v === 'bigint' ? v.toString() : v));
 
   const maxIn = (quote * 101n) / 100n;
   const payOp = (k: Uint8Array, max: bigint) =>
@@ -521,11 +503,10 @@ async function local() {
   const goodSim = await net.simulate(payer.publicKey(), payOp(key, maxIn));
 
   // Refusal 1: the payer allows one unit less than the swap needs. Error 4 is MaxInExceeded.
-  const before1 = await snapshot();
   const tight = payOp(key, quote - 1n);
-  const refused1 = await net.submitRefused(payer, tight, goodSim, await refusedWith(payer, tight, 4));
-  const after1 = await snapshot();
-  if (!same(before1, after1)) throw new Error('a refused payment moved money');
+  const { done: refused1, unchanged: unchanged1 } = await unchangedBy(snapshot, async () =>
+    net.submitRefused(payer, tight, goodSim, await refusedWith(payer, tight, 4)),
+  );
   await j.log(
     `The payer allows ${(Number(quote - 1n) / 1e7).toFixed(7)} ${LOCAL_CODE}, one smallest unit less than the swap needs`,
     'MaxInExceeded',
@@ -533,17 +514,12 @@ async function local() {
   );
 
   // Refusal 2: an invoice nobody financed. The register's error 17 is NothingOwed.
-  const before2 = await snapshot();
   const stray = payOp(unfinanced, maxIn);
   const recordSim = await net.simulate(reader, call(d.registry, 'record', bytes(unfinanced)));
-  const refused2 = await net.submitRefused(
-    payer,
-    stray,
-    widen(goodSim, recordSim),
-    await refusedWith(payer, stray, 17),
+  const { done: refused2, unchanged: unchanged2 } = await unchangedBy(snapshot, async () =>
+    net.submitRefused(payer, stray, widen(goodSim, recordSim), await refusedWith(payer, stray, 17)),
   );
-  const after2 = await snapshot();
-  if (!same(before2, after2)) throw new Error('a refused payment moved money');
+  const refusalsMovedMoney = Number(!unchanged1) + Number(!unchanged2);
   await j.log(
     'The payer tries to pay an invoice that nobody financed; the register refuses',
     'NothingOwed',
@@ -648,7 +624,7 @@ async function local() {
         name: 'MaxInExceeded',
         by: 'local-pay',
         hash: refused1.hash,
-        balances_unchanged: true,
+        balances_unchanged: unchanged1,
       },
       {
         what: 'an invoice nobody financed',
@@ -656,10 +632,10 @@ async function local() {
         name: 'NothingOwed',
         by: 'the register',
         hash: refused2.hash,
-        balances_unchanged: true,
+        balances_unchanged: unchanged2,
       },
     ],
-    refusals_moved_money: 0,
+    refusals_moved_money: refusalsMovedMoney,
     usdc_bought_for_run: usdc(bought),
     usdc_returned_from_throwaway_accounts: usdc(returned),
     steps: j.steps,
@@ -674,6 +650,10 @@ async function local() {
       'instructions is what each transaction declared from simulation, not a separate measurement. Simulation stops at a refusal, so the two refused transactions declare the resources of the successful payment.',
     ],
   });
+  if (refusalsMovedMoney) {
+    console.error('A refused payment moved money.');
+    process.exitCode = 1;
+  }
 }
 
 if (part !== 'local') await market();

@@ -8,7 +8,7 @@ import { type ErrorName, Jurisdiction, Status, checkDigit, registryError, toHex,
 import { testGstin, testQr } from '../scripts/lib/invoices.ts';
 import { networkArg, sleep, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC } from '../scripts/lib/session.ts';
-import { type Lane, inParallel, once, openLanes, persist, random } from './lib/lanes.ts';
+import { Follower, type Lane, inParallel, once, openLanes, persist, random } from './lib/lanes.ts';
 
 const s = Session.withKeys(networkArg());
 const CYCLES = Number(process.argv[3] ?? 50);
@@ -28,7 +28,9 @@ const refusals: Record<string, number> = {};
 const endings: Record<string, number> = {};
 const violations: string[] = [];
 const transactions: string[] = [];
-let [done, checks, outdated] = [0, 0, 0];
+let [done, checks] = [0, 0];
+/** Each cycle's view of the network. */
+const views: Follower[] = [];
 /** The arbiter is one account, so its calls wait for each other. */
 let arbiter: Promise<unknown> = Promise.resolve();
 
@@ -41,19 +43,9 @@ async function cycle(lane: Lane, n: number, ids: { gstin: string; cnpj: string }
   let key: Uint8Array = new Uint8Array();
   const expected: Expected = { status: Status.Registered, owner: null, advance: 0n, owed: 0n, paid: 0n };
 
-  /** The ledger of the last change. An answer from before it says nothing. */
-  let since = 0;
-
-  const current = async <T extends { simulation?: unknown }>(run: () => Promise<T>): Promise<T> => {
-    for (let i = 0; ; i++) {
-      const tx = await persist(run);
-      const { latestLedger } = tx.simulation as { latestLedger: number };
-      if (latestLedger >= since) return tx;
-      outdated++;
-      if (i === 10) throw new Error(`the server stayed at ledger ${latestLedger}, before ${since}`);
-      await sleep(1500);
-    }
-  };
+  const view = new Follower();
+  views.push(view);
+  const current: Follower['current'] = (run) => view.current(run);
   const send = <T>(call: () => Promise<AssembledTransaction<T>>) => s.send(current(call));
   const actual = async () => (await current(() => reader.record({ key }))).result;
   const matches = async () => {
@@ -77,7 +69,7 @@ async function cycle(lane: Lane, n: number, ids: { gstin: string; cnpj: string }
     Object.assign(expected, change);
     const sent = await once(run, matches);
     operations[name] = (operations[name] ?? 0) + 1;
-    if (sent) since = sent.ledger;
+    if (sent) view.since = sent.ledger;
     if (sent) transactions.push(`${n},${name},${toHex(key)},${sent.hash}`);
     checks++;
     // One server may be a ledger behind another.
@@ -96,7 +88,7 @@ async function cycle(lane: Lane, n: number, ids: { gstin: string; cnpj: string }
     checks++;
     if (!error || !names.includes(error.name))
       violations.push(
-        `cycle ${n}: expected ${names.join(' or ')}, got ${error?.name ?? 'success'}, after ledger ${since}`,
+        `cycle ${n}: expected ${names.join(' or ')}, got ${error?.name ?? 'success'}, after ledger ${view.since}`,
       );
     else refusals[error.name] = (refusals[error.name] ?? 0) + 1;
   };
@@ -291,7 +283,7 @@ const result = writeResult(s.net.name === 'testnet' ? 'soak' : 'soak_local', {
   accounts: everyone.length,
   transactions: Object.values(operations).reduce((a, b) => a + b, 0),
   record_checks: checks,
-  outdated_answers_repeated: outdated,
+  outdated_answers_repeated: views.reduce((n, v) => n + v.repeated, 0),
   violations: violations.length,
   operations,
   endings,

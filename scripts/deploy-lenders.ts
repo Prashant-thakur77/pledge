@@ -3,8 +3,9 @@
 // `replace` deploys four new ones and writes the old addresses down. Once the site
 // uses the new ones, `collect` brings the cash of the old ones back.
 // Usage: node scripts/deploy-lenders.ts [local|testnet] [usdc] [replace|collect]
+import { address, i128 } from './lib/contract.ts';
 import { loadDeployment, saveDeployment } from './lib/deployment.ts';
-import { address, fill, i128, lenders } from './lib/lenders.ts';
+import { fill, lenders } from './lib/lenders.ts';
 import { call, networkArg } from './lib/net.ts';
 import { Session, USDC, usdc } from './lib/session.ts';
 

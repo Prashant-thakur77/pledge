@@ -18,7 +18,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { type AssembledTransaction, basicNodeSigner } from '@stellar/stellar-sdk/contract';
-import { type Registry, connect } from '@pledge/sdk';
+import { type Registry, codeOf, connect } from '@pledge/sdk';
 import { root } from './root.ts';
 
 export { root };
@@ -141,9 +141,8 @@ export class Net {
     if (sent.status !== 'PENDING') throw new Error(`rejected: ${JSON.stringify(sent.errorResult ?? sent.status)}`);
     const done = await this.server.pollTransaction(sent.hash, { attempts: 60 });
     if (done.status !== 'FAILED') throw new Error(`expected a refusal, got ${done.status}: ${sent.hash}`);
-    const errors = (done.diagnosticEventsXdr ?? []).map((e) => JSON.stringify(e.toJson()));
-    if (!errors.some((e) => e.includes(`"contract":${code}`)))
-      throw new Error(`refused for another reason: ${sent.hash}`);
+    const said = codeOf(done)?.code;
+    if (said !== code) throw new Error(`refused with ${said ?? 'no code'}, not ${code}: ${sent.hash}`);
     return { hash: sent.hash };
   }
 

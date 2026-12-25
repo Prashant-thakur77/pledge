@@ -3,8 +3,9 @@
 // and the buyer's payment reaches the depositor. A financier splits an invoice
 // into notes, sells part, and both holders are repaid pro rata.
 // Usage: node eval/notes_vault_check.ts [local|testnet]
-import { Address, Keypair, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Keypair } from '@stellar/stellar-sdk';
 import { Level, explorerLink, toHex, utf8 } from '@pledge/sdk';
+import { address, bytes, callsOn, i128, unchangedBy } from '../scripts/lib/contract.ts';
 import { market, plain, vaultPolicy } from '../scripts/lib/market.ts';
 import { call, networkArg, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
@@ -13,44 +14,11 @@ const s = new Session(networkArg());
 const { net, d } = s;
 const token = d.tokens.USDC;
 const steps: { step: string; outcome: string; hash: string; link?: string }[] = [];
-const costs: Record<string, { instructions: number; fee_xlm: number; tx: string }> = {};
 function log(step: string, outcome: string, hash: string) {
   steps.push({ step, outcome, hash, ...(net.name === 'testnet' && { link: explorerLink('tx', hash) }) });
   console.log(`${outcome.padEnd(20)} ${step}  ${hash}`);
 }
-const address = (a: string) => Address.fromString(a).toScVal();
-const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
-const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b));
-
-type Done = Awaited<ReturnType<typeof net.submit>>;
-function record(name: string, done: Done) {
-  const env = done.envelopeXdr;
-  const ext = env.type === 'envelopeTypeTx' ? env.v1.tx.ext : undefined;
-  costs[name] = {
-    instructions: ext && 'sorobanData' in ext ? ext.sorobanData.resources.instructions : 0,
-    fee_xlm: Number(done.resultXdr.feeCharged) / 1e7,
-    tx: done.hash,
-  };
-}
-/** Sends a contract call, records its cost, and returns its value. */
-async function run(name: string, signer: Keypair, op: xdr.Operation) {
-  const done = await net.submit(signer, op);
-  record(name, done);
-  return { value: done.returnValue ? scValToNative(done.returnValue) : undefined, hash: done.hash };
-}
-const reader = (await net.fundedKey()).publicKey();
-const view = async (id: string, fn: string, ...args: xdr.ScVal[]) =>
-  scValToNative((await net.simulate(reader, call(id, fn, ...args))).result!.retval);
-/** The simulated refusal must be the contract's own error `code`. */
-async function refusedWith(signer: Keypair, op: xdr.Operation, code: number) {
-  const error = await net.simulate(signer.publicKey(), op).then(
-    () => 'accepted',
-    (e: Error) => e.message,
-  );
-  if (!error.includes(`Error(Contract, #${code})`))
-    throw new Error(`expected contract error ${code}, got ${error.slice(0, 200)}`);
-  return code;
-}
+const { reader, costs, run, view, refusedWith, rentNote } = await callsOn(net);
 
 // --- Contracts: deployed once per network, then reused ---
 
@@ -77,6 +45,13 @@ async function invoice(number: string, rupees: number) {
 const offer = (key: Uint8Array, min_advance: bigint, financier: string | null) =>
   s.send(desk.ask({ seller: me, key, ask: { token, min_advance, expires, financier } }));
 const balance = (who: string) => net.balance(token, who, reader);
+/** How many of the refused calls below changed a balance, a share or an invoice all the same. */
+let refusalsMovedMoney = 0;
+const refuse = async (look: () => Promise<unknown>, send: () => Promise<{ hash: string }>) => {
+  const { done, unchanged } = await unchangedBy(look, send);
+  if (!unchanged) refusalsMovedMoney++;
+  return done;
+};
 const feeds: unknown = (await desk.config()).result.feeds;
 const rupeeFeed = (
   feeds instanceof Map ? feeds : new Map(Array.isArray(feeds) ? feeds : Object.entries(feeds as object))
@@ -132,7 +107,15 @@ log(
 const afterFinance = await snapshot();
 
 // The vault's error 4 is NotOpen.
-const again = await net.submitRefused(anyone, finance, financeSim, await refusedWith(anyone, finance, 4));
+// Visitors use this vault too, so its total may move by itself. A second advance would show at the seller.
+const again = await refuse(
+  async () => [
+    await balance(me),
+    (await desk.record({ key: forVault })).result,
+    await view(vault, 'balance', address(depositor.publicKey())),
+  ],
+  async () => net.submitRefused(anyone, finance, financeSim, await refusedWith(anyone, finance, 4)),
+);
 log('Anyone asks the vault to finance the same invoice again', 'NotOpen', again.hash);
 
 const { owed: vaultOwed } = (await desk.record({ key: forVault })).result!;
@@ -191,7 +174,15 @@ const supply: bigint = await view(note, 'balance', address(factorA.publicKey()))
 log(`Financier A turns the invoice into ${usdc(supply)} notes; the note now owns it`, 'ISSUED', issued.hash);
 
 // The factory's error 4 is AlreadyIssued.
-const twice = await net.submitRefused(factorA, issue, issueSim, await refusedWith(factorA, issue, 4));
+const twice = await refuse(
+  async () => [
+    await balance(factorA.publicKey()),
+    (await desk.record({ key: forNotes })).result,
+    await view(note, 'balance', address(factorA.publicKey())),
+    await view(notes, 'note_of', bytes(forNotes)),
+  ],
+  async () => net.submitRefused(factorA, issue, issueSim, await refusedWith(factorA, issue, 4)),
+);
 log('Financier A asks for a second note on the same invoice', 'AlreadyIssued', twice.hash);
 
 const sold = (supply * 4n) / 10n;
@@ -227,26 +218,6 @@ for (const [name, who, amount] of [
 }
 const [, , status] = (await view(note, 'backing')) as [bigint, bigint, unknown];
 
-// Calls that pay a new contract's first rent cost far more than the rest; say which ones did in this run.
-function rentNote(): string {
-  const all = Object.entries(costs);
-  const range = (list: typeof all) => {
-    const fees = list.map(([, c]) => c.fee_xlm);
-    const f = (x: number) => String(Number(x.toPrecision(2)));
-    return `${f(Math.min(...fees))} to ${f(Math.max(...fees))} XLM`;
-  };
-  const rent = all.filter(([, c]) => c.fee_xlm >= 1),
-    rest = all.filter(([, c]) => c.fee_xlm < 1);
-  if (!rent.length)
-    return `The contracts already existed, so no call paid a new contract's first rent. The calls charged ${range(rest)}.`;
-  return (
-    `The first call that touches a new contract extends its code and instance for 30 days and pays that rent, which is why ${rent
-      .map(([n]) => n)
-      .join(', ')
-      .replace(/, ([^,]*)$/, ' and $1')} ` + `charged ${range(rent)}. The other calls charged ${range(rest)}.`
-  );
-}
-
 writeResult(net.name === 'testnet' ? 'notes_vault' : 'notes_vault_local', {
   network: net.name,
   registry: d.registry,
@@ -267,7 +238,7 @@ writeResult(net.name === 'testnet' ? 'notes_vault' : 'notes_vault_local', {
     after_redeem: vaultAfter,
   },
   notes: { supply: usdc(supply), owed_usdc: usdc(notesOwed), payouts, note_status_after: status },
-  refusals_moved_money: 0,
+  refusals_moved_money: refusalsMovedMoney,
   steps,
   costs,
   caveats: [
@@ -278,3 +249,7 @@ writeResult(net.name === 'testnet' ? 'notes_vault' : 'notes_vault_local', {
     `Testnet only. Rupees convert to USDC at the register's feed${rupeeFeed?.mock ? ', a MOCK rate set by hand' : ''}.`,
   ],
 });
+if (refusalsMovedMoney) {
+  console.error('A refused call moved money.');
+  process.exitCode = 1;
+}

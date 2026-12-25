@@ -18,7 +18,9 @@ import {
 } from '@stellar/stellar-sdk';
 import { basicNodeSigner } from '@stellar/stellar-sdk/contract';
 import { explorerLink, sha256, toHex, utf8 } from '@pledge/sdk';
+import { address, bytes, i128 } from '../scripts/lib/contract.ts';
 import { Net, call, networkArg, networks, root, wasm, writeResult } from '../scripts/lib/net.ts';
+import { codeOf } from '../scripts/lib/refusals.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
 import { keygen, sign as pqSign } from '../scripts/pq-sign.ts';
 
@@ -46,9 +48,6 @@ function log(step: Step) {
   console.log(`${step.outcome.padEnd(28)} ${step.step}  ${step.hash ?? step.error ?? ''}`);
 }
 
-const address = (a: string) => Address.fromString(a).toScVal();
-const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
-const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b));
 const symbol = (name: string) => xdr.ScVal.scvSymbol(name);
 const entry = (key: xdr.ScVal, val: xdr.ScVal) => new xdr.ScMapEntry({ key, val });
 const latest = async () => (await net.server.getLatestLedger()).sequence;
@@ -116,60 +115,67 @@ const errorText = (e: unknown) =>
     .replace(/\s+/g, ' ')
     .slice(0, 300);
 
+/** Why an account does not approve: with an error of its own, or because the signature is not the key's. */
+type Reason = number | 'signature';
+
+/** What a simulation says when it refuses a call. Silence, or a call that would go through, is no refusal and is thrown. */
+async function simulatedRefusal(name: string, source: Keypair, refused: xdr.Operation): Promise<string> {
+  const said = await net.simulate(source.publicKey(), refused).then(
+    () => undefined,
+    (e: Error) => e.message,
+  );
+  if (said === undefined) throw new Error(`${name}: the simulation accepted it`);
+  if (!/Error\((Auth|Contract|Crypto),/.test(said)) throw new Error(`${name}: refused for another reason: ${said}`);
+  return said;
+}
+
 /**
- * Shows that `refused` is refused. Simulation runs the account's check and stops
+ * Shows that `refused` is refused for this reason. Simulation runs the account's check and stops
  * there. To put the refusal on the ledger too, it is sent with the resources of
  * `similar`, a call with the same footprint that succeeds.
  */
-async function refuse(name: string, source: Keypair, refused: xdr.Operation, similar: xdr.Operation, expect: RegExp) {
-  let full = '';
-  try {
-    await net.simulate(source.publicKey(), refused);
-  } catch (e) {
-    full = String((e as Error).message ?? e);
-  }
-  if (!full) throw new Error(`${name}: the simulation accepted it`);
-  // The simulation log may not carry the account's own error code.
-  const reason = expect.test(full) ? 'expected' : 'not shown in the simulation log';
-  if (!/Auth|Contract|Crypto/.test(full)) throw new Error(`${name}: refused for another reason: ${errorText(full)}`);
-  // The first line, and the account's own error code when the log names one.
-  const simError = [errorText(full.split('\n')[0]), full.match(/Error\(Contract, #\d+\)/)?.[0]]
-    .filter(Boolean)
-    .join('; ');
+async function refuse(name: string, source: Keypair, refused: xdr.Operation, similar: xdr.Operation, why: Reason) {
+  const said = await simulatedRefusal(name, source, refused);
+  // The simulation log may not carry the account's own error code. If it names one, that must be the right one.
+  const own = said.match(/Error\(Contract, #(\d+)\)/)?.[1];
+  if (own && Number(own) !== why) throw new Error(`${name}: refused with error ${own}, not ${why}`);
+  const simulation = `simulation: ${errorText(said.split('\n')[0])}${own ? `; Error(Contract, #${own})` : ''}`;
+
   const sim = await net.simulate(source.publicKey(), similar);
-  try {
-    const tx = new TransactionBuilder(await net.server.getAccount(source.publicKey()), {
-      fee: String(Number(sim.minResourceFee) + 100_000),
-      networkPassphrase: net.passphrase,
-    })
-      .addOperation(refused)
-      .setSorobanData(sim.transactionData.build())
-      .setTimeout(120)
-      .build();
-    tx.sign(source);
-    const sent = await net.server.sendTransaction(tx);
-    if (sent.status !== 'PENDING') throw new Error(`not accepted for the ledger: ${sent.status}`);
-    const done = await net.server.pollTransaction(sent.hash, { attempts: 60 });
-    if (done.status !== 'FAILED') throw new Error(`expected a refusal, got ${done.status}: ${sent.hash}`);
-    const fee = done.status === 'FAILED' ? Number(done.resultXdr.feeCharged) : undefined;
-    // The ledger's diagnostic events name the error the account returned.
-    const events = (done.diagnosticEventsXdr ?? []).map((e) => JSON.stringify(e.toJson())).join(' ');
-    const codes = [...new Set(events.match(/"error":\{"[a-z]+":[^}]*\}/g) ?? [])].join(', ');
-    log({
-      step: name,
-      outcome: 'REFUSED on the ledger',
-      hash: sent.hash,
-      ledger: done.ledger,
-      fee_stroops: fee,
-      error: `simulation: ${simError} (reason ${reason}); ledger events: ${codes || 'none'}`,
-    });
-  } catch (e) {
-    log({
-      step: name,
-      outcome: 'REFUSED in simulation',
-      error: `${simError} (reason ${reason}; not on the ledger: ${errorText(e)})`,
-    });
+  const tx = new TransactionBuilder(await net.server.getAccount(source.publicKey()), {
+    fee: String(Number(sim.minResourceFee) + 100_000),
+    networkPassphrase: net.passphrase,
+  })
+    .addOperation(refused)
+    .setSorobanData(sim.transactionData.build())
+    .setTimeout(120)
+    .build();
+  tx.sign(source);
+  const sent = await net.server.sendTransaction(tx).catch(errorText);
+  if (typeof sent === 'string' || sent.status !== 'PENDING') {
+    // It never reached a ledger, so the simulation is all there is to show, and it must say why.
+    const kept = typeof sent === 'string' ? sent : sent.status;
+    if (!own && !(why === 'signature' && /Error\(Crypto,/.test(said)))
+      throw new Error(`${name}: the simulation does not say why, and the network did not take the call: ${kept}`);
+    log({ step: name, outcome: 'REFUSED in simulation', error: `${simulation}; not on the ledger: ${kept}` });
+    return;
   }
+
+  // From here on the ledger decides. A call that went through, or failed for another reason, is a finding and not a refusal.
+  const done = await net.server.pollTransaction(sent.hash, { attempts: 60 });
+  if (done.status !== 'FAILED') throw new Error(`${name}: expected a refusal, got ${done.status}: ${sent.hash}`);
+  const events = (done.diagnosticEventsXdr ?? []).map((e) => JSON.stringify(e.toJson())).join(' ');
+  const errors = [...new Set(events.match(/"error":\{"[a-z]+":[^}]*\}/g) ?? [])].join(', ') || 'none';
+  const right = why === 'signature' ? errors.includes('"crypto":') : codeOf(done)?.code === why;
+  if (!right) throw new Error(`${name}: expected ${why}, but the ledger's events name ${errors}: ${sent.hash}`);
+  log({
+    step: name,
+    outcome: 'REFUSED on the ledger',
+    hash: sent.hash,
+    ledger: done.ledger,
+    fee_stroops: Number(done.resultXdr.feeCharged),
+    error: `${simulation}; ledger events: ${errors}`,
+  });
 }
 
 async function deploy(signer: Keypair, name: string, args: xdr.ScVal[]) {
@@ -249,7 +255,7 @@ await refuse(
   submitter,
   forged.op,
   good.op,
-  /Auth|Crypto/,
+  'signature',
 );
 
 // --- 2. A program's account with a daily limit ---
@@ -288,7 +294,7 @@ if (remaining !== LIMIT - USDC) throw new Error(`remaining is ${remaining}`);
 
 const within = await approved(pay(USDC / 2n), account, ed25519(agent));
 const over = await approved(pay((3n * USDC) / 2n), account, ed25519(agent), within.nonce, within.until);
-await refuse(`The agent key pays 1.50 USDC with ${usdc(remaining)} USDC left today`, agent, over.op, within.op, /#7\b/);
+await refuse(`The agent key pays 1.50 USDC with ${usdc(remaining)} USDC left today`, agent, over.op, within.op, 7);
 
 const approve = call(
   token,
@@ -300,7 +306,7 @@ const approve = call(
 );
 const byOwner = await approved(approve, account, ed25519(owner));
 const byAgent = await approved(approve, account, ed25519(agent), byOwner.nonce, byOwner.until);
-await refuse('The agent key approves a spender', agent, byAgent.op, byOwner.op, /#4\b/);
+await refuse('The agent key approves a spender', agent, byAgent.op, byOwner.op, 4);
 
 // The paid check's receiver joins the payees, so the program can buy checks.
 const required = await fetch(`${API}/v1/check/${invoiceKey}`);
@@ -323,13 +329,12 @@ log({
   ...facts(changed),
 });
 const agentChange = await approved(call(account, 'set_policy', policy(100n * USDC, payees)), account, ed25519(agent));
-await net.simulate(agent.publicKey(), agentChange.op).then(
-  () => {
-    throw new Error('the agent key changed the policy');
-  },
-  (e) =>
-    log({ step: 'The agent key tries to raise its own limit', outcome: 'REFUSED in simulation', error: errorText(e) }),
-);
+const raise = 'The agent key tries to raise its own limit';
+log({
+  step: raise,
+  outcome: 'REFUSED in simulation',
+  error: errorText(await simulatedRefusal(raise, agent, agentChange.op)),
+});
 
 // --- 3. One paid check over x402, paid by the account ---
 

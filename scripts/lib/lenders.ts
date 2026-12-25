@@ -1,6 +1,7 @@
 // The EXAMPLE lending apps: two that keep only their own list, and two running
 // the same code that also take each invoice in the register.
-import { Address, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { xdr } from '@stellar/stellar-sdk';
+import { address, i128 } from './contract.ts';
 import { type Deployment, loadDeployment, saveDeployment } from './deployment.ts';
 import { call, wasm } from './net.ts';
 import { type Session, USDC } from './session.ts';
@@ -9,8 +10,6 @@ import { type Session, USDC } from './session.ts';
 export const lenderTerms = { fee_bps: 100, max_advance: 10n * USDC };
 
 export type Lenders = NonNullable<Deployment['lenders']>;
-export const address = (a: string) => Address.fromString(a).toScVal();
-export const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
 
 /** The four apps of this deployment. Deploys them if they are missing and writes them down. */
 export async function lenders(s: Session): Promise<Lenders> {
