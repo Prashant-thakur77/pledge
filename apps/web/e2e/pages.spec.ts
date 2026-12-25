@@ -172,6 +172,24 @@ for (const path of ['/twice', '/hide', '/try']) {
   });
 }
 
+test('a search that finds nothing does not leave the last record as its answer', async ({ page, request }) => {
+  const { records } = await (await request.get('/api/records?limit=1')).json() as { records: { key: string }[] };
+  await page.goto(`/explorer?key=${records[0]!.key}`);
+  const record = page.getByRole('heading', { name: /^This invoice is / });
+  await expect(record).toBeVisible();
+  await page.getByLabel('Invoice', { exact: true }).fill('ab'.repeat(32));
+  await page.getByRole('button', { name: 'Look it up' }).click();
+  await expect(page.getByText('Nobody has registered this invoice here')).toBeVisible();
+  await expect(record).toHaveCount(0);
+});
+
+test('a link to a closed section of the evidence page opens it', async ({ page }) => {
+  await page.goto('/evidence#accounts');
+  await expect(page.getByText('checks an ML-DSA-44 signature')).toBeVisible();
+  await expect(page.getByText('Two visitors with passkeys and no money for fees')).toBeVisible();
+  await expect(page.getByText('Neither account ever held XLM.')).toBeHidden();
+});
+
 test('the evidence page notices a transaction that did not end as written', async ({ page }) => {
   // Stands in for the public server and claims that everything succeeded, refusals included.
   await page.route('https://horizon-testnet.stellar.org/**', (r) => r.fulfill({
@@ -311,8 +329,8 @@ test('the evidence page shows what the demo has left to give', async ({ page }) 
     treasury_usdc: '40000000000', gift_usdc: '250000000', gifts_today: 3, gifts_per_day: 100,
     cover_assets: '4684013178', cover_reserved: '53241705', vault_assets: null, synced_at: Date.now(),
   } }));
-  await page.goto('/evidence');
-  const demo = page.locator('section[aria-labelledby=demo-title]');
+  await page.goto('/evidence#demo');
+  const demo = page.locator('#demo');
   await expect(demo.getByRole('status')).toContainText('Test USDC left to give4,000.00 USDC');
   await expect(demo.getByRole('status')).toContainText('Gifts given today3 of 100, 25.00 USDC each');
   await expect(demo.getByRole('status')).toContainText('Cover pool, not yet promised to a cover463.08 USDC');

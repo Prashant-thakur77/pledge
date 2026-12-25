@@ -19,9 +19,9 @@ export function Mark({ className = 'size-7' }: { className?: string }) {
 const STORY = [
   ['/', 'Home', 'The whole idea on one page'],
   ['/twice', 'Cheat two lenders', 'One invoice, two lending apps, with and without the register'],
-  ['/hide', 'Hide your customer', 'Register an invoice without showing who has to pay it'],
   ['/check', 'Check a pile', 'Many e-invoices at once, in your browser'],
   ['/how', 'How it works', 'The life of one record'],
+  ['/hide', 'Hide your customer', 'Register an invoice without showing who has to pay it'],
   ['/build', 'Build', 'Call it from your own contract'],
   ['/evidence', 'Evidence', 'Every transaction, every measurement'],
 ] as const;
@@ -56,11 +56,22 @@ function Group({ title, items, here, done }: { title: string; items: readonly (r
   );
 }
 
+/** A link to a closed section opens it. */
+const reveal = () => {
+  const place = document.getElementById(location.hash.slice(1));
+  if (place instanceof HTMLDetailsElement) place.open = true;
+};
+
 /**
  * A link can name a place that is drawn only when its data is here, or that moves down while what is above it still grows.
  * For the first seconds the page stays with that place, unless the visitor does something.
  */
 function useArrival(path: string) {
+  useEffect(() => {
+    reveal();
+    addEventListener('hashchange', reveal);
+    return () => removeEventListener('hashchange', reveal);
+  }, [path]);
   useEffect(() => {
     const place = location.hash.slice(1);
     if (!/^[\w-]+$/.test(place)) return;
@@ -79,7 +90,7 @@ export function Header() {
   const path = usePathname();
   const [open, setOpen] = useState<'menu' | 'desks'>();
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => setOpen(undefined), [path]);
+  useEffect(() => { setOpen(undefined); }, [path]);
   useArrival(path);
   useEffect(() => {
     if (!open) return;

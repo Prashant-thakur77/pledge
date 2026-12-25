@@ -269,9 +269,9 @@ be read or an answer that did not come is a row of its own. The same list of cas
 is not free, it is unknown, and those two lead to different next steps. So `not_registered` is an answer of its own.
 
 **70. One lending app, with the register and without it.** A register that refuses its own second sale shows that the code works, and
-not that it is needed. So one example contract runs four times: two copies keep only their own list, as any app can, and two also
-ask the register. A setting is the only difference, so the difference in what they pay has one cause. The copies without it still
-check that a government signed the invoice, because a comparison with careless lenders would prove nothing. The demo treasury (MOCK) refills
+not that it is needed. So one example contract runs four times: two copies go by their own list, as any app can, and two also
+take the invoice in the register. A setting is the only difference, so the difference in what they pay has one cause. The copies without it still
+read from the register that a government signed the invoice, because a comparison with careless lenders would prove nothing. The demo treasury (MOCK) refills
 the apps.
 
 **71. The guide's code is run, not only printed.** The two programs in the integration guide are files in `examples`. A test sells

@@ -139,7 +139,7 @@ const blocks: Record<string, () => string> = {
     ['Real Brazilian access keys through the contract’s parser', `${n(keys.keys_checked)} keys, ${n(keys.mismatches)} wrong answers`, '`pnpm test:keys`'],
     ['Paid checks by a program (x402)', `${x402.confirmed_on_ledger} of ${x402.payments} payments on the ledger, p50 ${x402.seconds.p50} s`, '`node eval/x402_check.ts`'],
     ['Explorer index against the chain', `${n(indexer.operations)} random operations, ${indexer.differences} differences`, '`node eval/indexer_check.ts local 500`'],
-    ['One invoice sold to two copies of a lending app', `without the register they paid ${lend.without.paid_usdc.toFixed(2)} USDC, with it ${lend.with.paid_usdc.toFixed(2)} USDC; the refused sale moved ${lend.with.refused_moved_usdc} USDC`, '`node eval/two_lenders.ts testnet`'],
+    ['One invoice sold to two copies of a lending app', `without the register they paid ${lend.without.paid_usdc.toFixed(3)} USDC, with it ${lend.with.paid_usdc.toFixed(3)} USDC; the refused sale moved ${lend.with.refused_moved_usdc} USDC`, '`node eval/two_lenders.ts testnet`'],
     [`${race.lenders} lenders send money for one invoice within ${within} seconds`, `${race.races} races: ${race.paid} payments accepted, ${race.refused} refused; ${race.problems} balances were wrong`, '`node eval/race.ts testnet`'],
     ['Notes and the vault on testnet', `${nv.steps.length} steps, ${nv.refusals_moved_money} refusals that moved money; one vault share went from ${Number(nv.vault.before.usdc_per_share).toFixed(4)} to ${Number(nv.vault.after_payment.usdc_per_share).toFixed(4)} USDC`, '`node eval/notes_vault_check.ts testnet`'],
     ['A buyer confirms an invoice with an ML-DSA-44 signature on testnet', `${n(pqAck.instructions)} instructions, ${pct((pqAck.instructions / accLocal.tx_instruction_limit_testnet) * 100)} of the limit`, '`node eval/accounts_check.ts testnet`'],
@@ -169,8 +169,9 @@ const blocks: Record<string, () => string> = {
       ['A forged invoice with a valid number: the government never signed it', caught('invented_valid_key')],
       ['A sale that never happened, with genuine papers: PLEDGE cannot see it', caught('collusion')],
       ['**Honest requests**', `**${n(signed.false_blocks)}** of ${n(feb.honest)}`],
-    ]) + `\n\nThe test had ${KINDS.length} kinds of fraud. PLEDGE caught ${pct(signed.caught_percent)} of all of it: every case of ${KINDS.filter(([k]) => signed.by_kind[k].percent === 100).length} kinds and none of the other ${KINDS.filter(([k]) => signed.by_kind[k].percent === 0).length}. `
-      + `A shared list of sellers and invoice numbers stops no honest seller either, but it caught ${pct(feb.systems.b2_number.caught_percent)}: nobody checks what is written into it.`;
+    ])
+      + `\n\nThe test had ${KINDS.length} kinds of fraud, ${n(fraud.frauds_per_kind)} of each. PLEDGE stopped every case of ${KINDS.filter(([k]) => signed.by_kind[k].percent === 100).length} kinds and none of the other ${KINDS.filter(([k]) => signed.by_kind[k].percent === 0).length}: `
+      + 'a sale that never happened, and a second genuine invoice for one sale.';
   },
   version: () => waits(latest, `Testnet runs version ${1 + upgrades.length}`, `Testnet runs version ${upgrades.length}. The source code here is version ${1 + upgrades.length}.`),
   claims: () => table(['Claim', 'Measured', 'Repeat it'], [
@@ -242,12 +243,13 @@ const blocks: Record<string, () => string> = {
   bugs_line: () => `We put ${n(mutants.bugs)} small bugs into the contracts, one at a time, and the tests noticed ${mutants.noticed === mutants.bugs ? 'every one' : n(mutants.noticed)}. Another ${n(mutants.same)} changes made no difference to what the code does.`,
   with_without: () => {
     const [a, b] = ['without', 'with'].map((part) => lend.steps.filter((s: { part: string }) => s.part === part)) as { outcome: string; hash: string }[][];
-    const paid = (s: { hash: string }) => `paid ${lend.with.paid_usdc.toFixed(2)} USDC (${tx(s.hash)})`;
+    const paid = (s: { hash: string }) => `paid ${lend.with.paid_usdc.toFixed(3)} USDC (${tx(s.hash)})`;
     return table(['Two copies of one lending app', 'App A', 'App B', 'Paid for one invoice'], [
-      ['Each keeps its own list', paid(a![0]!), paid(a![1]!), `**${lend.without.paid_usdc.toFixed(2)} USDC**`],
-      ['The same code asks the register', paid(b![0]!), `refused, \`${b![1]!.outcome}\` (${tx(b![1]!.hash)})`, `**${lend.with.paid_usdc.toFixed(2)} USDC**`],
+      ['Checks the signature, keeps its own list', paid(a![0]!), paid(a![1]!), `**${lend.without.paid_usdc.toFixed(3)} USDC**`],
+      ['Also takes the invoice in the register', paid(b![0]!), `refused, \`${b![1]!.outcome}\` (${tx(b![1]!.hash)})`, `**${lend.with.paid_usdc.toFixed(3)} USDC**`],
     ]);
   },
+  ask: () => `\`\`\`bash\nnpx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:${lend.invoices.with} --allow-test\n\`\`\``,
   guide_rust: () => `\`\`\`rust\n${readFileSync(`${root}examples/financier.rs`, 'utf8').trim()}\n\`\`\``,
   guide_js: () => `\`\`\`js\n${readFileSync(`${root}examples/ask.mjs`, 'utf8').trim()}\n\`\`\``,
   lenders: () => table(['Step', 'Result', 'Transaction'], lend.steps.map((s: { step: string; outcome: string; hash: string }) => [s.step, `\`${s.outcome}\``, tx(s.hash)])),

@@ -213,7 +213,7 @@ the `local` command shown.
 | Real Brazilian access keys through the contract’s parser | 124,759 keys, 0 wrong answers | the contract’s parser, on this machine | `pnpm test:keys` |
 | Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.6 s | testnet, version 2 | `node eval/x402_check.ts` |
 | Explorer index against the chain | 506 random operations, 0 differences | a local network | `node eval/indexer_check.ts local 500` |
-| One invoice sold to two copies of a lending app | without the register they paid 7.33 USDC, with it 3.66 USDC; the refused sale moved 0 USDC | testnet, version 2 | `node eval/two_lenders.ts testnet` |
+| One invoice sold to two copies of a lending app | without the register they paid 7.326 USDC, with it 3.663 USDC; the refused sale moved 0 USDC | testnet, version 2 | `node eval/two_lenders.ts testnet` |
 | 20 lenders send money for one invoice within 7 seconds | 5 races: 5 payments accepted, 95 refused; 0 balances were wrong | testnet, version 2 | `node eval/race.ts testnet` |
 | Notes and the vault on testnet | 13 steps, 0 refusals that moved money; one vault share went from 1.0000 to 1.0444 USDC | testnet, version 2 | `node eval/notes_vault_check.ts testnet` |
 | A buyer confirms an invoice with an ML-DSA-44 signature on testnet | 3,122,163 instructions, 0.8% of the limit | testnet, version 1 | `node eval/accounts_check.ts testnet` |

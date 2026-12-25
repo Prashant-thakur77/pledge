@@ -141,7 +141,8 @@ Eight things to get right:
 
 [`contracts/example-lender`](../contracts/example-lender/src/lib.rs) is a larger EXAMPLE, written for this project: it buys
 invoices, charges a fee by the day, gives the seller the rest when the buyer pays, and lets the seller buy an invoice back. One
-setting decides whether it also asks the register. On testnet two copies run without it and two with it:
+setting decides whether it also takes the invoice in the register before it pays. All copies read from the register that the
+signature is genuine. On testnet two run without the setting and two with it:
 
 <!-- numbers:lenders -->
 | Step | Result | Transaction |

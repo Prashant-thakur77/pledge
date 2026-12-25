@@ -6,13 +6,14 @@
 [![Live on testnet](https://img.shields.io/badge/live-pledge.prashantthakur.dev-8e3a5c)](https://pledge.prashantthakur.dev)
 [![License: MIT](https://img.shields.io/badge/license-MIT-62584d)](LICENSE)
 
-Every lender can check its own list. No lender can see the others'. PLEDGE is the list they share: an invoice register, written
-as a smart contract on Stellar. India's tax authority signs the business invoices of every company above Rs 5 crore of yearly
-sales. The contract checks that signature, then lets one financier take the invoice and pay the seller in the same transaction.
-After that it refuses everyone else who offers money for the same document.
+A lender can check its own list of invoices. What other lenders have bought, it learns days later or not at all. PLEDGE is a
+shared invoice register, written as a smart contract on Stellar, and it answers in the transaction that pays. India's tax authority
+signs the business invoices of every company above Rs 5 crore of yearly sales. The contract checks that signature, then lets one
+financier take the invoice and pay the seller in the same transaction. After that it refuses everyone else who offers money for
+the same document.
 
 **[Cheat two lenders yourself](https://pledge.prashantthakur.dev/twice)** (about a minute on testnet, no wallet) ·
-**[Watch the film](https://youtu.be/7NRyAEa7Tw8)** (4:56) · [The site](https://pledge.prashantthakur.dev) ·
+**[Check a pile of invoices](https://pledge.prashantthakur.dev/check)** · **[Watch the film](https://youtu.be/7NRyAEa7Tw8)** (4:56) · [The site](https://pledge.prashantthakur.dev) ·
 [Check our claims](#check-our-claims) · [Use it in your contract](docs/integrate.md)
 
 [![One seller, one invoice, two lending apps. Without the register both apps pay. With it the second app is refused and keeps its money](docs/images/twice.png)](https://pledge.prashantthakur.dev/twice)
@@ -20,12 +21,13 @@ After that it refuses everyone else who offers money for the same document.
 <!-- numbers:with_without -->
 | Two copies of one lending app | App A | App B | Paid for one invoice |
 | --- | --- | --- | --- |
-| Each keeps its own list | paid 3.66 USDC ([31a0c506](https://stellar.expert/explorer/testnet/tx/31a0c5061a4f05598f4bb49b32c3bcff323d9d89328e12c23cdd2f15d71f9e58)) | paid 3.66 USDC ([b8115632](https://stellar.expert/explorer/testnet/tx/b8115632125bd26b218c19f32592bc6e26ae28879a3db3166a8a973a29c98379)) | **7.33 USDC** |
-| The same code asks the register | paid 3.66 USDC ([b8365d0c](https://stellar.expert/explorer/testnet/tx/b8365d0c4a1b48fb6f8623e0a21d717712e7dc788b31c5a005e757f77f781add)) | refused, `AlreadyPledged` ([19664baf](https://stellar.expert/explorer/testnet/tx/19664baf744353be085ebc3cc4e4e184c7fdece70577b2697640f391c78b195e)) | **3.66 USDC** |
+| Checks the signature, keeps its own list | paid 3.663 USDC ([31a0c506](https://stellar.expert/explorer/testnet/tx/31a0c5061a4f05598f4bb49b32c3bcff323d9d89328e12c23cdd2f15d71f9e58)) | paid 3.663 USDC ([b8115632](https://stellar.expert/explorer/testnet/tx/b8115632125bd26b218c19f32592bc6e26ae28879a3db3166a8a973a29c98379)) | **7.326 USDC** |
+| Also takes the invoice in the register | paid 3.663 USDC ([b8365d0c](https://stellar.expert/explorer/testnet/tx/b8365d0c4a1b48fb6f8623e0a21d717712e7dc788b31c5a005e757f77f781add)) | refused, `AlreadyPledged` ([19664baf](https://stellar.expert/explorer/testnet/tx/19664baf744353be085ebc3cc4e4e184c7fdece70577b2697640f391c78b195e)) | **3.663 USDC** |
 <!-- /numbers -->
 
-Both apps are EXAMPLES, written for this project. Both checked that the invoice was genuine. Only the shared list could tell the
-second one that it was sold.
+The apps are EXAMPLES, written for this project, and all four run the same code. All four read from the register that the
+signature on the invoice is genuine. In the first row App A tells nobody that it bought the invoice, so App B cannot know. In
+the second row each app also takes the invoice in the register before it pays, and that is the only difference.
 
 ## What it stops
 
@@ -38,11 +40,54 @@ second one that it was sold.
 | A sale that never happened, with genuine papers: PLEDGE cannot see it | **0%** of 2,000 |
 | **Honest requests** | **0** of 60,724 |
 
-The test had 9 kinds of fraud. PLEDGE caught 77.8% of all of it: every case of 7 kinds and none of the other 2. A shared list of sellers and invoice numbers stops no honest seller either, but it caught 33.3%: nobody checks what is written into it.
+The test had 9 kinds of fraud, 2,000 of each. PLEDGE stopped every case of 7 kinds and none of the other 2: a sale that never happened, and a second genuine invoice for one sale.
 <!-- /numbers -->
 
 The government signs what the seller reports. Its signature does not show that the buyer agreed, so ask the buyer before you
 pay.
+
+## Where to look
+
+| Question | Where to look | What is missing |
+|---|---|---|
+| Does it work? | Play [/twice](https://pledge.prashantthakur.dev/twice): your own sales and your own refusal are transactions that you can open. `pnpm verify` compares testnet with this repository | It runs on testnet, with [these parts simulated](#what-is-simulated) |
+| What is new? | The contract checks a government's RSA-2048 signature itself ([`rs256.rs`](contracts/crypto/src/rs256.rs)), and the payment is what takes the invoice ([`lib.rs`](contracts/registry/src/lib.rs)) | A shared list is not new. [India's platforms have one](docs/market.md#registers-are-becoming-law) |
+| Who needs it? | A lender can [check its own pile](https://pledge.prashantthakur.dev/check) today, before anyone else joins. [The first user](docs/market.md#the-first-user) | Nobody outside this project uses it yet. Whether an Indian seller may take USDC [is not settled](docs/market.md#can-the-seller-receive-usdc), so a lender can also pay by bank |
+| Is the code sound? | [Tests and what they found](#check-our-claims), [invariants](docs/invariants.md), [threat model](docs/threat-model.md) | No audit. This project holds every governing key on testnet |
+
+## How to run
+
+Nothing needs installing to try it: the [live site](https://pledge.prashantthakur.dev) runs every flow on testnet. One command
+asks the register from any computer with Node, here about the invoice in the table at the top:
+
+<!-- numbers:ask -->
+```bash
+npx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:7bce6427a983934931bb2dd5b5c5f49c28889dda76d732db014527b3aa801c11 --allow-test
+```
+<!-- /numbers -->
+
+For the repository you need Node 22.18 or later and pnpm 12.
+
+```bash
+git clone https://github.com/Prashant-thakur77/pledge && cd pledge
+pnpm install
+pnpm start      # the site on http://localhost:3000, against the testnet contracts
+```
+
+| Command | What it does | Also needs |
+|---|---|---|
+| `pnpm verify` | Compares testnet with what this repository says | |
+| `pnpm replay` | The [three offers](#one-invoice-offered-three-times) below, with new transactions on testnet | |
+| `pnpm agent` | A program that buys checks and decides on loans. It makes its own test key and stops at its budget | |
+| `pnpm demo` | Everything on a Stellar network of your own. The first start downloads about 1.6 GB | Docker |
+| `pnpm typecheck && pnpm test` | Tests of the packages and services | |
+| `pnpm test:e2e` | The whole journey in a browser | Docker, and once `pnpm -C apps/web exec playwright install chromium` |
+| `cargo test --workspace` | Contract tests | Rust |
+| `eval/fraud/run.sh --smoke` | The fraud test on 1,000 invoices | Rust, stellar-cli, Python 3 |
+
+No setting is required. If port 3000 is taken, put `PORT=3100` in front of `pnpm start` or `pnpm demo`. After `pnpm demo`,
+`docker rm -f pledge-local` removes its network. [`.env.example`](.env.example) lists the optional settings, and
+[AGENTS.md](AGENTS.md) describes the repository.
 
 ## One invoice, offered three times
 
@@ -63,20 +108,19 @@ Each row is a transaction on testnet. The invoice is synthetic and signed with a
 
 ## Why it matters
 
-A factor who is handed an invoice has to know two things before paying: is it real, and has someone already bought it?
-First Brands filed for bankruptcy in September 2025 with about
-[$2.3 billion in factoring liabilities](https://www.willkie.com/publications/2026/01/first-brands-how-to-avoid-being-two-timed-by-your-collateral).
-US prosecutors describe one invoice for $8,976.24 that was sold as $17,826.26 and then again as
-[$463,734.92](https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands).
-These are allegations. No government signs invoices in the US. There, the buyer's own confirmation would have to stop this.
-In India, the tax authority's signature fixes the amount, and the register stops the second sale.
+A lender who is handed an invoice has to know two things before paying: is it real, and has someone already bought it?
 
-India already has a register: every factor must file what it buys, and [anyone may search it for a fee](docs/market.md#registers-are-becoming-law).
-Brazil follows in phases from mid-2027. But a filing comes after the sale. In 2019 a committee of India's central bank found that it took
+In India every factor must file what it buys in a central registry, and [anyone may search it for a fee](docs/market.md#registers-are-becoming-law).
+But a filing comes after the sale. In 2019 a committee of the country's central bank found that it took
 [about 30 days](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924), in which an invoice could be financed twice.
-Since 2022 the licensed platforms have [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0). Here there is no
-gap: the check and the payment are one transaction, and a fund abroad that pays in USDC can make it. We built this
-[for that fund first](docs/market.md#the-first-user).
+Since 2022 the licensed platforms have [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0). Those platforms also
+compare their invoices with each other. A fund from abroad is not one of them: it has its own list, and what the others have filed by then.
+We built this [for that fund first](docs/market.md#the-first-user). Here there is no gap, because the check and the payment are one transaction. Brazil makes
+registered invoices mandatory for credit in phases from mid-2027.
+
+It happens elsewhere too. US prosecutors describe one invoice for $8,976.24 that First Brands sold as $17,826.26 and then again as
+[$463,734.92](https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands).
+These are allegations. No government signs invoices in the US, so there the buyer's own confirmation would have to stop it.
 
 It has to be a shared ledger for two reasons. Lenders who compete with each other can all write to it, and nobody can
 quietly change an entry. And the check moves the money: locking the invoice and paying the seller are one transaction, so no
@@ -107,8 +151,8 @@ There is no wallet to install, and the fees are paid for you. To play one part a
    transaction. It cannot be more than a set share of the signed amount.
 3. **Pay.** The buyer pays through the contract, which sends the money to whoever owns the invoice.
 
-The contract never holds money, and it has no token. Another contract needs one call before it pays. That call fails if the
-invoice is taken, unknown, disputed, too weakly proven, or worth less than the advance:
+The contract never holds money, and it has no token. Once a seller has offered an invoice to another contract, that contract takes it
+with one call before it pays. The call fails if the invoice is taken, unknown, disputed, too weakly proven, or worth less than the advance:
 
 ```rust
 register.lock(&me, &key, &owner, &advance, &usdc, &3);
@@ -221,10 +265,7 @@ Testnet runs version 2. The source code here is version 3. It is proposed ([ad62
 | BN254 host functions | Check the zero-knowledge proof inside the contract | [`contracts/registry`](contracts/registry), [`circuits`](circuits/private-invoice) |
 | Passkey accounts and sponsored fees | A seller signs with a fingerprint and needs no XLM | [`packages/wallet`](packages/wallet), [`relay.ts`](services/api/src/relay.ts) |
 
-Around the register: Reflector and Chainlink prices [cap the advance](contracts/registry/src/fx.rs) on an invoice in another
-currency, programs [buy one answer over x402](services/api/src/paid.ts), the explorer [rebuilds each invoice from contract
-events](services/api/src/indexer.ts), and an anchor turns the advance into [a bank transfer](https://pledge.prashantthakur.dev/withdraw)
-with SEP-10, SEP-45 and SEP-24.
+[What else runs around the register](docs/extras.md): exchange rates, checks that programs pay for, and the way to a bank account.
 
 ## Check our claims
 
@@ -251,33 +292,6 @@ transaction exists with the outcome we wrote down, and that every number in thes
 <!-- numbers:checks -->
 297 contract tests, 301 tests of the packages and services, and 102 browser tests. 97.13% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 11,335 runs of contract operations, 14,715 of whole documents and 2,488,560 of the parsers alone. We also broke the contracts on purpose, 1,668 times, one small bug at a time. The tests noticed every bug.
 <!-- /numbers -->
-
-## How to run
-
-Nothing needs installing to judge it: the [live site](https://pledge.prashantthakur.dev) runs every flow on testnet. On your
-own machine you need Node 22.18 or later and pnpm 12.
-
-```bash
-git clone https://github.com/Prashant-thakur77/pledge && cd pledge
-pnpm install
-pnpm start      # the site on http://localhost:3000, against the testnet contracts
-```
-
-| Command | What it does | Also needs |
-|---|---|---|
-| `npx https://pledge.prashantthakur.dev/pledge-sdk.tgz <invoice>` | Asks the register from any computer with Node, without this repository | |
-| `pnpm verify` | Compares testnet with what this repository says | |
-| `pnpm replay` | The replay above, with new transactions on testnet | |
-| `pnpm agent` | A program that buys checks and decides on loans. It makes its own test key and stops at its budget | |
-| `pnpm demo` | Everything on a Stellar network of your own. The first start downloads about 1.6 GB | Docker |
-| `pnpm typecheck && pnpm test` | Tests of the packages and services | |
-| `pnpm test:e2e` | The whole journey in a browser | Docker, and once `pnpm -C apps/web exec playwright install chromium` |
-| `cargo test --workspace` | Contract tests | Rust |
-| `eval/fraud/run.sh --smoke` | The fraud test on 1,000 invoices | Rust, stellar-cli, Python 3 |
-
-No setting is required. If port 3000 is taken, put `PORT=3100` in front of `pnpm start` or `pnpm demo`. After `pnpm demo`,
-`docker rm -f pledge-local` removes its network. [`.env.example`](.env.example) lists the optional settings, and
-[AGENTS.md](AGENTS.md) describes the repository.
 
 ## The site, page by page
 

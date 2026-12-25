@@ -26,7 +26,8 @@ await press('Sell it to App A', 'Sell it to App B too');
 await press('Sell it to App B too', 'You were paid twice');
 await press('Sell it to App A', 'App A has it');
 await press('Sell it to App B too', 'You were paid once.');
-// The tills are read again a moment after each sale.
+// The refused call is sent to the ledger a few seconds later, and the tills are read again a moment after each sale.
+await page.getByText('It failed on the ledger').first().waitFor();
 await page.waitForTimeout(4_000);
 const rounds = [];
 for (const title of ['Round one', 'Round two']) rounds.push(await page.locator('ol > li', { hasText: title }).first().screenshot());
