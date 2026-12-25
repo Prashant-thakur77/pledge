@@ -56,6 +56,16 @@ fn the_guides_contract_buys_an_invoice_once() {
         Error::AlreadyPledged.into()
     );
     assert_eq!(w.balance(&second.address), 10 * ADVANCE);
+
+    // The buyer pays the contract, and its manager can take the money out.
+    let owed = w.reg.record(&key).unwrap().owed;
+    StellarAssetClient::new(&w.env, &w.usdc).mint(&w.buyer, &owed);
+    w.reg.pay(&w.buyer, &key, &owed, &w.usdc);
+    assert_eq!(w.balance(&first.address), 9 * ADVANCE + owed);
+    let before = w.balance(&w.other);
+    first.withdraw(&w.other, &owed, &w.usdc);
+    assert_eq!(w.balance(&w.other) - before, owed);
+    assert_eq!(w.balance(&first.address), 9 * ADVANCE);
 }
 
 #[test]
@@ -80,5 +90,6 @@ fn only_its_manager_spends_the_guides_contracts_money() {
         .register(&w.seller, &w.qr(&Qr::default()), &(NOW + 60 * DAY));
     w.env.set_auths(&[]);
     assert!(app.try_buy(&key, &ADVANCE, &w.usdc).is_err());
+    assert!(app.try_withdraw(&w.seller, &1, &w.usdc).is_err());
     assert_eq!(w.balance(&app.address), 10 * ADVANCE);
 }

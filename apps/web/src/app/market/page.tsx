@@ -7,7 +7,7 @@ import { KeeperLive } from '@/components/keeper-live';
 import { PremiumMath } from '@/components/premium-math';
 import { VaultDesk } from '@/components/vault-desk';
 import { exact } from '@/lib/cover-math';
-import { financier } from '@/lib/format';
+import { count, financier } from '@/lib/format';
 import { cover as cv, giftCity as gc, notesVault as nv, race } from '@/lib/results';
 
 export const metadata: Metadata = {
@@ -29,6 +29,8 @@ const fromAbroad = {
   lenders: abroad.reduce((n, l) => n + l.active, 0),
   share: Math.round((100 * abroad.reduce((n, l) => n + l.usd_million, 0)) / gc.total.usd_million),
 };
+/** In US dollars, to the nearest thousand. */
+const averageDeal = Math.round((gc.total.usd_million * 1_000) / gc.total.deals) * 1_000;
 const most = Math.max(...gc.lenders.map((l) => l.usd_million));
 
 /** What a lender can do with it, in the order in which it gets more from it. */
@@ -40,7 +42,8 @@ const STEPS = [
       <Link className="link" href="/check">
         the pile check
       </Link>
-      . It shows which signatures are genuine, which amounts were changed, and which invoices came in twice.
+      . It shows which signatures are genuine, which amounts were changed, and which invoices came in twice. The
+      government&rsquo;s free phone app checks a QR code with the camera, which is enough for one invoice.
     </>,
     'Works on real invoices from the two government portals',
   ],
@@ -81,11 +84,15 @@ export default function Market() {
   ] as const;
   return (
     <>
-      <StoryHead tag="Who needs it" title="Lenders with no list in common" seal="/market" ink="text-taken">
+      <StoryHead tag="Who needs it" title="Lenders in five countries, one register" seal="/market" ink="text-taken">
         <p>
-          Made first for lenders abroad who finance exporters in India. They sit in different countries and keep their
-          own books. India&rsquo;s tax authority signs the invoices of most larger companies, so the first lender can
-          check one without asking anybody to join.
+          Made first for lenders abroad who finance exporters in India. The rules of the platforms they use{' '}
+          {src(
+            'https://github.com/Prashant-thakur77/pledge/blob/main/docs/market.md#what-does-not-fit-yet',
+            'say nothing about an invoice that is financed twice',
+          )}
+          . India&rsquo;s tax authority signs the invoices of most larger companies, so the first lender can check one
+          without asking anybody to join.
         </p>
       </StoryHead>
 
@@ -191,8 +198,12 @@ export default function Market() {
             <Link className="link text-ink" href="/build#http">
               buy a fuller answer
             </Link>
-            , which tests the payment and is not a business. What one refused invoice is worth is a question for the
-            first lender.
+            , which tests the payment and is not a business.
+          </p>
+          <p className="mt-3 text-ink-2">
+            The average deal above was about {count(averageDeal)} US dollars, and one invoice sold twice costs a lender
+            about that much. So we would try a small fee for each invoice a lender takes, and keep asking free. No
+            lender has agreed to a price.
           </p>
         </div>
         <div className="rise border-t-2 border-ink pt-5">
@@ -200,7 +211,8 @@ export default function Market() {
           <p className="mt-3 text-ink-2">
             A register with one lender refuses nobody else&rsquo;s invoice. A record here is not a legal filing, so a
             lender files in the central registry as well. And private services already compare invoices for the lenders
-            who sign up to them.
+            who sign up to them. One is offered to banks worldwide. They warn a lender; as far as we found, none of them
+            is part of the payment.
           </p>
         </div>
       </Reveal>

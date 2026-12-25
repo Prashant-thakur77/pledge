@@ -35,13 +35,16 @@ the register takes it once. It would not have helped a factor who bought without
 
 - **India.** [Every factor](https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf)
   has to register what it buys with a central registry. Since January 2022 the licensed platforms file there for the factors, within
-  [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0) of the sale.
+  [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0) of the sale. GIFT City has
+  [rules of its own](https://ifsca.gov.in/Document/Legal/consolidated-ifsca-registration-of-factors-and-registration-of-assignement-of-receivables-13032025103225.pdf)
+  with the same ten days (regulation 6) for this kind of platform. They define the platforms for exports separately, and we found no deadline that names those.
   [Anyone may search it](https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php) for a fee.
 - **Private checks.** The licensed platforms, three at the time, have
   [compared their invoices since 2018](https://www.gtreview.com/news/fintech/blockchain-solution-to-prevent-trade-finance-fraud-goes-live-in-india/).
   The company that runs that check sells it to other lenders too; a state-owned lender
   [started using it in 2026](https://thepaypers.com/fintech/news/sidbi-deploys-monetagos-secure-financing-for-msme-loans).
-  It helps the lenders who sign up to it.
+  Since 2022 banks in other countries [can ask it too](https://businesswire.com/news/home/20221026005617/en/SWIFT-and-MonetaGo-deliver-major-milestone-in-fight-against-trade-finance-fraud),
+  over the network they already use for payment messages. It helps the lenders who sign up to it.
 - **Singapore.** Banks there built [a shared registry](https://abs.org.sg/docs/library/tfr-faqs-12sep23.pdf) to find trades that more than one of them
   finances. A bank asks it when a customer applies. It answers the participating banks in Singapore, for transactions above a set amount.
 - **Brazil.** Registered electronic invoices become mandatory for credit
@@ -87,7 +90,7 @@ lenders from other countries finance trade invoices. The regulator publishes how
 Seven of the eleven are from abroad, and 93% of the money was theirs. The platforms count 228 exporters and 187 importers. Everything financed there
 since the start grew from 73.91 to 147.49 million US dollars in a year. That is a small market. It is a good first one for four reasons:
 
-- The lenders sit in five countries, and each has only its own books. In Singapore, where four of them are from, the banks found this risk
+- The lenders sit in five countries, and the rules of the platforms do not make them compare invoices. In Singapore, where four of them are from, the banks found this risk
   large enough to build [a registry of their own](#shared-lists-exist). It covers the banks that take part there.
 - They are few enough to talk to one by one.
 - India's tax authority signs [the business and export invoices](https://tallysolutions.com/accounting/e-invoicing-rules-in-india/) of most companies with more than
@@ -138,7 +141,9 @@ After that:
 A register is worth most when every lender uses it, which is a hard start. PLEDGE is useful to the first one:
 
 1. **The signature check needs no other lender.** A forged or altered Indian e-invoice fails for the first user too, and
-   [a pile of them](https://pledge.prashantthakur.dev/check) can be checked in the browser.
+   [a pile of them](https://pledge.prashantthakur.dev/check) can be checked in the browser. The government has
+   [a free phone app](https://apps.apple.com/us/app/id6758376586) that checks a QR code with the camera, also for private portals, whose keys
+   PLEDGE does not hold. It is enough for one invoice. The pile check reads a month of files at once and also finds copies and changed amounts.
 2. **A claim protects the lender who makes it.** The buyer's payment goes through the contract to the owner on record.
 3. **The exposure total** shows how much a seller already owes on weakly proven invoices that were financed here.
 
@@ -152,8 +157,14 @@ A lender who pays by bank gets one part of this: one invoice, one lender. The re
 ## Who pays
 
 Nobody yet. A single lookup is free, so that a seller or a small lender can always ask, and the contract takes no fee and holds no money. On testnet a program
-can pay for a fuller answer: proof level, size and exposure. That price tests the payment, and is not a business. What a lender would pay for one refused
-invoice is a question for the first lender.
+can pay for a fuller answer: proof level, size and exposure. That price tests the payment, and is not a business.
+
+<!-- numbers:market_deal -->
+The 526 deals on the platforms of GIFT City that quarter were worth about 39,000 US dollars each. One invoice sold twice costs a lender about that much.
+<!-- /numbers -->
+
+So the lender is the one to charge, with a small fee for each invoice it takes, because that is the moment it is protected. Asking should stay free. This is
+what we would try first. No lender has agreed to a price.
 
 <!-- numbers:market_cost -->
 On testnet, registering a signed Indian invoice cost 0.059 XLM in network fees and claiming it for a financier 0.007 XLM. A paid check costs 0.001 USDC; the agent that bought 25 of them spent 0 XLM, because the payment service paid the network fee.

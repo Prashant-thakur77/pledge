@@ -46,8 +46,8 @@ from the ledger, so nothing else is needed to call them.
 
 ## From a Soroban contract
 
-Declare the functions you call. Your contract does not need our code. This one buys invoices with its own money, and it is
-complete once you put `#![no_std]` on top:
+Declare the functions you call. Your contract does not need our code. This one buys invoices with its own money, receives what the
+buyers pay, and is complete once you put `#![no_std]` on top:
 
 <!-- numbers:guide_rust -->
 ```rust
@@ -88,9 +88,8 @@ impl Financier {
 
     /// Buys an invoice that the seller has offered to this contract.
     pub fn buy(env: Env, key: BytesN<32>, advance: i128, token: Address) {
+        only_the_manager(&env);
         let store = env.storage().instance();
-        let manager: Address = store.get(&symbol_short!("manager")).unwrap();
-        manager.require_auth();
         let register: Address = store.get(&symbol_short!("register")).unwrap();
         let register = RegisterClient::new(&env, &register);
         let me = env.current_contract_address();
@@ -110,6 +109,19 @@ impl Financier {
         let seller = Address::try_from_val(&env, &seller).unwrap();
         TokenClient::new(&env, &token).transfer(&me, &seller, &advance);
     }
+
+    /// Takes money out. What a buyer pays through the register arrives here.
+    pub fn withdraw(env: Env, to: Address, amount: i128, token: Address) {
+        only_the_manager(&env);
+        let me = env.current_contract_address();
+        TokenClient::new(&env, &token).transfer(&me, &to, &amount);
+    }
+}
+
+fn only_the_manager(env: &Env) {
+    let manager = env.storage().instance().get(&symbol_short!("manager"));
+    let manager: Address = manager.unwrap();
+    manager.require_auth();
 }
 ```
 <!-- /numbers -->
@@ -172,7 +184,7 @@ You can [sell an invoice to all four](https://pledge.prashantthakur.dev/twice). 
 |---|---|---|
 | Indian invoices | 3 | The signature covers the amount and both parties. Weaker copies of the same sale cannot reach you |
 | Brazilian invoices | 2, and the buyer's confirmation | The number is checked. The amount and the buyer are the seller's word |
-| Anything else | 1 | The buyer signed for the debt |
+| Anything else | 1, and check that `record(key).level` is exactly 1 | The buyer signed for the debt. A level 2 record passes as well, and there the amount and the buyer are the seller's word |
 
 ## With the client library
 

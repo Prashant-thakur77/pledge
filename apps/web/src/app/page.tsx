@@ -93,7 +93,7 @@ export default function Home() {
               {src('https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924', 'about 30 days')}, and that one
               invoice could be financed twice in that time. Since 2022 the licensed platforms have{' '}
               {src('https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0', 'ten days')}. Private services
-              compare invoices too, for the lenders who sign up to them.
+              compare invoices too, for the lenders who sign up to them, and one is offered to banks worldwide.
             </p>
             <p>
               PLEDGE answers before the money moves. In USDC, taking the invoice and paying the seller are one

@@ -78,7 +78,8 @@ export default function Fraud() {
           A shared list of sellers and invoice numbers already stops no honest seller, and it caught{' '}
           {percent(systems.b2_number.caught_percent)} of the planted fraud, nine kinds in equal numbers. Checking the
           signature as well caught {percent(systems.pledge_signed.caught_percent)}, and still stopped no honest seller.
-          That difference is what the contract adds.
+          That difference comes from the signature. What the contract adds is that nobody can skip the check, and that
+          in USDC the payment depends on it.
         </p>
         <p className="mt-8 text-[0.9rem] text-ink-2 sm:hidden" aria-hidden="true">
           Swipe the table sideways for the other registers &rarr;

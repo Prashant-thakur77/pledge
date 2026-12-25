@@ -32,7 +32,7 @@ It runs on testnet. No lender uses it yet.
 
 The apps are EXAMPLES, written for this project, and all four run the same code. All four read from the register that the
 signature on the invoice is genuine. In the first row App A tells nobody that it bought the invoice, so App B cannot know. In
-the second row each app also takes the invoice in the register before it pays, and that is the only difference.
+the second row each app also takes the invoice in the register before it pays. One setting switches that on, and it is the only one that differs.
 
 ## What it stops
 
@@ -122,11 +122,11 @@ In India every factor must file what it buys in a central registry, and
 committee of the country's central bank found that it took [about 30 days](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924),
 in which an invoice could be financed twice. Since 2022 the licensed platforms have
 [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0). Private services compare invoices too, for the lenders who sign
-up to them. Banks in Singapore built [a registry against double financing](https://abs.org.sg/docs/library/tfr-faqs-12sep23.pdf), for the banks
+up to them, and one is offered [to banks worldwide](docs/market.md#shared-lists-exist). Banks in Singapore built [a registry against double financing](https://abs.org.sg/docs/library/tfr-faqs-12sep23.pdf), for the banks
 that take part. Brazil makes registered invoices mandatory for credit in phases from mid-2027.
 
 [The first users](docs/market.md#the-first-user) we have in mind are lenders abroad. On the platforms of GIFT City, India's international financial centre,
-seven of them put in 93% of the money from July to September 2026. They sit in four countries, and each keeps its own books.
+seven of them put in 93% of the money from July to September 2026. They sit in four countries, and the rules of those platforms [say nothing about an invoice that is financed twice](docs/market.md#what-does-not-fit-yet).
 
 It has to be a shared ledger for two reasons. Lenders who compete with each other can all write to it, and nobody can
 quietly change an entry. And in USDC the check moves the money: taking the invoice and paying the seller are one transaction, so no
@@ -164,7 +164,7 @@ with one call before it pays. The call fails if the invoice is taken, unknown, d
 register.lock(&me, &key, &owner, &advance, &usdc, &3);
 ```
 
-[A complete contract that does it](docs/integrate.md#from-a-soroban-contract) is about 60 lines long.
+[A complete contract that does it](docs/integrate.md#from-a-soroban-contract) is about 70 lines long.
 
 Not every country signs its invoices, so each record says how much the contract could prove:
 
@@ -279,7 +279,7 @@ Testnet runs version 2. The source code here is version 3. It is proposed ([ad62
 contracts are the code here, that the real government signature is accepted and changed ones are not, that every recorded
 transaction exists with the outcome we wrote down, and that every number in these documents comes from a result file. A block explorer
 shows only that a refused transaction failed. The contract's reason is saved [here](eval/results/refusals.json) for each one, `verify` compares it
-with the network's own record, and then it sends the second lender's call once more to see it refused again.
+with the network's own record, and then it simulates the second lender's call to see that it would be refused again.
 
 <!-- numbers:claims -->
 | Claim | Measured | Repeat it |
@@ -338,7 +338,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 </tr>
 <tr>
 <td><a href="https://pledge.prashantthakur.dev/fraud"><img src="docs/images/pages/fraud.jpg" alt="Fraud: the second sale is refused"></a><br><b>Fraud</b></td>
-<td><a href="https://pledge.prashantthakur.dev/market"><img src="docs/images/pages/market.jpg" alt="Who needs it: lenders with no list in common"></a><br><b>Who needs it</b></td>
+<td><a href="https://pledge.prashantthakur.dev/market"><img src="docs/images/pages/market.jpg" alt="Who needs it: lenders in five countries, one register"></a><br><b>Who needs it</b></td>
 <td><a href="https://pledge.prashantthakur.dev/build"><img src="docs/images/pages/build.jpg" alt="Build: ask the register before you pay"></a><br><b>Build</b></td>
 </tr>
 <tr>
@@ -381,6 +381,8 @@ The signature check is not simulated, and neither are the [government's keys](#h
   the contract cannot see that. Ask the buyer before you pay.
 - It holds the keys of the government's two invoice portals. An invoice signed by a private portal gets the answer "unknown
   signer".
+- A lender who pays by bank takes the invoice before it pays, and the contract cannot see a bank. If the payment fails, only that lender can hand
+  the invoice back. The seller cannot offer it as new again.
 - One sale can be registered once for each kind of proof. Where the country signs its invoices, accept only level 3.
 - At levels 2 and 0, the amount and the buyer are the seller's word.
 - A signed QR code stays valid after its invoice is cancelled at the tax office, and the contract cannot see that. It waits

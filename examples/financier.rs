@@ -35,9 +35,8 @@ impl Financier {
 
     /// Buys an invoice that the seller has offered to this contract.
     pub fn buy(env: Env, key: BytesN<32>, advance: i128, token: Address) {
+        only_the_manager(&env);
         let store = env.storage().instance();
-        let manager: Address = store.get(&symbol_short!("manager")).unwrap();
-        manager.require_auth();
         let register: Address = store.get(&symbol_short!("register")).unwrap();
         let register = RegisterClient::new(&env, &register);
         let me = env.current_contract_address();
@@ -57,4 +56,17 @@ impl Financier {
         let seller = Address::try_from_val(&env, &seller).unwrap();
         TokenClient::new(&env, &token).transfer(&me, &seller, &advance);
     }
+
+    /// Takes money out. What a buyer pays through the register arrives here.
+    pub fn withdraw(env: Env, to: Address, amount: i128, token: Address) {
+        only_the_manager(&env);
+        let me = env.current_contract_address();
+        TokenClient::new(&env, &token).transfer(&me, &to, &amount);
+    }
+}
+
+fn only_the_manager(env: &Env) {
+    let manager = env.storage().instance().get(&symbol_short!("manager"));
+    let manager: Address = manager.unwrap();
+    manager.require_auth();
 }

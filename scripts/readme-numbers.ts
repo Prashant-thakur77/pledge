@@ -700,6 +700,11 @@ const blocks: Record<string, () => string> = {
       ],
     );
   },
+  market_deal: () => {
+    const { usd_million, deals } = giftCity.total;
+    const deal = Math.round((usd_million * 1_000) / deals) * 1_000;
+    return `The ${deals} deals on the platforms of GIFT City that quarter were worth about ${deal.toLocaleString('en-US')} US dollars each. One invoice sold twice costs a lender about that much.`;
+  },
   gift_city: () =>
     table(
       ['Where the lender is from', 'Active lenders', 'Deals', 'Financed, million US dollars'],
