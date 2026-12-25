@@ -1,5 +1,6 @@
 # Written by a program, or served as it is
 **/generated
+packages/prover/src/circuit.ts
 apps/web/public
 eval/results
 deployments
