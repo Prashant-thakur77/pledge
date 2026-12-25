@@ -18,6 +18,10 @@ describe('an error in plain words', () => {
     ];
     for (const text of same)
       expect(plain(new TypeError(text)), text).toBe('No answer came back. Check your connection and try again.');
+    // A request that hung until its time was up.
+    expect(plain(new DOMException('signal timed out', 'TimeoutError'))).toBe(
+      'No answer came back. Check your connection and try again.',
+    );
   });
   it('does not show the reader a parser error', () => {
     let error: unknown;

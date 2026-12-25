@@ -1,6 +1,6 @@
 'use client';
 import { Status, accountRef, fromHex, toHex } from '@pledge/sdk';
-import { CallError, type Wallet } from '@pledge/wallet';
+import { CallError, type Submit, type Wallet } from '@pledge/wallet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
@@ -22,7 +22,7 @@ import { earlier, pause } from '@/lib/play';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, isHeld, useApi } from '@/lib/records';
 import { cover } from '@/lib/results';
-import { type Session, act, byBank, refusedBy, useSession } from '@/lib/session';
+import { type Session, act, byBank, refusedBy, relay, useSession } from '@/lib/session';
 import { type Stay, useStay, useStaying } from '@/lib/stay';
 
 interface Request {
@@ -280,7 +280,9 @@ function Settle({
   const task = useTask();
   const left = BigInt(row.owed) - BigInt(row.paid);
   const [text, setText] = useState('');
+  const latest = useRef(left);
   useEffect(() => {
+    latest.current = left;
     // Nothing is left after a payment whose answer was lost. Its payer still has to ask what became of it.
     if (left > 0n) setText(amount(left, 7, 7).replace(/,/g, ''));
   }, [left]);
@@ -288,36 +290,70 @@ function Settle({
   // After an error the button stays: the next press finds out whether the last payment went through.
   const open = isHeld(row) || (row.status === Status.Paid && !!(task.busy || task.error));
   const units = parseAmount(text, 7);
-  /** What was paid before a try that got no answer. The contract would take a part payment a second time. */
-  const before = useRef<bigint>(undefined);
+  /** The last payment, if no answer came: when it was sent, what had been paid before it, and what was signed. */
+  const unsure = useRef<{ at: number; paid: bigint; units?: bigint; signed: Parameters<Submit>[0] }>(undefined);
+  const record = async () => (await s.registry.record({ key: fromHex(row.key) })).result!;
+
+  /**
+   * What became of that payment. The contract would take a part payment a second time, so nothing new is signed before
+   * this is known. For the same amount the old approval is sent again: the ledger takes an approval only once. For
+   * another amount the old payment has to be too old to go through, which takes two minutes.
+   */
+  const followUp = async (): Promise<Outcome | undefined> => {
+    const last = unsure.current;
+    if (!last) return undefined;
+    const arrived = async (tries: number) => {
+      for (let i = 0; i < tries; i++) {
+        if (i) await pause(2_000);
+        const now = await record();
+        if (now.paid > last.paid) return now;
+      }
+      return undefined;
+    };
+    const same = last.units === units;
+    const wait = () =>
+      new Error('Your last payment may still go through. Nothing new was sent. Press again in a minute.');
+    let now = await arrived(same ? 1 : 3);
+    let sent = false;
+    if (!now && same) {
+      const answer = await relay(last.signed);
+      if (answer.success || answer.earlier) {
+        now = await arrived(8);
+        sent = answer.success;
+      }
+      // Only a refusal ends it. Anything else may have reached the ledger all the same.
+      if (!now && !answer.refused && answer.code === undefined) throw wait();
+    } else if (!now && Date.now() < last.at + 130_000) throw wait();
+    unsure.current = undefined;
+    if (!now) return undefined;
+    const paid = `${amount(now.paid - last.paid)} USDC to the owner of the invoice.`;
+    return {
+      text: sent ? `Paid ${paid}` : `Your last payment had gone through: ${paid} Nothing more was sent now.`,
+      hash: (await earlier(s, fromHex(row.key), 'paid'))?.hash,
+      key: row.key,
+      closed: now.paid >= now.owed,
+    };
+  };
   const pay = async () => {
-    const key = fromHex(row.key);
-    const record = async () => (await s.registry.record({ key })).result!;
-    for (let i = 0; before.current !== undefined && i < 3; i++) {
-      if (i) await pause(2_000);
-      const now = await record();
-      const more = now.paid - before.current;
-      if (more <= 0n) continue;
-      before.current = undefined;
-      done({
-        text: `Your last payment had gone through: ${amount(more)} USDC to the owner of the invoice. Nothing more was sent now.`,
-        hash: (await earlier(s, key, 'paid'))?.hash,
-        key: row.key,
-        closed: now.paid >= now.owed,
-      });
-      return;
-    }
-    const now = (await record()).paid;
+    const found = await followUp();
+    if (found) return done(found);
+    const { paid } = await record();
+    let signed: Parameters<Submit>[0] | undefined;
     try {
-      const { value, hash } = await act<bigint>(s, wallet, 'pay', {
-        payer: wallet.address,
-        key,
-        amount: units,
-        token: row.token,
-      });
-      before.current = undefined;
+      const { value, hash } = await act<bigint>(
+        s,
+        wallet,
+        'pay',
+        { payer: wallet.address, key: fromHex(row.key), amount: units, token: row.token },
+        async (body) => {
+          signed = body;
+          const answer = await relay(body);
+          if (answer.unsent) signed = undefined;
+          return answer;
+        },
+      );
       // Until the line shows what is left, a second press would pay the same part again.
-      setText('');
+      if (latest.current === left) setText('');
       done({
         text: `Paid ${amount(value)} USDC to the owner of the invoice.`,
         hash,
@@ -325,7 +361,7 @@ function Settle({
         closed: value === left,
       });
     } catch (e) {
-      before.current = refusedBy(e) ? undefined : now;
+      if (signed && !refusedBy(e)) unsure.current = { at: Date.now(), paid, units, signed };
       // Said of the invoice's owner. The payer here has just been made able to hold it.
       if (e instanceof CallError && /cannot hold the token/.test(e.message))
         throw new CallError(

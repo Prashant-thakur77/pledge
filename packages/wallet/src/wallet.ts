@@ -61,12 +61,17 @@ export async function askAgain<T>(ask: () => Promise<T>, tries = 3): Promise<T> 
   }
 }
 
-/** Makes a server's reads survive a dropped connection. A transaction is sent to it once: a lost answer does not say whether it went through. */
+/** How long a read may take before it counts as lost, in milliseconds. */
+const READ_LIMIT = 20_000;
+
+/** Makes a server's reads survive a connection that drops or hangs. A transaction is sent to it once: a lost answer does not say whether it went through. */
 export function steady(server: rpc.Server): rpc.Server {
   const http = server.httpClient;
   const post = http.post.bind(http);
   http.post = ((url: string, data?: { method?: string }, config?: object) =>
-    askAgain(() => post(url, data, config), data?.method === 'sendTransaction' ? 1 : 3)) as typeof http.post;
+    data?.method === 'sendTransaction'
+      ? post(url, data, config)
+      : askAgain(() => post(url, data, { timeout: READ_LIMIT, ...config }))) as typeof http.post;
   return server;
 }
 
@@ -156,6 +161,8 @@ export const postTo =
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ...body, ...extra }),
+      // Longer than the service waits for its relays. After this the answer is lost, and the call may still go through.
+      signal: AbortSignal.timeout(180_000),
     });
     const answer = (await response.json()) as Awaited<ReturnType<Submit>>;
     return TURNED_AWAY.includes(response.status) ? { ...answer, unsent: true } : answer;

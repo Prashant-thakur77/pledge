@@ -25,6 +25,7 @@ import {
   saleTo,
   testInvoice,
 } from '@/lib/play';
+import { quoteOf } from '@/lib/quote';
 import { type Session, act, balanceOf, createTestKey, registryCall, useSession } from '@/lib/session';
 
 type Part = 'register' | 'finance' | 'again' | 'pay';
@@ -143,7 +144,7 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
 
     say('register', 'Offering it to every financier');
     const token = s.config.tokens.USDC;
-    const quote = (await s.registry.quote_max_advance({ key: invoice.key, token })).result.unwrap();
+    const quote = await quoteOf(s, toHex(invoice.key));
     const offered = await callRegister(
       s,
       seller,
@@ -171,7 +172,7 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
     const token = s.config.tokens.USDC;
     const id = new Uint8Array(record!.key);
     say('finance', 'Locking the invoice and paying the seller');
-    const advance = (await s.registry.quote_max_advance({ key: id, token })).result.unwrap();
+    const advance = await quoteOf(s, toHex(id));
     const args = { factor: a.address, key: id, advance, token, min_level: Level.GovSigned };
     // A try whose answer got lost may have bought the invoice, and after that it is too late to rehearse.
     rehearsal.current ??= await simulate(s.net, registryCall(s, 'pledge', args), undefined, a.address).catch(

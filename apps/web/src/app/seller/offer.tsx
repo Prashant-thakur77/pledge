@@ -6,7 +6,7 @@ import { Fold } from '@/components/run';
 import { AddressHint, Done, Id, TaskButton, TaskError, useTask } from '@/components/ui';
 import { amount, atMost } from '@/lib/format';
 import { bytes32, call, explainVault } from '@/lib/market';
-import { useQuote } from '@/lib/quote';
+import { quoteOf, useQuote } from '@/lib/quote';
 import type { Row } from '@/lib/records';
 import { type Session, act, isAddress } from '@/lib/session';
 
@@ -45,6 +45,8 @@ export function Offer({
   const toVault = !!vault && only === vault;
   const [offered, setOffered] = useState<string>();
   const ask = (open: boolean, financier?: string) => async () => {
+    // The price on the page may be hours old, and a minimum above today's price would shut every financier out.
+    const today = open ? await quoteOf(s, row.key) : 0n;
     const { hash } = await act(s, wallet, 'ask', {
       seller: wallet.address,
       key: fromHex(row.key),
@@ -52,7 +54,7 @@ export function Offer({
       ask: open
         ? {
             token: s.config.tokens.USDC,
-            min_advance: ((quote ?? 1n) * 995n) / 1000n,
+            min_advance: (today * 995n) / 1000n,
             expires: BigInt(Math.floor(Date.now() / 1000) + OFFER_DAYS * 86_400),
             financier,
           }
@@ -60,6 +62,7 @@ export function Offer({
     });
     setOffered(open && !financier ? hash : undefined);
     setOnly(open ? (financier ?? null) : undefined);
+    if (!open) again();
     await done();
   };
   const finance = async () => {

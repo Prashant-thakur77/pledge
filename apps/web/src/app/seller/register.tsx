@@ -35,8 +35,9 @@ export function RegisterForm({
   const [face, setFace] = useState('');
   const [made, setMade] = useState<string>();
   const [result, setResult] = useState<{ key: string; hash?: string }>();
-  /** The invoice whose registration got no answer. Its next refusal may only mean that the first try went through. */
+  /** The registration that got no answer. Its next refusal may only mean that the first try went through. */
   const unsure = useRef<string>(undefined);
+  /** The secret of the invoice in the form, until that invoice is registered. */
   const drawn = useRef<{ for: string; secret: Uint8Array }>(undefined);
   const [canHide, setCanHide] = useState(false);
   const [hide, setHide] = useState(false);
@@ -80,9 +81,10 @@ export function RegisterForm({
     const hidden = hide && good.buyer ? { id: good.buyer, key: toHex(good.key!) } : undefined;
     // One secret for each invoice, also when it is sent again: the ledger may already have what was made with it.
     const before = hidden && keptBuyer(hidden.key)?.secret;
-    if (before) drawn.current = { for: text, secret: fromHex(before) };
-    else if (drawn.current?.for !== text)
-      drawn.current = { for: text, secret: crypto.getRandomValues(new Uint8Array(32)) };
+    const form = `${text}\n${face}`;
+    if (before) drawn.current = { for: form, secret: fromHex(before) };
+    else if (drawn.current?.for !== form)
+      drawn.current = { for: form, secret: crypto.getRandomValues(new Uint8Array(32)) };
     const { secret } = drawn.current;
     const proof = hidden && (await provePrivately(s, text, secret, setStep).finally(() => setStep(undefined)));
     if (good.id) {
@@ -103,14 +105,14 @@ export function RegisterForm({
     const evidence = proof || open.evidence;
     // Before it is sent: without the secret nobody can ever be shown who the buyer is.
     if (hidden) keepBuyer(hidden.key, { id: hidden.id, secret: toHex(secret) });
-    const lost = async () =>
-      unsure.current === toHex(open.key) ? earlier<Uint8Array>(s, open.key, 'registered') : undefined;
+    const lost = async () => (unsure.current === form ? earlier<Uint8Array>(s, open.key, 'registered') : undefined);
     const { value, hash } = await onceMore(1, lost, () =>
       act<Uint8Array>(s, wallet, 'register', { seller: wallet.address, evidence, due: inTwoMonths() }),
     ).catch((e: unknown) => {
-      if (!(e instanceof CallError && e.code)) unsure.current = toHex(open.key);
+      if (!(e instanceof CallError && e.code)) unsure.current = form;
       throw e;
     });
+    unsure.current = drawn.current = undefined;
     const key = toHex(new Uint8Array(value));
     await done(key);
     setResult({ key, hash });

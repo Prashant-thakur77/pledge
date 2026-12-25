@@ -69,7 +69,7 @@ export class ServiceError extends Error {
 }
 
 async function read<T>(path: string): Promise<T> {
-  const r = await fetch(path);
+  const r = await fetch(path, { signal: AbortSignal.timeout(30_000) });
   // An error page is not JSON.
   const body = (await r.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
   if (!r.ok || !body)

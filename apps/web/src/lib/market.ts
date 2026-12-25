@@ -112,7 +112,7 @@ export const rehearse = (s: Session, wallet: Wallet, contract: string, fn: strin
 
 /** A contract's answer to a question, without sending anything. With `known`, a refusal reads in that contract's words. */
 export async function read<T>(
-  s: Session,
+  s: Pick<Session, 'net'>,
   contract: string,
   fn: string,
   args: xdr.ScVal[] = [],

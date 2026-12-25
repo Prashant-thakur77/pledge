@@ -347,10 +347,12 @@ describe('a connection that drops', () => {
   it('is hidden from everything that reads the network, but nothing is sent to it twice', async () => {
     const server = steady(new rpc.Server('https://rpc.example'));
     const asked: string[] = [];
+    const limits: (number | undefined)[] = [];
     const plain = new rpc.Server('https://rpc.example');
     let down = true;
-    plain.httpClient.post = (async (_: string, body: { method: string }) => {
+    plain.httpClient.post = (async (_: string, body: { method: string }, config?: { timeout?: number }) => {
       asked.push(body.method);
+      limits.push(config?.timeout);
       down = !down;
       if (!down) throw new TypeError('fetch failed');
       return { data: { result: { status: 'healthy', latestLedger: 5 } } };
@@ -363,6 +365,8 @@ describe('a connection that drops', () => {
       'fetch failed',
     );
     expect(asked).toHaveLength(3);
+    // A read that hangs is given up. Nobody can say that a transaction was not sent, so that one has no limit here.
+    expect(limits).toEqual([20_000, 20_000, undefined]);
   });
 });
 

@@ -105,7 +105,7 @@ test('a visitor can leave a step that fails, and lands on the first one', async 
 });
 
 test('the desks: a lost answer at a purchase and at a part payment, which must not be paid twice', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   const account = () => button(page, 'Use a throwaway test key').click();
   await page.goto('/seller');
   await account();
@@ -140,10 +140,21 @@ test('the desks: a lost answer at a purchase and at a part payment, which must n
   await debt.getByRole('button', { name: 'Pay the owner' }).click();
   await expect(page.getByText(/^Your last payment had gone through: 1\.00 USDC/)).toBeVisible();
 
-  // The rest closes the invoice, so the list drops it. The line stays until its payer knows.
+  // This time the phone is offline before the payment leaves. The second press is the one that pays, and it pays once.
   await page.goto('/buyer');
   const rest = debt.getByLabel('Payment in USDC');
   await expect(rest).not.toHaveValue('');
+  const before = Number(await rest.inputValue());
+  await rest.fill('2');
+  await page.route('**/api/relay', (r) => r.abort());
+  await debt.getByRole('button', { name: 'Pay the owner' }).click();
+  await expect(debt.getByRole('alert')).toContainText('No answer came back');
+  await page.unroute('**/api/relay');
+  await debt.getByRole('button', { name: 'Pay the owner' }).click();
+  await expect(page.getByText('Paid 2.00 USDC to the owner of the invoice.')).toBeVisible();
+  await expect(rest).toHaveValue((before - 2).toFixed(7));
+
+  // The rest closes the invoice, so the list drops it. The line stays until its payer knows.
   await loseAnswer(page, 'pay');
   await debt.getByRole('button', { name: 'Pay the owner' }).click();
   await expect(debt.getByRole('alert')).toContainText('No answer came back', { timeout: 180_000 });

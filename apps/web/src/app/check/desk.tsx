@@ -309,8 +309,8 @@ export function Desk({ sample }: { sample: string }) {
           )}
           {rows.some((r) => r.sample) && (
             <p className="mt-3 max-w-[70ch] text-[0.95rem] text-ink-2">
-              <Mock /> The seven sample files have made-up names. One is the government&rsquo;s published sample. The
-              others carry a TEST key, and the register answers about them for real.
+              <Mock /> The sample files have made-up names. One is the government&rsquo;s published sample. The others
+              carry a TEST key, and the register answers about them for real.
             </p>
           )}
           {gaps.length > 0 && !reading && (

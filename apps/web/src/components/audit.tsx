@@ -70,7 +70,9 @@ export function TxLink({ hash, refused = false }: { hash: string; refused?: bool
 
 async function ask(hash: string): Promise<Answer> {
   for (let attempt = 1; ; attempt++) {
-    const r = await fetch(`${HORIZON}/transactions/${hash}`).catch(() => undefined);
+    const r = await fetch(`${HORIZON}/transactions/${hash}`, { signal: AbortSignal.timeout(15_000) }).catch(
+      () => undefined,
+    );
     if (r?.ok) return { found: true, ...((await r.json()) as { successful: boolean; ledger: number }) };
     if (r?.status === 404) return { found: false };
     if (attempt === 4) throw new Error('Stellar’s public server is not answering. Try again in a minute.');

@@ -6,7 +6,8 @@ const NO_ANSWER =
 export function plain(e: unknown): string {
   // The wallet picker throws plain objects.
   const text = e instanceof Error ? e.message : ((e as { message?: string } | undefined)?.message ?? String(e));
-  if (NO_ANSWER.test(text)) return 'No answer came back. Check your connection and try again.';
+  if (NO_ANSWER.test(text) || (e as Error | undefined)?.name === 'TimeoutError')
+    return 'No answer came back. Check your connection and try again.';
   // An error page where an answer was expected.
   if (e instanceof SyntaxError) return 'The service is not answering. Try again in a minute.';
   if (/NotAllowedError|not allowed by the user|timed out or was not allowed/i.test(`${(e as Error)?.name} ${text}`)) {

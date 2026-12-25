@@ -111,7 +111,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const ask = async () => {
       try {
         const answer = await askAgain(async () => {
-          const r = await fetch('/api/config');
+          const r = await fetch('/api/config', { signal: AbortSignal.timeout(15_000) });
           if (!r.ok) throw new Error(String(r.status));
           return r.json() as Promise<SiteConfig>;
         });
