@@ -326,3 +326,9 @@ to build. On `/hide` the visitor does not have to believe that the customer is h
 server, searches every byte of it for six private values and four public ones, and takes any other word to look for. The public values are there to
 show that the search works. The last step registers the same invoice openly and is refused, because hiding an invoice must not be a way to sell it
 twice.
+
+**82. "Not confirmed yet" is not "failed".** A transaction stays valid for two minutes, but the pages gave up after 40 seconds and the service after 60.
+A call that went through late then looked like a failure: a gift of test money could be paid twice, and a page could try to register an invoice that it had
+just registered. Now the browser waits until the call can no longer go through, the service keeps its note of a gift that may still
+arrive, and a guided step that is refused because it was already done looks at the record before it calls that an error. In the same way, a network server
+that does not answer about a contract no longer counts as "there is no such contract".

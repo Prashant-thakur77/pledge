@@ -42,7 +42,7 @@ function useOffers(s: Session) {
   const [older, setOlder] = useState<Row[][]>([]);
   const newest = queue.data?.records;
   const last = older.at(-1) ?? newest;
-  const from = last?.length === PAGE && older.length < OLDER ? last.at(-1)!.registered_at : undefined;
+  const from = last?.length === PAGE && older.length < OLDER ? `${last.at(-1)!.registered_at},${last.at(-1)!.key}` : undefined;
   const newer = new Set(newest?.map((r) => r.key));
   const all = newest && [...newest, ...older.flat().filter((r) => !newer.has(r.key))];
   return {
@@ -496,7 +496,7 @@ function NoteActions({ s, wallet, held, done }: { s: Session; wallet: Wallet; he
           await call(s, wallet, held.note, 'transfer', [me, address(to.trim()), i128(units!)], explainNote);
           done(`Sent ${amount(units!)} notes.`);
         }}>Send notes</TaskButton>
-        <TaskButton task={task} name="redeem" busyText="Redeeming…" className="btn btn-small" onRun={async () => {
+        <TaskButton task={task} name="redeem" busyText="Redeeming…" className="btn btn-small" disabled={!!text.trim() && !units} onRun={async () => {
           const { value } = await call<bigint>(s, wallet, held.note, 'redeem', [me, i128(units ?? held.mine)], explainNote);
           done(`Redeemed. ${amount(value)} USDC came to your account.`);
         }}>Redeem</TaskButton>

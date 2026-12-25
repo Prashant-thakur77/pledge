@@ -9,7 +9,7 @@ import { Seal } from '@/components/seal';
 import { Failed, Id, Mock, Notice, Spinner, TaskButton, Verdict, useTask } from '@/components/ui';
 import { amount, money } from '@/lib/format';
 import { address, bytes32, call, explainLender, i128, read } from '@/lib/market';
-import { callRegister, inTwoMonths, linkSeller, patiently, pause, player, testInvoice } from '@/lib/play';
+import { callRegister, inTwoMonths, linkSeller, onceMore, patiently, pause, player, testInvoice } from '@/lib/play';
 import { type Session, balanceOf, useSession } from '@/lib/session';
 
 type Round = 'alone' | 'shared';
@@ -57,8 +57,9 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
   }, [s, apps]);
   useEffect(() => { void look(); }, [look]);
 
-  const register = (me: Wallet, { document }: Paper) =>
-    callRegister(s, me, 'register', { seller: me.address, evidence: { tag: 'IndiaQr', values: [utf8(document)] }, due: inTwoMonths() }, [18]);
+  const register = (me: Wallet, { document, invoice }: Paper) => onceMore(1,
+    async () => ((await s.registry.record({ key: invoice.key })).result?.seller === me.address ? invoice.key : undefined),
+    () => callRegister<Uint8Array>(s, me, 'register', { seller: me.address, evidence: { tag: 'IndiaQr', values: [utf8(document)] }, due: inTwoMonths() }, [18]));
 
   const prepare = async () => {
     const made = await testInvoice(300 + Math.random() * 150);
@@ -114,7 +115,7 @@ function Game({ session, recordedRefusal, terms }: { session?: Session; recorded
     void pause(1500).then(look);
   };
 
-  const again = () => { setPapers([]); setReady(0); setSales({}); setShare(undefined); second.current = undefined; };
+  const again = () => { setPapers([]); setReady(0); setSales({}); setShare(undefined); second.current = undefined; buyer.current = undefined; };
 
   const next = ready < 4 ? undefined : SPOTS.find((spot) => !sales[spot]);
   const got = SPOTS.reduce((sum, spot) => sum + (sales[spot]?.paid ?? 0n), 0n) + (share?.rest ?? 0n);

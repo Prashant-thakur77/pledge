@@ -18,6 +18,10 @@ const title = async (t: string, status?: number) => answer(await check(row(1, t)
 it('finds signed codes in any text, and nothing else', () => {
   expect(signedIn(`number,qr\n1,"${good}"\n2,${good}\nupi://pay?pa=x@y`)).toEqual([good, good]);
   expect(signedIn('eyJhbGciOiJIUzI1NiJ9.e30.abc')).toEqual([]);
+  // A portal's answer to the seller holds the signed invoice and the signed code.
+  const [head, , signature] = good.split('.');
+  const whole = [head, Buffer.from(JSON.stringify({ data: JSON.stringify({ SellerDtls: { Gstin: '00AAAAA0000A1ZT' } }), iss: 'NIC' })).toString('base64url'), signature].join('.');
+  expect(signedIn(JSON.stringify({ SignedInvoice: whole, SignedQRCode: good }))).toEqual([good]);
 });
 
 it('says what the register knows about a signed invoice', async () => {

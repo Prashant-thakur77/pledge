@@ -1,6 +1,7 @@
 // Reads the QR codes in a picture or a camera frame. The signed code
 // of an e-invoice has more than a hundred squares on each side, so the reader
 // has to cope with small squares, a tilted hand and a shadow.
+import { fromBase64Url } from '@pledge/sdk';
 
 interface Detector { detect(source: CanvasImageSource): Promise<{ rawValue: string }[]> }
 type Reader = (source: CanvasImageSource, width: number, height: number) => Promise<string[]>;
@@ -38,7 +39,16 @@ function ours(): Promise<Reader> {
 
 /** The signed code of an e-invoice is three long parts with dots between them. */
 const SIGNED = /eyJ[\w-]{10,}\.[\w-]{40,}\.[\w-]{300,}/g;
-export const signedIn = (text: string): string[] => text.match(SIGNED) ?? [];
+export const signedIn = (text: string): string[] => (text.match(SIGNED) ?? []).filter((token) => !isWholeInvoice(token));
+
+/** A portal's file holds two signed texts: the code, and the whole invoice with the addresses of both parties. The check needs the code. */
+function isWholeInvoice(token: string): boolean {
+  try {
+    return new TextDecoder().decode(fromBase64Url(token.split('.')[1]!)).includes('SellerDtls');
+  } catch {
+    return false;
+  }
+}
 
 /** The reader could not be fetched. The picture may be fine. */
 export class NoReader extends Error {

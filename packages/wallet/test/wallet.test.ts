@@ -22,7 +22,7 @@ function network(answer: object) {
     getAccount: async (id: string) => new Account(id, '0'),
     getHealth: async () => ({ latestLedger: 100 }),
     simulateTransaction: async () => answer,
-    pollTransaction: async () => ({ status: 'SUCCESS', returnValue: xdr.ScVal.scvU32(7) }),
+    getTransaction: async () => ({ status: 'SUCCESS', returnValue: xdr.ScVal.scvU32(7) }),
   } as unknown as rpc.Server;
   return { server, passphrase: Networks.TESTNET } satisfies Network;
 }
@@ -40,6 +40,29 @@ describe('send', () => {
     expect(auth.map(signerOf)).toEqual([me.publicKey(), binder.publicKey()]);
     const signed = auth.map((a) => a.credentials.type === 'sorobanCredentialsAddress' && a.credentials.address.signature.type !== 'scvVoid');
     expect(signed).toEqual([true, false]);
+  });
+
+  it('waits for a slow ledger and a silent server, until the call can no longer go through', async () => {
+    vi.useFakeTimers();
+    try {
+      const net = network(ok(me.publicKey()));
+      let asked = 0;
+      const late = (after: number) => { net.server.getTransaction = (async () => {
+        if (++asked % 7 === 0) throw new Error('HTTP 503');
+        return asked > after ? { status: 'SUCCESS', returnValue: xdr.ScVal.scvU32(7) } : { status: 'NOT_FOUND' };
+      }) as never; };
+      const outcome = async () => {
+        const result = send(net, keyWallet(me, net.server, net.passphrase), func, accepts()).catch((e: Error) => e.message);
+        await vi.advanceTimersByTimeAsync(140_000);
+        return result;
+      };
+      late(100);
+      expect(await outcome()).toEqual({ hash: 'ab', value: 7 });
+      asked = 0;
+      late(Infinity);
+      expect(await outcome()).toMatch(/has not confirmed this call/);
+      expect(asked).toBeGreaterThan(120);
+    } finally { vi.useRealTimers(); }
   });
 
   it('reports a refusal of the registry before anyone signs', async () => {

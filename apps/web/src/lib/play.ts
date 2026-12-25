@@ -39,6 +39,17 @@ export async function player(s: Session, desk: Desk, needsMoney: boolean): Promi
 export const callRegister = <T,>(s: Session, wallet: Wallet, fn: string, args: object, late: ErrorCode[] = [], submit: Submit = relay): Promise<Sent<T>> =>
   patiently(late, () => send<T>(s.net, wallet, registryCall(s, fn, args), submit));
 
+/** Sends a call that an earlier try may have got through without an answer. The `refusal` it then meets is no failure if `through` finds its work on the ledger. */
+export async function onceMore<T>(refusal: ErrorCode, through: () => Promise<T | undefined>, work: () => Promise<Sent<T>>): Promise<{ value: T; hash?: string }> {
+  try {
+    return await work();
+  } catch (e) {
+    const value = e instanceof CallError && e.code === refusal ? await through() : undefined;
+    if (value === undefined) throw e;
+    return { value };
+  }
+}
+
 /** An Indian invoice signed with the TEST key, and a second one from the same seller. */
 export async function testInvoice(total: number): Promise<{ document: string; twin: string; identifier: string }> {
   const r = await fetch('/api/demo/invoice', {

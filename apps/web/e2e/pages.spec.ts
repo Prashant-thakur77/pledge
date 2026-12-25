@@ -180,6 +180,9 @@ const ROW = {
   owner: null, token: null, advance: '0', owed: '0', paid: '0', external: 0, buyer_ref: 'cd'.repeat(32), issued: 1, due: 1_900_000_000,
 };
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 20, 10, minute)).toISOString();
+const keyed = (n: number) => n.toString(16).padStart(64, '0');
+/** Where a page of the list goes on: after the last invoice of the page before. */
+const after = (n: number) => `${at(n)},${keyed(n)}`;
 
 test('offers that a financier cannot take do not hide the older ones', async ({ page }) => {
   const asked: string[] = [];
@@ -187,9 +190,9 @@ test('offers that a financier cannot take do not hide the older ones', async ({ 
     const before = new URL(r.request().url()).searchParams.get('before');
     asked.push(before ?? 'newest');
     // Two full pages of offers without proof, and one signed invoice behind them.
-    const start = before === null ? 200 : before === at(151) ? 150 : 100;
+    const start = before === null ? 200 : before === after(151) ? 150 : 100;
     const records = start > 100
-      ? Array.from({ length: 50 }, (_, i) => ({ ...ROW, key: (start - i).toString(16).padStart(64, '0'), level: 0, registered_at: at(start - i) }))
+      ? Array.from({ length: 50 }, (_, i) => ({ ...ROW, key: keyed(start - i), level: 0, registered_at: at(start - i) }))
       : [{ ...ROW, key: 'ef'.repeat(32), registered_at: at(50) }];
     return r.fulfill({ json: { records } });
   });
@@ -197,7 +200,7 @@ test('offers that a financier cannot take do not hide the older ones', async ({ 
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
   const queue = page.locator('section[aria-labelledby=queue]');
   await expect(queue.locator(`a[href="/explorer?key=${'ef'.repeat(32)}"]`)).toBeVisible();
-  expect([...new Set(asked)]).toEqual(['newest', at(151), at(101)]);
+  expect([...new Set(asked)]).toEqual(['newest', after(151), after(101)]);
 });
 
 test('a seller whose invoice was taken by bank is told that the register saw no money', async ({ page }) => {

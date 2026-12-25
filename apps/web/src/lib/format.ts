@@ -17,7 +17,8 @@ export const count = (n: number) => n.toLocaleString('en-US');
 
 /** Reads "12.5" as units, or nothing if it is not a positive amount. */
 export function parseAmount(text: string, decimals: number): bigint | undefined {
-  const m = /^\s*(\d{1,12})(?:\.(\d*))?\s*$/.exec(text.replace(/,/g, ''));
+  // A comma counts only between groups of three digits. "2,5" is refused, because it could be read as 25.
+  const m = /^(\d{1,12})(?:\.(\d*))?$/.exec(text.trim().replace(/^\d{1,3}(?:,\d{3})+(?=\.|$)/, (whole) => whole.replace(/,/g, '')));
   if (!m || (m[2] ?? '').length > decimals) return undefined;
   const n = BigInt(m[1]! + (m[2] ?? '').padEnd(decimals, '0'));
   return n > 0n ? n : undefined;
@@ -45,5 +46,9 @@ export const COUNTRIES: Record<number, string> = {
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-export const day = (seconds: number | bigint) => (Number(seconds) ? dateFormat.format(new Date(Number(seconds) * 1000)) : 'Not stated');
+/** The contract takes any due date up to 2^64 seconds, which is more than a calendar has. */
+export const day = (seconds: number | bigint) => {
+  const at = new Date(Number(seconds) * 1000);
+  return Number(seconds) && !Number.isNaN(at.getTime()) ? dateFormat.format(at) : 'Not stated';
+};
 export const moment = (iso: string) => timeFormat.format(new Date(iso));

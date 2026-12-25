@@ -28,7 +28,7 @@ export function useSteps<P extends string>() {
     /** Says what the step is doing now. */
     say: (part: P, text: string) => change(part, (now) => [...now, { text }]),
     /** Replaces the last line with what was done and its transaction. */
-    sent: (part: P, text: string, hash: string) => change(part, (now) => [...now.slice(0, -1), { text, hash }]),
+    sent: (part: P, text: string, hash: string | undefined) => change(part, (now) => [...now.slice(0, -1), hash ? { text, hash } : { text, over: true }]),
     /** The same for a step that sends nothing to the network: it stays only while the visitor waits. */
     did: (part: P, text: string) => change(part, (now) => [...now.slice(0, -1), { text, over: true }]),
 

@@ -89,8 +89,10 @@ export async function withdrawal(token: string, id: string): Promise<AnchorTrans
 export async function payAnchor(net: Network, usdc: string, wallet: Wallet, t: AnchorTransaction, submit: Submit): Promise<Sent<unknown>> {
   if (!t.withdraw_anchor_account || !t.amount_in) throw new Error('The test anchor is not ready for the payment yet.');
   const to = t.withdraw_anchor_account;
+  // Without its memo the anchor could not tell whose money this is, and the contract call can carry only a number.
+  if (t.withdraw_memo && !(t.withdraw_memo_type === 'id' && to.startsWith('G'))) throw new Error('The test anchor asks for a kind of memo that this page cannot send. Nothing was sent.');
   // The anchor recognises the payment by a number inside a muxed address.
-  const destination = t.withdraw_memo && t.withdraw_memo_type === 'id' && to.startsWith('G')
+  const destination = t.withdraw_memo
     ? encodeMuxedAccountToAddress(encodeMuxedAccount(to, t.withdraw_memo))
     : to;
   const [whole, part = ''] = t.amount_in.split('.');

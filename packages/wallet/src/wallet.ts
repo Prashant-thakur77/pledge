@@ -101,6 +101,21 @@ export const postTo = (url: string, extra: object = {}): Submit => async (body) 
   return (await response.json()) as Awaited<ReturnType<Submit>>;
 };
 
+/** How long a call may still enter a ledger, in seconds: the relay gives each transaction two minutes. */
+const PATIENCE = 130;
+
+/** Waits until the ledger has a call. Giving up sooner would make people send it a second time while the first can still go through. */
+async function confirmed(server: rpc.Server, hash: string) {
+  const end = Date.now() + PATIENCE * 1_000;
+  for (;;) {
+    // A server that does not answer has not said no.
+    const found = await server.getTransaction(hash).catch(() => undefined);
+    if (found && found.status !== 'NOT_FOUND') return found;
+    if (Date.now() > end) throw new CallError('The network has not confirmed this call. Reload the page to see whether it went through.');
+    await new Promise((done) => setTimeout(done, 1_000));
+  }
+}
+
 /**
  * Simulates a call, lets `wallet` approve its part, has `submit` pay for it and
  * waits until the ledger has it. A refused call throws before anyone signs.
@@ -113,7 +128,7 @@ export async function send<T>(net: Network, wallet: Wallet, func: xdr.HostFuncti
   if (!answer.success || !answer.hash) {
     throw new CallError(answer.error ?? 'The call was not accepted.', answer.code as ErrorCode | undefined);
   }
-  const done = await net.server.pollTransaction(answer.hash, { attempts: 40 });
+  const done = await confirmed(net.server, answer.hash);
   if (done.status !== 'SUCCESS') throw new CallError(`The network did not confirm the call (${done.status}).`);
   return { hash: answer.hash, value: (done.returnValue ? scValToNative(done.returnValue) : undefined) as T };
 }

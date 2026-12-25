@@ -11,7 +11,7 @@ import { type Step, StepList, useSteps } from '@/components/steps';
 import { LevelChip, Mock, Notice, StatusChip, Verdict } from '@/components/ui';
 import type { InvoiceRecord, Receipt } from '@/lib/contract';
 import { amount, money } from '@/lib/format';
-import { callRegister, inTwoMonths, linkSeller, pause, player, testInvoice } from '@/lib/play';
+import { callRegister, inTwoMonths, linkSeller, onceMore, pause, player, testInvoice } from '@/lib/play';
 import { type Session, act, balanceOf, useSession } from '@/lib/session';
 
 type Part = 'register' | 'finance' | 'again' | 'pay';
@@ -105,7 +105,11 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
     const id = new Uint8Array(record!.key);
     say('finance', 'Locking the invoice and paying the seller');
     const advance = (await s.registry.quote_max_advance({ key: id, token })).result.unwrap();
-    const { value, hash } = await callRegister<Receipt>(s, a, 'pledge', { factor: a.address, key: id, advance, token, min_level: Level.GovSigned }, [20, 21]);
+    const mine = async (): Promise<Receipt | undefined> => {
+      const r = (await s.registry.record({ key: id })).result;
+      return r?.owner === a.address ? { advance: r.advance, owed: r.owed, key: id, level: r.level, owner: r.owner } : undefined;
+    };
+    const { value, hash } = await onceMore<Receipt>(2, mine, () => callRegister<Receipt>(s, a, 'pledge', { factor: a.address, key: id, advance, token, min_level: Level.GovSigned }, [20, 21]));
     receipt.current = value;
     sent('finance', `${amount(value.advance)} USDC went to the seller, and the record now names Financier A`, hash);
     await reread(id, Status.Pledged);

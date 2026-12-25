@@ -49,7 +49,7 @@ function Asked({ s }: { s: Session }) {
         <InvoiceLine row={row} />
         <dl className="grid gap-x-8 gap-y-3 border-t border-rule px-5 py-4 sm:grid-cols-2">
           <div><dt className="head">Sold by</dt><dd><Id value={row.seller} kind={row.seller.startsWith('C') ? 'contract' : 'account'} /></dd></div>
-          <div><dt className="head">Held by</dt><dd>{row.owner ? <Id value={row.owner} kind={row.owner.startsWith('C') ? 'contract' : 'account'} /> : 'Nobody. Pay the seller as usual'}</dd></div>
+          <div><dt className="head">Held by</dt><dd>{row.owner ? <Id value={row.owner} kind={row.owner.startsWith('C') ? 'contract' : 'account'} /> : row.status === Status.Registered ? 'Nobody. Pay the seller as usual' : 'Nobody'}</dd></div>
         </dl>
       </div>
       <p className="mt-4 max-w-[68ch]">

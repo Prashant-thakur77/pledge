@@ -95,7 +95,7 @@ function Detail({ id }: { id: string }) {
     <section className="mt-12" aria-labelledby="record">
       <div className="flex items-center gap-5">
         <Seal id={id} size={72} engrave className={r.status === Status.Registered ? 'text-rose-ink' : r.owner && r.status < Status.Paid ? 'text-taken' : 'text-ink-2'} label="The seal drawn from this invoice's key" />
-        <h2 id="record">{r.status === Status.Registered ? 'This invoice is free' : r.owner && r.status < Status.Paid ? 'This invoice is taken' : 'This invoice is closed'}</h2>
+        <h2 id="record">{r.status === Status.Registered ? 'This invoice is free' : r.status === Status.Disputed ? 'This invoice is disputed' : r.owner && r.status < Status.Paid ? 'This invoice is taken' : 'This invoice is closed'}</h2>
       </div>
       {similar.length > 0 && <div className="mt-6"><SimilarInvoices list={similar} /></div>}
       <div className="sheet mt-6">
@@ -136,7 +136,7 @@ function Overview() {
       <section className="mt-16" aria-labelledby="totals">
         <h2 id="totals">The register now</h2>
         <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-4">
-          {[['Invoices', count(stats.invoices)], ['Financed', count(stats.financed)], ['USDC advanced', usd(stats.advanced, usdc)], ['USDC repaid', usd(stats.repaid, usdc)]].map(([k, v]) => (
+          {[['Invoices', count(stats.invoices)], ['Financed', count(stats.financed)], ['USDC advanced through it', usd(stats.advanced, usdc)], ['USDC repaid through it', usd(stats.repaid, usdc)]].map(([k, v]) => (
             <div key={k} className="border-t-[3px] border-ink pt-3"><dt className="text-ink-2">{k}</dt><dd className="figure text-3xl font-bold [font-stretch:110%]">{v}</dd></div>
           ))}
         </dl>
