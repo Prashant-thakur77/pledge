@@ -22,7 +22,7 @@ function versionOf(db: DatabaseSync): number {
 
 /** Runs a group of statements whole or not at all. */
 function atomically(db: DatabaseSync, work: () => void) {
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try {
     work();
     db.exec('COMMIT');
@@ -38,15 +38,15 @@ function atomically(db: DatabaseSync, work: () => void) {
 }
 
 export function openSqlite(path = ':memory:'): Db {
-  const db = new DatabaseSync(path);
+  // A second copy of the service may be writing to the same file.
+  const db = new DatabaseSync(path, { timeout: 5_000 });
   db.exec('PRAGMA journal_mode = WAL');
-  const before = versionOf(db);
   for (const { version, file } of migrations) {
-    if (version > before)
-      atomically(db, () => {
-        db.exec(readFileSync(file, 'utf8'));
-        db.exec(`PRAGMA user_version = ${version}`);
-      });
+    atomically(db, () => {
+      if (versionOf(db) >= version) return;
+      db.exec(readFileSync(file, 'utf8'));
+      db.exec(`PRAGMA user_version = ${version}`);
+    });
   }
   return {
     all: async (sql, ...args) => db.prepare(sql).all(...args) as never,
