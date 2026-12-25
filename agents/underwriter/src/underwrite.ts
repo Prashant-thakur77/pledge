@@ -1,8 +1,18 @@
 // Works through applications for an advance. It pays for each register check
 // itself and never spends more than its owner allowed.
-import { Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import {
+  Address,
+  Asset,
+  BASE_FEE,
+  Keypair,
+  Operation,
+  TransactionBuilder,
+  rpc,
+  scValToNative,
+  xdr,
+} from '@stellar/stellar-sdk';
 import { type Derived, type InvoiceRecord, type Receipt, type Registry, connect, toHex, utf8 } from '@pledge/sdk';
-import { CallError, type Network, hostCall, keyWallet, postTo, send, simulate } from '@pledge/wallet';
+import { CallError, type Network, type Submit, hostCall, keyWallet, postTo, send, simulate } from '@pledge/wallet';
 import { x402Client } from '@x402/core/client';
 import { decodePaymentResponseHeader, wrapFetchWithPayment } from '@x402/fetch';
 import { createEd25519Signer } from '@x402/stellar';
@@ -20,6 +30,9 @@ export interface Options {
   /** The most it may advance in one run, in USDC. Zero means that it only reports. */
   advanceBudget: number;
   rules: Rules;
+  /** How it reaches the service, and the network. Left out except in tests. */
+  fetch?: typeof fetch;
+  server?: rpc.Server;
 }
 
 export interface Outcome {
@@ -29,8 +42,8 @@ export interface Outcome {
   key?: string;
   /** The payment for the register check. */
   payment?: { hash: string; usdc: number; seconds: number };
-  /** The transaction that took the invoice and paid the advance. */
-  financed?: { hash: string; advance: number } | { refused: string };
+  /** The transaction that took the invoice and paid the advance. `unsure` if no answer came: it may still go through, so the money counts as spent. */
+  financed?: { hash: string; advance: number } | { refused: string } | { unsure: string };
 }
 
 interface Config {
@@ -56,6 +69,10 @@ export class Budget {
     this.spent += amount;
     return true;
   }
+  /** Only for money that is known not to have moved. */
+  giveBack(amount: bigint) {
+    this.spent -= amount;
+  }
 }
 
 export class Underwriter {
@@ -65,12 +82,14 @@ export class Underwriter {
   readonly #registry: Registry;
   readonly #checks: Budget;
   readonly #advances: Budget;
+  readonly #fetch: typeof fetch;
   readonly #payingFetch: typeof fetch;
 
   private constructor(o: Options, config: Config) {
     this.#o = o;
     this.#config = config;
-    this.#net = { server: new rpc.Server(config.rpc_url), passphrase: config.passphrase };
+    this.#net = { server: o.server ?? new rpc.Server(config.rpc_url), passphrase: config.passphrase };
+    this.#fetch = o.fetch ?? fetch;
     this.#registry = connect({
       contractId: config.registry,
       rpcUrl: config.rpc_url,
@@ -88,11 +107,11 @@ export class Underwriter {
         if (this.#checks.take(BigInt(r.amount))) return undefined;
         return { abort: true, reason: `the budget of ${o.checkBudget} USDC for checks is used up` };
       });
-    this.#payingFetch = wrapFetchWithPayment(fetch, payer) as typeof fetch;
+    this.#payingFetch = wrapFetchWithPayment(this.#fetch, payer) as typeof fetch;
   }
 
   static async start(o: Options): Promise<Underwriter> {
-    const config = (await (await fetch(`${o.api}/api/config`)).json()) as Config;
+    const config = (await (await (o.fetch ?? fetch)(`${o.api}/api/config`)).json()) as Config;
     const agent = new Underwriter(o, config);
     await agent.#prepare();
     return agent;
@@ -102,38 +121,47 @@ export class Underwriter {
     return { checks: Number(this.#checks.spent) / USDC, advances: Number(this.#advances.spent) / USDC };
   }
 
-  /** Gives a new key an account and test USDC. */
+  /** What an account holds, or nothing if it cannot hold USDC yet. An unknown balance is not an empty one, so other failures are thrown. */
+  async #balance(address: string): Promise<bigint | undefined> {
+    const question = hostCall(this.#config.tokens.USDC, 'balance', [Address.fromString(address).toScVal()]);
+    try {
+      return scValToNative((await simulate(this.#net, question)).result!.retval) as bigint;
+    } catch (e) {
+      if (e instanceof CallError && e.refused) return undefined;
+      throw e;
+    }
+  }
+
+  /** Gives a key an account and test USDC, unless it has them. */
   async #prepare(): Promise<void> {
     const { server, passphrase } = this.#net;
     const { friendbot, usdc_issuer } = this.#config;
-    const asset = new Asset('USDC', usdc_issuer);
     const address = this.#o.key.publicKey();
-    const account = await server.getAccount(address).catch(async () => {
-      await fetch(`${friendbot}?addr=${address}`);
-      return server.getAccount(address);
-    });
-    if (
-      await server.getTrustline(address, asset).then(
-        () => true,
-        () => false,
-      )
-    )
-      return;
-    const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: passphrase })
-      .addOperation(Operation.changeTrust({ asset }))
-      .setTimeout(60)
-      .build();
-    tx.sign(this.#o.key);
-    await server.pollTransaction((await server.sendTransaction(tx)).hash, { attempts: 30 });
+    const balance = await this.#balance(address);
+    if (balance === undefined) {
+      const account = await server.getAccount(address).catch(async () => {
+        await this.#fetch(`${friendbot}?addr=${address}`);
+        return server.getAccount(address);
+      });
+      const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: passphrase })
+        .addOperation(Operation.changeTrust({ asset: new Asset('USDC', usdc_issuer) }))
+        .setTimeout(60)
+        .build();
+      tx.sign(this.#o.key);
+      await server.pollTransaction((await server.sendTransaction(tx)).hash, { attempts: 30 });
+    }
+    if (balance) return;
     const gift = (await (
-      await fetch(`${this.#o.api}/api/demo/fund`, {
+      await this.#fetch(`${this.#o.api}/api/demo/fund`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ account: address }),
       })
-    ).json()) as { success: boolean; hash: string; error?: string };
-    if (!gift.success) throw new Error(`No test USDC: ${gift.error}`);
-    await server.pollTransaction(gift.hash, { attempts: 30 });
+    ).json()) as { success?: boolean; hash?: string; error?: string };
+    if (gift.success) {
+      // The service cannot always name the transaction.
+      if (gift.hash) await server.pollTransaction(gift.hash, { attempts: 30 });
+    } else if (!(await this.#balance(address))) throw new Error(`No test USDC: ${gift.error}`);
   }
 
   #call = (fn: string, args: object) =>
@@ -229,6 +257,12 @@ export class Underwriter {
     const advance = BigInt(Math.round(a.advance * USDC));
     if (!this.#advances.take(advance))
       return { ...outcome, financed: { refused: 'The budget for advances is used up.' } };
+    const relay = postTo(`${this.#o.api}/api/relay`, {}, this.#fetch);
+    let left = false;
+    const submit: Submit = (body) => {
+      left = true;
+      return relay(body);
+    };
     try {
       const wallet = keyWallet(this.#o.key, this.#net.server, this.#net.passphrase);
       const func = this.#call('pledge', {
@@ -238,10 +272,12 @@ export class Underwriter {
         token,
         min_level: this.#o.rules.minLevel,
       });
-      const sent = await send<Receipt>(this.#net, wallet, func, postTo(`${this.#o.api}/api/relay`));
+      const sent = await send<Receipt>(this.#net, wallet, func, submit);
       return { ...outcome, financed: { hash: sent.hash, advance: Number(sent.value.advance) / USDC } };
     } catch (e) {
-      this.#advances.spent -= advance;
+      // Once the signed payment has left, only a refusal says that it will not happen. A lost answer says nothing.
+      if (left && !(e instanceof CallError && e.refused)) return { ...outcome, financed: { unsure: reason(e) } };
+      this.#advances.giveBack(advance);
       return { ...outcome, financed: { refused: reason(e) } };
     }
   }

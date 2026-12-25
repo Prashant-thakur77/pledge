@@ -20,6 +20,8 @@ export function memo(outcomes: Outcome[], spent: { checks: number; advances: num
     if (financed && 'hash' in financed)
       lines.push(`- Invoice taken and ${financed.advance} USDC advanced in ${link(financed.hash)}.`);
     if (financed && 'refused' in financed) lines.push(`- Not financed: ${financed.refused}`);
+    if (financed && 'unsure' in financed)
+      lines.push(`- Not known if it was financed, so the advance counts as spent: ${financed.unsure}`);
   }
   return `${lines.join('\n')}\n`;
 }
