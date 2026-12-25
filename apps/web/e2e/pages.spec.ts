@@ -246,7 +246,7 @@ test('the explorer shows the payment record of a financed invoice, and what cove
   await page.goto(`/explorer?key=${key}`);
   const panel = page.locator('section[aria-labelledby=payment-record]');
   await expect(panel.getByRole('row', { name: 'Paid by the date 3 7' })).toBeVisible();
-  await expect(panel.getByText('Up to 8.99 USDC for 0.23 USDC, a rate of 2.50% set by this buyer’s record.')).toBeVisible();
+  await expect(panel.getByText('Up to 8.99 USDC for 0.2248 USDC, a rate of 2.50% set by this buyer’s record.')).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).include('section[aria-labelledby=payment-record]').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
   late = true;
