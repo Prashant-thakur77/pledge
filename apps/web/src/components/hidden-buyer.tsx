@@ -7,7 +7,7 @@ import { Notice } from './ui';
 export function ShareBuyer({ id, buyerRef }: { id: string; buyerRef?: string | null }) {
   const [buyer, setBuyer] = useState<Buyer>();
   const [copied, setCopied] = useState(false);
-  useEffect(() => setBuyer(keptBuyer(id)), [id]);
+  useEffect(() => { setBuyer(keptBuyer(id)); }, [id]);
   if (!buyer || (buyerRef && !isBuyer(buyerRef, buyer))) return null;
   const link = buyerLink(location.origin, id, buyer);
   return (

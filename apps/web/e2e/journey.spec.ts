@@ -50,6 +50,16 @@ test.describe.serial('one invoice', () => {
     await expect(line.getByRole('link', { name: 'Next: finance it as a financier' })).toHaveAttribute('href', `/factor?key=${key}`);
   });
 
+  test('the desk goes on after a step: a second invoice, and away by the menu', async () => {
+    await page.getByRole('button', { name: 'Make a test invoice' }).click();
+    await page.getByRole('button', { name: 'Register invoice' }).click();
+    await expect(page.getByRole('article')).toHaveCount(2);
+    await expect(page.getByText('Registered. The invoice is in your list below')).toBeVisible();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'How it works' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /life of one record/i })).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
   test('a financier cannot inflate it, then takes it', async () => {
     await page.goto(`/factor?key=${key}`);
     await page.getByRole('button', { name: 'Create a passkey account' }).click();

@@ -89,3 +89,40 @@ test('a visitor can leave a step that fails, and lands on the first one', async 
   await expect(button(page, 'Make and register an invoice')).toBeFocused();
   await expect(button(page, 'Make and register an invoice')).toBeInViewport();
 });
+
+test('the desks: a lost answer at a purchase and at a part payment, which must not be paid twice', async ({ page }) => {
+  test.setTimeout(240_000);
+  const account = () => button(page, 'Use a throwaway test key').click();
+  await page.goto('/seller');
+  await account();
+  await button(page, 'Make a test invoice').click();
+  await button(page, 'Register invoice').click();
+  const line = page.getByRole('article').first();
+  await button(page, 'Offer it').click();
+  await expect(line.getByText('On offer to every financier.')).toBeVisible();
+  const next = await line.getByRole('link', { name: 'Next: finance it as a financier' }).getAttribute('href');
+
+  await page.goto(next!);
+  await account();
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+  const offer = page.getByRole('article').filter({ has: page.locator(`a[href$="${next!.split('=')[1]}"]`) });
+  await expect(offer.getByLabel('Advance in USDC')).not.toHaveValue('');
+  await loseAnswer(page, 'pledge');
+  await offer.getByRole('button', { name: 'Take it and pay' }).click();
+  await expect(offer.getByRole('alert')).toContainText('No answer came back', { timeout: 180_000 });
+  await page.unroute('**/api/relay');
+  await offer.getByRole('button', { name: 'Take it and pay' }).click();
+  await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeVisible();
+
+  await page.goto(next!.replace('factor', 'buyer'));
+  await account();
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+  const debt = page.getByRole('article').filter({ has: page.locator(`a[href$="${next!.split('=')[1]}"]`) });
+  await debt.getByLabel('Payment in USDC').fill('1');
+  await loseAnswer(page, 'pay');
+  await debt.getByRole('button', { name: 'Pay the owner' }).click();
+  await expect(debt.getByRole('alert')).toContainText('No answer came back', { timeout: 180_000 });
+  await page.unroute('**/api/relay');
+  await debt.getByRole('button', { name: 'Pay the owner' }).click();
+  await expect(page.getByText(/^Your last payment had gone through: 1\.00 USDC/)).toBeVisible();
+});

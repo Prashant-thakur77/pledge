@@ -2,7 +2,7 @@
 // have: a tax identifier proven to be theirs, and an invoice signed by a
 // government. Both refuse identifiers that could belong to a real company.
 import { createHash, randomInt } from 'node:crypto';
-import { Jurisdiction, checkDigit, fromHex, identifierHash, parseChave, parseIndiaQr, toHex } from '@pledge/sdk';
+import { Jurisdiction, checkDigit, fromHex, identifierHash, parseChave, parseIndiaQr, toHex, tokenMeaning } from '@pledge/sdk';
 import { nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { testGstin, testQr } from '../../../scripts/lib/invoices.ts';
 import { address, codeOf, i128, invoke, readCall, signerOf, type Submission } from './chain.ts';
@@ -191,7 +191,10 @@ export async function demoFund(ctx: Context, account: string, visitor = 'local')
     if (!note && await holds(demo.treasury.publicKey()) - GIFT < KEEP_BACK) return { success: false, error: 'The demo treasury is empty for today.' };
     result = onItsWay(await ctx.relay(await chain.signed(invoke(USDC, 'transfer', address(demo.treasury.publicKey()), address(account), i128(GIFT)), demo.treasury)));
   } catch (e) {
-    result = { success: false, error: e instanceof Error ? e.message.split('\n')[0]! : String(e) };
+    const text = e instanceof Error ? e.message : String(e);
+    // The token numbers its errors itself. A page would read a bare number as one of the register's.
+    const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1];
+    result = { success: false, error: (code && tokenMeaning(Number(code))) || text.split('\n')[0]! };
   }
   // The first relayer sent the money and could not say so. It must not be sent twice, and there is no transaction to name.
   if (!result.success && result.earlier) return { success: true, hash: '', status: 'sent earlier' };

@@ -60,7 +60,8 @@ export function Explorer() {
       {error && <div className="mt-4"><Notice tone="bad">{error}</Notice></div>}
       {missing && <div className="mt-4"><Notice>Nobody has registered this invoice here, so the register cannot say whether it was sold. Before you pay, ask the seller to register it and offer it to you. You can check its signature <Link className="link" href="/check">in your browser</Link>.
         {maybeKey && <> We read this as an IRN and sent only its hash. If it is a register key, <button type="button" className="link" onClick={() => void search(maybeKey)}>look it up as a key</button>.</>}</Notice></div>}
-      {/^[0-9a-f]{64}$/.test(key) ? <Detail key={key} id={key} />
+      {/* The record that was open before is no answer to a new search. */}
+      {missing || error ? null : /^[0-9a-f]{64}$/.test(key) ? <Detail key={key} id={key} />
         : key && <div className="mt-8"><Notice tone="bad">The key in this link is not an invoice key. A key has 64 characters: digits and the letters a to f.</Notice></div>}
       <Overview />
     </div>

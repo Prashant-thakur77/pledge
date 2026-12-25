@@ -84,7 +84,8 @@ export function RefusalProof({ of: { hash, over }, recorded }: { of: Refusal; re
 export function Done({ hash, next, children }: { hash?: string; next?: { href: string; text: string }; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   // The list above it may have just lost a row, which would leave the message off screen.
-  useEffect(() => box.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), [hash]);
+  // Newer browsers return a promise here, and React would take whatever an effect returns for its clean-up.
+  useEffect(() => { box.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [hash]);
   return (
     <div ref={box}><Notice tone="good">
       <span className="text-ink">{children}{hash && <> Transaction <Id value={hash} kind="tx" />.</>}</span>

@@ -229,6 +229,16 @@ export async function act<T>(s: Session, wallet: Wallet, fn: string, args: objec
 /** True if a contract said no, and not if nobody answered. */
 export const refusedBy = (e: unknown): boolean => (e instanceof CallError ? e.refused : registryError(e) !== undefined);
 
+/** For money that could be sent twice. If no answer came, the reader should look before sending it again. */
+export async function onceOnly<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (e) {
+    if (e instanceof CallError || !/^(No answer|The service is not)/.test(plain(e))) throw e;
+    throw new Error('We got no reply, and the money may have gone all the same. Look at your balance before you press again.', { cause: e });
+  }
+}
+
 /** Turns anything that was thrown into one sentence for the reader. */
 export function explain(e: unknown): string {
   return registryError(e)?.message ?? plain(e);

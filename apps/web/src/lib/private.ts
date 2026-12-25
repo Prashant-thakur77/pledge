@@ -28,7 +28,7 @@ export async function provePrivately(s: Session, token: string, secret: Uint8Arr
   } catch (e) {
     // The prover was built apart from this page, so its errors are of another class with the same name.
     if (e instanceof Error && e.name === 'DocumentError') throw e;
-    throw new Error('This browser could not make the proof. You can register the invoice with its QR code instead.', { cause: e });
+    throw new Error('This browser could not make the proof. The seller desk can register an invoice with its QR code instead, which shows all of it.', { cause: e });
   }
 }
 

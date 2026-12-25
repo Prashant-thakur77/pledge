@@ -3,6 +3,7 @@
 import { type ErrorCode, Jurisdiction, fromHex, identifierHash, toHex } from '@pledge/sdk';
 import { CallError, type Sent, type Submit, type Wallet, postTo, refuseOnLedger, send, type simulate } from '@pledge/wallet';
 import { scValToNative, type xdr } from '@stellar/stellar-sdk';
+import type { Receipt } from './contract';
 import { type TimelineEvent, get } from './records';
 import { type Desk, type Session, balanceOf, createTestKey, giveTestMoney, registryCall, relay } from './session';
 
@@ -76,6 +77,12 @@ export const refuseInPublic = async (s: Session, wallet: Wallet, func: xdr.HostF
   const hash = rehearsal && await refuseOnLedger(s.net, wallet, func, rehearsal, 2).catch(() => undefined);
   return hash ? { hash } : { over: true };
 };
+
+/** The sale of this invoice to `owner`, if an earlier try got through without an answer. */
+export async function saleTo(s: Session, key: Uint8Array, owner: string): Promise<Sent<Receipt> | undefined> {
+  const sale = await earlier<Receipt>(s, key, 'pledged');
+  return sale?.value.owner === owner ? sale : undefined;
+}
 
 /** An Indian invoice signed with the TEST key, and a second one from the same seller. */
 export async function testInvoice(total: number): Promise<{ document: string; twin: string; identifier: string }> {

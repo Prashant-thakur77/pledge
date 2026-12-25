@@ -11,7 +11,7 @@ import { type Step, StepList, useSteps } from '@/components/steps';
 import { LevelChip, Mock, Notice, RecordLink, RefusalProof, StatusChip, Verdict } from '@/components/ui';
 import type { InvoiceRecord, Receipt } from '@/lib/contract';
 import { amount, money } from '@/lib/format';
-import { type Refusal, type Rehearsal, callRegister, earlier, inTwoMonths, linkSeller, onceMore, pause, player, refuseInPublic, testInvoice } from '@/lib/play';
+import { type Refusal, type Rehearsal, callRegister, earlier, inTwoMonths, linkSeller, onceMore, pause, player, refuseInPublic, saleTo, testInvoice } from '@/lib/play';
 import { type Session, act, balanceOf, createTestKey, registryCall, useSession } from '@/lib/session';
 
 type Part = 'register' | 'finance' | 'again' | 'pay';
@@ -109,14 +109,10 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
     const id = new Uint8Array(record!.key);
     say('finance', 'Locking the invoice and paying the seller');
     const advance = (await s.registry.quote_max_advance({ key: id, token })).result.unwrap();
-    const mine = async () => {
-      const sale = await earlier<Receipt>(s, id, 'pledged');
-      return sale?.value.owner === a.address ? sale : undefined;
-    };
     const args = { factor: a.address, key: id, advance, token, min_level: Level.GovSigned };
     // A try whose answer got lost may have bought the invoice, and after that it is too late to rehearse.
     rehearsal.current ??= await simulate(s.net, registryCall(s, 'pledge', args), undefined, a.address).catch(() => undefined);
-    const { value, hash } = await onceMore(2, mine, () => callRegister<Receipt>(s, a, 'pledge', args, [20, 21]));
+    const { value, hash } = await onceMore(2, () => saleTo(s, id, a.address), () => callRegister<Receipt>(s, a, 'pledge', args, [20, 21]));
     receipt.current = value;
     sent('finance', `${amount(value.advance)} USDC went to the seller, and the record now names Financier A`, hash);
     await reread(id, Status.Pledged);

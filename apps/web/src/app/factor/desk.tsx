@@ -13,7 +13,8 @@ import { ByBank } from './bank';
 import { BuyerSeen } from './seen';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
-import { type Session, act, byBank, explain, useSession } from '@/lib/session';
+import { onceMore, saleTo } from '@/lib/play';
+import { type Session, act, byBank, explain, onceOnly, useSession } from '@/lib/session';
 import { address, bytes32, call, explainCover, explainNote, explainNotes, i128, putIn, read, takeOut } from '@/lib/market';
 import type { Receipt } from '@/lib/contract';
 
@@ -227,8 +228,10 @@ function Take({ s, wallet, row, usdc, minLevel, named, reload, done }: {
   const advance = parseAmount(text, 7);
   const days = row.due ? Math.ceil(row.due / 86_400 - Date.now() / 86_400_000) : 0;
   const take = (units: bigint | undefined) => async () => {
-    const { value, hash } = await act<Receipt>(s, wallet, 'pledge', { factor: wallet.address, key: fromHex(row.key), advance: units, token, min_level: minLevel });
-    done(`Yours. ${amount(value.advance)} USDC went to the seller, and the buyer now owes you ${amount(value.owed)} USDC.`, hash, String(value.advance));
+    const key = fromHex(row.key);
+    const { value, hash } = await onceMore(2, () => saleTo(s, key, wallet.address), () =>
+      act<Receipt>(s, wallet, 'pledge', { factor: wallet.address, key, advance: units, token, min_level: minLevel }));
+    done(`Yours. ${atMost(value.advance)} USDC went to the seller, and the buyer now owes you ${atMost(value.owed)} USDC.`, hash, String(value.advance));
   };
   return (
     <div className="grid gap-3">
@@ -497,7 +500,7 @@ function NoteActions({ s, wallet, held, done }: { s: Session; wallet: Wallet; he
         <label className="field"><span>Notes</span><input className="input figure w-28!" inputMode="decimal" value={text} placeholder={atMost(held.mine)} onChange={(e) => setText(e.target.value)} /></label>
         <label className="field grow"><span>Send to account</span><input className="input mono text-[0.85rem]!" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <TaskButton task={task} name="send" busyText="Sending…" className="btn btn-line" disabled={!units || !/^[GC][A-Z2-7]{55}$/.test(to.trim())} onRun={async () => {
-          await call(s, wallet, held.note, 'transfer', [me, address(to.trim()), i128(units!)], explainNote);
+          await onceOnly(call(s, wallet, held.note, 'transfer', [me, address(to.trim()), i128(units!)], explainNote));
           done(`Sent ${amount(units!)} notes.`);
         }}>Send notes</TaskButton>
         <TaskButton task={task} name="redeem" busyText="Redeeming…" className="btn btn-small" disabled={!!text.trim() && !units} onRun={async () => {

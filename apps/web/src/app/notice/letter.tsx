@@ -110,7 +110,7 @@ function Write({ s, id }: { s: Session; id: string }) {
         <p className="text-[0.95rem] text-ink-2">This is a draft, not legal advice. Whether such a letter binds the buyer differs from country to country, so ask a lawyer before you rely on it.</p>
       </form>
 
-      <article className="sheet px-6 py-8 sm:px-10 print:border-0 print:p-0" aria-labelledby="notice">
+      <article className="sheet wrap-anywhere px-6 py-8 sm:px-10 print:border-0 print:p-0" aria-labelledby="notice">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h2 id="notice">Notice of assignment</h2>
           <Mock>TEST, no money is owed</Mock>

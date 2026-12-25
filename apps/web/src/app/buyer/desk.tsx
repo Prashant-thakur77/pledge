@@ -1,21 +1,22 @@
 'use client';
 import { Status, accountRef, fromHex, toHex } from '@pledge/sdk';
 import type { Wallet } from '@pledge/wallet';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { OwnRecord } from '@/components/standing';
 import { Done, Id, Notice, Spinner, TaskButton, Unread, useTask } from '@/components/ui';
 import { amount, day, money, parseAmount } from '@/lib/format';
+import { earlier, pause } from '@/lib/play';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
 import { cover } from '@/lib/results';
-import { type Session, act, byBank, useSession } from '@/lib/session';
+import { type Session, act, byBank, refusedBy, useSession } from '@/lib/session';
 
 interface Request { id: string; at: string; seller: string; claim: { seller: string; invoice_ref: string; face: string; currency: string; due: number } }
 
 /** What the last step did, and whether it closed the invoice. */
-interface Outcome { text: string; hash: string; key?: string; closed?: boolean }
+interface Outcome { text: string; hash?: string; key?: string; closed?: boolean }
 
 export function BuyerDesk() {
   const { session } = useSession();
@@ -131,6 +132,29 @@ function Settle({ s, wallet, row, named, done }: { s: Session; wallet: Wallet; r
   const [text, setText] = useState(() => amount(left, 7, 7).replace(/,/g, ''));
   const open = row.status === Status.Pledged || row.status === Status.PartiallyPaid;
   const units = parseAmount(text, 7);
+  /** What was paid before a try that got no answer. The contract would take a part payment a second time. */
+  const before = useRef<bigint>(undefined);
+  const pay = async () => {
+    const key = fromHex(row.key);
+    const paid = async () => (await s.registry.record({ key })).result!.paid;
+    for (let i = 0; before.current !== undefined && i < 3; i++) {
+      if (i) await pause(2_000);
+      const more = (await paid()) - before.current;
+      if (more <= 0n) continue;
+      before.current = undefined;
+      done({ text: `Your last payment had gone through: ${amount(more)} USDC to the owner of the invoice. Nothing more was sent now.`, hash: (await earlier(s, key, 'paid'))?.hash, key: row.key, closed: more === left });
+      return;
+    }
+    const now = await paid();
+    try {
+      const { value, hash } = await act<bigint>(s, wallet, 'pay', { payer: wallet.address, key, amount: units, token: row.token });
+      before.current = undefined;
+      done({ text: `Paid ${amount(value)} USDC to the owner of the invoice.`, hash, key: row.key, closed: value === left });
+    } catch (e) {
+      before.current = refusedBy(e) ? undefined : now;
+      throw e;
+    }
+  };
   return (
     <div className="grid gap-3">
       {row.owner && <p className="text-[0.95rem]">Owned by <Id value={row.owner} kind={row.owner.startsWith('C') ? 'contract' : 'account'} />. Your payment goes there.</p>}
@@ -139,10 +163,7 @@ function Settle({ s, wallet, row, named, done }: { s: Session; wallet: Wallet; r
         {open && (
           <>
             <label className="field"><span>Payment in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
-            <TaskButton task={task} name="pay" busyText="Paying…" disabled={!units} onRun={async () => {
-              const { value, hash } = await act<bigint>(s, wallet, 'pay', { payer: wallet.address, key: fromHex(row.key), amount: units, token: row.token });
-              done({ text: `Paid ${amount(value)} USDC to the owner of the invoice.`, hash, key: row.key, closed: value === left });
-            }}>Pay the owner</TaskButton>
+            <TaskButton task={task} name="pay" busyText="Paying…" disabled={!units} onRun={pay}>Pay the owner</TaskButton>
           </>
         )}
         {named && (open || row.status === Status.Registered) && (
