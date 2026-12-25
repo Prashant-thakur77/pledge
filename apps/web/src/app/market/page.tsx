@@ -105,7 +105,7 @@ export default function Market() {
             US dollars. Its lenders are few enough to talk to one by one. None of them uses PLEDGE yet.
           </p>
         </div>
-        <div>
+        <div className="min-w-0">
           <div className="sheet scrolls overflow-x-auto" tabIndex={0} role="region" aria-label="Lenders by country">
             <table className="w-full text-left">
               <thead>
