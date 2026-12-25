@@ -84,3 +84,47 @@ test('a withdrawal says what is wrong with an amount, survives a reload, and can
   await page.reload();
   await expect(page.getByRole('button', { name: 'Sign in and continue' })).toBeVisible();
 });
+
+test('an offer stays in its place while it is asked for and while its refusal is read, though the list has dropped it', async ({ page, browser, request, baseURL }) => {
+  const { rpc_url } = await (await request.get('/api/config')).json();
+  const { key } = await (await request.post('/api/demo/offer', { data: {} })).json();
+  const offers = /\/api\/records\?offered=1/;
+  let hidden = false;
+  await page.route(offers, async (r) => {
+    const answer = await r.fetch();
+    const { records } = await answer.json();
+    await r.fulfill({ response: answer, json: { records: hidden ? records.filter((x: { key: string }) => x.key !== key) : records } });
+  });
+  let open = () => {};
+  let gate: Promise<void> | undefined;
+  await page.route((url) => url.href.startsWith(rpc_url), async (r) => { await gate; await r.continue(); });
+
+  await page.goto('/factor');
+  await testKey(page);
+  const list = page.getByRole('region', { name: 'On offer' });
+  const line = list.getByRole('article').filter({ has: page.locator(`a[href$="${key}"]`) });
+  await expect(line.getByLabel('Advance in USDC')).not.toHaveValue('');
+  const place = await list.getByRole('article').evaluateAll((all, k) => all.findIndex((a) => a.querySelector(`a[href$="${k}"]`)), key);
+  gate = new Promise((done) => { open = done; });
+  hidden = true;
+  await line.getByRole('button', { name: 'Try twice the amount' }).click();
+  for (let i = 0; i < 2; i++) await page.waitForResponse(offers);
+  await expect(line.getByRole('button', { name: 'Asking the contract…' })).toBeVisible();
+  await expect(list.getByRole('article').nth(place).locator(`a[href$="${key}"]`)).toBeVisible();
+  open();
+  await expect(line.getByRole('alert')).toHaveText(/^Refused\. .*larger than the invoice itself/);
+  hidden = false;
+
+  // Somebody else takes it. The line says so, and offers nothing more to press.
+  const other = await (await browser.newContext({ baseURL })).newPage();
+  await other.goto(`/factor?key=${key}`);
+  await testKey(other);
+  await expect(other.getByText('25.00 USDC')).toBeVisible();
+  await other.getByRole('article').filter({ has: other.locator(`a[href$="${key}"]`) }).getByRole('button', { name: 'Take it and pay' }).click();
+  await expect(other.getByText(/^Yours\. .* USDC went to the seller/)).toBeVisible();
+  await other.context().close();
+  await expect(line.getByText('Another financier holds this invoice now.')).toBeVisible();
+  await expect(line.getByText('Financed', { exact: true })).toBeVisible();
+  await expect(line.getByRole('alert')).toBeVisible();
+  await expect(line.getByRole('button')).toHaveCount(0);
+});

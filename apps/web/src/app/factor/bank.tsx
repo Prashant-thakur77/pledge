@@ -9,11 +9,10 @@ import { onceMore, saleTo } from '@/lib/play';
 import type { Row } from '@/lib/records';
 import { type Session, act } from '@/lib/session';
 
-export function ByBank({ s, wallet, row, named, advance, owed, minLevel, reload, done }: {
-  s: Session; wallet: Wallet; row: Row; /** The offer is made to this account alone. */ named: boolean;
+export function ByBank({ s, wallet, row, task, named, advance, owed, minLevel, reload, done }: {
+  s: Session; wallet: Wallet; row: Row; task: ReturnType<typeof useTask>; /** The offer is made to this account alone. */ named: boolean;
   advance?: bigint; owed?: bigint; minLevel: number; reload: () => Promise<void>; done: (text: string, hash: string, advance: string) => void;
 }) {
-  const task = useTask();
   const lock = async () => {
     const key = fromHex(row.key);
     const { value, hash } = await onceMore(2, () => saleTo(s, key, wallet.address), () => act<Receipt>(s, wallet, 'lock', {

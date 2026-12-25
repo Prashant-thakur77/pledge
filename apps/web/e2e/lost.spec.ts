@@ -125,4 +125,17 @@ test('the desks: a lost answer at a purchase and at a part payment, which must n
   await page.unroute('**/api/relay');
   await debt.getByRole('button', { name: 'Pay the owner' }).click();
   await expect(page.getByText(/^Your last payment had gone through: 1\.00 USDC/)).toBeVisible();
+
+  // The rest closes the invoice, so the list drops it. The line stays until its payer knows.
+  await page.goto('/buyer');
+  const rest = debt.getByLabel('Payment in USDC');
+  await expect(rest).not.toHaveValue('');
+  await loseAnswer(page, 'pay');
+  await debt.getByRole('button', { name: 'Pay the owner' }).click();
+  await expect(debt.getByRole('alert')).toContainText('No answer came back', { timeout: 180_000 });
+  await page.unroute('**/api/relay');
+  await expect(debt.getByText('Paid', { exact: true })).toBeVisible();
+  await debt.getByRole('button', { name: 'Pay the owner' }).click();
+  await expect(page.getByText(/^Your last payment had gone through: .* USDC/)).toBeVisible();
+  await expect(debt).toHaveCount(0);
 });

@@ -116,6 +116,8 @@ test('a financier splits a held invoice into notes, is refused early and redeems
   await expect(held.getByRole('alert')).toHaveText('That account cannot receive USDC, so the buyer could never pay it. Nothing was sent.');
   await held.getByRole('button', { name: 'Split it into notes' }).click();
   await expect(page.getByText(/^Split into notes, one for each USDC still owed\./)).toBeVisible();
+  // Nothing is left to press on what was split, also before the index knows.
+  await expect(held).toHaveCount(0, { timeout: 1_000 });
   const notes = page.locator('section[aria-labelledby=notes]');
   const note = notes.getByRole('article').first();
   await expect(note.getByText(/^You hold [\d.,]+ of [\d.,]+ notes\./)).toBeVisible();
@@ -133,5 +135,5 @@ test('a financier splits a held invoice into notes, is refused early and redeems
   await note.getByRole('button', { name: 'Redeem' }).click();
   // The note's row goes once every note is redeemed; the confirmation stays.
   await expect(notes.getByText(/^Redeemed\. [\d.,]+ USDC came to your account\./)).toBeVisible();
-  await expect(notes.getByText(/^You hold no notes/)).toBeVisible();
+  await expect(notes.getByText(/^You hold no notes/)).toBeVisible({ timeout: 1_000 });
 });

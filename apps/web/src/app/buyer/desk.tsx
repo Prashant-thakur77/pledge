@@ -12,6 +12,7 @@ import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
 import { cover } from '@/lib/results';
 import { type Session, act, byBank, refusedBy, useSession } from '@/lib/session';
+import { type Stay, useStay, useStaying } from '@/lib/stay';
 
 interface Request { id: string; at: string; seller: string; claim: { seller: string; invoice_ref: string; face: string; currency: string; due: number } }
 
@@ -72,7 +73,8 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
   const [last, setLast] = useState<Outcome>();
   const reload = (o?: Outcome) => { setLast(o); if (o?.key) void recent.refresh(o.key); void mine.reload(); void open.reload(); refresh(); };
   const known = new Set(mine.data?.records.map((r) => r.key));
-  const payable = recent.merge(open.data?.records)?.filter((r) => (r.status === Status.Pledged || r.status === Status.PartiallyPaid) && !(last?.closed && r.key === last.key) && r.test_key === 1 && !known.has(r.key) && r.key !== s.config.showcase?.taken.key);
+  const { rows: test, stay } = useStay(s, recent.merge(open.data?.records)?.filter((r) => (r.status === Status.Pledged || r.status === Status.PartiallyPaid) && r.test_key === 1 && !known.has(r.key) && r.key !== s.config.showcase?.taken.key));
+  const payable = test?.filter((r) => !(last?.closed && r.key === last.key));
   const confirmed = new Set(mine.data?.records.map((r) => `${r.seller}${r.face}${r.due}`));
   const waiting = requests.data?.requests.filter((r) => !confirmed.has(`${r.claim.seller}${r.claim.face}${r.claim.due}`));
   return (
@@ -99,7 +101,7 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
         <section className="wrap mt-16" aria-labelledby="test">
           <h2 id="test">Test invoices anyone may pay</h2>
           <p className="mt-3 max-w-[62ch] text-ink-2">Their buyers are made up. Pay one to see where the money goes.</p>
-          <div className="sheet rows mt-6">{payable.map((r) => <InvoiceLine key={r.key} row={r} named={r.key === named}><Settle s={s} wallet={wallet} row={r} done={reload} /></InvoiceLine>)}</div>
+          <div className="sheet rows mt-6">{payable.map((r) => <InvoiceLine key={r.key} row={r} named={r.key === named}><Settle s={s} wallet={wallet} row={r} stay={stay} done={reload} /></InvoiceLine>)}</div>
         </section>
       )}
     </>
@@ -126,26 +128,31 @@ function Confirm({ s, wallet, request: { claim, seller }, done }: { s: Session; 
   );
 }
 
-function Settle({ s, wallet, row, named, done }: { s: Session; wallet: Wallet; row: Row; named?: boolean; done: (outcome: Outcome) => void }) {
+const ignore: Stay = () => undefined;
+
+function Settle({ s, wallet, row, stay = ignore, named, done }: { s: Session; wallet: Wallet; row: Row; /** For a list that drops what is paid. */ stay?: Stay; named?: boolean; done: (outcome: Outcome) => void }) {
   const task = useTask();
   const left = BigInt(row.owed) - BigInt(row.paid);
   const [text, setText] = useState(() => amount(left, 7, 7).replace(/,/g, ''));
-  const open = row.status === Status.Pledged || row.status === Status.PartiallyPaid;
+  useStaying(stay, row.key, !!(task.busy || task.error));
+  // After an error the button stays: the next press finds out whether the last payment went through.
+  const open = row.status === Status.Pledged || row.status === Status.PartiallyPaid || (row.status === Status.Paid && !!(task.busy || task.error));
   const units = parseAmount(text, 7);
   /** What was paid before a try that got no answer. The contract would take a part payment a second time. */
   const before = useRef<bigint>(undefined);
   const pay = async () => {
     const key = fromHex(row.key);
-    const paid = async () => (await s.registry.record({ key })).result!.paid;
+    const record = async () => (await s.registry.record({ key })).result!;
     for (let i = 0; before.current !== undefined && i < 3; i++) {
       if (i) await pause(2_000);
-      const more = (await paid()) - before.current;
+      const now = await record();
+      const more = now.paid - before.current;
       if (more <= 0n) continue;
       before.current = undefined;
-      done({ text: `Your last payment had gone through: ${amount(more)} USDC to the owner of the invoice. Nothing more was sent now.`, hash: (await earlier(s, key, 'paid'))?.hash, key: row.key, closed: more === left });
+      done({ text: `Your last payment had gone through: ${amount(more)} USDC to the owner of the invoice. Nothing more was sent now.`, hash: (await earlier(s, key, 'paid'))?.hash, key: row.key, closed: now.paid >= now.owed });
       return;
     }
-    const now = await paid();
+    const now = (await record()).paid;
     try {
       const { value, hash } = await act<bigint>(s, wallet, 'pay', { payer: wallet.address, key, amount: units, token: row.token });
       before.current = undefined;

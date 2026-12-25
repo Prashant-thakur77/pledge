@@ -70,8 +70,11 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
     try {
       const { hash } = await onceOnly(payAnchor(s.net, s.config.tokens.USDC, wallet, state, relay));
       keep({ ...open, paid: hash });
+    } finally {
+      sending.current = false;
+      // Also after a lost answer: then only the balance shows whether the money went.
       refresh();
-    } finally { sending.current = false; }
+    }
   };
   const again = () => { keep(undefined); setState(undefined); setSilent(false); task.clear(); };
   const at = !open ? 0 : paid && stage < 3 ? 3 : Math.max(stage, 1);
