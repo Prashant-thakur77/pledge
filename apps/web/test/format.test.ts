@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { amount, atMost, day, money, parseAmount, short, thousandths, tidy } from '../src/lib/format';
 
 describe('amounts', () => {
@@ -53,5 +53,19 @@ describe('amounts', () => {
   it('shortens identifiers only when that helps', () => {
     expect(short('CBRZP7DYFEQTPONP')).toBe('CBRZP7…PONP');
     expect(short('short')).toBe('short');
+  });
+});
+
+describe('the date on an Indian invoice', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+  it.each(['America/New_York', 'UTC', 'Asia/Tokyo'])('is the day in India for a reader in %s', async (zone) => {
+    vi.stubEnv('TZ', zone);
+    vi.resetModules();
+    const { dayInIndia } = await import('../src/lib/format');
+    // Signed on 20 December at 03:30 in India.
+    expect(dayInIndia(Date.UTC(2026, 11, 19, 22) / 1000)).toBe('20 Dec 2026');
   });
 });

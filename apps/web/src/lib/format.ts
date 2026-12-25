@@ -72,7 +72,9 @@ export const COUNTRIES: Record<number, string> = {
   [Jurisdiction.Any]: 'Any country',
 };
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const date = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+const dateFormat = new Intl.DateTimeFormat('en-GB', date);
+const indianDate = new Intl.DateTimeFormat('en-GB', { ...date, timeZone: 'Asia/Kolkata' });
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
@@ -80,8 +82,11 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
 });
 /** The contract takes any due date up to 2^64 seconds, which is more than a calendar has. */
-export const day = (seconds: number | bigint) => {
+const written = (seconds: number | bigint, format: Intl.DateTimeFormat) => {
   const at = new Date(Number(seconds) * 1000);
-  return Number(seconds) && !Number.isNaN(at.getTime()) ? dateFormat.format(at) : 'Not stated';
+  return Number(seconds) && !Number.isNaN(at.getTime()) ? format.format(at) : 'Not stated';
 };
+export const day = (seconds: number | bigint) => written(seconds, dateFormat);
+/** The date printed on an invoice, which is the day it was where it was signed and not where it is read. */
+export const dayInIndia = (seconds: number | bigint) => written(seconds, indianDate);
 export const moment = (iso: string) => timeFormat.format(new Date(iso));

@@ -12,8 +12,9 @@ interface Answer {
   ledger?: number;
 }
 
-// Every transaction on the page registers here, so that one button can check them all.
-const expected = new Map<string, boolean>();
+// Every transaction on the page registers here, so that one button can check them all. A page may show one twice, and
+// the ones of the page before must go.
+const expected = new Map<string, { success: boolean; shown: number }>();
 let answers: ReadonlyMap<string, Answer> = new Map();
 const listeners = new Set<() => void>();
 const subscribe = (f: () => void) => {
@@ -36,7 +37,13 @@ const useAnswers = () =>
 export function TxLink({ hash, refused = false }: { hash: string; refused?: boolean }) {
   const answer = useAnswers().get(hash);
   useEffect(() => {
-    expected.set(hash, !refused);
+    const link = { success: !refused, shown: (expected.get(hash)?.shown ?? 0) + 1 };
+    expected.set(hash, link);
+    return () => {
+      const left = expected.get(hash)!;
+      if (left.shown > 1) expected.set(hash, { ...left, shown: left.shown - 1 });
+      else expected.delete(hash);
+    };
   }, [hash, refused]);
   return (
     <>
@@ -79,7 +86,9 @@ export function Audit({ registry, wasmHash }: { registry: string; wasmHash: stri
   const found = useAnswers();
   const hashes = [...expected.keys()];
   const done = hashes.length > 0 && hashes.every((h) => found.has(h));
-  const right = hashes.filter((h) => found.get(h)?.found && found.get(h)!.successful === expected.get(h)).length;
+  const right = hashes.filter(
+    (h) => found.get(h)?.found && found.get(h)!.successful === expected.get(h)!.success,
+  ).length;
   const refused = hashes.filter((h) => found.get(h)?.successful === false).length;
   const run = async () => {
     const queue = [...expected.keys()];
@@ -93,7 +102,12 @@ export function Audit({ registry, wasmHash }: { registry: string; wasmHash: stri
   };
   return (
     <div className="wrap">
-      <TaskButton task={task} name="audit" busyText={`Asking the ledger… ${found.size}`} onRun={run}>
+      <TaskButton
+        task={task}
+        name="audit"
+        busyText={`Asking the ledger… ${hashes.filter((h) => found.has(h)).length}`}
+        onRun={run}
+      >
         Check every transaction on this page
       </TaskButton>
       <p className="mt-3 max-w-[62ch] text-ink-2">

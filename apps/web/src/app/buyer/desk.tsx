@@ -1,15 +1,26 @@
 'use client';
 import { Status, accountRef, fromHex, toHex } from '@pledge/sdk';
 import { CallError, type Wallet } from '@pledge/wallet';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { OwnRecord } from '@/components/standing';
-import { AmountHint, Done, FieldRow, Id, Notice, Spinner, TaskButton, Unread, useTask } from '@/components/ui';
+import {
+  AmountHint,
+  Done,
+  FieldRow,
+  Id,
+  Notice,
+  Spinner,
+  TaskButton,
+  TaskError,
+  Unread,
+  useTask,
+} from '@/components/ui';
 import { amount, day, money, parseAmount } from '@/lib/format';
 import { earlier, pause } from '@/lib/play';
 import { useNamed, useRecent } from '@/lib/recent';
-import { type Row, useApi } from '@/lib/records';
+import { type Row, isHeld, useApi } from '@/lib/records';
 import { cover } from '@/lib/results';
 import { type Session, act, byBank, refusedBy, useSession } from '@/lib/session';
 import { type Stay, useStay, useStaying } from '@/lib/stay';
@@ -71,7 +82,7 @@ function Asked({ s }: { s: Session }) {
         Reading the invoice you were sent to…
       </div>
     );
-  const held = row.status === Status.Pledged || row.status === Status.PartiallyPaid;
+  const held = isHeld(row);
   const bank = byBank(s.config, row);
   return (
     <section className="wrap mb-14" aria-labelledby="asked">
@@ -82,14 +93,14 @@ function Asked({ s }: { s: Session }) {
           <div>
             <dt className="head">Sold by</dt>
             <dd>
-              <Id value={row.seller} kind={row.seller.startsWith('C') ? 'contract' : 'account'} />
+              <Id value={row.seller} kind="address" />
             </dd>
           </div>
           <div>
             <dt className="head">Held by</dt>
             <dd>
               {row.owner ? (
-                <Id value={row.owner} kind={row.owner.startsWith('C') ? 'contract' : 'account'} />
+                <Id value={row.owner} kind="address" />
               ) : row.status === Status.Registered ? (
                 'Nobody. Pay the seller as usual'
               ) : (
@@ -125,18 +136,13 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
     void open.reload();
     refresh();
   };
-  const known = new Set(mine.data?.records.map((r) => r.key));
+  const owed = recent.latest(mine.data?.records);
+  const known = new Set(owed?.map((r) => r.key));
   const { rows: test, stay } = useStay(
     s,
     recent
       .merge(open.data?.records)
-      ?.filter(
-        (r) =>
-          (r.status === Status.Pledged || r.status === Status.PartiallyPaid) &&
-          r.test_key === 1 &&
-          !known.has(r.key) &&
-          r.key !== s.config.showcase?.taken.key,
-      ),
+      ?.filter((r) => isHeld(r) && r.test_key === 1 && !known.has(r.key) && r.key !== s.config.showcase?.taken.key),
   );
   const payable = test?.filter((r) => !(last?.closed && r.key === last.key));
   const confirmed = new Set(mine.data?.records.map((r) => `${r.seller}${r.face}${r.due}`));
@@ -183,8 +189,8 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
         <h2 id="owed">Invoices that name you</h2>
         <div className="sheet rows mt-6">
           <Unread of={mine} />
-          {mine.data?.records.length === 0 && <p className="px-5 py-6">None yet.</p>}
-          {mine.data?.records.map((r) => (
+          {owed?.length === 0 && <p className="px-5 py-6">None yet.</p>}
+          {owed?.map((r) => (
             <InvoiceLine key={r.key} row={r}>
               <Settle s={s} wallet={wallet} row={r} named done={reload} />
             </InvoiceLine>
@@ -225,7 +231,7 @@ function Confirm({
     <article className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
       <h3 className="figure text-xl">{money(claim.face, claim.currency)}</h3>
       <p className="text-ink-2">
-        To <Id value={seller} kind={seller.startsWith('C') ? 'contract' : 'account'} />, due {day(claim.due)}
+        To <Id value={seller} kind="address" />, due {day(claim.due)}
       </p>
       <div className="ml-auto">
         <TaskButton
@@ -249,11 +255,7 @@ function Confirm({
           I owe this
         </TaskButton>
       </div>
-      {task.error && (
-        <p role="alert" className="basis-full text-red">
-          {task.error}
-        </p>
-      )}
+      <TaskError task={task} className="basis-full" />
     </article>
   );
 }
@@ -277,13 +279,14 @@ function Settle({
 }) {
   const task = useTask();
   const left = BigInt(row.owed) - BigInt(row.paid);
-  const [text, setText] = useState(() => amount(left, 7, 7).replace(/,/g, ''));
+  const [text, setText] = useState('');
+  useEffect(() => {
+    // Nothing is left after a payment whose answer was lost. Its payer still has to ask what became of it.
+    if (left > 0n) setText(amount(left, 7, 7).replace(/,/g, ''));
+  }, [left]);
   useStaying(stay, row.key, !!(task.busy || task.error));
   // After an error the button stays: the next press finds out whether the last payment went through.
-  const open =
-    row.status === Status.Pledged ||
-    row.status === Status.PartiallyPaid ||
-    (row.status === Status.Paid && !!(task.busy || task.error));
+  const open = isHeld(row) || (row.status === Status.Paid && !!(task.busy || task.error));
   const units = parseAmount(text, 7);
   /** What was paid before a try that got no answer. The contract would take a part payment a second time. */
   const before = useRef<bigint>(undefined);
@@ -313,6 +316,8 @@ function Settle({
         token: row.token,
       });
       before.current = undefined;
+      // Until the line shows what is left, a second press would pay the same part again.
+      setText('');
       done({
         text: `Paid ${amount(value)} USDC to the owner of the invoice.`,
         hash,
@@ -335,8 +340,7 @@ function Settle({
     <div className="grid gap-3">
       {row.owner && (
         <p className="text-[0.95rem]">
-          Owned by <Id value={row.owner} kind={row.owner.startsWith('C') ? 'contract' : 'account'} />.
-          {open && ' Your payment goes there.'}
+          Owned by <Id value={row.owner} kind="address" />.{open && ' Your payment goes there.'}
         </p>
       )}
       {row.status === Status.Registered && (
@@ -389,11 +393,7 @@ function Settle({
           </TaskButton>
         )}
       </FieldRow>
-      {task.error && (
-        <p role="alert" className="text-red">
-          {task.error}
-        </p>
-      )}
+      <TaskError task={task} />
     </div>
   );
 }

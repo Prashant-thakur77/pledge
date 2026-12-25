@@ -5,18 +5,19 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
-import { Done, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
+import { Done, Mock, Notice, TaskButton, TaskError, Unread, useTask } from '@/components/ui';
 import { DISPUTED, LEVELS, STATUSES, short } from '@/lib/format';
 import { useOpenOffers } from '@/lib/offers';
+import { askForOffer } from '@/lib/post';
 import { useNamed, useRecent } from '@/lib/recent';
-import { type Row, useApi } from '@/lib/records';
+import { type Row, isHeld, useApi } from '@/lib/records';
 import { useStay } from '@/lib/stay';
 import { type Session, useSession } from '@/lib/session';
 import { TryCover, Underwrite } from './cover';
 import { Notes } from './notes';
 import { FIRST, Preview, useOffers, useOlder } from './offers';
 import { Position } from './position';
-import { Again, Take, isHeld } from './take';
+import { Again, Take } from './take';
 
 export function FactorDesk() {
   const { session } = useSession();
@@ -41,7 +42,17 @@ export function FactorDesk() {
   );
 }
 
-function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: bigint; refresh: () => void }) {
+function Desk({
+  s,
+  wallet,
+  usdc,
+  refresh,
+}: {
+  s: Session;
+  wallet: Wallet;
+  usdc: bigint | undefined;
+  refresh: () => void;
+}) {
   const [level, setLevel] = useState<number>(Level.GovSigned);
   const [won, setWon] = useState<{ row: Row; text: string; hash: string }>();
   const [covered, setCovered] = useState<string>();
@@ -114,7 +125,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
             </Done>
             <div className="sheet px-5 py-4">
               <p className="mb-3">Now try to finance the same invoice once more. Whoever asks, the contract refuses.</p>
-              <Again s={s} wallet={wallet} row={won.row} text="Try to finance it again" />
+              <Again key={won.row.key} s={s} wallet={wallet} row={won.row} text="Try to finance it again" />
             </div>
           </div>
         )}
@@ -140,10 +151,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
                   name="offer"
                   busyText="The demo seller is registering one…"
                   onRun={async () => {
-                    const r = await fetch('/api/demo/offer', { method: 'POST', body: '{}' });
-                    const a = (await r.json()) as { success: boolean; error?: string };
-                    if (!a.success) throw new Error(a.error);
-                    await new Promise((done) => setTimeout(done, 6000));
+                    await askForOffer();
                     await queue.reload();
                   }}
                 >
@@ -151,11 +159,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
                 </TaskButton>
                 <Mock />
               </div>
-              {task.error && (
-                <p role="alert" className="mt-3 text-red">
-                  {task.error}
-                </p>
-              )}
+              <TaskError task={task} className="mt-3" />
             </div>
           )}
           {queue.offers && !offers && (
@@ -176,6 +180,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
                 reload={queue.reload}
                 done={(text, hash, advance) => {
                   setWon({ row: { ...r, advance, token: s.config.tokens.USDC }, text, hash });
+                  void recent.refresh(r.key);
                   reload();
                 }}
               />

@@ -19,7 +19,7 @@ const usdc = (units: string | null) => (units === null ? 'not readable now' : `$
 /** What the live demo has left to give, read from the contracts each time the page asks. */
 export function DemoStatus() {
   const { data, error } = useApi<Status>('/api/status', 60);
-  if (error)
+  if (error && !data)
     return (
       <div className="mt-6">
         <Notice tone="bad">{error}</Notice>

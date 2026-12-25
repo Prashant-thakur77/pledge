@@ -1,0 +1,205 @@
+'use client';
+import { fromHex } from '@pledge/sdk';
+import type { Wallet } from '@pledge/wallet';
+import { useEffect, useState } from 'react';
+import { Fold } from '@/components/run';
+import { AddressHint, Done, Id, TaskButton, TaskError, useTask } from '@/components/ui';
+import { amount, atMost } from '@/lib/format';
+import { bytes32, call, explainVault } from '@/lib/market';
+import { useQuote } from '@/lib/quote';
+import type { Row } from '@/lib/records';
+import { type Session, act, isAddress } from '@/lib/session';
+
+/** How long an offer stays open. */
+const OFFER_DAYS = 30;
+
+/** Offers a registered invoice to everyone, to the vault or to one address, and takes the offer back. */
+export function Offer({
+  s,
+  wallet,
+  row,
+  done,
+  financed,
+}: {
+  s: Session;
+  wallet: Wallet;
+  row: Row;
+  done: () => Promise<void>;
+  financed: (usdc: string) => void;
+}) {
+  const task = useTask();
+  const { most: quote, error: noQuote, again } = useQuote(s, row.key);
+  /** Who the offer is for: an address, or null for everyone. Undefined until the contract has said. */
+  const [only, setOnly] = useState<string | null>();
+  const [one, setOne] = useState('');
+  const vault = s.config.vault;
+  const { registry } = s;
+  useEffect(() => {
+    if (!row.offered) return;
+    registry.offer({ key: fromHex(row.key) }).then(
+      // The index may know of an offer before the server that was asked.
+      ({ result }) => result && setOnly(result.financier ?? null),
+      () => undefined,
+    );
+  }, [registry, row.key, row.offered]);
+  const toVault = !!vault && only === vault;
+  const [offered, setOffered] = useState<string>();
+  const ask = (open: boolean, financier?: string) => async () => {
+    const { hash } = await act(s, wallet, 'ask', {
+      seller: wallet.address,
+      key: fromHex(row.key),
+      // Half a percent of room, because the exchange rate moves between now and the sale.
+      ask: open
+        ? {
+            token: s.config.tokens.USDC,
+            min_advance: ((quote ?? 1n) * 995n) / 1000n,
+            expires: BigInt(Math.floor(Date.now() / 1000) + OFFER_DAYS * 86_400),
+            financier,
+          }
+        : undefined,
+    });
+    setOffered(open && !financier ? hash : undefined);
+    setOnly(open ? (financier ?? null) : undefined);
+    await done();
+  };
+  const finance = async () => {
+    const { value } = await call<bigint>(s, wallet, vault!, 'finance', [bytes32(row.key)], explainVault);
+    financed(amount(value));
+    await done();
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      {row.offered > 0 && toVault && (
+        <>
+          <span>On offer to the vault only.</span>
+          <TaskButton
+            task={task}
+            name="finance"
+            busyText="The vault is checking its rules…"
+            className="btn btn-small"
+            onRun={finance}
+          >
+            Have the vault finance it
+          </TaskButton>
+          <TaskButton
+            task={task}
+            name="ask"
+            busyText="Withdrawing…"
+            className="btn btn-line btn-small"
+            onRun={ask(false)}
+          >
+            Withdraw offer
+          </TaskButton>
+        </>
+      )}
+      {row.offered > 0 && !toVault && (
+        <>
+          <span>
+            {only ? (
+              <>
+                On offer to <Id value={only} kind="address" /> only.
+              </>
+            ) : only === null ? (
+              'On offer to every financier.'
+            ) : (
+              'On offer.'
+            )}
+          </span>
+          <TaskButton
+            task={task}
+            name="ask"
+            busyText="Withdrawing…"
+            className="btn btn-line btn-small"
+            onRun={ask(false)}
+          >
+            Withdraw offer
+          </TaskButton>
+        </>
+      )}
+      {!row.offered && (
+        <>
+          {noQuote ? (
+            <span className="text-red">
+              {noQuote}{' '}
+              <button type="button" className="link" onClick={again}>
+                Ask for the price again
+              </button>
+            </span>
+          ) : (
+            <span>
+              {quote ? `You can get up to ${atMost(quote)} USDC for it today.` : 'Reading the exchange rate…'}
+            </span>
+          )}
+          <TaskButton
+            task={task}
+            name="ask"
+            busyText="Offering…"
+            className="btn btn-small"
+            disabled={!quote}
+            onRun={ask(true)}
+          >
+            Offer it
+          </TaskButton>
+          {vault && (
+            <TaskButton
+              task={task}
+              name="vault"
+              busyText="Offering…"
+              className="btn btn-line btn-small"
+              disabled={!quote}
+              onRun={ask(true, vault)}
+            >
+              Offer it to the vault
+            </TaskButton>
+          )}
+          <Fold title="Offer it to one account or contract" className="basis-full">
+            <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={(e) => e.preventDefault()}>
+              <label className="field grow">
+                <span>Address of the financier, or of your own contract</span>
+                <input
+                  className="input mono text-[0.85rem]!"
+                  value={one}
+                  onChange={(e) => setOne(e.target.value.trim())}
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder="G… or C…"
+                />
+              </label>
+              <TaskButton
+                task={task}
+                name="one"
+                busyText="Offering…"
+                className="btn btn-line btn-small"
+                disabled={!quote || !isAddress(one)}
+                onRun={ask(true, one)}
+              >
+                Offer it to this one
+              </TaskButton>
+              <AddressHint text={one} />
+            </form>
+            <p className="mt-2 max-w-[68ch] text-[0.92rem] text-ink-2">
+              Only that address can then take it. It can also take it{' '}
+              <strong className="text-ink">without paying you here</strong>, for example to pay you by bank, and the
+              register does not see whether it did. So name only a financier you have an agreement with, or a contract
+              whose code pays you.{' '}
+              <a
+                className="link"
+                href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md#from-a-soroban-contract"
+              >
+                How a contract takes an invoice
+              </a>
+            </p>
+          </Fold>
+        </>
+      )}
+      {row.offered > 0 && !toVault && offered && (
+        <div className="basis-full">
+          <Done hash={offered} next={{ href: `/factor?key=${row.key}`, text: 'Next: finance it as a financier' }}>
+            Offered.
+          </Done>
+        </div>
+      )}
+      <TaskError task={task} className="basis-full" />
+    </div>
+  );
+}

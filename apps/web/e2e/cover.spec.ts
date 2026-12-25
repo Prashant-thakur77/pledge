@@ -1,20 +1,5 @@
-import { type Page, expect, test } from '@playwright/test';
-
-/** Gives the browser a passkey device that approves everything. */
-async function addPasskeyDevice(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2',
-      transport: 'internal',
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  });
-}
+import { expect, test } from '@playwright/test';
+import { addPasskeyDevice } from './devices';
 
 // The invoice falls due three minutes after it is made.
 test('a financier insures an invoice, the buyer is late, and the claim pays; an underwriter puts money in and takes it out', async ({

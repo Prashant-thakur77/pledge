@@ -34,8 +34,8 @@ export function ShareBuyer({ id, buyerRef }: { id: string; buyerRef?: string | n
         >
           Copy the link that shows the buyer
         </button>
-        <a className="link" href={link}>
-          Open it
+        <a className="link" href={link} target="_blank" rel="noreferrer">
+          Open it<span className="sr-only"> (opens in a new tab)</span>
         </a>
         {copied && (
           <span role="status" className="text-ok">

@@ -6,6 +6,7 @@ const PAGES = [
   '/',
   '/try',
   '/twice',
+  '/hide',
   '/how',
   '/fraud',
   '/market',
@@ -17,6 +18,7 @@ const PAGES = [
   '/explorer',
   '/evidence',
   '/withdraw',
+  '/notice',
 ];
 
 const FAULTS: Record<string, (page: Page) => Promise<unknown>> = {
@@ -158,6 +160,6 @@ test('a trial page that has nothing left to give today does not tell the visitor
     await page.goto(path);
     await page.getByRole('button', { name: button }).click();
     await expect(page.getByText(why)).toContainText('Until then, the recorded runs show the rest.');
-    await expect(page.getByText('You can press the button again.')).toHaveCount(0);
+    await expect(page.getByText('You can press the button again')).toHaveCount(0);
   }
 });

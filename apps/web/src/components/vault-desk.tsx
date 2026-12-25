@@ -123,7 +123,7 @@ export function VaultDesk() {
   );
 }
 
-function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: bigint; done: () => void }) {
+function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc?: bigint; done: () => void }) {
   const vault = s.config.vault!;
   const task = useTask();
   const [shares, setShares] = useState<bigint>(0n);
@@ -138,6 +138,12 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: big
   useEffect(() => {
     void load().catch(() => undefined);
   }, [load]);
+  /** The step went through, whatever the next reading says. The server that is asked may be a ledger behind, so it is asked twice. */
+  const changed = (what: string) => {
+    setMessage(what);
+    done();
+    for (const wait of [0, 6_000]) setTimeout(() => void load().catch(() => undefined), wait);
+  };
   const assets = parseAmount(text, 7);
   const [back, setBack] = useState<{ of: bigint; get: bigint }>();
   useEffect(() => {
@@ -187,17 +193,15 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: big
             task={task}
             name="deposit"
             busyText="Depositing…"
-            disabled={!assets || assets > usdc}
+            disabled={!assets || (usdc !== undefined && assets > usdc)}
             onRun={async () => {
               const got = await putIn(s, wallet, vault, assets!, explainVault);
-              setMessage(`In. You received ${amount(got, SHARE_DECIMALS, 4)} shares.`);
-              await load();
-              done();
+              changed(`In. You received ${amount(got, SHARE_DECIMALS, 4)} shares.`);
             }}
           >
             Deposit
           </TaskButton>
-          <AmountHint text={text} decimals={7} most={usdc > 0n ? usdc : undefined} />
+          <AmountHint text={text} decimals={7} most={usdc || undefined} />
         </FieldRow>
         {back && back.of === assets && (
           <p className="text-[0.95rem] text-ink-2" role="status">
@@ -213,9 +217,7 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: big
           disabled={shares === 0n}
           onRun={async () => {
             const got = await takeOut(s, wallet, vault, shares, explainVault);
-            setMessage(`Out. ${amount(got)} USDC went back to your account.`);
-            await load();
-            done();
+            changed(`Out. ${amount(got)} USDC went back to your account.`);
           }}
         >
           Take all of it out

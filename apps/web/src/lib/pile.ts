@@ -19,6 +19,8 @@ import { NoReader, readQrs, signedIn } from './qr';
 export interface Row {
   id: number;
   source: string;
+  /** One of the sample files, whose names are made up. */
+  sample?: boolean;
   token?: string;
   /** Why there is no token. */
   unread?: string;

@@ -429,7 +429,7 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
           <dt className="text-ink-2">Key</dt>
           <dd>
             {key ? (
-              <Link className="link mono" href={`/explorer?key=${key}`}>
+              <Link className="link mono" href={`/explorer?key=${key}`} target="_blank">
                 {key.slice(0, 12)}…
               </Link>
             ) : (

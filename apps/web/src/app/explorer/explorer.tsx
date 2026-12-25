@@ -3,16 +3,16 @@ import { Seal } from '@/components/seal';
 import { Level, Status, indiaKey, parseChave, parseIndiaQr, toHex } from '@pledge/sdk';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { HiddenBuyer } from '@/components/hidden-buyer';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
 import { PartyLookup, PaymentRecord } from '@/components/standing';
-import { Id, Notice, Spinner, Verdict } from '@/components/ui';
+import { FieldRow, Id, Notice, Spinner, TaskButton, Verdict, useTask } from '@/components/ui';
 import { amount, atMost, count, moment, short } from '@/lib/format';
 import { type Blocked, type Row, type Similar, type TimelineEvent, inOrder, isRegistered, useApi } from '@/lib/records';
 import { isHidden } from '@/lib/private';
-import { byBank, explain, useSession } from '@/lib/session';
+import { byBank, useSession } from '@/lib/session';
 
 interface Stats {
   invoices: number;
@@ -44,35 +44,35 @@ export function Explorer() {
   const router = useRouter();
   const key = (useSearchParams().get('key') ?? '').trim().toLowerCase();
   const [text, setText] = useState('');
-  const [error, setError] = useState<string>();
+  const task = useTask();
+  const { error, clear } = task;
   const [missing, setMissing] = useState(false);
   /** The text was looked up as an IRN, and may be a key. */
   const [maybeKey, setMaybeKey] = useState<string>();
-  const search = async (key?: string) => {
-    setError(undefined);
+  const forget = useCallback(() => {
+    clear();
     setMissing(false);
     setMaybeKey(undefined);
-    try {
-      const k = key ?? keyFor(text);
-      if (await isRegistered(k)) {
-        router.push(`/explorer?key=${k}`);
-        return;
-      }
-      setMissing(true);
-      if (!key && eitherOne(text)) setMaybeKey(text.trim().toLowerCase());
-    } catch (e) {
-      setError(explain(e));
+  }, [clear]);
+  // A link on this page, or the browser's Back button, opens another record. The last search says nothing about that one.
+  useEffect(() => {
+    if (key) forget();
+  }, [key, forget]);
+  const search = (known?: string) => async () => {
+    forget();
+    // The record that was open before is no answer to a new search, and its link should open it again.
+    if (key) router.push('/explorer');
+    const k = known ?? keyFor(text);
+    if (await isRegistered(k)) {
+      router[key ? 'replace' : 'push'](`/explorer?key=${k}`);
+      return;
     }
+    setMissing(true);
+    if (!known && eitherOne(text)) setMaybeKey(text.trim().toLowerCase());
   };
   return (
     <div className="wrap">
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (text.trim()) void search();
-        }}
-      >
+      <FieldRow>
         <label className="field grow">
           <span>Invoice</span>
           <input
@@ -82,10 +82,10 @@ export function Explorer() {
             spellCheck={false}
           />
         </label>
-        <button className="btn" type="submit">
+        <TaskButton task={task} name="look" busyText="Looking it up…" disabled={!text.trim()} onRun={search()}>
           Look it up
-        </button>
-      </form>
+        </TaskButton>
+      </FieldRow>
       {error && (
         <div className="mt-4">
           <Notice tone="bad">{error}</Notice>
@@ -104,7 +104,7 @@ export function Explorer() {
               <>
                 {' '}
                 We read this as an IRN and sent only its hash. If it is a register key,{' '}
-                <button type="button" className="link" onClick={() => void search(maybeKey)}>
+                <button type="button" className="link" onClick={() => void task.run('look', search(maybeKey))}>
                   look it up as a key
                 </button>
                 .
@@ -113,7 +113,6 @@ export function Explorer() {
           </Notice>
         </div>
       )}
-      {/* The record that was open before is no answer to a new search. */}
       {missing || error ? null : /^[0-9a-f]{64}$/.test(key) ? (
         <Detail key={key} id={key} />
       ) : (
@@ -168,7 +167,7 @@ function Detail({ id }: { id: string }) {
     | { record: Row; events: TimelineEvent[]; blocked: { at: string; fn: string; code: number }[]; similar: Similar[] }
     | { pending: true }
   >(`/api/records/${id}`, 8);
-  if (error)
+  if (error && !data)
     return (
       <div className="mt-8">
         <Notice tone="bad">{error}</Notice>
@@ -220,14 +219,12 @@ function Detail({ id }: { id: string }) {
           <div>
             <dt className="head">Seller</dt>
             <dd>
-              <Id value={r.seller} kind={r.seller.startsWith('C') ? 'contract' : 'account'} />
+              <Id value={r.seller} kind="address" />
             </dd>
           </div>
           <div>
             <dt className="head">Owner</dt>
-            <dd>
-              {r.owner ? <Id value={r.owner} kind={r.owner.startsWith('C') ? 'contract' : 'account'} /> : 'Nobody'}
-            </dd>
+            <dd>{r.owner ? <Id value={r.owner} kind="address" /> : 'Nobody'}</dd>
           </div>
           <div>
             <dt className="head">Advance paid by</dt>

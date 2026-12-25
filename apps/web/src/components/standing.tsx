@@ -2,11 +2,11 @@
 import { Level, fromHex, identifierHash, toHex } from '@pledge/sdk';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Id, Notice } from '@/components/ui';
+import { FieldRow, Id, Notice, TaskButton, useTask } from '@/components/ui';
 import { amount, cost, moment } from '@/lib/format';
 import { explainCover } from '@/lib/market';
 import { get, useApi } from '@/lib/records';
-import { explain, isAddress, useSession } from '@/lib/session';
+import { isAddress, useSession } from '@/lib/session';
 import { bps, points, rateBps, type RateRules } from '@/lib/cover-math';
 
 /** As the passport contract keeps it. Counts are invoices. */
@@ -150,7 +150,7 @@ export function PaymentRecord({
         ) : (
           'This invoice has not been read yet. The service reads the newest invoices first, a few every five minutes, and leaves out the load tests.'
         )}{' '}
-        Passport <Id value={data.passport} kind="contract" />.
+        Passport <Id value={data.passport} kind="address" />.
       </p>
       {data.buyer_named === false && (
         <p className="mt-3 max-w-[60ch] text-[0.95rem] text-ink-2">
@@ -168,15 +168,13 @@ export function PaymentRecord({
               <dd>
                 {held.state === 1 || held.state === 3 ? (
                   <>
-                    The pool paid {amount(held.paid_out)} {symbol} to{' '}
-                    <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} /> and took the
-                    invoice over.{held.state === 3 && ' The buyer has since paid it.'}
+                    The pool paid {amount(held.paid_out)} {symbol} to <Id value={held.holder} kind="address" /> and took
+                    the invoice over.{held.state === 3 && ' The buyer has since paid it.'}
                   </>
                 ) : (
                   <>
                     Up to {amount(held.covered)} {symbol}, bought for {cost(held.premium)} {symbol} (
-                    {pct(held.rate_bps)}) by{' '}
-                    <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} />
+                    {pct(held.rate_bps)}) by <Id value={held.holder} kind="address" />
                     {held.state === 2
                       ? '. The invoice was paid or closed, changed hands, or nobody claimed in time.'
                       : lapsed
@@ -227,28 +225,20 @@ const GSTIN = /^[0-9]{2}[A-Z0-9]{10}[1-9A-Z]Z[0-9A-Z]$/;
 export function PartyLookup() {
   const { session } = useSession();
   const [text, setText] = useState('');
-  const [error, setError] = useState<string>();
+  const task = useTask();
   const [found, setFound] = useState<{ asked: string; party: Party }>();
   if (!session?.config.passport) return null;
   const look = async () => {
-    setError(undefined);
+    setFound(undefined);
     const t = text.replace(/\s/g, '');
     const gstin = GSTIN.test(t.toUpperCase());
     // Whatever else was typed may be a tax number with a mistake in it, and those are not sent as they are.
-    if (!gstin && !isAddress(t) && !/^[0-9a-f]{64}$/i.test(t)) {
-      setFound(undefined);
-      setError(
+    if (!gstin && !isAddress(t) && !/^[0-9a-f]{64}$/i.test(t))
+      throw new Error(
         'This is not a GSTIN, an account or a reference, so nothing was sent. A GSTIN has 15 characters, an account 56 and a reference 64.',
       );
-      return;
-    }
     const id = gstin ? toHex(identifierHash(fromHex(session.config.id_salt), t.toUpperCase())) : t;
-    try {
-      setFound({ asked: t, party: await get<Party>(`/api/passport/of/${encodeURIComponent(id)}`) });
-    } catch (e) {
-      setError(explain(e));
-      setFound(undefined);
-    }
+    setFound({ asked: t, party: await get<Party>(`/api/passport/of/${encodeURIComponent(id)}`) });
   };
   const columns: [string, History][] = found
     ? [
@@ -273,13 +263,7 @@ export function PartyLookup() {
         account, or a buyer reference. A GSTIN is hashed in your browser, as the register stores it; only the hash is
         sent.
       </p>
-      <form
-        className="mt-5 flex flex-wrap items-end gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (text.trim()) void look();
-        }}
-      >
+      <FieldRow className="mt-5">
         <label className="field grow">
           <span>GSTIN, account or reference</span>
           <input
@@ -289,18 +273,30 @@ export function PartyLookup() {
             spellCheck={false}
           />
         </label>
-        <button className="btn btn-line" type="submit">
+        <TaskButton
+          task={task}
+          name="look"
+          busyText="Reading the record…"
+          className="btn btn-line"
+          disabled={!text.trim()}
+          onRun={look}
+        >
           Check the record
-        </button>
-      </form>
-      {error && (
+        </TaskButton>
+      </FieldRow>
+      {task.error && (
         <div className="mt-4">
-          <Notice tone="bad">{error}</Notice>
+          <Notice tone="bad">{task.error}</Notice>
         </div>
+      )}
+      {found && (
+        <p className="mt-5" role="status">
+          The record of <span className="mono wrap-anywhere">{found.asked}</span>
+        </p>
       )}
       {found && columns.length > 0 && (
         <div
-          className="sheet scrolls mt-5 max-w-3xl overflow-x-auto"
+          className="sheet scrolls mt-3 max-w-3xl overflow-x-auto"
           tabIndex={0}
           role="region"
           aria-label={`Payment record of ${found.asked}`}

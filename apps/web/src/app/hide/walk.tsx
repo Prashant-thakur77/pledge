@@ -401,7 +401,7 @@ function Steps({
                 {lineOf('Proof', <LevelChip level={3} test />)}
                 {lineOf(
                   'Key',
-                  <Link className="link mono" href={`/explorer?key=${record.key}`}>
+                  <Link className="link mono" href={`/explorer?key=${record.key}`} target="_blank">
                     {record.key.slice(0, 12)}…
                   </Link>,
                 )}

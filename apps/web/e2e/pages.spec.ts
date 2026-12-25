@@ -235,6 +235,20 @@ test('a search that finds nothing does not leave the last record as its answer',
   await page.getByRole('button', { name: 'Look it up' }).click();
   await expect(page.getByText('Nobody has registered this invoice here')).toBeVisible();
   await expect(record).toHaveCount(0);
+  // And the other way round: a record opened from the list, or with the Back button, is not hidden by that search.
+  const nobody = page.getByText('Nobody has registered this invoice here');
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /, open the record$/ })
+    .first()
+    .click();
+  await expect(record).toBeVisible();
+  await expect(nobody).toHaveCount(0);
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(records[0]!.key));
+  await expect(record).toBeVisible();
+  await expect(nobody).toHaveCount(0);
 });
 
 test('a link to a closed section of the evidence page opens it', async ({ page }) => {

@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { Status } from '@pledge/sdk';
 import { askAgain } from '@pledge/wallet';
 import { plain } from './plain';
 
@@ -25,6 +26,8 @@ export interface Row {
   issued: number | null;
   due: number | null;
 }
+/** Taken by a financier, and not paid in full. */
+export const isHeld = ({ status }: Pick<Row, 'status'>) => status === Status.Pledged || status === Status.PartiallyPaid;
 export interface TimelineEvent {
   id: string;
   type: string;

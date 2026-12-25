@@ -1,17 +1,16 @@
 'use client';
-import { Status } from '@pledge/sdk';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { COUNTRIES, amount, atMost, day, money, short } from '@/lib/format';
 import { isHidden } from '@/lib/private';
-import type { Row } from '@/lib/records';
+import { type Row, isHeld } from '@/lib/records';
 import { byBank, useSession } from '@/lib/session';
 import { LevelChip, Mock, StatusChip } from './ui';
 
 /** One invoice in a ledger sheet. */
 export function InvoiceLine({ row: r, named, children }: { row: Row; named?: boolean; children?: ReactNode }) {
   const { session } = useSession();
-  const held = r.status === Status.Pledged || r.status === Status.PartiallyPaid;
+  const held = isHeld(r);
   const late = held && !!r.due && r.due * 1000 < Date.now();
   const bank = !!session && byBank(session.config, r);
   const symbol = r.token === session?.config.tokens.EURC ? 'EURC' : 'USDC';

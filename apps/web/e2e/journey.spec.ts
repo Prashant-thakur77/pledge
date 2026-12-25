@@ -1,20 +1,5 @@
 import { type BrowserContext, type Page, expect, test } from '@playwright/test';
-
-/** Gives the browser a passkey device that approves everything. */
-async function addPasskeyDevice(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2',
-      transport: 'internal',
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  });
-}
+import { addPasskeyDevice } from './devices';
 
 /** Fails the test if a page logs an error, or brings a whole ledger to learn its number. */
 function watch(page: Page): string[] {
@@ -137,9 +122,11 @@ test.describe.serial('one invoice', () => {
     const line = page.getByRole('article').first();
     await expect(line.getByText('L0', { exact: false }).first()).toBeVisible();
     await line.getByRole('button', { name: 'Offer it', exact: true }).click();
-    await line.getByRole('link', { name: 'Next: finance it as a financier' }).click();
+    const next = line.getByRole('link', { name: 'Next: finance it as a financier' });
+    const named = new URL((await next.getAttribute('href'))!, page.url()).searchParams.get('key');
+    expect(named).toMatch(/^[0-9a-f]{64}$/);
+    await next.click();
     // The list starts with government signatures only, but whoever was sent here for one invoice must see it.
-    const named = new URL(page.url()).searchParams.get('key')!;
     await expect(
       page
         .getByRole('article')

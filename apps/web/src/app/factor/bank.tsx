@@ -2,10 +2,11 @@
 // For a financier who pays the seller outside the ledger. The register sees that the invoice is taken, and not the money.
 import { fromHex } from '@pledge/sdk';
 import type { Wallet } from '@pledge/wallet';
-import { Id, Mock, TaskButton, useTask } from '@/components/ui';
+import { Id, Mock, TaskButton, TaskError, type useTask } from '@/components/ui';
 import type { Receipt } from '@/lib/contract';
 import { atMost } from '@/lib/format';
 import { onceMore, saleTo } from '@/lib/play';
+import { askForOffer } from '@/lib/post';
 import type { Row } from '@/lib/records';
 import { type Session, act } from '@/lib/session';
 
@@ -54,10 +55,7 @@ export function ByBank({
     );
   };
   const offerToMe = async () => {
-    const r = await fetch('/api/demo/offer', { method: 'POST', body: JSON.stringify({ only: wallet.address }) });
-    const a = (await r.json()) as { success: boolean; error?: string };
-    if (!a.success) throw new Error(a.error);
-    await new Promise((wait) => setTimeout(wait, 6000));
+    await askForOffer({ only: wallet.address });
     await reload();
   };
   return (
@@ -103,12 +101,7 @@ export function ByBank({
             )}
           </>
         )}
-        {task.error && (
-          <p role="alert" className="text-red">
-            {task.refused && 'Refused. '}
-            {task.error}
-          </p>
-        )}
+        <TaskError task={task} />
       </div>
     </details>
   );

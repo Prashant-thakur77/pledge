@@ -4,7 +4,7 @@
 // their own: the contract holds the real keys.
 import { type Derived, native, utf8 } from '@/lib/contract';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { day, money } from '@/lib/format';
+import { dayInIndia, money } from '@/lib/format';
 import { accountsLocal } from '@/lib/results';
 import { explain, refusedBy, registryCall, useSession } from '@/lib/session';
 import { QrInput } from './qr-input';
@@ -52,7 +52,7 @@ export function Tamper({ sample }: { sample: string }) {
           ok: true,
           test: d.test_key,
           face: money(d.face, d.currency),
-          issued: day(d.issued),
+          issued: dayInIndia(d.issued),
           instructions: Number(sim.transactionData.build().resources.instructions),
           ledger: sim.latestLedger,
         };
@@ -181,7 +181,7 @@ export function Tamper({ sample }: { sample: string }) {
         ) : null}
         {session && !(answer && !answer.ok && answer.silent) && (
           <p className="mt-1 text-sm text-ink-2">
-            Answered just now by contract <Id value={session.config.registry} kind="contract" /> on{' '}
+            Answered just now by contract <Id value={session.config.registry} kind="address" /> on{' '}
             {session.config.network}. Nothing is stored.
           </p>
         )}

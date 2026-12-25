@@ -4,9 +4,10 @@ import type { Wallet } from '@pledge/wallet';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { SimilarInvoices } from '@/components/similar';
-import { AmountHint, FieldRow, Id, Mock, TaskButton, useTask } from '@/components/ui';
+import { AmountHint, FieldRow, Id, Mock, TaskButton, TaskError, useTask } from '@/components/ui';
 import { amount, atMost, day, money, parseAmount, tidy } from '@/lib/format';
-import { type Row, type Similar, get } from '@/lib/records';
+import { useQuote } from '@/lib/quote';
+import { type Row, type Similar, get, isHeld } from '@/lib/records';
 import { onceMore, saleTo } from '@/lib/play';
 import { type Stay, useStaying } from '@/lib/stay';
 import { type Session, act } from '@/lib/session';
@@ -22,9 +23,6 @@ function rulesOf(s: Session) {
   asked.catch(() => rules.delete(s));
   return asked;
 }
-
-/** Taken, and not paid in full. */
-export const isHeld = (r: Row) => r.status === Status.Pledged || r.status === Status.PartiallyPaid;
 
 /** The exchange rate behind a debt: units of the invoice's currency for one USDC. */
 const perUsdc = (face: string, owed: bigint) => (Number(face) / 100 / (Number(owed) / 1e7)).toFixed(2);
@@ -45,7 +43,8 @@ export function Take({
   wallet: Wallet;
   row: Row;
   stay: Stay;
-  usdc: bigint;
+  /** Undefined until the network has answered. */
+  usdc: bigint | undefined;
   minLevel: number;
   named: boolean;
   reload: () => Promise<void>;
@@ -55,28 +54,28 @@ export function Take({
   const bank = useTask();
   const failed = task.error ? task : bank;
   useStaying(stay, row.key, !!(task.busy || bank.busy || failed.error));
-  const [quote, setQuote] = useState<bigint>();
+  const { most: quote, error: noQuote, again } = useQuote(s, row.key);
+  const [bps, setBps] = useState<number>();
   /** What the buyer will owe whoever takes the invoice now. */
-  const [owed, setOwed] = useState<bigint>();
-  const [share, setShare] = useState<number>();
+  const owed = quote && bps ? (quote * 10_000n) / BigInt(bps) : undefined;
   const [text, setText] = useState('');
   const [exposure, setExposure] = useState<string>();
   // Undefined until the service answered, false if it did not.
   const [similar, setSimilar] = useState<Similar[] | false>();
   const token = s.config.tokens.USDC;
   useEffect(() => {
-    Promise.all([s.registry.quote_max_advance({ key: fromHex(row.key), token }), rulesOf(s)]).then(
-      ([{ result }, rules]) => {
-        if (!result.isOk()) return;
-        const most = result.unwrap();
-        setQuote(most);
-        setOwed((most * 10_000n) / BigInt(rules.advance_bps));
-        setShare(rules.advance_bps / 100);
-        const start = tidy(most);
-        setText(amount(start, 7, start % 100_000n ? 7 : 2).replace(/,/g, ''));
-      },
+    if (quote === undefined) return;
+    const start = tidy(quote);
+    // Never over an amount that somebody has already typed.
+    setText((typed) => typed || amount(start, 7, start % 100_000n ? 7 : 2).replace(/,/g, ''));
+  }, [quote]);
+  useEffect(() => {
+    rulesOf(s).then(
+      (rules) => setBps(rules.advance_bps),
       () => undefined,
     );
+  }, [s]);
+  useEffect(() => {
     get<{ exposure: Record<string, string> }>(`/api/seller/${row.seller}/exposure`).then(
       ({ exposure: e }) =>
         setExposure(
@@ -91,7 +90,7 @@ export function Take({
       (d) => setSimilar(d.similar ?? []),
       () => setSimilar(false),
     );
-  }, [s, row.key, row.seller, token]);
+  }, [row.key, row.seller]);
   const advance = parseAmount(text, 7);
   const days = row.due ? Math.ceil(row.due / 86_400 - Date.now() / 86_400_000) : 0;
   const take = (units: bigint | undefined) => async () => {
@@ -111,12 +110,7 @@ export function Take({
   if (row.status !== Status.Registered && row.owner !== wallet.address && !task.busy && !bank.busy)
     return (
       <div className="grid gap-1">
-        {failed.error && (
-          <p role="alert" className="text-red">
-            {failed.refused && 'Refused. '}
-            {failed.error}
-          </p>
-        )}
+        <TaskError task={failed} />
         <p className="text-[0.95rem]">
           {isHeld(row) ? 'Another financier holds this invoice now.' : 'This invoice is no longer on offer.'}
         </p>
@@ -132,14 +126,24 @@ export function Take({
         similar && <SimilarInvoices list={similar} />
       )}
       <p className="text-[0.95rem]">
-        Seller <Id value={row.seller} kind={row.seller.startsWith('C') ? 'contract' : 'account'} />, with other unproven
-        debts here: <strong>{exposure ?? '…'}</strong>. <BuyerSeen s={s} buyer={row.buyer_ref} />
+        Seller <Id value={row.seller} kind="address" />, with other unproven debts here:{' '}
+        <strong>{exposure ?? '…'}</strong>. <BuyerSeen s={s} buyer={row.buyer_ref} />
       </p>
       <p className="text-[0.95rem]">
-        Largest advance today: <strong className="figure">{quote ? `${atMost(quote)} USDC` : '…'}</strong>
-        {quote && owed && share && (
+        Largest advance today:{' '}
+        {noQuote ? (
+          <span className="text-red">
+            {noQuote}{' '}
+            <button type="button" className="link" onClick={again}>
+              Ask for it again
+            </button>
+          </span>
+        ) : (
+          <strong className="figure">{quote ? `${atMost(quote)} USDC` : '…'}</strong>
+        )}
+        {quote && owed && bps && (
           <>
-            , {share}% of the invoice
+            , {bps / 100}% of the invoice
             {row.currency !== 'USD' && (
               <>
                 {' '}
@@ -239,15 +243,10 @@ export function Take({
       />
       {usdc === 0n && (
         <p className="text-[0.95rem] text-ink-2">
-          Your test USDC is on its way. If it does not come, ask for it at the top of the page.
+          You have no test USDC yet. If it does not come in a few seconds, ask for it at the top of the page.
         </p>
       )}
-      {task.error && (
-        <p role="alert" className="text-red">
-          {task.refused && 'Refused. '}
-          {task.error}
-        </p>
-      )}
+      <TaskError task={task} />
     </div>
   );
 }
@@ -283,12 +282,7 @@ export function Again({
       >
         {text}
       </TaskButton>
-      {task.error && (
-        <span role="alert" className="font-medium text-red">
-          {task.refused && 'Refused. '}
-          {task.error}
-        </span>
-      )}
+      <TaskError task={task} className="font-medium" />
     </div>
   );
 }

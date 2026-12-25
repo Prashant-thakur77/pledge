@@ -60,7 +60,7 @@ function begun(account: string): Begun | undefined {
   }
 }
 
-function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: bigint; refresh: () => void }) {
+function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc?: bigint; refresh: () => void }) {
   const task = useTask();
   const [text, setText] = useState('2');
   const [open, setOpen] = useState(() => begun(wallet.address));
@@ -140,7 +140,7 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   };
   const at = !open ? 0 : paid && stage < 3 ? 3 : Math.max(stage, 1);
   const asked = parseAmount(state?.amount_in ?? '', 7);
-  const tooMuch = asked !== undefined && asked > usdc;
+  const tooMuch = asked !== undefined && usdc !== undefined && asked > usdc;
   return (
     <section className="wrap mt-10">
       <div className="sheet grid gap-8 p-6 md:grid-cols-[16rem_1fr] md:p-8">
@@ -168,14 +168,17 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                 />
-                <small className="text-ink-2">The test anchor takes 1 to 10. You have {atMost(usdc)}.</small>
+                <small className="text-ink-2">
+                  The test anchor takes 1 to 10.{' '}
+                  {usdc === undefined ? 'Reading what you have…' : `You have ${atMost(usdc)}.`}
+                </small>
               </label>
               <AmountHint text={text} decimals={2} />
               <TaskButton
                 task={task}
                 name="begin"
                 busyText="Signing in…"
-                disabled={!allowed || usdc < units * 100_000n}
+                disabled={!allowed || usdc === undefined || usdc < units * 100_000n}
                 onRun={begin}
               >
                 Sign in and continue

@@ -19,7 +19,8 @@ const ready = async (page: Page) => {
 
 test('a sample pile gets seven different answers', async ({ page }) => {
   await ready(page);
-  await page.getByRole('button', { name: 'Try a sample pile of seven' }).click();
+  // Twice, as an impatient visitor would. The pile must not come twice.
+  await page.getByRole('button', { name: 'Try a sample pile of seven' }).dblclick();
   await expect(page.getByRole('heading', { name: '7 invoices checked' })).toBeVisible();
   for (const [i, answer] of [
     'Looks like another',

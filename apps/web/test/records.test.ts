@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { inOrder, type TimelineEvent } from '../src/lib/records';
+import { inOrder, type Row, type TimelineEvent } from '../src/lib/records';
+import { newer } from '../src/lib/recent';
 
 const event = (id: string, type: string, tx: string): TimelineEvent => ({
   id,
@@ -23,5 +24,24 @@ describe('the history of an invoice', () => {
     const events = [event('1', 'paid', 'a'), event('2', 'closed', 'b'), event('3', 'paid', 'c')];
     expect(inOrder(events)).toEqual(events);
     expect(inOrder([])).toEqual([]);
+  });
+});
+
+describe('newer', () => {
+  const row = (status: number, owner: string | null, paid = '0') => ({ status, owner, paid }) as Row;
+  it('keeps what the contract said until the index has seen a later step', () => {
+    const taken = row(1, 'GA');
+    expect(newer(taken, undefined)).toBe(taken);
+    // The index still lists it as on offer.
+    expect(newer(taken, row(0, null))).toBe(taken);
+    // Read while it was free, and sold to somebody else since.
+    const sold = row(1, 'GB');
+    expect(newer(row(0, null), sold)).toBe(sold);
+  });
+  it('does not take a second part payment back', () => {
+    const second = row(2, 'GA', '20');
+    expect(newer(second, row(2, 'GA', '10'))).toBe(second);
+    const third = row(2, 'GA', '30');
+    expect(newer(second, third)).toBe(third);
   });
 });

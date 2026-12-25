@@ -34,6 +34,13 @@ export async function fromContract(s: Session, key: string): Promise<Row | undef
   };
 }
 
+/** Of what the contract said a moment ago and what the index has, the one that knows more. The index wins once it has seen a later step, such as a sale made elsewhere. */
+export function newer(read: Row, listed: Row | undefined): Row {
+  if (!listed) return read;
+  const same = listed.status === read.status && !!listed.owner && listed.owner === read.owner;
+  return listed.status > read.status || (same && BigInt(listed.paid) >= BigInt(read.paid)) ? listed : read;
+}
+
 /**
  * Invoices made in this tab. They come from the contract itself, so they show
  * at once and stay right when the index is behind.
@@ -44,7 +51,11 @@ export function useRecent(s: Session) {
     async (key: string) => {
       const read = async () => {
         const row = await fromContract(s, key).catch(() => undefined);
-        if (row) setRecent((old) => [row, ...old.filter((r) => r.key !== key)]);
+        // One that is here already keeps its place, so that no line moves under the cursor.
+        if (row)
+          setRecent((old) =>
+            old.some((r) => r.key === key) ? old.map((r) => (r.key === key ? row : r)) : [row, ...old],
+          );
         return row;
       };
       for (let i = 0; i < 5 && !(await read()); i++) await new Promise((done) => setTimeout(done, 1500));
@@ -53,19 +64,20 @@ export function useRecent(s: Session) {
     },
     [s],
   );
-  /** The index's list with the recent invoices on top. The index wins where it knows of a later step, such as a sale made elsewhere. */
+  /** The index's list with the recent invoices on top. */
   const merge = (rows: Row[] | undefined) => {
     if (!rows && !recent.length) return undefined;
     const listed = new Map(rows?.map((r) => [r.key, r]));
-    const own = recent.map((r) => {
-      const row = listed.get(r.key);
-      return row && (row.status > r.status || (row.status === r.status && row.owner === r.owner && row.owner))
-        ? row
-        : r;
-    });
+    const own = recent.map((r) => newer(r, listed.get(r.key)));
     return [...own, ...(rows ?? []).filter((r) => !own.some((o) => o.key === r.key))];
   };
-  return { refresh, merge };
+  /** The index's list as it is, each line in its latest state. */
+  const latest = (rows: Row[] | undefined) =>
+    rows?.map((row) => {
+      const own = recent.find((r) => r.key === row.key);
+      return own ? newer(own, row) : row;
+    });
+  return { refresh, merge, latest };
 }
 
 /** The invoice named in the address bar, so that one desk can hand it to the next. It is read from the contract. */
@@ -73,10 +85,14 @@ export function useNamed(refresh: (key: string) => Promise<void>): string | unde
   const [key, setKey] = useState<string>();
   useEffect(() => {
     const named = new URLSearchParams(location.search).get('key');
-    if (named && /^[0-9a-f]{64}$/.test(named)) {
-      setKey(named);
-      void refresh(named);
-    }
+    if (!named || !/^[0-9a-f]{64}$/.test(named)) return;
+    setKey(named);
+    void refresh(named);
+    // Somebody else may take it while the page is open.
+    const again = setInterval(() => {
+      if (!document.hidden) void refresh(named);
+    }, 20_000);
+    return () => clearInterval(again);
   }, [refresh]);
   return key;
 }

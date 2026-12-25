@@ -2,13 +2,14 @@
 import type { Wallet } from '@pledge/wallet';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { AmountHint, FieldRow, Mock, Notice, TaskButton, useTask } from '@/components/ui';
+import { AmountHint, FieldRow, Mock, Notice, TaskButton, TaskError, useTask } from '@/components/ui';
 import { amount, atMost, cost, day, moment, parseAmount, short } from '@/lib/format';
+import { askForOffer } from '@/lib/post';
 import type { Row } from '@/lib/records';
 import { type Session, explain } from '@/lib/session';
 import { address, bytes32, call, explainCover, i128, putIn, read, takeOut } from '@/lib/market';
 
-/** `state` is 0 while open, 1 once claimed, 2 once ended. */
+/** `state` is 0 while open, 1 once claimed, 2 once ended without a claim, 3 once the buyer has paid a claim back. */
 interface Cover {
   holder: string;
   covered: bigint;
@@ -24,6 +25,8 @@ interface Quote {
 }
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
 const LEDGER_LAG = 20;
+/** Five USDC. */
+const FIVE = 50_000_000n;
 
 /** Explains cover, and has the demo seller offer an invoice that falls due in minutes, so a claim can be tried. */
 export function TryCover({
@@ -37,6 +40,10 @@ export function TryCover({
 }) {
   const task = useTask();
   const [made, setMade] = useState<string>();
+  // For good: after the next purchase it is still not on offer.
+  useEffect(() => {
+    if (taken) setMade((key) => (key === taken ? undefined : key));
+  }, [taken]);
   return (
     <div className="mt-4 max-w-[62ch]">
       <p className="text-ink-2">
@@ -56,12 +63,9 @@ export function TryCover({
             className="btn btn-line"
             onRun={async () => {
               setMade(undefined);
-              const r = await fetch('/api/demo/offer', { method: 'POST', body: JSON.stringify({ soon: true }) });
-              const a = (await r.json()) as { success: boolean; error?: string; key?: string };
-              if (!a.success) throw new Error(a.error);
-              await new Promise((wait) => setTimeout(wait, 6000));
+              const { key } = await askForOffer({ soon: true });
               reload();
-              setMade(a.key);
+              setMade(key);
             }}
           >
             Get an invoice due in 3 minutes, to try a claim
@@ -78,11 +82,7 @@ export function TryCover({
           is on offer above. Take it, insure it here, and claim once it is overdue.
         </p>
       )}
-      {task.error && (
-        <p role="alert" className="mt-2 text-red">
-          {task.error}
-        </p>
-      )}
+      <TaskError task={task} className="mt-2" />
     </div>
   );
 }
@@ -176,17 +176,17 @@ export function CoverActions({
           >
             Claim the cover
           </TaskButton>
-          <span className="text-ink-2" role="status">
+          {/* Read out once, when a claim opens, and not at every second. */}
+          <span className="sr-only" role="status">
+            {left <= 0 && 'You can claim the cover now.'}
+          </span>
+          <span className="text-ink-2">
             {left > 0
               ? `A claim opens ${left > 86_400 ? `on ${day(opens)}` : left > 7200 ? `in ${Math.ceil(left / 3600)} hours` : left > 120 ? `in ${Math.ceil(left / 60)} minutes` : `in ${left} seconds`}, if the buyer has not paid.`
               : `The buyer is late. You can claim until ${moment(new Date((opens + open) * 1000).toISOString())}.`}
           </span>
         </div>
-        {task.error && (
-          <p role="alert" className="text-red">
-            {task.error}
-          </p>
-        )}
+        <TaskError task={task} />
       </div>
     );
   }
@@ -217,24 +217,34 @@ export function CoverActions({
           className="btn btn-line"
           onRun={async () => {
             await call(s, wallet, pool, 'buy', [me, bytes32(row.key), i128(quote.premium)], explainCover);
-            await load();
+            // At once from what the step did. The server that is asked may be a ledger behind.
+            setState(
+              (now) => now && { ...now, cover: { ...quote, holder: wallet.address, due: BigInt(row.due!), state: 0 } },
+            );
+            setTimeout(() => void load().catch(() => undefined), 6_000);
             done(`Insured for ${cost(quote.premium)} USDC.`);
           }}
         >
           Insure it
         </TaskButton>
       </div>
-      {task.error && (
-        <p role="alert" className="text-red">
-          {task.error}
-        </p>
-      )}
+      <TaskError task={task} />
     </div>
   );
 }
 
 /** Put money into the cover pool, which earns its premiums and pays its claims, and take out what is not set aside. */
-export function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: bigint; done: () => void }) {
+export function Underwrite({
+  s,
+  wallet,
+  usdc,
+  done,
+}: {
+  s: Session;
+  wallet: Wallet;
+  usdc: bigint | undefined;
+  done: () => void;
+}) {
   const pool = s.config.cover!;
   const task = useTask();
   const [text, setText] = useState('');
@@ -307,7 +317,7 @@ export function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wall
             className="input figure w-32!"
             inputMode="decimal"
             value={text}
-            placeholder={atMost(usdc < 50_000_000n ? usdc : 50_000_000n)}
+            placeholder={atMost(usdc !== undefined && usdc < FIVE ? usdc : FIVE)}
             onChange={(e) => setText(e.target.value)}
           />
         </label>
@@ -316,7 +326,7 @@ export function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wall
           name="deposit"
           busyText="Putting it in…"
           className="btn btn-line"
-          disabled={!units || units > usdc}
+          disabled={!units || (usdc !== undefined && units > usdc)}
           onRun={async () => {
             await putIn(s, wallet, pool, units!, explainCover);
             changed(`Put ${amount(units!)} USDC into the cover pool.`);
@@ -339,11 +349,7 @@ export function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wall
         )}
         <AmountHint text={text} decimals={7} most={usdc} />
       </FieldRow>
-      {task.error && (
-        <p role="alert" className="mt-3 text-red">
-          {task.error}
-        </p>
-      )}
+      <TaskError task={task} className="mt-3" />
     </section>
   );
 }

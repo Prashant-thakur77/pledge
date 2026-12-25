@@ -284,7 +284,7 @@ export function Footer() {
             <p className="mt-2">Each seal is drawn from its record&rsquo;s key.</p>
             {error && <p className="mt-3 text-paper">{error}</p>}
             <p className="mt-4">Register contract</p>
-            {session ? <Id value={session.config.registry} kind="contract" n={10} /> : '…'}
+            {session ? <Id value={session.config.registry} kind="address" n={10} /> : '…'}
           </div>
         </div>
       </div>

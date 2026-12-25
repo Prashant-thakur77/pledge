@@ -2,7 +2,7 @@
 import { fromHex } from '@pledge/sdk';
 import type { Wallet } from '@pledge/wallet';
 import { useState } from 'react';
-import { AddressHint, TaskButton, useTask } from '@/components/ui';
+import { AddressHint, TaskButton, TaskError, useTask } from '@/components/ui';
 import { short } from '@/lib/format';
 import type { Row } from '@/lib/records';
 import { type Session, act, byBank, canHold, isAddress } from '@/lib/session';
@@ -138,11 +138,7 @@ function Holding({
         </TaskButton>
         <AddressHint text={to} />
       </div>
-      {task.error && (
-        <p role="alert" className="mt-2 text-red">
-          {task.error}
-        </p>
-      )}
+      <TaskError task={task} className="mt-2" />
     </details>
   );
 }

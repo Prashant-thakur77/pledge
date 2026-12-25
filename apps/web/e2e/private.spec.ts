@@ -1,20 +1,22 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { testKey } from './devices';
 
 // Runs where the register takes proofs, which is version 3 and later. The first proof downloads the public setup file.
 test('a seller hides the buyer, and one link shows a financier who it is', async ({ page, browser }) => {
   test.setTimeout(300_000);
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
+  await page.goto('/hide');
+  const start = page.getByRole('button', { name: 'Get an invoice' });
+  const closed = page.getByText('The register on this network does not take proofs yet');
+  await expect(start.and(page.locator(':enabled')).or(closed)).toBeVisible();
+  test.skip(await closed.isVisible(), 'This register does not take proofs yet.');
   await page.goto('/seller');
-  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  await testKey(page);
   await page.getByRole('button', { name: 'Make a test invoice' }).click();
   await expect(page.getByText('TEST key, not a government')).toBeVisible();
-  const hide = page.getByRole('checkbox', { name: /Hide my buyer/ });
-  // The desk asks the register for its version before it offers this.
-  await hide.waitFor({ timeout: 15_000 }).catch(() => undefined);
-  test.skip(!(await hide.isVisible()), 'This register does not take proofs yet.');
-  await hide.check();
+  await page.getByRole('checkbox', { name: /Hide my buyer/ }).check();
   await expect(page.getByText('stays in this browser')).toHaveCount(2);
   const buyer = (
     await page

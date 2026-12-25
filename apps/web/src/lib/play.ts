@@ -13,6 +13,7 @@ import {
 } from '@pledge/wallet';
 import { scValToNative, type xdr } from '@stellar/stellar-sdk';
 import type { Receipt } from './contract';
+import { post } from './post';
 import { type TimelineEvent, get } from './records';
 import { type Desk, type Session, balanceOf, createTestKey, giveTestMoney, registryCall, relay } from './session';
 
@@ -122,15 +123,8 @@ export async function saleTo(s: Session, key: Uint8Array, owner: string): Promis
 }
 
 /** An Indian invoice signed with the TEST key, and a second one from the same seller. */
-export async function testInvoice(total: number): Promise<{ document: string; twin: string; identifier: string }> {
-  const r = await fetch('/api/demo/invoice', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ country: 'IN', total: Math.round(total * 100) / 100 }),
-  });
-  const made = (await r.json()) as { document: string; twin: string; identifier: string; error?: string };
-  if (!r.ok) throw new Error(made.error ?? 'The service did not make an invoice.');
-  return made;
+export function testInvoice(total: number): Promise<{ document: string; twin: string; identifier: string }> {
+  return post('/api/demo/invoice', { country: 'IN', total: Math.round(total * 100) / 100 });
 }
 
 /** Links a made-up tax number to the seller's account, which the MOCK binder signs too. */

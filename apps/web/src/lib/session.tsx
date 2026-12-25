@@ -33,6 +33,7 @@ import {
 import { type ReactNode, createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { kept, remembers } from './keep';
 import { plain } from './plain';
+import { post } from './post';
 
 export interface SiteConfig {
   network: string;
@@ -230,12 +231,8 @@ async function prepareClassic(s: Session, { address, signTx }: Wallet) {
   if (!exists) {
     // The service asks the faucet and tries again; the faucet itself is the fallback.
     const made =
-      (await fetch('/api/demo/account', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ account: address }),
-      }).then(
-        (r) => r.ok,
+      (await post('/api/demo/account', { account: address }).then(
+        () => true,
         () => false,
       )) ||
       (await fetch(`${config.friendbot}?addr=${address}`).then(
@@ -274,14 +271,8 @@ export async function createTestKey(s: Session, desk?: Desk): Promise<Wallet> {
 
 /** Test USDC from the demo treasury, once for each account. */
 export async function giveTestMoney(s: Session, address: string): Promise<void> {
-  const r = await fetch('/api/demo/fund', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ account: address }),
-  });
-  const body = (await r.json()) as { success?: boolean; error?: string; hash?: string };
-  if (!body.success) throw new Error(body.error ?? 'The demo treasury did not answer.');
-  if (body.hash) await s.net.server.pollTransaction(body.hash, { attempts: 30 });
+  const { hash } = await post<{ hash?: string }>('/api/demo/fund', { account: address });
+  if (hash) await s.net.server.pollTransaction(hash, { attempts: 30 });
 }
 
 export async function connectBrowserWallet(s: Session): Promise<Wallet> {

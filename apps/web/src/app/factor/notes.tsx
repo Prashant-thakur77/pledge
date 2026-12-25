@@ -2,7 +2,7 @@
 import type { Wallet } from '@pledge/wallet';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { InvoiceLine } from '@/components/invoice-line';
-import { AddressHint, AmountHint, Notice, TaskButton, Unread, useTask } from '@/components/ui';
+import { AddressHint, AmountHint, Notice, TaskButton, TaskError, Unread, useTask } from '@/components/ui';
 import { amount, parseAmount } from '@/lib/format';
 import { exact } from '@/lib/cover-math';
 import { few } from '@/lib/few';
@@ -237,11 +237,7 @@ function NoteActions({
         <AmountHint text={text} decimals={7} />
         <AddressHint text={to} />
       </div>
-      {task.error && (
-        <p role="alert" className="text-red">
-          {task.error}
-        </p>
-      )}
+      <TaskError task={task} />
     </div>
   );
 }

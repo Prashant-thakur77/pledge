@@ -1,24 +1,8 @@
-import { type Page, expect, test } from '@playwright/test';
-
-/** Opens a throwaway test key on the page, and gives back its address. */
-async function testKey(page: Page): Promise<string> {
-  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
-  return (await page.getByText('Test key in this browser').locator('..').locator('.mono').getAttribute('title'))!;
-}
+import { expect, test } from '@playwright/test';
+import { addPasskeyDevice, testKey } from './devices';
 
 test('a passkey made at one desk opens at another, and stays open there', async ({ page }) => {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2',
-      transport: 'internal',
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  });
+  await addPasskeyDevice(page);
   const account = page.getByText('Passkey account', { exact: true }).locator('..').locator('.mono');
   await page.goto('/seller');
   await page.getByRole('button', { name: 'Create a passkey account' }).click();
@@ -29,6 +13,8 @@ test('a passkey made at one desk opens at another, and stays open there', async 
   await page.reload();
   await expect(account).toHaveAttribute('title', made!);
   // Without what the browser kept, nobody can tell whose passkey it is. The page says so in words.
+  // It is cleared from an answer of the service: on a page, another desk could still be writing.
+  await page.goto('/api/config');
   await page.evaluate(() => localStorage.clear());
   await page.goto('/factor');
   await page.getByRole('button', { name: 'I already have a passkey here' }).click();
@@ -51,9 +37,31 @@ test('closing the wallet picker is not an error in code', async ({ page }) => {
   );
 });
 
-test('an account that had its test money is not offered it again, and an unknown balance is not zero', async ({
-  page,
-}) => {
+test('an unknown balance is not zero, and is asked for again', async ({ page }) => {
+  await page.route('**/api/demo/fund', (r) =>
+    r.fulfill({ status: 429, json: { success: false, error: 'The demo treasury is empty for today.' } }),
+  );
+  let dead = true;
+  await page.route(
+    (url) => url.origin !== new URL(process.env.SITE_URL ?? 'http://localhost:3000').origin,
+    (r) => {
+      const sent = JSON.parse(r.request().postData() ?? '{}') as { params?: { transaction?: string } };
+      const asksForBalance = Buffer.from(sent.params?.transaction ?? '', 'base64').includes('balance');
+      return dead && asksForBalance ? r.abort() : r.continue();
+    },
+  );
+  await page.goto('/factor');
+  await testKey(page);
+  await expect(page.getByText('Balance', { exact: true }).locator('..')).toContainText('… USDC');
+  await expect(page.getByRole('heading', { name: 'On offer' })).toBeVisible();
+  await expect(page.getByText(/You have (no|0)/)).toHaveCount(0);
+  dead = false;
+  await expect(page.getByText('Balance', { exact: true }).locator('..')).toContainText('0.00 USDC', {
+    timeout: 20_000,
+  });
+});
+
+test('an account that had its test money is not offered it again', async ({ page }) => {
   let answer = () => {};
   const silent = new Promise<void>((done) => {
     answer = done;
@@ -72,6 +80,11 @@ test('an account that had its test money is not offered it again, and an unknown
   answer();
   await expect(page.getByText('Each account gets test money once. Use another account to go on.')).toBeVisible();
   await expect(again).toHaveCount(0);
+  // The browser keeps the only copy of this key, so the page asks first.
+  page.once('dialog', (d) => d.dismiss());
+  await page.getByRole('button', { name: 'Use another account' }).click();
+  await expect(page.getByText('Test key in this browser')).toBeVisible();
+  page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Use another account' }).click();
   await expect(page.getByText('Each account gets test money once.')).toHaveCount(0);
 });

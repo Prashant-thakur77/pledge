@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { Status } from '@pledge/sdk';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { LEVELS, STATUSES, atMost, parseAmount, short } from '@/lib/format';
 import type { Refusal } from '@/lib/play';
+import { isHeld } from '@/lib/records';
 import { explain, isAddress, refusedBy, useSession } from '@/lib/session';
 
 export function Lock({ open = false, className = 'size-4' }: { open?: boolean; className?: string }) {
@@ -64,7 +65,7 @@ export function LevelChip({ level, test = false, name }: { level: number; test?:
 }
 
 export function StatusChip({ status, animate = false }: { status: number; animate?: boolean }) {
-  const held = status === Status.Pledged || status === Status.PartiallyPaid;
+  const held = isHeld({ status });
   const look = held
     ? 'border-taken bg-taken-wash text-taken-ink'
     : status === Status.Paid
@@ -80,8 +81,8 @@ export function StatusChip({ status, animate = false }: { status: number; animat
   );
 }
 
-/** A long identifier: shortened on screen, complete when copied or read out. */
-export function Id({ value, kind, n = 6 }: { value: string; kind?: 'tx' | 'contract' | 'account'; n?: number }) {
+/** A long identifier: shortened on screen, complete when copied or read out. With a `kind` it links to the block explorer. Without one, pressing it copies the value. */
+export function Id({ value, kind, n = 6 }: { value: string; kind?: 'tx' | 'address'; n?: number }) {
   const { session } = useSession();
   const [copied, setCopied] = useState(false);
   const text = (
@@ -93,7 +94,7 @@ export function Id({ value, kind, n = 6 }: { value: string; kind?: 'tx' | 'contr
     return (
       <a
         className="link"
-        href={`https://stellar.expert/explorer/testnet/${kind}/${value}`}
+        href={`https://stellar.expert/explorer/testnet/${kind === 'tx' ? 'tx' : value.startsWith('C') ? 'contract' : 'account'}/${value}`}
         target="_blank"
         rel="noreferrer"
       >
@@ -190,9 +191,11 @@ export function Done({
   // Newer browsers return a promise here, and React would take whatever an effect returns for its clean-up.
   useEffect(() => {
     box.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // The button that was pressed is often gone by now, and the keyboard would start again at the top of the page.
+    if (document.activeElement === document.body) box.current?.focus({ preventScroll: true });
   }, [hash]);
   return (
-    <div ref={box}>
+    <div ref={box} tabIndex={-1}>
       <Notice tone="good">
         <span className="text-ink">
           {children}
@@ -204,9 +207,9 @@ export function Done({
           )}
         </span>
         {next && (
-          <a className="link mt-2 flex min-h-9 items-center font-semibold text-ink" href={next.href}>
+          <Link className="link mt-2 flex min-h-9 items-center font-semibold text-ink" href={next.href}>
             {next.text}
-          </a>
+          </Link>
         )}
       </Notice>
     </div>
@@ -307,8 +310,18 @@ export function useTask() {
       setBusy(undefined);
     }
   };
-  return { busy, error, refused, run, clear: () => setError(undefined) };
+  const clear = useCallback(() => setError(undefined), []);
+  return { busy, error, refused, run, clear };
 }
+
+/** Why the last step did not work. A contract's "no" and a silent network must not read alike. */
+export const TaskError = ({ task, className = '' }: { task: ReturnType<typeof useTask>; className?: string }) =>
+  task.error ? (
+    <p role="alert" className={`text-red ${className}`}>
+      {task.refused && 'Refused. '}
+      {task.error}
+    </p>
+  ) : null;
 
 /** Why a step of a trial page failed, and what to do about it. */
 export function Failed({ task, restart }: { task: ReturnType<typeof useTask>; restart: () => void }) {

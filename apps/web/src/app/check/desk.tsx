@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Mock, Notice, Spinner } from '@/components/ui';
-import { count, day, money } from '@/lib/format';
+import { count, dayInIndia, money } from '@/lib/format';
 import {
   type Answer,
   type Gap,
@@ -19,6 +19,7 @@ import {
   toCsv,
   unread,
 } from '@/lib/pile';
+import { testInvoice } from '@/lib/play';
 import { toHex } from '@pledge/sdk';
 import { signedIn } from '@/lib/qr';
 import { type Session, useSession } from '@/lib/session';
@@ -48,7 +49,7 @@ export function Desk({ sample }: { sample: string }) {
   const [over, setOver] = useState(false);
   const [text, setText] = useState('');
   const [all, setAll] = useState(false);
-  const [isSample, setIsSample] = useState(false);
+  const [sampling, setSampling] = useState(false);
   const ids = useRef(0);
   // A pile that was cleared must not fill up again from work still under way.
   const turn = useRef(0);
@@ -95,7 +96,7 @@ export function Desk({ sample }: { sample: string }) {
 
   /** Only the ones the register did not answer about. */
   const again = () => {
-    const these = rows.filter((r) => r.silent).map(({ id, source, token }) => ({ id, source, token }));
+    const these = rows.filter((r) => r.silent).map(({ id, source, token, sample }) => ({ id, source, token, sample }));
     setRows((r) => r.map((x) => these.find((t) => t.id === x.id) ?? x));
     void ask(these);
   };
@@ -139,6 +140,7 @@ export function Desk({ sample }: { sample: string }) {
     void put(codes.map((token, i) => ({ source: codes.length > 1 ? `Pasted ${i + 1}` : 'Pasted', token })));
   };
 
+  /** Seven invoices to try the page with: two made just now, the government's published one, and four that show a problem. */
   const addSample = async () => {
     const { free, taken } = session!.config.showcase!;
     const [h, p, s] = free.document.split('.') as [string, string, string];
@@ -147,17 +149,12 @@ export function Desk({ sample }: { sample: string }) {
       .replace(/\//g, '_')
       .replace(/=+$/, '');
     const mine = turn.current;
-    setIsSample(true);
-    const fresh = await fetch('/api/demo/invoice', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ country: 'IN', total: 1250.5 }),
-    }).then(
-      (r) => (r.ok ? (r.json() as Promise<{ document: string; twin?: string }>) : undefined),
-      () => undefined,
-    );
+    setSampling(true);
+    // Without the service, the other five still show what the page does.
+    const fresh = await testInvoice(1250.5).catch(() => undefined);
+    setSampling(false);
     if (mine !== turn.current) return;
-    await put([
+    const pile = [
       ...[fresh?.document, fresh?.twin].flatMap((token, i) =>
         token ? [{ source: `monday-0${7 + i}.pdf`, token }] : [],
       ),
@@ -166,7 +163,8 @@ export function Desk({ sample }: { sample: string }) {
       { source: 'monday-11-revised.pdf', token: [h, raised, s].join('.') },
       { source: 'tuesday-02.pdf', token: taken.document },
       { source: 'other-seller-19.pdf', token: free.document },
-    ]);
+    ];
+    await put(pile.map((r) => ({ ...r, sample: true })));
   };
 
   const clear = () => {
@@ -178,7 +176,6 @@ export function Desk({ sample }: { sample: string }) {
     setMessage(undefined);
     setOnly(undefined);
     setAll(false);
-    setIsSample(false);
   };
 
   const download = () => {
@@ -249,8 +246,8 @@ export function Desk({ sample }: { sample: string }) {
         </details>
         {session?.config.showcase && session.config.demo && rows.length === 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <button type="button" className="link min-h-11" onClick={() => void addSample()}>
-              No invoices at hand? Try a sample pile of seven
+            <button type="button" className="link min-h-11" disabled={sampling} onClick={() => void addSample()}>
+              {sampling ? 'Making the sample pile…' : 'No invoices at hand? Try a sample pile of seven'}
             </button>
             <Mock />
           </div>
@@ -275,7 +272,6 @@ export function Desk({ sample }: { sample: string }) {
                 <>
                   <Spinner />
                   Reading file {reading.done + 1} of {reading.of}
-                  {(reading.pages ?? 0) > 1 && `, page ${reading.page} of ${reading.pages}`}
                 </>
               ) : waiting ? (
                 <>
@@ -305,10 +301,16 @@ export function Desk({ sample }: { sample: string }) {
               </button>
             </div>
           </div>
-          {isSample && (
+          {/* Not in the heading, which is read out whenever it changes. */}
+          {(reading?.pages ?? 0) > 1 && (
+            <p className="mt-1 text-ink-2">
+              Page {reading!.page} of {reading!.pages}
+            </p>
+          )}
+          {rows.some((r) => r.sample) && (
             <p className="mt-3 max-w-[70ch] text-[0.95rem] text-ink-2">
-              <Mock /> The file names are made up. One invoice is the government&rsquo;s published sample. The others
-              carry a TEST key, and the register answers about them for real.
+              <Mock /> The seven sample files have made-up names. One is the government&rsquo;s published sample. The
+              others carry a TEST key, and the register answers about them for real.
             </p>
           )}
           {gaps.length > 0 && !reading && (
@@ -384,7 +386,7 @@ function Line({ row, a }: { row: Row; a: Answer | undefined }) {
         {invoice && (
           <>
             <p className="figure">{money(invoice.face, 'INR')}</p>
-            <p className="text-[0.9rem] text-ink-2">{day(invoice.issued)}</p>
+            <p className="text-[0.9rem] text-ink-2">{dayInIndia(invoice.issued)}</p>
           </>
         )}
       </div>

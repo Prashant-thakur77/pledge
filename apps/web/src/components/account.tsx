@@ -34,12 +34,18 @@ export function WithAccount({
   /** What happens on this page, in order; shown beside the account card until an account is open. */
   steps?: string[];
   seal?: string;
-  children: (s: Session, wallet: Wallet, account: { usdc: bigint; refresh: () => void }) => ReactNode;
+  children: (
+    s: Session,
+    wallet: Wallet,
+    account: {
+      /** Undefined until the network has answered: not knowing is not the same as having none. */ usdc?: bigint;
+      refresh: () => void;
+    },
+  ) => ReactNode;
 }) {
   const { session, error } = useSession();
   const task = useTask();
   const wallet = session?.wallets[desk];
-  /** Undefined until the network has answered: not knowing is not the same as having none. */
   const [usdc, setUsdc] = useState<bigint>();
   const refresh = useCallback(() => {
     if (session && wallet)
@@ -49,6 +55,12 @@ export function WithAccount({
     setUsdc(undefined);
     refresh();
   }, [refresh]);
+  const unknown = !!wallet && usdc === undefined;
+  useEffect(() => {
+    if (!unknown) return;
+    const again = setInterval(refresh, 5_000);
+    return () => clearInterval(again);
+  }, [unknown, refresh]);
 
   if (error)
     return (
@@ -168,7 +180,7 @@ export function WithAccount({
         <div className="sheet flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-3">
           <p>
             <span className="head block">{KINDS[wallet.kind]}</span>
-            <Id value={wallet.address} kind={wallet.address.startsWith('C') ? 'contract' : 'account'} />
+            <Id value={wallet.address} kind="address" />
           </p>
           <p>
             <span className="head block">Balance</span>
@@ -189,6 +201,11 @@ export function WithAccount({
             type="button"
             className="link ml-auto min-h-11"
             onClick={() => {
+              if (
+                wallet.kind === 'test' &&
+                !confirm('This browser forgets the test key, and nobody can reach the account without it. Go on?')
+              )
+                return;
               void session
                 .passkeys(desk)
                 .close()
@@ -206,7 +223,7 @@ export function WithAccount({
           </div>
         )}
       </div>
-      {children(session, wallet, { usdc: usdc ?? 0n, refresh })}
+      {children(session, wallet, { usdc, refresh })}
     </>
   );
 }
