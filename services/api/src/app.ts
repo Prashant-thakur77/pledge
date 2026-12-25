@@ -6,11 +6,11 @@ import { cors } from 'hono/cors';
 import { NoAnswer, address, codeOf, describeError, invoiceOf, invoke, readCall } from './chain.ts';
 import type { Context } from './context.ts';
 import { type Db, type Value, first } from './db.ts';
-import { GIFT, GIFTS_PER_DAY, demoBind, demoFund, demoInvoice, demoOffer, offersOver } from './demo.ts';
+import { GIFT, GIFTS_PER_DAY, demoBind, demoFund, demoInvoice, demoOffer, offersOver, requestsOver } from './demo.ts';
 import type { Event } from './fold.ts';
 import { type DetailedRow, type Late, markLoadTests, readLate, sync } from './indexer.ts';
 import { answer } from './paid.ts';
-import { COVER_CALLS, LENDER_CALLS, NOTE_CALLS, NOTES_CALLS, VAULT_CALLS, parseSubmission, refusedBy } from './relay.ts';
+import { COVER_CALLS, LENDER_CALLS, NOTE_CALLS, NOTES_CALLS, VAULT_CALLS, onItsWay, parseSubmission, refusedBy } from './relay.ts';
 
 /** How old the index may be before a reader waits for an update. */
 const FRESH_MS = 4_000;
@@ -23,6 +23,9 @@ const KEY = /^[0-9a-f]{64}$/;
 export const REFUSALS_PER_DAY = 500;
 const OPEN = [Status.Pledged, Status.PartiallyPaid, Status.Disputed];
 
+/** No invoice is due after this, in seconds. */
+const YEAR_2100 = 4_102_444_800;
+
 /** The day of an invoice in India. Brazilian keys only tell the month, which is read as its first day. */
 const dayOf = (r: DetailedRow) => (r.issued ? Math.floor((r.issued + 19_800) / 86_400) : undefined);
 
@@ -32,7 +35,9 @@ const dayOf = (r: DetailedRow) => (r.issued ? Math.floor((r.issued + 19_800) / 8
  */
 async function similar(db: Db, late: Late, r: DetailedRow) {
   const rows = await db.all<DetailedRow>(
-    'SELECT * FROM records WHERE seller = ? AND face = ? AND currency = ? AND key <> ? LIMIT 50', r.seller, r.face, r.currency, r.key);
+    // The likeliest first, because anybody can register many weak look-alikes.
+    'SELECT * FROM records WHERE seller = ? AND face = ? AND currency = ? AND key <> ? ORDER BY buyer_ref IS ? DESC, owner IS NULL LIMIT 50',
+    r.seller, r.face, r.currency, r.key, r.buyer_ref);
   const all = new Map([...rows, ...late.records.values()].map((o) => [o.key, late.records.get(o.key) ?? o]));
   return [...all.values()]
     .filter((o) => o.key !== r.key && o.seller === r.seller && o.face === r.face && o.currency === r.currency)
@@ -40,7 +45,9 @@ async function similar(db: Db, late: Late, r: DetailedRow) {
       const sameDay = o.buyer_ref !== null && o.buyer_ref === r.buyer_ref && dayOf(o) !== undefined && dayOf(o) === dayOf(r);
       const why = sameDay ? 'same_buyer_and_day' as const : o.level !== r.level ? 'other_proof' as const : undefined;
       return why ? [{ key: o.key, status: o.status, level: o.level, why }] : [];
-    }).slice(0, 5);
+    })
+    .sort((a, b) => Number(b.why === 'same_buyer_and_day') - Number(a.why === 'same_buyer_and_day') || Number(b.status > 0) - Number(a.status > 0))
+    .slice(0, 5);
 }
 
 /** What each state of an invoice means for someone who wants to finance it. */
@@ -65,10 +72,12 @@ export function network(ip: string): string {
 /** What a list was asked for. Words the service does not know make no difference, so they cannot make it read the table again. */
 interface Listing {
   limit: number; seller?: string; owner?: string; statuses: number[]; offered: boolean; visitors: boolean;
-  before?: string; buyer?: string; buyer_ref?: string;
+  /** Where to go on: many invoices can have the same time, so the last one seen counts too. */
+  before?: { time: string; key: string }; buyer?: string; buyer_ref?: string;
 }
 function listing(q: Record<string, string | undefined>): Listing {
-  if (q.before && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(q.before)) throw new TypeError('before is a time such as 2026-12-24T10:00:00Z');
+  const before = q.before ? /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z)(?:,([0-9a-f]{64}))?$/.exec(q.before) : undefined;
+  if (before === null) throw new TypeError('before is a time such as 2026-12-24T10:00:00Z, and may name the last invoice seen: 2026-12-24T10:00:00Z,<key>');
   const known = Object.values(Status) as (string | number)[];
   return {
     limit: Math.min(Math.max(Math.trunc(Number(q.limit)) || 25, 1), 100),
@@ -76,9 +85,11 @@ function listing(q: Record<string, string | undefined>): Listing {
     // A state that does not exist still asks for something: nothing has it.
     statuses: q.status ? [...new Set(q.status.split(',').map(Number).map((n) => (known.includes(n) ? n : -1)))].sort() : [],
     offered: Boolean(q.offered), visitors: Boolean(q.visitors),
-    before: q.before || undefined, buyer: q.buyer || undefined, buyer_ref: q.buyer ? q.buyer_ref || undefined : undefined,
+    before: before && { time: before[1]!, key: before[2] ?? '' }, buyer: q.buyer || undefined, buyer_ref: q.buyer ? q.buyer_ref || undefined : undefined,
   };
 }
+/** Whether `a` comes later than `b`, and so before it in a list. */
+const after = (a: { time: string; key: string }, b: { time: string; key: string }) => a.time > b.time || (a.time === b.time && a.key > b.key);
 const nameOf = (l: Listing) => `records ${JSON.stringify(l)}`;
 
 /** Lets work finish after the answer is sent. Only Workers have to be asked. */
@@ -146,6 +157,8 @@ export function createApp(make: Make) {
   async function fresh(c: HttpContext, wait = true): Promise<Context & { late: Late; changed: string | undefined }> {
     const ctx = make(c);
     const last = await first<{ v: string }>(ctx.db, "SELECT v FROM meta WHERE k = 'synced_at'");
+    // Another copy of the service has stored the ledger since, so what this one could not store is old.
+    if (late && Number(last?.v ?? 0) > late.at) late = undefined;
     if (Date.now() - Number(last?.v ?? 0) > FRESH_MS) {
       // Old data is better than none when the RPC is down.
       const { db, rpc, deployment: { registry, ledger, load_test_sellers } } = ctx;
@@ -211,8 +224,9 @@ export function createApp(make: Make) {
       return c.json(remember(c, 'stats', saved!.changed, saved!.body) as object);
     }
     // One pass over the table. Amounts stay text, because they can be wider than SQLite's integers.
+    // An advance paid elsewhere is only what the financier says, so it does not count as money.
     const groups = await db.all<{ level: number; status: number; test_key: number; load: number; seller: string; token: string | null; financed: number; n: number; advance: string; paid: string }>(
-      `SELECT level, status, test_key, load, seller, token, owner IS NOT NULL AS financed, count(*) AS n, group_concat(advance) AS advance, group_concat(paid) AS paid
+      `SELECT level, status, test_key, load, seller, token, owner IS NOT NULL AS financed, count(*) AS n, group_concat(iif(external, '0', advance)) AS advance, group_concat(paid) AS paid
        FROM records GROUP BY level, status, test_key, load, seller, token, financed`);
     const blocked = await db.all<{ code: ErrorCode; n: number }>('SELECT code, count(*) AS n FROM blocked GROUP BY code ORDER BY n DESC');
     const genuine = await db.all<{ key: string }>(`SELECT key FROM records WHERE level = ${Level.GovSigned} AND test_key = 0 ORDER BY registered_at LIMIT 3`);
@@ -262,7 +276,7 @@ export function createApp(make: Make) {
     if (seller) match('seller = ?', seller);
     if (owner) match('owner = ?', owner);
     if (offered) match(`${only}offered = 1`);
-    if (before) match('registered_at < ?', before);
+    if (before) match('(registered_at, key) < (?, ?)', before.time, before.key);
     // A buyer is named by a tax identifier linked to the account, or by the account itself.
     const buyers = buyer ? [buyer_ref, ...(await db.all<{ id: string }>('SELECT id FROM bindings WHERE account = ?', buyer)).map((b) => b.id),
       ...late.events.filter((e) => e.type === 'bound' && e.data.account === buyer).map((e) => e.data.id as string)] : undefined;
@@ -271,14 +285,14 @@ export function createApp(make: Make) {
     const lists = !statuses.length ? [undefined] : one ? [statuses] : statuses.map((s) => [s]);
     const rows = (await Promise.all(lists.map((states) => {
       const all = states ? [...where, `${only}status IN (${states.map(() => '?').join()})`] : where;
-      return db.all<DetailedRow>(`SELECT * FROM records ${all.length ? `WHERE ${all.join(' AND ')}` : ''} ORDER BY registered_at DESC LIMIT ?`,
+      return db.all<DetailedRow>(`SELECT * FROM records ${all.length ? `WHERE ${all.join(' AND ')}` : ''} ORDER BY registered_at DESC, key DESC LIMIT ?`,
         ...args, ...(states ?? []), limit);
     }))).flat();
     const wanted = (r: DetailedRow) => (!seller || r.seller === seller) && (!owner || r.owner === owner)
       && (!statuses.length || statuses.includes(r.status)) && (!offered || r.offered === 1)
-      && !(visitors && deployment.load_test_sellers?.includes(r.seller)) && (!before || r.registered_at < before) && (!buyers || buyers.includes(r.buyer_ref ?? undefined));
+      && !(visitors && deployment.load_test_sellers?.includes(r.seller)) && (!before || after(before, { time: r.registered_at, key: r.key })) && (!buyers || buyers.includes(r.buyer_ref ?? undefined));
     const records = [...[...late.records.values()].filter(wanted), ...rows.filter((r) => !late.records.has(r.key))]
-      .sort((a, b) => (a.registered_at < b.registered_at ? 1 : -1)).slice(0, limit);
+      .sort((a, b) => (after({ time: a.registered_at, key: a.key }, { time: b.registered_at, key: b.key }) ? -1 : 1)).slice(0, limit);
     if (changed !== undefined) remember(c, name, changed, { records });
     return c.json({ records });
   }));
@@ -445,7 +459,7 @@ export function createApp(make: Make) {
 
   app.get('/api/ack-requests', limited('read'), async (c) => {
     const rows = await make(c).db.all<{ id: string; at: string; seller: string; claim: string }>(
-      'SELECT id, at, seller, claim FROM ack_requests WHERE buyer = ? ORDER BY at DESC LIMIT 50', c.req.query('buyer') ?? '');
+      'SELECT id, at, seller, claim FROM ack_requests WHERE buyer = ? ORDER BY at DESC LIMIT 200', c.req.query('buyer') ?? '');
     return c.json({ requests: rows.map((r) => ({ ...r, claim: JSON.parse(r.claim) })) });
   });
 
@@ -454,8 +468,9 @@ export function createApp(make: Make) {
     const { buyer, seller, invoice_ref, face, currency, due } = body;
     const account = (a: unknown) => typeof a === 'string' && (StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a));
     const ok = account(buyer) && account(seller) && KEY.test(String(invoice_ref)) && /^[1-9]\d{0,17}$/.test(String(face))
-      && /^[A-Z]{3}$/.test(String(currency)) && Number.isSafeInteger(due);
+      && /^[A-Z]{3}$/.test(String(currency)) && Number.isSafeInteger(due) && Number(due) > 0 && Number(due) < YEAR_2100;
     if (!ok) return c.json({ error: 'The request is incomplete.' }, 400);
+    if (await requestsOver(make(c).db, visitor(c))) return c.json({ error: 'Your network address has sent its share of requests for today.' }, 429);
     const claim = JSON.stringify({ seller, invoice_ref, face: String(face), currency, due });
     const id = createHash('sha256').update(`${buyer}${claim}`).digest('hex');
     await make(c).db.batch([['INSERT OR IGNORE INTO ack_requests VALUES (?, ?, ?, ?, ?)',
@@ -490,7 +505,7 @@ export function createApp(make: Make) {
     const target = readCall(call.func);
     if (refused && target && NOTE_CALLS.has(target.fn) && call.auth.length && await isNote(target.contract)) refused = undefined;
     if (refused) return c.json({ success: false, error: refused }, 403);
-    const result = await outlive(c, relay(call));
+    const result = onItsWay(await outlive(c, relay(call)));
     return c.json(result, result.success ? 200 : 422);
   });
 

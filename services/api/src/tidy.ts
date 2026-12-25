@@ -5,7 +5,7 @@
 import { xdr } from '@stellar/stellar-sdk';
 import { Status } from '@pledge/sdk';
 import { type Chain, invoke } from './chain.ts';
-import type { Db } from './db.ts';
+import { type Db, first } from './db.ts';
 import type { Relay } from './relay.ts';
 
 const DAY = 86_400;
@@ -29,13 +29,15 @@ export async function tidy(
   { now = Math.floor(Date.now() / 1000), limit = 3 }: { now?: number; limit?: number } = {},
 ): Promise<Tidied> {
   const done: Tidied = { ended: [], settled: [], failed: [] };
+  // Counted, not read from the clock: in some hours another job takes the run.
+  const run = Number((await first<{ v: string }>(db, "INSERT INTO meta VALUES ('tidy_run', '1') ON CONFLICT (k) DO UPDATE SET v = v + 1 RETURNING v"))!.v);
   /** Invoices of `owner` on which the contract still counts another debt than the register shows. */
   const paidSince = async (owner: string, counted: (key: xdr.ScVal) => Promise<bigint | undefined>) => {
     const all = await db.all<{ key: string; status: number; owed: string; paid: string }>(
       `SELECT key, status, owed, paid FROM records WHERE owner = ? AND status IN (${[Status.PartiallyPaid, ...CLOSED].join()})
        ORDER BY last_event DESC LIMIT 1000`, owner);
     const older = all.slice(NEWEST);
-    const turn = Math.floor(now / 3_600) % Math.max(Math.ceil(older.length / IN_TURN), 1) * IN_TURN;
+    const turn = run % Math.max(Math.ceil(older.length / IN_TURN), 1) * IN_TURN;
     const rows = [...all.slice(0, NEWEST), ...older.slice(turn, turn + IN_TURN)];
     const debts = await Promise.all(rows.map((r) => counted(bytes(r.key))));
     return rows.filter((r, i) => debts[i] !== undefined && debts[i] !== (CLOSED.has(r.status) ? 0n : BigInt(r.owed) - BigInt(r.paid)))

@@ -67,7 +67,8 @@ describe('the list of invoices', () => {
       plans.length = 0;
       await a.request(`/api/records?${path}&limit=100`);
       expect(plans.join(), path).toMatch(/SEARCH records|records_offered/);
-      expect(plans.join(), path).not.toMatch(/SCAN records USING INDEX records_by_age|TEMP B-TREE/);
+      // Only the invoices of one and the same second may need sorting.
+      expect(plans.join(), path).not.toMatch(/SCAN records USING INDEX records_by_age|TEMP B-TREE FOR (?!LAST TERM)/);
       if (path.startsWith('visitors')) expect(plans.join(), path).toMatch(/load=\?/);
     }
     const { records } = await (await a.request('/api/records?visitors=1&limit=100')).json() as { records: { seller: string }[] };
@@ -99,7 +100,7 @@ describe('gifts of test money', () => {
     signed: async (func: unknown) => ({ func, auth: [] }),
     read: async (func: xdr.HostFunction) => (JSON.stringify(readCall(func)!.args[0]) === JSON.stringify(address(treasury.publicKey())) ? held : balance),
     server: { getContractData: async (id: string) => {
-      if (id !== passkey) throw new Error('not found');
+      if (id !== passkey) throw { code: 404, message: 'Contract data not found' }; // As the network's library does.
       return { val: { type: 'contractData', contractData: { val: { type: 'scvContractInstance', instance: {
         executable: { type: 'contractExecutableWasm', wasmHash: { value: Buffer.from(deployment.smart_account.wasm_hash, 'hex') } } } } } } };
     } },

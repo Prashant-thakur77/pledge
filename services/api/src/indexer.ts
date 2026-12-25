@@ -79,7 +79,7 @@ export async function readLate(db: Db, rpc: Rpc, contract: string, maxPages = 3)
     events,
     records: new Map(rows.map((r) => {
       const d = found.get(r.key);
-      return [r.key, { ...r, buyer_ref: (d?.buyer_ref as string) ?? null, issued: d ? Number(d.issued) : null, due: d ? Number(d.due) : null }];
+      return [r.key, { ...r, buyer_ref: (d?.buyer_ref as string) ?? null, issued: d ? Number(d.issued) : null, due: d ? dueOf(d.due) : null }];
     })),
   };
 }
@@ -103,7 +103,7 @@ async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor
   const statements: Statement[] = [];
   if (events.length > 0) {
     // Tells the service that answers built from the invoice table are out of date.
-    statements.push(["INSERT INTO meta VALUES ('changed', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", events.at(-1)!.id]);
+    statements.push(["INSERT INTO meta VALUES ('changed', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE excluded.v > meta.v", events.at(-1)!.id]);
     statements.push([
       `INSERT OR IGNORE INTO events SELECT ${each(['id', 'type', 'key', 'tx', 'ledger', 'at', 'data'])} FROM json_each(?)`,
       JSON.stringify(events.map((e) => ({ ...e, data: JSON.stringify(e.data) }))),
@@ -133,10 +133,14 @@ async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor
     ["INSERT INTO meta VALUES ('synced_at', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", String(Date.now())],
   );
   await db.batch(statements);
-  if (events.some((e) => e.type === 'registered')) await addDetails(db, rpc, contract);
+  await addDetails(db, rpc, contract);
 }
 
-/** Adds what the events leave out: the buyer and the dates. */
+/** The latest time that JavaScript can write as a date. The contract takes any due date up to 2^64 seconds. */
+const LAST_DATE = 8_640_000_000_000;
+const dueOf = (due: unknown) => Math.min(Number(due), LAST_DATE);
+
+/** Adds what the events leave out: the buyer and the dates. Also for older invoices, when the network did not give them before. */
 async function addDetails(db: Db, rpc: Rpc, contract: string) {
   const missing = await db.all<{ key: string }>('SELECT key FROM records WHERE buyer_ref IS NULL LIMIT 100');
   const records = await rpc.records(contract, missing.map((r) => r.key));
@@ -145,6 +149,6 @@ async function addDetails(db: Db, rpc: Rpc, contract: string) {
     `UPDATE records SET buyer_ref = d.value ->> 'buyer_ref', issued = d.value ->> 'issued', due = d.value ->> 'due'
      FROM json_each(?) AS d WHERE records.key = d.value ->> 'key'`,
     JSON.stringify([...records.values()].map(({ key, buyer_ref, issued, due }) =>
-      ({ key, buyer_ref, issued: Number(issued), due: Number(due) }))),
+      ({ key, buyer_ref, issued: Number(issued), due: dueOf(due) }))),
   ]]);
 }

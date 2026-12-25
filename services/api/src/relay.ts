@@ -6,8 +6,13 @@ import { meaningOf, toHex, tokenMeaning } from '@pledge/sdk';
 import { type Chain, type Submission, readCall, signerOf } from './chain.ts';
 
 /** `refused` means that the network ran the call and it failed, so sending it again unchanged is no use.
- * `earlier` means that its approval had already been used: another relayer got it through and could not say so. */
-export type RelayResult = { success: true; hash: string; status: string } | { success: false; error: string; code?: number; refused?: true; earlier?: true };
+ * `earlier` means that its approval had already been used: another relayer got it through and could not say so.
+ * `sent` is a transaction that no ledger had taken in time. It may still go through. */
+export type RelayResult = { success: true; hash: string; status: string } | { success: false; error: string; code?: number; refused?: true; earlier?: true; sent?: string };
+
+/** What to tell somebody who can watch the transaction for themselves: one that may still go through has not failed. */
+export const onItsWay = (result: RelayResult): RelayResult =>
+  (!result.success && result.sent ? { success: true, hash: result.sent, status: 'on its way' } : result);
 export type Relay = (call: Submission) => Promise<RelayResult>;
 
 export interface RelayPolicy {
@@ -144,6 +149,7 @@ export function sponsorRelay(chain: Chain, sponsor: Keypair): Relay {
       const sent = await chain.server.sendTransaction(tx);
       if (sent.status !== 'PENDING') return failure(`not accepted: ${sent.status}`, call.func);
       const done = await chain.server.pollTransaction(sent.hash, { attempts: 60 });
+      if (done.status === 'NOT_FOUND') return { success: false, error: 'The network has not confirmed this call yet. It may still go through.', sent: sent.hash };
       return done.status === 'SUCCESS'
         ? { success: true, hash: sent.hash, status: 'confirmed' }
         : failure(`${done.status}: ${sent.hash}`, call.func);

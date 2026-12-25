@@ -8,7 +8,7 @@ import { testGstin, testQr } from '../../../scripts/lib/invoices.ts';
 import { address, codeOf, i128, invoke, readCall, signerOf, type Submission } from './chain.ts';
 import type { Context } from './context.ts';
 import { type Db, type Statement, first } from './db.ts';
-import type { RelayResult } from './relay.ts';
+import { type RelayResult, onItsWay } from './relay.ts';
 
 /** Enough for several demo invoices, which are worth about 10 USDC each. */
 export const GIFT = 25_0000000n;
@@ -18,6 +18,8 @@ export const GIFTS_PER_VISITOR = 40;
 /** Demo offers. The cover pool's demo and the desks ask for one at a time. */
 export const OFFERS_PER_VISITOR = 40;
 export const OFFERS_PER_DAY = 400;
+/** Requests to buyers from one network address in a day. A buyer's list shows the newest two hundred. */
+export const REQUESTS_PER_VISITOR = 30;
 /** While the database cannot note a gift, the treasury gives only what it holds above this. */
 export const KEEP_BACK = 10_000_0000000n;
 
@@ -72,11 +74,14 @@ export async function demoBind(ctx: Context, call: Submission, identifier: strin
   if (!demo || bind?.contract !== deployment.registry || bind.fn !== 'bind') {
     return { success: false, error: 'This is not a link request.' };
   }
-  const [, jurisdiction, id] = bind.args.map((a) => scValToNative(a) as unknown);
+  // A number here would become the length of an array, and could take all the memory there is.
+  const hash = bind.args[2];
+  if (hash?.type !== 'scvBytes' || hash.bytes.value.length !== 32) return { success: false, error: 'This is not a link request.' };
+  const jurisdiction = scValToNative(bind.args[1]!) as unknown;
   if (!isMadeUp(Number(jurisdiction), identifier)) {
     return { success: false, error: 'The demo only links made-up identifiers, to protect real companies.' };
   }
-  if (toHex(identifierHash(fromHex(deployment.id_salt), identifier)) !== toHex(new Uint8Array(id as Uint8Array))) {
+  if (toHex(identifierHash(fromHex(deployment.id_salt), identifier)) !== toHex(hash.bytes.value)) {
     return { success: false, error: 'The identifier does not match the request.' };
   }
   const binder = demo.binder.publicKey();
@@ -88,7 +93,7 @@ export async function demoBind(ctx: Context, call: Submission, identifier: strin
     if (!exact) throw new TypeError('The binder was asked to approve something else.');
     return chain.sign(entry, demo.binder);
   }));
-  return ctx.relay({ func: call.func, auth });
+  return onItsWay(await ctx.relay({ func: call.func, auth }));
 }
 
 /** Seconds until an invoice offered with `soon` falls due: long enough to finance and insure it, short enough to see a cover claim. */
@@ -107,7 +112,7 @@ export async function demoOffer(ctx: Context, { soon = false, only }: { soon?: b
   const days = (n: number) => nativeToScVal(BigInt(now + n * 86_400), { type: 'u64' });
   const due = soon ? now + SOON : now + 60 * 86_400;
   const evidence = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('IndiaQr'), xdr.ScVal.scvBytes(Buffer.from(document))]);
-  const registered = await relay(await chain.signed(invoke(deployment.registry, 'register', seller, evidence, nativeToScVal(BigInt(due), { type: 'u64' })), demo.seller));
+  const registered = onItsWay(await relay(await chain.signed(invoke(deployment.registry, 'register', seller, evidence, nativeToScVal(BigInt(due), { type: 'u64' })), demo.seller)));
   if (!registered.success) return registered;
   // The relay may answer before the ledger closes.
   await chain.server.pollTransaction(registered.hash, { attempts: 20 });
@@ -115,8 +120,8 @@ export async function demoOffer(ctx: Context, { soon = false, only }: { soon?: b
   const ask = xdr.ScVal.scvMap([
     ['expires', days(30)], ['financier', only ? address(only) : xdr.ScVal.scvVoid()], ['min_advance', i128(1n)], ['token', address(deployment.tokens.USDC)],
   ].map(([name, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name as string), val: val as xdr.ScVal })));
-  const offered = await relay(await chain.signed(
-    invoke(deployment.registry, 'ask', seller, xdr.ScVal.scvBytes(Buffer.from(key)), ask), demo.seller));
+  const offered = onItsWay(await relay(await chain.signed(
+    invoke(deployment.registry, 'ask', seller, xdr.ScVal.scvBytes(Buffer.from(key)), ask), demo.seller)));
   return { ...offered, key: toHex(key), seller: demo.seller.publicKey(), document, due };
 }
 
@@ -161,6 +166,12 @@ export async function offersOver(db: Db, visitor: string): Promise<string | unde
   return undefined;
 }
 
+/** Whether this visitor has asked buyers for enough today. Nobody signs a request, so it must not be cheap to fill a buyer's list. */
+export const requestsOver = async (db: Db, visitor: string): Promise<boolean> => {
+  const day = new Date().toISOString().slice(0, 10);
+  return !(await countOne(db, nameToday(`requests ${visitor}`, day), day, REQUESTS_PER_VISITOR));
+};
+
 /** Gives an account test money, once. */
 export async function demoFund(ctx: Context, account: string, visitor = 'local'): Promise<RelayResult> {
   const { db, demo, chain, deployment } = ctx;
@@ -178,7 +189,7 @@ export async function demoFund(ctx: Context, account: string, visitor = 'local')
     // Without a note of earlier gifts, only an empty account may have one, and the treasury keeps a reserve.
     if (!note && await holds(account) > 0n) return { success: false, error: 'This account already has test money.' };
     if (!note && await holds(demo.treasury.publicKey()) - GIFT < KEEP_BACK) return { success: false, error: 'The demo treasury is empty for today.' };
-    result = await ctx.relay(await chain.signed(invoke(USDC, 'transfer', address(demo.treasury.publicKey()), address(account), i128(GIFT)), demo.treasury));
+    result = onItsWay(await ctx.relay(await chain.signed(invoke(USDC, 'transfer', address(demo.treasury.publicKey()), address(account), i128(GIFT)), demo.treasury)));
   } catch (e) {
     result = { success: false, error: e instanceof Error ? e.message.split('\n')[0]! : String(e) };
   }

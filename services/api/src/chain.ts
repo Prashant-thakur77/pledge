@@ -115,10 +115,13 @@ export function invoiceOf({ args }: Call): string | null {
 export const describeError = (code: ErrorCode) => ({ code, name: ERRORS[code][0], message: ERRORS[code][1] });
 
 const codes = new Map<string, string | null>();
-/** The hash of the code a contract runs, as hex, or null if it runs none or does not exist. Kept once known. */
+/** The hash of the code a contract runs, as hex, or null if it runs none or does not exist. Kept once known. Throws when the network does not say. */
 export async function codeOf(chain: Pick<Chain, 'server'>, contract: string): Promise<string | null> {
   if (codes.has(contract)) return codes.get(contract)!;
-  const entry = await chain.server.getContractData(contract, xdr.ScVal.scvLedgerKeyContractInstance(), rpc.Durability.Persistent).catch(() => undefined);
+  const entry = await chain.server.getContractData(contract, xdr.ScVal.scvLedgerKeyContractInstance(), rpc.Durability.Persistent).catch((e: { code?: number }) => {
+    if (e.code === 404) return undefined;
+    throw new NoAnswer(e instanceof Error ? e.message : String(e));
+  });
   const data = entry?.val.type === 'contractData' ? entry.val.contractData.val : undefined;
   const exe = data?.type === 'scvContractInstance' ? data.instance.executable : undefined;
   const code = exe?.type === 'contractExecutableWasm' ? toHex(exe.wasmHash.value) : null;
