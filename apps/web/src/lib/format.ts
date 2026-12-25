@@ -12,8 +12,12 @@ export function amount(units: bigint | string, decimals = 7, places = 2): string
 export const thousandths = (units: bigint) => units - (units % 10_000n);
 /** Writes a limit in hundredths, cut off so that the written number itself is allowed. */
 export const atMost = (units: bigint | string) => amount((BigInt(units) / 100_000n) * 100_000n);
-/** Writes a price to pay in hundredths, rounded up so that nobody is charged more than they read. */
-export const cost = (units: bigint | string) => amount(((BigInt(units) + 99_999n) / 100_000n) * 100_000n);
+/** Writes a price to pay, rounded up so that nobody is charged more than they read. Below one unit in ten-thousandths, so that the reader can check the rate. */
+export function cost(units: bigint | string): string {
+  const n = BigInt(units);
+  const [step, places] = n > 0n && n < 10_000_000n ? [1_000n, 4] : [100_000n, 2];
+  return amount(((n + step - 1n) / step) * step, 7, places);
+}
 /** Cuts an amount to whole hundredths where that takes off less than a quarter of a percent, so that what people read is what they pay. */
 export const tidy = (units: bigint) => ((units % 100_000n) * 400n <= units ? units - (units % 100_000n) : units);
 export const money = (units: bigint | string, currency: string) => `${amount(units, 2)} ${currency}`;

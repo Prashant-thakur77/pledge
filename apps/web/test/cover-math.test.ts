@@ -27,7 +27,8 @@ describe('the premium, worked out as the cover pool does', () => {
     expect(price(r, 1n, 0n, none)).toMatchObject({ covered: 0n, premium: 0n });
   });
   it('shows a price to pay that is never below the charge', () => {
-    expect([cost(1_798_200n), cost(1_800_000n), cost(1n), cost(0n)]).toEqual(['0.18', '0.18', '0.01', '0.00']);
+    expect([cost(1_798_200n), cost(1_800_000n), cost(804_000n), cost(1n), cost(0n)]).toEqual(['0.1799', '0.1800', '0.0804', '0.0001', '0.00']);
+    expect([cost(10_000_000n), cost(12_300_001n)]).toEqual(['1.00', '1.24']);
   });
   it('writes every unit it has', () => {
     expect(exact(2_247_750n)).toBe('0.224775');
