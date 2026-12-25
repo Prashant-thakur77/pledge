@@ -143,7 +143,7 @@ export function TaskButton({ task, name, busyText, onRun, className = 'btn', dis
 export function PageHead({ title, children }: { title: string; children: ReactNode }) {
   return (
     <header className="wrap pt-14 pb-8 md:pt-20">
-      <h1 className="max-w-[16ch]">{title}</h1>
+      <h1 className="max-w-[10.1em]">{title}</h1>
       <div className="mt-5 max-w-[62ch] text-lg text-ink-2">{children}</div>
     </header>
   );

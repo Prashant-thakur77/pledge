@@ -3,13 +3,18 @@
 @import '@fontsource-variable/martian-mono';
 @import '@fontsource-variable/bodoni-moda/opsz.css';
 
+/* Until our own fonts arrive, common ones stand in for them at the same width, so that no line breaks anew. */
+@font-face { font-family: 'Display stand-in'; src: local('Times New Roman'), local('Liberation Serif'); size-adjust: 115.5%; }
+@font-face { font-family: 'Display stand-in on phones'; src: local('Noto Serif'), local('NotoSerif'); size-adjust: 97.6%; }
+@font-face { font-family: 'Text stand-in'; src: local('Arial'), local('Liberation Sans'); size-adjust: 99.2%; }
+
 /* Stamp paper: warm laid paper, lamp-black ink, engraved rose and teal for the seals.
    One colour, one meaning: green is an invoice that is taken, red is a refusal,
    teal is a check that passed. The khata red belongs to the fraud chapter only. */
 @theme {
-  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', 'Text stand-in', system-ui, sans-serif;
   --font-mono: 'Martian Mono Variable', ui-monospace, monospace;
-  --font-display: 'Bodoni Moda Variable', 'Bodoni 72', Didot, serif;
+  --font-display: 'Bodoni Moda Variable', 'Bodoni 72', Didot, 'Display stand-in', 'Display stand-in on phones', serif;
   --color-paper: #f6f2ea;
   --color-sheet: #fdfbf6;
   --color-inset: #ece5d8;
