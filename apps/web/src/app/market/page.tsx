@@ -104,6 +104,11 @@ export default function Market() {
             {gc.since_the_start_usd_million.september_2025} to {gc.since_the_start_usd_million.september_2026} million
             US dollars. Its lenders are few enough to talk to one by one. None of them uses PLEDGE yet.
           </p>
+          <p className="mt-5 max-w-[48ch] text-ink-2">
+            Banks in Singapore built{' '}
+            {src('https://abs.org.sg/docs/library/tfr-faqs-12sep23.pdf', 'a registry of their own')} to find trades that
+            two of them finance. It answers the banks that take part there, and not a lender in the next country.
+          </p>
         </div>
         <div className="min-w-0">
           <div className="sheet scrolls overflow-x-auto" tabIndex={0} role="region" aria-label="Lenders by country">

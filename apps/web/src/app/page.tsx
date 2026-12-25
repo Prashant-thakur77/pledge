@@ -318,8 +318,8 @@ export default function Home() {
           </div>
         </div>
         <p className="lead mt-10 max-w-[60ch] text-ink-2">
-          Those registers are written after the sale. This one is written before the money moves, and a lender abroad
-          can use it. The signature check works for the first lender that does, before any other joins.{' '}
+          India&rsquo;s registry is written after the sale. This one is written before the money moves, and a lender
+          abroad can use it. The signature check works for the first lender that does, before any other joins.{' '}
           <Link className="link text-ink" href="/market">
             Who needs this, and why they would join first
           </Link>

@@ -31,7 +31,7 @@ No government signs invoices in the United States, so there the buyer's own sign
 factors would have asked for an invoice that the buyer confirmed. The buyer confirms one invoice number at one amount, and
 the register takes it once. It would not have helped a factor who bought without asking.
 
-## Shared lists exist, and they answer after the sale
+## Shared lists exist
 
 - **India.** [Every factor](https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf)
   has to register what it buys with a central registry. Since January 2022 the licensed platforms file there for the factors, within
@@ -42,18 +42,24 @@ the register takes it once. It would not have helped a factor who bought without
   The company that runs that check sells it to other lenders too; a state-owned lender
   [started using it in 2026](https://thepaypers.com/fintech/news/sidbi-deploys-monetagos-secure-financing-for-msme-loans).
   It helps the lenders who sign up to it.
+- **Singapore.** Banks there built [a shared registry](https://abs.org.sg/docs/library/tfr-faqs-12sep23.pdf) to find trades that more than one of them
+  finances. A bank asks it when a customer applies. It answers the participating banks in Singapore, for transactions above a set amount.
 - **Brazil.** Registered electronic invoices become mandatory for credit
   [in phases from mid-2027](https://www.infomoney.com.br/business/duplicata-escritural-promete-destravar-r-11-trilhoes-em-credito-empresarial/),
   starting with large companies.
 
 So the idea of a shared list is not new, and the people who know this trade best already use one. A lender in India should search the
-central registry too, because that is where the other factors file. What is different here is when the answer comes, and who may use it.
+central registry too, because that is where the other factors file. What is different here is that the answer and the payment can be one step, and
+that any lender may use it.
 
 **A filing is made after the sale, and the days in between are the gap.** A committee of India's central bank wrote in 2019 that filing an invoice took
 [about 30 days](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924) (section 7.6), and that it could be financed twice in that time.
 The ten days of 2022 made the gap smaller. A filing shows who bought an invoice, and does not stop a second lender from paying for it meanwhile.
 In this register the second lender is refused before its money moves. A lender who pays in USDC checks and pays in one transaction. A lender who pays
-by bank takes the invoice first, and pays after that. None of the registers above works that way, as far as we found, and we found no way for a smart contract
+by bank takes the invoice first, and pays after that.
+
+**A question and a payment are two steps.** The registry in Singapore and the private checks can answer before a lender pays, and that is much better than a
+filing. The lender still pays afterwards, in another system. As far as we found, none of them makes the answer part of the payment, and we found no way for a smart contract
 to ask them. If you know of one, [please tell us](https://github.com/Prashant-thakur77/pledge/issues).
 
 **A shared list has to keep customers private.** The same platforms shared a list in 2018 only after it could not show one of them
@@ -81,7 +87,8 @@ lenders from other countries finance trade invoices. The regulator publishes how
 Seven of the eleven are from abroad, and 93% of the money was theirs. The platforms count 228 exporters and 187 importers. Everything financed there
 since the start grew from 73.91 to 147.49 million US dollars in a year. That is a small market. It is a good first one for four reasons:
 
-- The lenders sit in five countries, and each has only its own books.
+- The lenders sit in five countries, and each has only its own books. In Singapore, where four of them are from, the banks found this risk
+  large enough to build [a registry of their own](#shared-lists-exist). It covers the banks that take part there.
 - They are few enough to talk to one by one.
 - India's tax authority signs [the business and export invoices](https://tallysolutions.com/accounting/e-invoicing-rules-in-india/) of most companies with more than
   Rs 5 crore of yearly sales, so the first lender can check a signature without asking anyone else to join.

@@ -56,7 +56,7 @@ pay.
 | Question | Where to look | What is missing |
 |---|---|---|
 | Does it work? | Play [/twice](https://pledge.prashantthakur.dev/twice): your own sales and your own refusal are transactions that you can open. `pnpm verify` compares testnet with this repository | It runs on testnet, with [these parts simulated](#what-is-simulated) |
-| What is new? | The contract checks a government's RSA-2048 signature itself ([`rs256.rs`](contracts/crypto/src/rs256.rs)), and the payment is what takes the invoice ([`lib.rs`](contracts/registry/src/lib.rs)) | A shared list is not new. [India's platforms have one](docs/market.md#shared-lists-exist-and-they-answer-after-the-sale) |
+| What is new? | The contract checks a government's RSA-2048 signature itself ([`rs256.rs`](contracts/crypto/src/rs256.rs)), and the payment is what takes the invoice ([`lib.rs`](contracts/registry/src/lib.rs)) | A shared list is not new. [India's platforms have one](docs/market.md#shared-lists-exist) |
 | Who needs it? | [Lenders abroad who finance exporters in India](https://pledge.prashantthakur.dev/market): seven were active from July to September 2026, by the regulator's count. One of them can [check its own pile](https://pledge.prashantthakur.dev/check) today, alone | Nobody outside this project uses it yet. A signed export invoice [does not name the buyer](docs/market.md#what-does-not-fit-yet), and a register needs [a second lender](docs/market.md#what-would-stop-it) |
 | Is the code sound? | [Tests and what they found](#check-our-claims), [invariants](docs/invariants.md), [threat model](docs/threat-model.md) | No audit. This project holds every governing key on testnet |
 
@@ -118,11 +118,12 @@ Each row is a transaction on testnet. The invoice is synthetic and signed with a
 A lender who is handed an invoice has to know two things before paying: is it real, and has someone already bought it?
 
 In India every factor must file what it buys in a central registry, and
-[anyone may search it for a fee](docs/market.md#shared-lists-exist-and-they-answer-after-the-sale). But a filing comes after the sale. In 2019 a
+[anyone may search it for a fee](docs/market.md#shared-lists-exist). But a filing comes after the sale. In 2019 a
 committee of the country's central bank found that it took [about 30 days](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924),
 in which an invoice could be financed twice. Since 2022 the licensed platforms have
 [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0). Private services compare invoices too, for the lenders who sign
-up to them. Brazil makes registered invoices mandatory for credit in phases from mid-2027.
+up to them. Banks in Singapore built [a registry against double financing](https://abs.org.sg/docs/library/tfr-faqs-12sep23.pdf), for the banks
+that take part. Brazil makes registered invoices mandatory for credit in phases from mid-2027.
 
 [The first users](docs/market.md#the-first-user) we have in mind are lenders abroad. On the platforms of GIFT City, India's international financial centre,
 seven of them put in 93% of the money from July to September 2026. They sit in four countries, and each keeps its own books.
