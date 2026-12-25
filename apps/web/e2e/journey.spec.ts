@@ -103,6 +103,23 @@ test.describe.serial('one invoice', () => {
     expect(problems).toEqual([]);
   });
 
+  test('an invoice without proof is there when the seller hands it to the financier', async () => {
+    await page.goto('/seller');
+    await page.getByRole('tab', { name: /No proof/ }).click();
+    await page.getByRole('button', { name: 'Make a test invoice' }).click();
+    await page.getByRole('button', { name: 'Register invoice' }).click();
+    await expect(page.getByText('Registered. The invoice is in your list below')).toBeVisible();
+    const line = page.getByRole('article').first();
+    await expect(line.getByText('L0', { exact: false }).first()).toBeVisible();
+    await line.getByRole('button', { name: 'Offer it', exact: true }).click();
+    await line.getByRole('link', { name: 'Next: finance it as a financier' }).click();
+    // The list starts with government signatures only, but whoever was sent here for one invoice must see it.
+    const named = new URL(page.url()).searchParams.get('key')!;
+    await expect(page.getByRole('article').filter({ has: page.locator(`a[href$="${named}"]`) }).getByRole('button', { name: 'Take it and pay' })).toBeVisible();
+    await expect(page.getByLabel('Lowest level you accept')).toHaveValue('0');
+    expect(problems).toEqual([]);
+  });
+
   test('a buyer confirms a debt that a seller sent', async () => {
     await page.goto('/seller');
     await page.getByRole('tab', { name: /Ask the buyer/ }).click();

@@ -54,6 +54,22 @@ test('reads a PDF with three copies of one invoice and a payment code, a photo, 
   await expect(lines(page).nth(3)).toContainText('This file could not be opened.');
 });
 
+test('reads files that were dropped while others were being read, and says what is wrong with each', async ({ page }) => {
+  await ready(page);
+  await choose(page).setInputFiles([file('e-invoice.pdf', 'application/pdf'), text('notes.txt', 'no code here')]);
+  await expect(page.getByRole('heading', { name: 'Reading file 1 of 2' })).toBeVisible();
+  await choose(page).setInputFiles({ name: 'invoice.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.from('PK\x03\x04\0\0word') });
+  await expect(page.getByRole('heading', { name: '1 invoice checked, 2 not read' })).toBeVisible();
+  await expect(lines(page).nth(2)).toContainText('This kind of file cannot be read here. Save it as a PDF');
+});
+
+test('does not blame a PDF when only the reader did not load', async ({ page }) => {
+  await ready(page);
+  await page.route(/\.m?js/, (r) => r.abort());
+  await choose(page).setInputFiles(file('e-invoice.pdf', 'application/pdf'));
+  await expect(lines(page)).toContainText('The reader did not load. Check your connection');
+});
+
 test('names the pages of a long file on which it found no code', async ({ page, browser }) => {
   const paper = await browser.newPage();
   const code = `<img style="width:12cm" src="data:image/jpeg;base64,${file('e-invoice-photo.jpg', '').buffer.toString('base64')}">`;

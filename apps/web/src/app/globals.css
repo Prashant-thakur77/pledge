@@ -91,7 +91,8 @@
   }
   .btn:hover:not(:disabled) { background: var(--color-night-2); }
   .btn:active:not(:disabled) { transform: translateY(1px); }
-  .btn:disabled { opacity: 0.5; }
+  .btn:disabled, .btn[aria-disabled='true'] { opacity: 0.5; }
+  .btn[aria-disabled='true'] { pointer-events: none; }
   .btn-line { background: transparent; color: var(--color-ink); }
   .btn-line:hover:not(:disabled) { background: var(--color-ink); color: var(--color-paper); }
   .btn-small { min-height: 2.25rem; padding: 0.3rem 0.8rem; font-size: 0.9rem; }
@@ -179,6 +180,11 @@
 .logo-slip { transform-box: fill-box; transform-origin: 0% 100%; animation: slip-in 650ms 150ms var(--ease-ink) both; }
 .logo:hover .logo-slip { translate: 0 -2px; transition: translate 140ms var(--ease-ink); }
 @keyframes strike { from { transform: scaleX(0); } }
+/* High-contrast themes take every background away. These two mean something. */
+@media (forced-colors: active) {
+  .struck { forced-color-adjust: none; background: CanvasText; }
+  [role='tab'][aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }

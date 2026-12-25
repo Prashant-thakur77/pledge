@@ -34,7 +34,7 @@ export function Run({ name, steps, open = false, className }: { name: string; st
         <li key={i} className="grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[1fr_13rem_9rem] md:items-baseline">
           <span className="wrap-anywhere">{financier(s.step)}</span>
           <Outcome value={s.outcome} />
-          {s.hash ? <span><TxLink hash={s.hash} refused={isRefused(s.outcome)} /></span> : <span className="text-[0.85rem] text-ink-2">refused in simulation, not sent</span>}
+          {s.hash ? <span><TxLink hash={s.hash} refused={isRefused(s.outcome)} /></span> : <span className="text-[0.85rem] text-ink-2">{isRefused(s.outcome) ? 'refused in simulation, not sent' : 'no transaction recorded'}</span>}
         </li>
       ))}
     </ol>

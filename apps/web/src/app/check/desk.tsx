@@ -36,6 +36,8 @@ export function Desk({ sample }: { sample: string }) {
   const ids = useRef(0);
   // A pile that was cleared must not fill up again from work still under way.
   const turn = useRef(0);
+  /** The files being read, as long as any are. More can be dropped meanwhile. */
+  const stack = useRef<File[]>(undefined);
   const register = useMemo(() => session && registerOf(session), [session]);
   // Files can be dropped before the register is known. A ref, so that work already under way finds it too.
   const known = useRef(register);
@@ -80,14 +82,20 @@ export function Desk({ sample }: { sample: string }) {
   };
 
   const addFiles = async (files: File[]) => {
-    if (!files.length || reading) return;
-    const mine = turn.current;
+    if (!files.length) return;
     setMessage(undefined);
+    if (stack.current) {
+      const of = stack.current.push(...files);
+      setReading((r) => r && { ...r, of });
+      return;
+    }
+    const mine = turn.current;
+    const pile = stack.current = [...files];
     const checks: Promise<void>[] = [];
-    for (const [i, file] of files.entries()) {
-      if (mine !== turn.current) return;
-      setReading({ done: i, of: files.length });
-      const onPage = (page: number, pages: number) => { if (mine === turn.current) setReading({ done: i, of: files.length, page, pages }); };
+    for (let i = 0; i < pile.length; i++) {
+      const file = pile[i]!;
+      setReading({ done: i, of: pile.length });
+      const onPage = (page: number, pages: number) => { if (mine === turn.current) setReading({ done: i, of: pile.length, page, pages }); };
       const { fresh, bare }: { fresh: Omit<Row, 'id'>[]; bare: number[] } = await codesIn(file, onPage).then(
         (found) => ({ fresh: rowsOf(file.name, found), bare: (found.codes.length && found.bare) || [] }),
         (e: unknown) => ({ fresh: [{ source: file.name, unread: unread(e) }], bare: [] }));
@@ -95,6 +103,7 @@ export function Desk({ sample }: { sample: string }) {
       if (bare.length) setGaps((g) => [...g, { source: file.name, pages: bare }]);
       checks.push(put(fresh));
     }
+    stack.current = undefined;
     setReading(undefined);
     await Promise.all(checks);
   };
@@ -126,7 +135,7 @@ export function Desk({ sample }: { sample: string }) {
     ]);
   };
 
-  const clear = () => { turn.current++; setRows([]); setGaps([]); setReading(undefined); setMessage(undefined); setOnly(undefined); setAll(false); setIsSample(false); };
+  const clear = () => { turn.current++; stack.current = undefined; setRows([]); setGaps([]); setReading(undefined); setMessage(undefined); setOnly(undefined); setAll(false); setIsSample(false); };
 
   const download = () => {
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([`\ufeff${toCsv(rows, gaps)}`], { type: 'text/csv' })), download: 'invoice-check.csv' });
@@ -142,8 +151,8 @@ export function Desk({ sample }: { sample: string }) {
         onDrop={(e) => { e.preventDefault(); setOver(false); void addFiles([...e.dataTransfer.files]); }}
         className={`border-2 border-dashed px-5 py-8 md:px-8 ${over ? 'border-ink bg-ok-wash' : 'border-ink/40 bg-sheet'}`}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <label className={`btn cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-taken ${!register || reading ? 'pointer-events-none opacity-50' : ''}`}>Choose invoices
-            <input type="file" multiple accept="application/pdf,image/*,.csv,.txt,.json" className="sr-only" disabled={!register || !!reading}
+          <label className={`btn cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-taken ${register ? '' : 'pointer-events-none opacity-50'}`}>Choose invoices
+            <input type="file" multiple accept="application/pdf,image/*,.csv,.txt,.json" className="sr-only" disabled={!register}
               onChange={(e) => { void addFiles([...e.target.files ?? []]); e.target.value = ''; }} /></label>
           <span className="text-ink-2">PDFs, photos, or a text file with the QR texts. You can also drop them here.</span>
         </div>

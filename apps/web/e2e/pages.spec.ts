@@ -93,6 +93,67 @@ for (const width of [1280, 375]) {
   }
 }
 
+test('nothing runs over the edge of a very narrow screen, or at 400% zoom', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of PAGES) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+  }
+});
+
+test('every link to a place on a page finds that place', async ({ page }) => {
+  test.setTimeout(180_000);
+  const places = new Map<string, string>();
+  for (const path of PAGES) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    for (const href of await page.locator('a[href*="#"]').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href))) {
+      const { origin, pathname, hash } = new URL(href);
+      if (origin === new URL(page.url()).origin && hash.length > 1) places.set(pathname + hash, places.get(pathname + hash) ?? path);
+    }
+  }
+  expect(places.size).toBeGreaterThan(10);
+  for (const [place, from] of places) {
+    await page.goto('about:blank');
+    await page.goto(place);
+    await expect.soft(page.locator(place.slice(place.indexOf('#'))), `${place}, linked from ${from}`).toBeInViewport();
+  }
+});
+
+test('a link to a box that is drawn late ends at that box', async ({ page }) => {
+  await page.route('**/api/config', async (route) => { await new Promise((done) => setTimeout(done, 1500)); await route.continue(); });
+  await page.goto('/build');
+  await page.getByRole('link', { name: 'explorer', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Check a buyer or a seller' })).toBeInViewport();
+});
+
+test('the menu works with a keyboard and gives it back', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Menu' }).press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('navigation').or(page.locator('#menu')).getByRole('link', { name: /^Home/ }).first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+  // Whoever leaves the menu at its end does not wander about behind it.
+  await page.keyboard.press('Enter');
+  await page.locator('#menu a').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#menu')).toHaveCount(0);
+});
+
+test('names that were inked out are still inked in a high-contrast theme', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/');
+  const ink = page.locator('.struck').first();
+  await expect(ink).toHaveCSS('forced-color-adjust', 'none');
+  await ink.scrollIntoViewIfNeeded();
+  const [bar, paper] = await ink.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(document.body).backgroundColor]);
+  expect(bar).not.toBe(paper);
+});
+
 for (const path of ['/twice', '/hide', '/try']) {
   test(`${path} shows its steps at once and stays still while the network is slow`, async ({ page }) => {
     await page.route('**/api/config', async (route) => { await new Promise((done) => setTimeout(done, 1500)); await route.continue(); });

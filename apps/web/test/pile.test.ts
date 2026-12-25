@@ -1,7 +1,7 @@
 import { type GovKey, type InvoiceRecord, Status, fromHex, toHex, utf8 } from '@pledge/sdk';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { PAGES, type Register, type Row, answer, check, compare, pagesText, remembering, rowsOf, toCsv } from '../src/lib/pile';
+import { PAGES, type Register, type Row, answer, check, compare, pagesText, codesIn, remembering, rowsOf, toCsv, unread } from '../src/lib/pile';
 import { signedIn } from '../src/lib/qr';
 
 const { key, cases } = JSON.parse(readFileSync(new URL('../../../fixtures/checks.json', import.meta.url), 'utf8'));
@@ -83,6 +83,14 @@ it('marks the genuine invoice when an altered version of it is in the pile', asy
   expect(pile.map((r) => answer(r, others.get(r.id)))).toMatchObject([
     { tone: 'stop', title: 'Altered' }, { tone: 'look', text: expect.stringMatching(/signed and free\. But an altered version of it is in file-1\.pdf\./) },
   ]);
+});
+
+it('says what is wrong with a file it cannot use', async () => {
+  const why = async (name: string, body: string) => codesIn(new File([body], name)).then(({ codes }) => codes, unread);
+  expect(await why('notes.txt', `the code: ${good}`)).toEqual([good]);
+  expect(await why('invoice.docx', 'PK\u0003\u0004\0\0word')).toMatch(/kind of file cannot be read here/);
+  expect(unread(Object.assign(new Error('No password given'), { name: 'PasswordException' }))).toMatch(/has a password/);
+  expect(unread(new Error('Invalid PDF structure.'))).toMatch(/could not be opened/);
 });
 
 it('says what it left out of a file', () => {

@@ -36,7 +36,10 @@ export async function codesIn(file: File, onPage?: (page: number, of: number) =>
     const image = await createImageBitmap(file);
     try { return { codes: [...new Set((await readQrs(image, image.width, image.height)).flatMap(signedIn))] }; } finally { image.close(); }
   }
-  return { codes: [...new Set(signedIn(await file.text()))] };
+  const text = await file.text();
+  // Text has no zero bytes. A Word file and a spreadsheet do.
+  if (text.includes('\0')) throw new OtherKind();
+  return { codes: [...new Set(signedIn(text))] };
 }
 
 /** The rows for what was found in a file. Whatever was left out gets a row of its own. */
@@ -55,22 +58,31 @@ export const pagesText = (pages: number[]): string => (pages.length > 1 ? 'pages
   return runs;
 }, []).map(([from, to]) => (from === to ? `${from}` : `${from}\u2013${to}`)).join(', ');
 
+/** The file is neither a picture, a PDF nor text. */
+export class OtherKind extends Error {
+  override message = 'This kind of file cannot be read here. Save it as a PDF and add that.';
+}
+
 /** Why a file gave nothing. */
 export const unread = (e?: unknown): string => {
-  if (e instanceof NoReader) return e.message;
+  if (e instanceof NoReader || e instanceof OtherKind) return e.message;
+  if (e instanceof Error && e.name === 'PasswordException') return 'This PDF has a password. Save a copy without one and add that.';
   return e ? 'This file could not be opened. Use PDF, PNG, JPEG or a text file.'
     : 'No signed QR code was found in it. Send a sharper picture, or the PDF from the seller’s software.';
 };
 
 async function codesInPdf(file: File, onPage?: (page: number, of: number) => void): Promise<Found> {
-  const pdf = await import('pdfjs-dist/legacy/build/pdf.min.mjs');
+  const pdf = await import('pdfjs-dist/legacy/build/pdf.min.mjs').catch(() => { throw new NoReader(); });
   pdf.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).href;
   const task = pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()), wasmUrl: '/pdf/' });
   const canvas = document.createElement('canvas');
   const found = new Set<string>();
   const bare: number[] = [];
   try {
-    const document = await task.promise;
+    const document = await task.promise.catch((e: unknown) => {
+      // The other half of the library loads only now.
+      throw e instanceof Error && e.message.includes('worker') ? new NoReader() : e;
+    });
     const pages = document.numPages;
     for (let n = 1; n <= Math.min(pages, PAGES); n++) {
       onPage?.(n, Math.min(pages, PAGES));

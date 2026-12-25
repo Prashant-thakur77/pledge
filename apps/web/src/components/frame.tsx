@@ -56,14 +56,39 @@ function Group({ title, items, here, done }: { title: string; items: readonly (r
   );
 }
 
+/**
+ * A link can name a place that is drawn only when its data is here, or that moves down while what is above it still grows.
+ * For the first seconds the page stays with that place, unless the visitor does something.
+ */
+function useArrival(path: string) {
+  useEffect(() => {
+    const place = location.hash.slice(1);
+    if (!/^[\w-]+$/.test(place)) return;
+    const over = new AbortController();
+    const end = () => over.abort();
+    const grows = new ResizeObserver(() => document.getElementById(place)?.scrollIntoView());
+    grows.observe(document.body);
+    over.signal.addEventListener('abort', () => grows.disconnect());
+    for (const sign of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange']) addEventListener(sign, end, { signal: over.signal, passive: true });
+    const timer = setTimeout(end, 8_000);
+    return () => { clearTimeout(timer); end(); };
+  }, [path]);
+}
+
 export function Header() {
   const path = usePathname();
   const [open, setOpen] = useState<'menu' | 'desks'>();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => setOpen(undefined), [path]);
+  useArrival(path);
   useEffect(() => {
     if (!open) return;
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(undefined); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // Back to the button that opened it, or a keyboard would start again from the top of the page.
+      if (box.current?.contains(document.activeElement)) box.current.querySelector<HTMLElement>('[aria-expanded=true]')?.focus();
+      setOpen(undefined);
+    };
     const click = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(undefined); };
     addEventListener('keydown', key); addEventListener('click', click);
     return () => { removeEventListener('keydown', key); removeEventListener('click', click); };
@@ -74,7 +99,7 @@ export function Header() {
     <header className="print:hidden sticky top-0 z-30 border-b border-ink bg-paper/95 backdrop-blur-sm">
       <p className="bg-night py-1 text-center font-mono text-[0.66rem] leading-5 tracking-[0.06em] text-paper uppercase">Testnet &middot; no real money<span className="hidden sm:inline"> &middot; invoices made here carry TEST keys</span></p>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-ink focus:px-4 focus:py-3 focus:text-paper">Skip to content</a>
-      <div ref={box} className="wrap flex min-h-16 items-center justify-between gap-x-6">
+      <div ref={box} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) done(); }} className="wrap flex min-h-16 items-center justify-between gap-x-3 sm:gap-x-6">
         <Link href="/" className="logo flex min-h-11 items-center gap-2.5 font-display text-[1.45rem] font-bold tracking-[0.07em]" onClick={done}>
           <Mark />PLEDGE
         </Link>

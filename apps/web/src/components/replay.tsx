@@ -93,8 +93,10 @@ export function Replay() {
   useEffect(() => {
     if (!session || !box.current) return;
     const seen = new IntersectionObserver(([e]) => {
-      if (e?.isIntersecting && !started.current) { started.current = true; void run(); }
-    }, { threshold: 0.35 });
+      // On a very small screen a third of the box never shows at once.
+      const enough = e && (e.intersectionRatio >= 0.35 || e.intersectionRect.height >= innerHeight / 2);
+      if (enough && !started.current) { started.current = true; void run(); }
+    }, { threshold: [0.05, 0.1, 0.15, 0.2, 0.25, 0.35] });
     seen.observe(box.current);
     return () => seen.disconnect();
   }, [session, run]);

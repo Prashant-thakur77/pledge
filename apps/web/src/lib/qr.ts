@@ -52,7 +52,7 @@ function isWholeInvoice(token: string): boolean {
 
 /** The reader could not be fetched. The picture may be fine. */
 export class NoReader extends Error {
-  override message = 'The QR reader did not load. Check your connection, or paste the text.';
+  override message = 'The reader did not load. Check your connection, or paste the text of the QR code.';
 }
 
 /** Every code in the picture. */

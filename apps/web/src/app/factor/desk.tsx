@@ -103,7 +103,11 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   const mine = useApi<{ records: Row[] }>(`/api/records?owner=${wallet.address}&limit=50`, 8);
   const recent = useRecent(s);
   const named = useNamed(recent.refresh);
-  const listed = recent.merge(queue.offers)?.filter((r) => r.status === Status.Registered && r.offered > 0 && r.level >= level && r.key !== won?.row.key);
+  const known = recent.merge(queue.offers);
+  // Whoever is sent here for one invoice must see it, whatever its proof is.
+  const itsLevel = known?.find((r) => r.key === named)?.level;
+  useEffect(() => { if (itsLevel !== undefined) setLevel((l) => Math.min(l, itsLevel)); }, [itsLevel]);
+  const listed = known?.filter((r) => r.status === Status.Registered && r.offered > 0 && r.level >= level && r.key !== won?.row.key);
   const open = useOpenOffers(s, listed, all ? 50 : FIRST, wallet.address);
   useOlder(queue, open, FIRST);
   const { rows: offers, named: forMe, more, closed } = open;

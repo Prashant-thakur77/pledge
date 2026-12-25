@@ -68,7 +68,7 @@ const CHECKS: [string, ReactNode][] = [
   ['The contract checks the government’s signature itself', <>Change one character of an e-invoice that India&rsquo;s tax portal signed with its real key, or check one of your own, on <In to="/#tamper">the home page</In>. The contract on testnet answers.</>],
   ['It reads real invoices, not only ours', <><In to="#real-data">Access keys from open government data</In>, read by the contract’s own parser.</>],
   ['Most double sales are caught, and some are not', <>The <In to="#fraud">fraud table</In> has the misses in the same rows as the catches.</>],
-  ['Other contracts can rely on the lock', <>A <In to="#pool">lending pool</In>, <In to="#market">notes, a vault</In> and <In to="#cover">a cover pool</In> take it before they pay.</>],
+  ['Other contracts can rely on the lock', <>Two <In to="#lenders">lending apps</In>, <In to="#market">notes, a vault</In> and <In to="#cover">a cover pool</In> take it before they pay.</>],
   [`${ours.same} of our ${ours.all} contracts run exactly the code in this repository`, <><In to="#contracts">Addresses, hashes</In> and the command that rebuilds and compares them.{ours.same < ours.all && ' The other is the register, whose next version is still waiting its two days in public.'}</>],
 ];
 

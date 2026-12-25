@@ -84,7 +84,7 @@ export default function Home() {
               ['Customer', <Struck key="c" />], ['Invoice number', <Struck key="n" />], ['Amount and time of signing', 'Public'],
               ['Registered again with its QR code', refusal('AlreadyRegistered')], ['Financed a second time', refusal('AlreadyPledged')],
             ] as const).map(([what, answer]) => (
-              <div key={what} className="grid grid-cols-[1fr_11rem] items-baseline gap-x-4 px-5 py-3.5"><dt>{what}</dt><dd>{answer}</dd></div>
+              <div key={what} className="grid grid-cols-[1fr_8.5rem] items-baseline gap-x-4 px-5 py-3.5 sm:grid-cols-[1fr_11rem]"><dt>{what}</dt><dd>{answer}</dd></div>
             ))}
           </dl>
         </div>

@@ -51,7 +51,7 @@ test('says that the reader did not load, and works once it does', async ({ page 
   await page.route('**/*.wasm', (route) => route.abort());
   await page.goto('/#your-own');
   await picture(page).setInputFiles(photo);
-  await expect(page.getByText('The QR reader did not load.')).toBeVisible();
+  await expect(page.getByText('The reader did not load.')).toBeVisible();
   await page.unroute('**/*.wasm');
   await picture(page).setInputFiles(photo);
   await expect(text(page)).toHaveValue(sample);
