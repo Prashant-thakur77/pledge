@@ -32,6 +32,7 @@ test('the trial goes on after a lost answer at the sale and at the payment', asy
   await pressTwice(page, 'Finance it as Financier A', 'pledge');
   await expect(page.getByText(/USDC went to the seller, and the record now names Financier A/)).toBeVisible({ timeout: 60_000 });
   await button(page, 'Finance it again as Financier B').click();
+  await expect(page.getByText(/It failed on the ledger/)).toBeVisible({ timeout: 60_000 });
   await pressTwice(page, 'Pay it as the buyer', 'pay');
   await expect(page.getByRole('heading', { name: 'That was the whole register' })).toBeVisible({ timeout: 60_000 });
   // The transactions whose answers were lost are there too.

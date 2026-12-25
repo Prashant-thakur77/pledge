@@ -38,7 +38,7 @@ export async function askAgain<T>(ask: () => Promise<T>, tries = 3): Promise<T> 
   }
 }
 
-/** Makes a server's reads survive a dropped connection. A browser never sends transactions to it: the relay does. */
+/** Makes a server's reads survive a dropped connection. A transaction is sent to it once: a lost answer does not say whether it went through. */
 export function steady(server: rpc.Server): rpc.Server {
   const http = server.httpClient;
   const post = http.post.bind(http);
@@ -86,9 +86,9 @@ export type Meaning = (code: number) => { message: string; code?: number } | und
 /** The meanings for each contract that a call may reach, by address. */
 export type Meanings = { [contract: string]: Meaning };
 
-/** Runs a call without sending it. Without `meanings`, the called contract is read as the registry. */
-export async function simulate(net: Network, func: xdr.HostFunction, meanings?: Meanings) {
-  const tx = new TransactionBuilder(new Account(NOBODY, '0'), { fee: BASE_FEE, networkPassphrase: net.passphrase })
+/** Runs a call without sending it, as if `payer` sent it. Without `meanings`, the called contract is read as the registry. */
+export async function simulate(net: Network, func: xdr.HostFunction, meanings?: Meanings, payer = NOBODY) {
+  const tx = new TransactionBuilder(new Account(payer, '0'), { fee: BASE_FEE, networkPassphrase: net.passphrase })
     .addOperation(Operation.invokeHostFunction({ func, auth: [] }))
     .setTimeout(60)
     .build();
@@ -155,4 +155,33 @@ export async function send<T>(net: Network, wallet: Wallet, func: xdr.HostFuncti
   const done = await confirmed(net.server, answer.hash);
   if (done.status !== 'SUCCESS') throw new CallError(`The network did not confirm the call (${done.status}).`);
   return { hash: answer.hash, value: (done.returnValue ? scValToNative(done.returnValue) : undefined) as T };
+}
+
+/**
+ * Sends a call that its contract refuses, so that the refusal is a transaction that anyone can look up. A simulation
+ * stops at a refusal and cannot price the call. So the price and the approvals come from `rehearsal`: a simulation of
+ * the call, or of one like it, from when it still worked. The wallet's own account pays the fee, a fraction of an XLM.
+ * Gives the hash back only if the ledger shows that a contract refused with `code`.
+ */
+export async function refuseOnLedger(net: Network, wallet: Wallet, func: xdr.HostFunction, rehearsal: rpc.Api.SimulateTransactionSuccessResponse, code: number): Promise<string | undefined> {
+  if (!wallet.signTx || func.type !== 'hostFunctionTypeInvokeContract') return undefined;
+  const root = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(func.invokeContract);
+  // The very call that worked a moment ago also needs the approvals of its inner calls.
+  const same = (rehearsal.result?.auth ?? []).filter((a) => !signerOf(a) && a.rootInvocation.function.toXdr('base64') === root.toXdr('base64'));
+  const auth = same.length ? same : [new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: root, subInvocations: [] }),
+  })];
+  const tx = new TransactionBuilder(await net.server.getAccount(wallet.address), {
+    fee: String(Number(rehearsal.minResourceFee) + 100_000), networkPassphrase: net.passphrase,
+  })
+    .addOperation(Operation.invokeHostFunction({ func, auth }))
+    .setSorobanData(rehearsal.transactionData.build())
+    .setTimeout(PATIENCE - 10)
+    .build();
+  const sent = await net.server.sendTransaction(TransactionBuilder.fromXDR(await wallet.signTx(tx.toXDR()), net.passphrase));
+  if (sent.status !== 'PENDING') return undefined;
+  const done = await confirmed(net.server, sent.hash);
+  if (done.status !== 'FAILED') return undefined;
+  return (done.diagnosticEventsXdr ?? []).some((e) => JSON.stringify(e.toJson()).includes(`"contract":${code}}`)) ? sent.hash : undefined;
 }

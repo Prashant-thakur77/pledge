@@ -206,7 +206,7 @@ export async function balanceOf(s: Session, token: string, address: string): Pro
 export const registryCall = (s: Session, fn: string, args: object) =>
   hostCall(s.config.registry, fn, s.registry.spec.funcArgsToScVals(fn, args));
 
-/** Tells the service about a refusal, which leaves no trace on the ledger. */
+/** Tells the service about a refusal. The simulation stopped it, so it left no trace on the ledger. */
 export function reportRefusal(func: xdr.HostFunction) {
   fetch('/api/blocked', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ func: func.toXdr('base64') }),

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { amount, atMost, day, money, parseAmount, short } from '../src/lib/format';
+import { amount, atMost, day, money, parseAmount, short, thousandths } from '../src/lib/format';
 
 describe('amounts', () => {
+  it('writes thousandths that add up as the reader adds them', () => {
+    const paid = 36_629_876n;
+    expect(amount(thousandths(paid), 7, 3)).toBe('3.662');
+    expect(amount(thousandths(paid) * 2n, 7, 3)).toBe('7.324');
+  });
+
   it('never shows more than there is', () => {
     expect(amount(79_999_999n)).toBe('8.00');
     expect(atMost(79_999_999n)).toBe('7.99');

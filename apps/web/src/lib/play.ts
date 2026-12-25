@@ -1,8 +1,8 @@
 'use client';
 // What the guided pages share: throwaway accounts for each part, a made-up invoice, and patience with a network server that is a ledger behind.
 import { type ErrorCode, Jurisdiction, fromHex, identifierHash, toHex } from '@pledge/sdk';
-import { CallError, type Sent, type Submit, type Wallet, postTo, send } from '@pledge/wallet';
-import { scValToNative } from '@stellar/stellar-sdk';
+import { CallError, type Sent, type Submit, type Wallet, postTo, refuseOnLedger, send, type simulate } from '@pledge/wallet';
+import { scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { type TimelineEvent, get } from './records';
 import { type Desk, type Session, balanceOf, createTestKey, giveTestMoney, registryCall, relay } from './session';
 
@@ -66,6 +66,16 @@ export async function earlier<T>(s: Session, key: Uint8Array, event: string): Pr
   }
   return undefined;
 }
+
+/** A refusal the visitor met. The page then sends the refused call anyway, so that it fails on the ledger: `hash` once it did, `over` if it could not. */
+export interface Refusal { message: string; hash?: string; over?: true }
+export type Rehearsal = Awaited<ReturnType<typeof simulate>>;
+
+/** Sends a call that the register refused because the invoice is taken, from the visitor's own test account. The refusal stands if this fails. */
+export const refuseInPublic = async (s: Session, wallet: Wallet, func: xdr.HostFunction, rehearsal: Rehearsal | undefined): Promise<Partial<Refusal>> => {
+  const hash = rehearsal && await refuseOnLedger(s.net, wallet, func, rehearsal, 2).catch(() => undefined);
+  return hash ? { hash } : { over: true };
+};
 
 /** An Indian invoice signed with the TEST key, and a second one from the same seller. */
 export async function testInvoice(total: number): Promise<{ document: string; twin: string; identifier: string }> {

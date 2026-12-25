@@ -9,7 +9,7 @@ import { race, twoLenders } from '@/lib/results';
 import { Rounds } from './rounds';
 
 export const metadata: Metadata = {
-  title: 'Cheat two lenders', description: 'Sell one invoice to two lending apps on the test network: first when each keeps its own list, then when both ask the register.',
+  title: 'Cheat two lenders', description: 'Sell one invoice to two lending apps on the test network: first when each keeps its own list, then when both also take it in the register.',
 };
 
 /** How long the lenders of each race took to send their payments. */
@@ -28,14 +28,14 @@ export default function Page() {
   return (
     <>
       <PageHead title="Cheat two lenders">
-        <p>You are the seller, and you sell one invoice twice. The two lending apps are real contracts on Stellar&rsquo;s test network, written for this project as an example. In the first round each app keeps its own list. In the second round the same code also asks the register. No wallet, nothing to install.</p>
+        <p>You are the seller, and you sell one invoice twice. The two lending apps are real contracts on Stellar&rsquo;s test network, written for this project as an example. In the first round each app keeps its own list of what it bought. In the second round the same code also takes the invoice in the register before it pays. No wallet, nothing to install.</p>
       </PageHead>
       <Rounds recordedRefusal={twoLenders.steps.find((s) => s.outcome === 'AlreadyPledged')?.link} terms={twoLenders.terms} />
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="line">
         <div>
           <SectionHead tag="The difference" id="line" className="max-w-[14ch]">What changed between the rounds</SectionHead>
-          <p className="lead mt-5 max-w-[42ch] text-ink-2">All four apps run the same code. In two of them this part is switched on. It runs just before the app pays, in the same transaction.</p>
+          <p className="lead mt-5 max-w-[42ch] text-ink-2">All four apps run the same code, and all four read from the register that the signature on the invoice is genuine. In the two apps of round two this part is switched on as well. It runs just before the app pays, in the same transaction.</p>
           <p className="mt-6 max-w-[48ch]">The register protects the apps that ask it. An app that keeps to its own list can still be sold an invoice that is locked here, and it will not know.</p>
           <p className="mt-6 flex flex-wrap gap-x-8 gap-y-2">
             <Link className="link" href="/build">Add it to your own contract</Link>
@@ -62,7 +62,7 @@ export default function Page() {
       <Reveal as="section" className="wrap pt-28" aria-labelledby="recorded">
         <SectionHead tag="Recorded" id="recorded" className="max-w-[18ch]">The same two rounds, run by a script</SectionHead>
         <p className="lead mt-5 max-w-[56ch] text-ink-2">
-          Without the register the two apps paid {twoLenders.without.paid_usdc.toFixed(2)} USDC for one invoice. With it they paid {twoLenders.with.paid_usdc.toFixed(2)} USDC, and
+          Without the register the two apps paid {twoLenders.without.paid_usdc.toFixed(3)} USDC for one invoice. With it they paid {twoLenders.with.paid_usdc.toFixed(3)} USDC, and
           the refused app&rsquo;s balance did not move.
         </p>
         <Run name="The recorded run" steps={twoLenders.steps} />

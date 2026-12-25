@@ -94,6 +94,10 @@ export const explainLender: Meaning = (code) => {
 export const call = <T>(s: Session, wallet: Wallet, contract: string, fn: string, args: xdr.ScVal[], known: Meaning): Promise<Sent<T>> =>
   send<T>(s.net, wallet, hostCall(contract, fn, args), relay, { [s.config.registry]: meaningOf, [contract]: known });
 
+/** What such a call would do if `wallet` itself sent it. Nothing is sent. */
+export const rehearse = (s: Session, wallet: Wallet, contract: string, fn: string, args: xdr.ScVal[], known: Meaning) =>
+  simulate(s.net, hostCall(contract, fn, args), { [s.config.registry]: meaningOf, [contract]: known }, wallet.address);
+
 /** A contract's answer to a question, without sending anything. With `known`, a refusal reads in that contract's words. */
 export async function read<T>(s: Session, contract: string, fn: string, args: xdr.ScVal[] = [], known?: Meaning): Promise<T> {
   const sim = await simulate(s.net, hostCall(contract, fn, args), known && { [contract]: known });

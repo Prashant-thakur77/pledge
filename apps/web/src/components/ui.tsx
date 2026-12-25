@@ -2,6 +2,7 @@
 import { Status } from '@pledge/sdk';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { LEVELS, STATUSES, short } from '@/lib/format';
+import type { Refusal } from '@/lib/play';
 import { explain, refusedBy, useSession } from '@/lib/session';
 
 export function Lock({ open = false, className = 'size-4' }: { open?: boolean; className?: string }) {
@@ -70,6 +71,13 @@ export function Id({ value, kind, n = 6 }: { value: string; kind?: 'tx' | 'contr
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'bad' | 'good'; children: ReactNode }) {
   const look = { info: 'border-ink/30 bg-sheet', bad: 'border-red bg-red-wash text-red', good: 'border-ok bg-ok-wash text-ok' }[tone];
   return <div role={tone === 'bad' ? 'alert' : 'status'} className={`border-l-4 px-4 py-3 text-[0.95rem] ${look}`}>{children}</div>;
+}
+
+/** Where a visitor's own refusal can be looked up. `recorded` is a link to one that our script put on the ledger. */
+export function RefusalProof({ of: { hash, over }, recorded }: { of: Refusal; recorded?: string }) {
+  if (hash) return <>We sent the refused call anyway. It failed on the ledger, where anyone can look it up: <Id value={hash} kind="tx" n={4} />.</>;
+  if (!over) return <><span className="mr-2 inline-block align-[-2px]"><Spinner /></span>Sending the refused call anyway, so that it fails on the ledger in public…</>;
+  return <>The call was stopped before it was sent, so there is no transaction and no fee.{recorded && <> A refusal that was forced onto the ledger is <a className="link" href={recorded} target="_blank" rel="noreferrer">recorded here</a>.</>}</>;
 }
 
 /** What a finished step did, its transaction, and the page where the invoice goes next. */

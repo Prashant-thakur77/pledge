@@ -332,3 +332,10 @@ A call that went through late then looked like a failure: a gift of test money c
 just registered. Now the browser waits until the call can no longer go through, the service keeps its note of a gift that may still
 arrive, and a guided step that is refused because it was already done looks at the record before it calls that an error. In the same way, a network server
 that does not answer about a contract no longer counts as "there is no such contract".
+
+**83. The visitor's own refusal is on the ledger.** A wallet tries a call before it sends it, so a refused call normally never becomes a
+transaction. The pages used to link to one that our script had forced through. Now they send the visitor's refused call too, from the
+visitor's throwaway account and with that account's test XLM. A call that fails cannot be priced, so the page prices the purchase while the invoice is still free
+and uses that later. The refusal shows at once, and its transaction a few seconds after. If the ledger does not show the
+register's error 2, the page falls back to the recorded one. `/hide` does not do this: the refused call there is the open one, and it would show the customer
+that the page has just hidden.

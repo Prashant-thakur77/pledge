@@ -20,6 +20,8 @@ test('one visitor plays every part, and the second sale is refused', async ({ pa
 
   await page.getByRole('button', { name: 'Finance it again as Financier B' }).click();
   await expect(page.getByText('Another financier already owns this invoice.')).toBeVisible();
+  // The visitor's own refusal goes onto the ledger, while the page goes on.
+  await expect(page.getByText(/It failed on the ledger, where anyone can look it up/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Pay it as the buyer' }).click();
   await expect(page.getByRole('heading', { name: 'That was the whole register' })).toBeFocused();

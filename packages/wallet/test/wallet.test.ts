@@ -1,6 +1,6 @@
 import { Account, Address, Keypair, Networks, SorobanDataBuilder, rpc, xdr } from '@stellar/stellar-sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { CallError, type Meanings, type Network, type Submit, askAgain, keyWallet, rulesFor, send, signerOf, steady } from '../src/index.ts';
+import { CallError, type Meanings, type Network, type Submit, askAgain, keyWallet, refuseOnLedger, rulesFor, send, signerOf, steady } from '../src/index.ts';
 
 const CONTRACT = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
 const [me, binder] = [Keypair.random(), Keypair.random()];
@@ -104,6 +104,49 @@ describe('send', () => {
     const net = network(ok(me.publicKey()));
     const submit: Submit = async () => ({ success: false, error: 'Too many requests.' });
     await expect(send(net, keyWallet(me, net.server, net.passphrase), func, submit)).rejects.toThrow('Too many requests.');
+  });
+});
+
+describe('a refusal that is put on the ledger', () => {
+  const other = new xdr.InvokeContractArgs({ contractAddress: Address.fromString(CONTRACT).toScAddress(), functionName: 'pay', args: [] });
+  const approval = (call: xdr.InvokeContractArgs, inner: xdr.InvokeContractArgs[] = []) => new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),
+      subInvocations: inner.map((c) => new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(c), subInvocations: [] })),
+    }),
+  });
+  const says = (code: number) => new xdr.DiagnosticEvent({ inSuccessfulContractCall: false, event: new xdr.ContractEvent({
+    ext: xdr.ExtensionPoint.v0(), type: xdr.ContractEventType.diagnostic, contractId: null,
+    body: xdr.ContractEventBody.v0(new xdr.ContractEventV0({ topics: [xdr.ScVal.scvSymbol('error'), xdr.ScVal.scvError(xdr.ScError.sceContract(code))], data: xdr.ScVal.scvVoid() })),
+  }) });
+  const run = async (outcome: object, auth: xdr.SorobanAuthorizationEntry[] = [], status = 'PENDING') => {
+    const sent = vi.fn(async (_: { fee: string; source: string; operations: { auth?: xdr.SorobanAuthorizationEntry[] }[]; signatures: unknown[] }) => ({ status, hash: 'cd' }));
+    const server = { getAccount: async (id: string) => new Account(id, '7'), sendTransaction: sent, getTransaction: async () => outcome } as unknown as rpc.Server;
+    const rehearsal = { transactionData: new SorobanDataBuilder(), minResourceFee: '5000', result: { auth, retval: xdr.ScVal.scvVoid() } } as unknown as rpc.Api.SimulateTransactionSuccessResponse;
+    const hash = await refuseOnLedger({ server, passphrase: Networks.TESTNET }, keyWallet(me, server, Networks.TESTNET), func, rehearsal, 2);
+    return { hash, tx: sent.mock.calls[0]![0] };
+  };
+
+  it('is sent and paid by the wallet itself, with the price and the approvals of the rehearsal', async () => {
+    const { hash, tx } = await run({ status: 'FAILED', diagnosticEventsXdr: [says(2)] }, [approval(args, [other])]);
+    expect(hash).toBe('cd');
+    expect(tx).toBeInstanceOf(Object);
+    expect([tx.source, tx.signatures.length]).toEqual([me.publicKey(), 1]);
+    expect(Number(tx.fee)).toBeGreaterThanOrEqual(105_000);
+    expect(tx.operations[0]!.auth!.map((a) => a.toXdr('base64'))).toEqual([approval(args, [other]).toXdr('base64')]);
+  });
+
+  it('approves only its own call when the rehearsal was of another one', async () => {
+    const { tx } = await run({ status: 'FAILED', diagnosticEventsXdr: [says(2)] }, [approval(other)]);
+    expect(tx.operations[0]!.auth!.map((a) => a.toXdr('base64'))).toEqual([approval(args).toXdr('base64')]);
+  });
+
+  it('counts only if the ledger shows this very refusal', async () => {
+    expect((await run({ status: 'FAILED', diagnosticEventsXdr: [says(12)] })).hash).toBeUndefined();
+    expect((await run({ status: 'FAILED' })).hash).toBeUndefined();
+    expect((await run({ status: 'SUCCESS', diagnosticEventsXdr: [says(2)] })).hash).toBeUndefined();
+    expect((await run({ status: 'FAILED', diagnosticEventsXdr: [says(2)] }, [], 'ERROR')).hash).toBeUndefined();
   });
 });
 

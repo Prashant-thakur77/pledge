@@ -2,17 +2,17 @@
 // The whole life of one invoice on one page. The visitor plays every part with
 // throwaway keys, so there are no accounts to open or switch between.
 import { type IndiaInvoice, Level, Status, parseIndiaQr, toHex, utf8 } from '@pledge/sdk';
-import { CallError, type Wallet } from '@pledge/wallet';
+import { CallError, type Wallet, keyWallet, simulate } from '@pledge/wallet';
 import { Keypair } from '@stellar/stellar-sdk';
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
 import { Seal } from '@/components/seal';
 import { type Step, StepList, useSteps } from '@/components/steps';
-import { LevelChip, Mock, Notice, RecordLink, StatusChip, Verdict } from '@/components/ui';
+import { LevelChip, Mock, Notice, RecordLink, RefusalProof, StatusChip, Verdict } from '@/components/ui';
 import type { InvoiceRecord, Receipt } from '@/lib/contract';
 import { amount, money } from '@/lib/format';
-import { callRegister, earlier, inTwoMonths, linkSeller, onceMore, pause, player, testInvoice } from '@/lib/play';
-import { type Session, act, balanceOf, useSession } from '@/lib/session';
+import { type Refusal, type Rehearsal, callRegister, earlier, inTwoMonths, linkSeller, onceMore, pause, player, refuseInPublic, testInvoice } from '@/lib/play';
+import { type Session, act, balanceOf, createTestKey, registryCall, useSession } from '@/lib/session';
 
 type Part = 'register' | 'finance' | 'again' | 'pay';
 interface Money { seller?: bigint; factor?: bigint; buyer?: bigint }
@@ -31,8 +31,10 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
   const [paper, setPaper] = useState<IndiaInvoice>();
   const [record, setRecord] = useState<InvoiceRecord>();
   const [money$, setMoney] = useState<Money>({});
-  const [refusal, setRefusal] = useState<string>();
-  const cast = useRef<{ seller?: Wallet; factor?: Promise<Wallet>; buyer?: Promise<Wallet> }>({});
+  const [refusal, setRefusal] = useState<Refusal>();
+  const cast = useRef<{ seller?: Wallet; factor?: Promise<Wallet>; buyer?: Promise<Wallet>; rival?: Promise<Wallet | undefined> }>({});
+  /** Financier A's purchase, tried out while the invoice was still free. The refusal of Financier B needs it to reach the ledger. */
+  const rehearsal = useRef<Rehearsal>(undefined);
   const receipt = useRef<Receipt>(undefined);
   const key = record && toHex(new Uint8Array(record.key));
 
@@ -60,6 +62,8 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
       opening.then(() => void balances(), () => { if (cast.current[desk] === opening) cast.current[desk] = undefined; });
       cast.current[desk] = opening;
     }
+    // The contract looks at the record before it looks at anyone's money, so Financier B needs none.
+    cast.current.rival ??= createTestKey(s).catch(() => { cast.current.rival = undefined; return undefined; });
   };
 
   const register = step('register', async () => {
@@ -109,7 +113,10 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
       const sale = await earlier<Receipt>(s, id, 'pledged');
       return sale?.value.owner === a.address ? sale : undefined;
     };
-    const { value, hash } = await onceMore(2, mine, () => callRegister<Receipt>(s, a, 'pledge', { factor: a.address, key: id, advance, token, min_level: Level.GovSigned }, [20, 21]));
+    const args = { factor: a.address, key: id, advance, token, min_level: Level.GovSigned };
+    // A try whose answer got lost may have bought the invoice, and after that it is too late to rehearse.
+    rehearsal.current ??= await simulate(s.net, registryCall(s, 'pledge', args), undefined, a.address).catch(() => undefined);
+    const { value, hash } = await onceMore(2, mine, () => callRegister<Receipt>(s, a, 'pledge', args, [20, 21]));
     receipt.current = value;
     sent('finance', `${amount(value.advance)} USDC went to the seller, and the record now names Financier A`, hash);
     await reread(id, Status.Pledged);
@@ -117,14 +124,16 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
 
   const again = step('again', async () => {
     say('again', 'Asking the contract to sell it once more');
-    // The contract looks at the record before it looks at anyone's money, so this account needs none.
-    const b = Keypair.random().publicKey();
-    const args = { factor: b, key: new Uint8Array(record!.key), advance: receipt.current!.advance, token: s.config.tokens.USDC, min_level: Level.GovSigned };
+    const b = await cast.current.rival ?? keyWallet(Keypair.random(), s.net.server, s.net.passphrase);
+    const args = { factor: b.address, key: new Uint8Array(record!.key), advance: receipt.current!.advance, token: s.config.tokens.USDC, min_level: Level.GovSigned };
     try {
-      await act(s, { ...cast.current.seller!, address: b }, 'pledge', args);
+      await act(s, b, 'pledge', args);
     } catch (e) {
       if (!(e instanceof CallError) || e.code !== 2) throw e;
-      setRefusal(e.message);
+      const refused: Refusal = { message: e.message };
+      setRefusal(refused);
+      void refuseInPublic(s, b, registryCall(s, 'pledge', args), rehearsal.current)
+        .then((proof) => setRefusal((now) => (now === refused ? { ...now, ...proof } : now)));
       return;
     }
     throw new Error('The contract accepted a second sale. That must never happen.');
@@ -145,6 +154,7 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
   const restart = () => {
     steps.reset(); setPaper(undefined); setRecord(undefined); setRefusal(undefined);
     receipt.current = undefined;
+    rehearsal.current = undefined;
   };
 
   const PARTS: Step<Part>[] = [
@@ -153,11 +163,8 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
     { part: 'again', who: 'Financier B', title: 'Buy the same invoice', about: 'The seller shows the same document to someone else. Without a shared register, this is where the money is lost.', button: 'Finance it again as Financier B', busy: 'Asking the contract…', run: again, result: refusal && (
       <div className="stamp mt-4" role="status">
         <Verdict ok={false}>Refused</Verdict>
-        <p className="mt-2 max-w-[56ch] text-lg font-medium text-red">{refusal}</p>
-        <p className="mt-1 max-w-[56ch] text-[0.95rem] text-ink-2">
-          The call was stopped before it was sent, so there is no transaction and no fee.
-          {recordedRefusal && <> A refusal that was forced onto the ledger is <a className="link" href={recordedRefusal} target="_blank" rel="noreferrer">recorded here</a>.</>}
-        </p>
+        <p className="mt-2 max-w-[56ch] text-lg font-medium text-red">{refusal.message}</p>
+        <p className="mt-1 max-w-[56ch] text-[0.95rem] text-ink-2"><RefusalProof of={refusal} recorded={recordedRefusal} /></p>
       </div>
     ) },
     { part: 'pay', who: 'Buyer', title: 'Pay the invoice', about: 'The buyer does not need to know who bought it. The contract sends the payment to the owner on record.', button: 'Pay it as the buyer', busy: 'Paying…', run: pay },
@@ -177,7 +184,7 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
           </div>
         )}
         {!now && (
-          <section className="mt-8 border-l-4 border-ok bg-ok-wash px-5 py-5" aria-labelledby="after">
+          <section className="mt-8 scroll-mt-28 scroll-mb-6 border-l-4 border-ok bg-ok-wash px-5 py-5" aria-labelledby="after">
             <h2 id="after" tabIndex={-1} className="font-sans! text-[1.25rem]! leading-snug! font-semibold!">That was the whole register</h2>
             <p className="mt-2 max-w-[60ch]">
               {steps.transactions} transactions and one refusal in {Math.round(steps.seconds)} seconds. Financier A paid {amount(receipt.current!.advance)} USDC and got {amount(receipt.current!.owed)} USDC back. Financier B lost nothing.

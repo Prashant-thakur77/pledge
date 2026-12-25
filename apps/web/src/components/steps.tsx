@@ -31,8 +31,12 @@ export function useFollow(list: RefObject<HTMLOListElement | null>, now: string 
     if (before.current === now) return;
     before.current = now;
     if (document.activeElement !== document.body) return;
-    const next = list.current?.querySelector<HTMLElement>('[aria-current=step] button.btn') ?? document.getElementById('after');
-    next?.focus({ preventScroll: true });
+    const next = list.current?.querySelector<HTMLElement>('[aria-current=step] button.btn');
+    if (next) return next.focus({ preventScroll: true });
+    // The summary is the point of the page, and it appears below the last step.
+    const summary = document.getElementById('after');
+    summary?.focus({ preventScroll: true });
+    summary?.closest('section')?.scrollIntoView({ block: 'nearest' });
   }, [list, now]);
 }
 

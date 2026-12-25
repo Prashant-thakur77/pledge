@@ -8,6 +8,8 @@ export function amount(units: bigint | string, decimals = 7, places = 2): string
   const whole = digits.slice(0, -decimals).replace(/\B(?=(\d{3})+$)/g, ',');
   return `${n < 0n ? '−' : ''}${whole}.${digits.slice(-decimals).slice(0, places).padEnd(places, '0')}`;
 }
+/** Cuts an amount to thousandths, so that amounts written with three decimals add up as the reader adds them. */
+export const thousandths = (units: bigint) => units - (units % 10_000n);
 /** Writes a limit in hundredths, cut off so that the written number itself is allowed. */
 export const atMost = (units: bigint | string) => amount((BigInt(units) / 100_000n) * 100_000n);
 /** Writes a price to pay in hundredths, rounded up so that nobody is charged more than they read. */
