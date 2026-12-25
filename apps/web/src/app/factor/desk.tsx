@@ -2,19 +2,21 @@
 import { Level, Status, fromHex } from '@pledge/sdk';
 import type { Wallet } from '@pledge/wallet';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
-import { Done, Id, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
-import { LEVELS, amount, atMost, cost, day, moment, money, parseAmount, short } from '@/lib/format';
+import { AddressHint, AmountHint, Done, FieldRow, Id, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
+import { DISPUTED, LEVELS, STATUSES, amount, atMost, cost, day, moment, money, parseAmount, short } from '@/lib/format';
+import { exact } from '@/lib/cover-math';
+import { kept } from '@/lib/keep';
 import { useOpenOffers } from '@/lib/offers';
 import { ByBank } from './bank';
 import { BuyerSeen } from './seen';
-import { useNamed, useRecent } from '@/lib/recent';
+import { fromContract, useNamed, useRecent } from '@/lib/recent';
 import { type Row, type Similar, get, useApi } from '@/lib/records';
-import { onceMore, saleTo } from '@/lib/play';
-import { type Session, act, byBank, explain, onceOnly, useSession } from '@/lib/session';
+import { onceMore, pause, saleTo } from '@/lib/play';
+import { type Session, act, byBank, canHold, explain, isAddress, onceOnly, useSession } from '@/lib/session';
 import { address, bytes32, call, explainCover, explainNote, explainNotes, i128, putIn, read, takeOut } from '@/lib/market';
 import type { Receipt } from '@/lib/contract';
 
@@ -97,6 +99,8 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   const [level, setLevel] = useState<number>(Level.GovSigned);
   const [won, setWon] = useState<{ row: Row; text: string; hash: string }>();
   const [covered, setCovered] = useState<string>();
+  const [handed, setHanded] = useState<{ text: string; hash: string }>();
+  const [split, setSplit] = useState<string>();
   const task = useTask();
   const [all, setAll] = useState(false);
   const queue = useOffers(s);
@@ -113,6 +117,8 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
   useOlder(queue, open, FIRST);
   const { rows: offers, named: forMe, more, closed } = open;
   const others = taken.data?.records.filter((r) => r.owner !== wallet.address);
+  // Whoever was sent here for an invoice that is no longer on offer should not have to look for it in vain.
+  const sent = known?.find((r) => r.key === named && r.owner !== wallet.address && r.key !== won?.row.key && (r.status !== Status.Registered || !r.offered));
   const reload = () => { void queue.reload(); void taken.reload(); void mine.reload(); refresh(); };
 
   return (
@@ -131,6 +137,7 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
             <div className="sheet px-5 py-4"><p className="mb-3">Now try to finance the same invoice once more. Whoever asks, the contract refuses.</p><Again s={s} wallet={wallet} row={won.row} text="Try to finance it again" /></div>
           </div>
         )}
+        {sent && <div className="mt-5"><Notice>The invoice you were sent to, <Link className="link mono" href={`/explorer?key=${sent.key}`}>{short(sent.key, 8)}</Link>, is not on offer now. Its state: {STATUSES[sent.status]}.</Notice></div>}
         <div className="sheet rows mt-6">
           <Unread of={queue.list} />
           {offers?.length === 0 && (
@@ -161,24 +168,25 @@ function Desk({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc: 
 
       <section className="wrap mt-16" aria-labelledby="held">
         <h2 id="held">Yours</h2>
-        {s.config.cover && <TryCover s={s} reload={() => void queue.reload()} />}
+        {s.config.cover && <TryCover s={s} taken={won?.row.key} reload={() => void queue.reload()} />}
+        {handed && <div className="mt-5"><Done hash={handed.hash}>{handed.text}</Done></div>}
         {covered && <div className="mt-5"><Notice tone="good">{covered}</Notice></div>}
         <div className="sheet rows mt-6">
           <Unread of={mine} />
-          {mine.data?.records.length === 0 && <p className="px-5 py-6">You have not financed anything yet.</p>}
+          {mine.data?.records.length === 0 && <p className="px-5 py-6">You hold no invoice at the moment. Take one from the list above.</p>}
           {mine.data?.records.map((r) => (
             <InvoiceLine key={r.key} row={r}>
               {(r.status === Status.Pledged || r.status === Status.PartiallyPaid) && <>
                 <p><Link className="link inline-flex min-h-11 items-center" href={`/notice?key=${r.key}`}>Write to the buyer: who to pay now</Link></p>
-                {s.config.cover && r.token === s.config.tokens.USDC && <CoverActions s={s} wallet={wallet} row={r} unseen={byBank(s.config, r)} done={(m) => { setCovered(m); reload(); }} />}
-                <Holding s={s} wallet={wallet} row={r} done={reload} />
+                <Position s={s} wallet={wallet} row={r} covered={(m) => { setCovered(m); setHanded(undefined); reload(); }} handed={(text, hash, notes) => { setHanded({ text, hash }); setCovered(undefined); if (notes) setSplit(r.key); reload(); }} />
               </>}
+              {r.status === Status.Disputed && <p className="max-w-[68ch] text-[0.95rem]">{DISPUTED}</p>}
             </InvoiceLine>
           ))}
         </div>
       </section>
 
-      {s.config.notes && <Notes s={s} wallet={wallet} done={reload} />}
+      {s.config.notes && <Notes s={s} wallet={wallet} split={split} done={reload} />}
 
       {s.config.cover && <Underwrite s={s} wallet={wallet} usdc={usdc} done={reload} />}
 
@@ -231,7 +239,7 @@ function Take({ s, wallet, row, usdc, minLevel, named, reload, done }: {
     const key = fromHex(row.key);
     const { value, hash } = await onceMore(2, () => saleTo(s, key, wallet.address), () =>
       act<Receipt>(s, wallet, 'pledge', { factor: wallet.address, key, advance: units, token, min_level: minLevel }));
-    done(`Yours. ${atMost(value.advance)} USDC went to the seller, and the buyer now owes you ${atMost(value.owed)} USDC.`, hash, String(value.advance));
+    done(`Yours. ${amount(value.advance)} USDC went to the seller, and the buyer now owes you ${amount(value.owed)} USDC.`, hash, String(value.advance));
   };
   return (
     <div className="grid gap-3">
@@ -240,11 +248,12 @@ function Take({ s, wallet, row, usdc, minLevel, named, reload, done }: {
         : similar && <SimilarInvoices list={similar} />}
       <p className="text-[0.95rem]">Seller <Id value={row.seller} kind={row.seller.startsWith('C') ? 'contract' : 'account'} />, with other unproven debts here: <strong>{exposure ?? '…'}</strong>. <BuyerSeen s={s} buyer={row.buyer_ref} /></p>
       <p className="text-[0.95rem]">Largest advance today: <strong className="figure">{quote ? `${atMost(quote)} USDC` : '…'}</strong>{quote && owed && share && <>, {share}% of the invoice{row.currency !== 'USD' && <> at {perUsdc(row.face, owed)} {row.currency} for 1 USDC{row.currency === 'INR' && <> <Mock>MOCK rate</Mock></>}</>}</>}.</p>
-      <div className="flex flex-wrap items-end gap-3">
+      <FieldRow>
         <label className="field"><span>Advance in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
         <TaskButton task={task} name="take" busyText="Taking it…" disabled={!advance || usdc === 0n} onRun={take(advance)}>Take it and pay</TaskButton>
         <TaskButton task={task} name="twice" busyText="Asking the contract…" className="link flex min-h-11 items-center gap-2" disabled={!quote} onRun={take(quote && quote * 2n)}>Try twice the amount</TaskButton>
-      </div>
+        <AmountHint text={text} decimals={7} />
+      </FieldRow>
       {advance && owed && advance <= owed && (
         <p className="text-[0.95rem]">You pay <strong className="figure">{atMost(advance)} USDC</strong>, and the buyer owes you <strong className="figure">{atMost(owed)} USDC</strong>
           {days > 0 && row.due ? <> on {day(row.due)}: {percentOver(owed, advance)} more, in {days} {days === 1 ? 'day' : 'days'}</> : `: ${percentOver(owed, advance)} more`}. A real lender would give most of that difference back to the seller, <Link className="link" href="/twice">as this example app does</Link>.</p>
@@ -276,27 +285,45 @@ function Again({ s, wallet, row, text = 'Finance it anyway' }: { s: Session; wal
   );
 }
 
-function Holding({ s, wallet, row, done }: { s: Session; wallet: Wallet; row: Row; done: () => void }) {
+type Handed = (text: string, hash: string, /** True if it was split into notes. */ notes?: boolean) => void;
+
+/** What the holder of an open invoice can do with it. */
+function Position({ s, wallet, row, covered, handed }: { s: Session; wallet: Wallet; row: Row; covered: (message: string) => void; handed: Handed }) {
+  const [insured, setInsured] = useState(false);
+  return (
+    <>
+      {s.config.cover && row.token === s.config.tokens.USDC && <CoverActions s={s} wallet={wallet} row={row} unseen={byBank(s.config, row)} insured={setInsured} done={covered} />}
+      <Holding s={s} wallet={wallet} row={row} insured={insured} done={handed} />
+    </>
+  );
+}
+
+function Holding({ s, wallet, row, insured, done }: { s: Session; wallet: Wallet; row: Row; insured: boolean; done: Handed }) {
   const task = useTask();
   const [to, setTo] = useState('');
   return (
     <details>
       <summary className="link inline-flex min-h-11 items-center">Sell, split or close this position</summary>
-      <div className="mt-2 flex flex-wrap items-end gap-3">
-        <label className="field grow"><span>New owner&rsquo;s account</span><input className="input mono text-[0.85rem]!" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        <TaskButton task={task} name="sell" busyText="Transferring…" className="btn btn-line" disabled={!/^[GC][A-Z2-7]{55}$/.test(to.trim())} onRun={async () => {
-          await act(s, wallet, 'transfer_pledge', { owner: wallet.address, key: fromHex(row.key), new_owner: to.trim() });
-          done();
+      <p className="mt-1 max-w-[68ch] text-[0.95rem] text-ink-2">Handing it over moves no money here, so agree on the price with the new owner first.
+        {insured && <strong className="text-ink"> Your cover ends if you hand this invoice over, split it or close it.</strong>}</p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <label className="field grow"><span>New owner&rsquo;s account</span><input className="input mono text-[0.85rem]!" value={to} onChange={(e) => setTo(e.target.value)} spellCheck={false} autoComplete="off" /></label>
+        <TaskButton task={task} name="sell" busyText="Transferring…" className="btn btn-line" disabled={!isAddress(to.trim())} onRun={async () => {
+          const owner = to.trim();
+          if (row.token && !await canHold(s, row.token, owner)) throw new Error('That account cannot receive USDC, so the buyer could never pay it. Nothing was sent.');
+          const { hash } = await act(s, wallet, 'transfer_pledge', { owner: wallet.address, key: fromHex(row.key), new_owner: owner });
+          done(`Handed over to ${short(owner)}. The buyer’s payment now goes there.`, hash);
         }}>Transfer it</TaskButton>
         {s.config.notes && <TaskButton task={task} name="notes" busyText="Making the notes…" className="btn btn-line" onRun={async () => {
-          await call(s, wallet, s.config.notes!, 'issue', [address(wallet.address), bytes32(row.key)], explainNotes);
-          done();
+          const { hash } = await call(s, wallet, s.config.notes!, 'issue', [address(wallet.address), bytes32(row.key)], explainNotes);
+          done('Split into notes, one for each USDC still owed. They are in the list “Your notes” below.', hash, true);
         }}>Split it into notes</TaskButton>}
         <TaskButton task={task} name="close" busyText="Closing…" className="btn btn-line" onRun={async () => {
           if (!confirm('Close this position? The invoice can never be financed or paid here again.')) return;
-          await act(s, wallet, 'release', { owner: wallet.address, key: fromHex(row.key) });
-          done();
+          const { hash } = await act(s, wallet, 'release', { owner: wallet.address, key: fromHex(row.key) });
+          done('Closed. Nobody can finance or pay this invoice here again.', hash);
         }}>Close as settled elsewhere</TaskButton>
+        <AddressHint text={to} />
       </div>
       {task.error && <p role="alert" className="mt-2 text-red">{task.error}</p>}
     </details>
@@ -310,7 +337,7 @@ const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
 const LEDGER_LAG = 20;
 
 /** Explains cover, and has the demo seller offer an invoice that falls due in minutes, so a claim can be tried. */
-function TryCover({ s, reload }: { s: Session; reload: () => void }) {
+function TryCover({ s, taken, reload }: { s: Session; /** The invoice this account took last. */ taken?: string; reload: () => void }) {
   const task = useTask();
   const [made, setMade] = useState<string>();
   return (
@@ -321,6 +348,7 @@ function TryCover({ s, reload }: { s: Session; reload: () => void }) {
       </p>
       {s.config.demo && <div className="mt-3 flex flex-wrap items-center gap-3">
         <TaskButton task={task} name="soon" busyText="The demo seller is registering one…" className="btn btn-line" onRun={async () => {
+          setMade(undefined);
           const r = await fetch('/api/demo/offer', { method: 'POST', body: JSON.stringify({ soon: true }) });
           const a = (await r.json()) as { success: boolean; error?: string; key?: string };
           if (!a.success) throw new Error(a.error);
@@ -329,34 +357,39 @@ function TryCover({ s, reload }: { s: Session; reload: () => void }) {
           setMade(a.key);
         }}>Get an invoice due in 3 minutes, to try a claim</TaskButton><Mock />
       </div>}
-      {made && <p className="mt-2" role="status">Invoice <Link className="link mono" href={`/explorer?key=${made}`}>{short(made, 8)}</Link> is on offer above. Take it, insure it here, and claim once it is overdue.</p>}
+      {made && made !== taken && <p className="mt-2" role="status">Invoice <Link className="link mono" href={`/explorer?key=${made}`}>{short(made, 8)}</Link> is on offer above. Take it, insure it here, and claim once it is overdue.</p>}
       {task.error && <p role="alert" className="mt-2 text-red">{task.error}</p>}
     </div>
   );
 }
 
 /** Insure an invoice this account holds, or claim on its cover once the buyer is late. */
-function CoverActions({ s, wallet, row, unseen, done }: { s: Session; wallet: Wallet; row: Row; /** The register did not see the advance paid. */ unseen: boolean; done: (message: string) => void }) {
+function CoverActions({ s, wallet, row, unseen, insured, done }: {
+  s: Session; wallet: Wallet; row: Row; /** The register did not see the advance paid. */ unseen: boolean;
+  /** Told whether this account has open cover on the invoice. */ insured: (open: boolean) => void; done: (message: string) => void;
+}) {
   const pool = s.config.cover!;
   const task = useTask();
-  const [state, setState] = useState<{ cover?: Cover; quote?: Quote; refused?: string; wait: number; open: number }>();
+  const [state, setState] = useState<{ cover?: Cover; quote?: Quote; refused?: string; wait: number; open: number; closing: number }>();
   const [now, setNow] = useState(() => Date.now() / 1000);
   const load = useCallback(async () => {
     const key = [bytes32(row.key)];
     const [cover, quote, rules] = await Promise.all([
       read<Cover | undefined>(s, pool, 'cover', key),
       read<Quote>(s, pool, 'quote', key, explainCover).then((quote) => ({ quote, refused: undefined }), (e) => ({ quote: undefined, refused: explain(e) })),
-      read<{ wait: bigint; claim_window: bigint }>(s, pool, 'rules'),
+      read<{ wait: bigint; claim_window: bigint; closing: bigint }>(s, pool, 'rules'),
     ]);
-    setState({ cover: cover ?? undefined, ...quote, wait: Number(rules.wait), open: Number(rules.claim_window) });
+    setState({ cover: cover ?? undefined, ...quote, wait: Number(rules.wait), open: Number(rules.claim_window), closing: Number(rules.closing) });
   }, [s, pool, row.key]);
   useEffect(() => { void load().catch(() => setState(undefined)); }, [load]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now() / 1000), 1000); return () => clearInterval(t); }, []);
+  const held = state?.cover?.holder === wallet.address && state.cover.state === 0;
+  useEffect(() => { insured(held); }, [insured, held]);
   if (!state) return null;
-  const { cover, quote, refused, wait, open } = state;
+  const { cover, quote, refused, wait, open, closing } = state;
   const me = address(wallet.address);
 
-  if (cover && cover.holder === wallet.address && cover.state === 0) {
+  if (cover && held) {
     // Ledger time trails this clock by a few seconds, and the contract goes by ledger time.
     const opens = Number(cover.due) + wait + LEDGER_LAG;
     const left = Math.ceil(opens - now);
@@ -377,6 +410,8 @@ function CoverActions({ s, wallet, row, unseen, done }: { s: Session; wallet: Wa
   // Cover that ended without a claim may be bought again.
   if (cover && cover.state !== 2) return null;
   if (unseen) return <p className="text-[0.95rem] text-ink-2">No cover on this one. The pool insures an advance, and the register did not see this one paid.</p>;
+  // The quote does not look at the date. The sale does.
+  if (row.due && now + closing >= row.due) return <p className="text-[0.95rem] text-ink-2">No cover on this one. {explainCover(7)?.message}</p>;
   if (!quote) return refused ? <p className="text-[0.95rem] text-ink-2">No cover on this one. {refused}</p> : null;
   return (
     <div className="grid gap-2">
@@ -429,7 +464,7 @@ function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usd
           <div><dt className="head">You can take out now</dt><dd className="figure text-[1.1rem]">{atMost(state.freeUsdc)} USDC</dd></div>
         </dl>
       )}
-      <div className="mt-5 flex flex-wrap items-end gap-3">
+      <FieldRow className="mt-5">
         <label className="field"><span>Amount in USDC</span><input className="input figure w-32!" inputMode="decimal" value={text} placeholder={atMost(usdc < 50_000_000n ? usdc : 50_000_000n)} onChange={(e) => setText(e.target.value)} /></label>
         <TaskButton task={task} name="deposit" busyText="Putting it in…" className="btn btn-line" disabled={!units || units > usdc} onRun={async () => {
           await putIn(s, wallet, pool, units!, explainCover);
@@ -438,7 +473,8 @@ function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usd
         {state && state.free > 0n && <TaskButton task={task} name="redeem" busyText="Taking it out…" className="btn btn-small" onRun={async () => {
           changed(`Took out ${amount(await takeOut(s, wallet, pool, state.free, explainCover))} USDC.`);
         }}>Take out what is free</TaskButton>}
-      </div>
+        <AmountHint text={text} decimals={7} most={usdc} />
+      </FieldRow>
       {task.error && <p role="alert" className="mt-3 text-red">{task.error}</p>}
     </section>
   );
@@ -446,16 +482,26 @@ function Underwrite({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usd
 
 interface Held { row: Row; note: string; mine: bigint; supply: bigint; cash: bigint }
 
+/** Where the browser keeps the invoices whose notes an account holds: the list of the newest invoices soon leaves them behind. */
+const notedIn = (s: Session, account: string) => `pledge.${s.config.registry.slice(0, 8)}.notes.${account}`;
+
 /** Notes this account holds. A note owns its invoice in the register, so the invoice's owner is the note. */
-function Notes({ s, wallet, done }: { s: Session; wallet: Wallet; done: () => void }) {
-  const owned = useApi<{ records: Row[] }>('/api/records?status=1,2,3&visitors=1&limit=100', 15);
+function Notes({ s, wallet, split, done }: { s: Session; wallet: Wallet; /** The invoice that this account split last. */ split?: string; done: () => void }) {
+  const owned = useApi<{ records: Row[] }>('/api/records?status=1,2,3,4,5,6&visitors=1&limit=100', 15);
   const [held, setHeld] = useState<Held[]>();
+  /** The invoice just split, until its notes are found. */
+  const wanted = useRef<string>(undefined);
+  const [looking, setLooking] = useState(false);
   const [error, setError] = useState<string>();
   // Kept here, not in the note's row: redeeming every note removes the row.
   const [notice, setNotice] = useState<string>();
   const load = useCallback(async () => {
     const skip = new Set([s.config.vault, ...(s.config.lenders?.shared ?? []), wallet.address]);
-    const candidates = (owned.data?.records ?? []).filter((r) => r.owner?.startsWith('C') && !skip.has(r.owner));
+    const name = notedIn(s, wallet.address);
+    const known = [...new Set([wanted.current, ...(kept.get(name) ?? '').split(',')])].filter((key) => !!key) as string[];
+    const own = await Promise.all(known.map((key) => fromContract(s, key)));
+    const rows = [...own.filter((r) => r !== undefined), ...(owned.data?.records ?? []).filter((r) => !known.includes(r.key))];
+    const candidates = rows.filter((r) => r.owner?.startsWith('C') && !skip.has(r.owner));
     const found = await Promise.all(candidates.map(async (row) => {
       const note = await read<string | undefined>(s, s.config.notes!, 'note_of', [bytes32(row.key)]);
       if (note !== row.owner) return undefined;
@@ -464,8 +510,28 @@ function Notes({ s, wallet, done }: { s: Session; wallet: Wallet; done: () => vo
       const [cash, supply] = await read<[bigint, bigint, unknown]>(s, note, 'backing');
       return { row, note, mine, supply, cash };
     }));
-    setHeld(found.filter((h): h is Held => !!h));
+    const all = found.filter((h): h is Held => !!h);
+    kept.set(name, all.map((h) => h.row.key).join());
+    setHeld(all);
+    return all;
   }, [s, wallet.address, owned.data]);
+  const newest = useRef(load);
+  useEffect(() => { newest.current = load; }, [load]);
+  // The ledger has the notes at once, but the server that is asked may be a ledger behind.
+  useEffect(() => {
+    if (!split) return;
+    let here = true;
+    wanted.current = split;
+    setLooking(true);
+    void (async () => {
+      for (let i = 0; i < 6 && here; i++) {
+        if (i) await pause(2_000);
+        if ((await newest.current().catch(() => [])).some((h) => h.row.key === split)) break;
+      }
+      if (here) { wanted.current = undefined; setLooking(false); }
+    })();
+    return () => { here = false; };
+  }, [split]);
   // Not an empty list: "you hold no notes" must not follow from silence.
   const look = useCallback(() => load().then(() => setError(undefined), (e) => setError(explain(e))), [load]);
   useEffect(() => { if (owned.data) void look(); }, [owned.data, look]);
@@ -478,7 +544,8 @@ function Notes({ s, wallet, done }: { s: Session; wallet: Wallet; done: () => vo
       <div className="sheet rows mt-6">
         <Unread of={{ data: held, error: owned.error ?? error }} />
         {held === undefined && !owned.error && !error && <p className="px-5 py-6 text-ink-2">Looking for notes you hold…</p>}
-        {held?.length === 0 && <p className="px-5 py-6">You hold no notes. Open &ldquo;Sell, split or close this position&rdquo; on an invoice above to make some.</p>}
+        {looking && held && <p className="px-5 py-6 text-ink-2" role="status">Looking for your new notes…</p>}
+        {!looking && held?.length === 0 && <p className="px-5 py-6">You hold no notes. Open &ldquo;Sell, split or close this position&rdquo; on an invoice above to make some.</p>}
         {held?.map((h) => (
           <InvoiceLine key={h.note} row={h.row}><NoteActions s={s} wallet={wallet} held={h} done={changed} /></InvoiceLine>
         ))}
@@ -491,22 +558,30 @@ function NoteActions({ s, wallet, held, done }: { s: Session; wallet: Wallet; he
   const task = useTask();
   const [to, setTo] = useState('');
   const [text, setText] = useState('');
-  const units = parseAmount(text, 7);
+  const shown = (n: bigint) => (n > 0n && n < 100_000n ? exact(n) : amount(n));
+  // Someone who types the rounded number that stands above the field means all of them.
+  const units = !text.trim() || text.trim() === shown(held.mine) ? held.mine : parseAmount(text, 7);
   const me = address(wallet.address);
   return (
     <div className="grid gap-3">
-      <p className="text-[0.95rem]">You hold <strong className="figure">{amount(held.mine)}</strong> of <span className="figure">{amount(held.supply)}</span> notes. Paid into the note so far: <strong className="figure">{amount(held.cash)} USDC</strong>.</p>
+      <p className="text-[0.95rem]">You hold <strong className="figure">{shown(held.mine)}</strong> of <span className="figure">{shown(held.supply)}</span> notes. Paid into the note so far: <strong className="figure">{amount(held.cash)} USDC</strong>.</p>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="field"><span>Notes</span><input className="input figure w-28!" inputMode="decimal" value={text} placeholder={atMost(held.mine)} onChange={(e) => setText(e.target.value)} /></label>
+        <label className="field"><span>Notes</span><input className="input figure w-28!" inputMode="decimal" value={text} placeholder="All" onChange={(e) => setText(e.target.value)} /></label>
         <label className="field grow"><span>Send to account</span><input className="input mono text-[0.85rem]!" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        <TaskButton task={task} name="send" busyText="Sending…" className="btn btn-line" disabled={!units || !/^[GC][A-Z2-7]{55}$/.test(to.trim())} onRun={async () => {
+        <TaskButton task={task} name="send" busyText="Sending…" className="btn btn-line" disabled={!units || !isAddress(to.trim())} onRun={async () => {
           await onceOnly(call(s, wallet, held.note, 'transfer', [me, address(to.trim()), i128(units!)], explainNote));
-          done(`Sent ${amount(units!)} notes.`);
+          // An empty number means all of them, so the address goes too.
+          setTo('');
+          setText('');
+          done(`Sent ${shown(units!)} notes.`);
         }}>Send notes</TaskButton>
-        <TaskButton task={task} name="redeem" busyText="Redeeming…" className="btn btn-small" disabled={!!text.trim() && !units} onRun={async () => {
-          const { value } = await call<bigint>(s, wallet, held.note, 'redeem', [me, i128(units ?? held.mine)], explainNote);
-          done(`Redeemed. ${amount(value)} USDC came to your account.`);
+        <TaskButton task={task} name="redeem" busyText="Redeeming…" className="btn btn-small" disabled={!units} onRun={async () => {
+          const { value } = await call<bigint>(s, wallet, held.note, 'redeem', [me, i128(units!)], explainNote);
+          setText('');
+          done(`Redeemed. ${shown(value)} USDC came to your account.`);
         }}>Redeem</TaskButton>
+        <AmountHint text={text} decimals={7} />
+        <AddressHint text={to} />
       </div>
       {task.error && <p role="alert" className="text-red">{task.error}</p>}
     </div>

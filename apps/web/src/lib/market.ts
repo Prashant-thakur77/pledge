@@ -41,6 +41,8 @@ const NOTE: Record<number, string> = {
   2: 'Enter an amount above zero.',
   3: 'You do not hold that many notes.',
   4: 'No money has come in for this invoice, so there is nothing to pay out.',
+  100: 'Enter an amount above zero.',
+  101: 'You do not hold that many notes.',
 };
 const COVER: Record<number, string> = {
   2: 'Enter an amount above zero.',

@@ -135,7 +135,7 @@ describe('gifts of test money', () => {
     const one = anyone();
     const answers = await ask(15, () => one, () => '1.2.3.4');
     expect(gifts).toBe(1);
-    expect(answers.filter((a) => a.error === 'This account already received test money.')).toHaveLength(14);
+    expect(answers.filter((a) => a.error === 'Each account gets test money once. Use another account to go on.')).toHaveLength(14);
     await ask(GIFTS_PER_VISITOR + 20, anyone, () => '1.2.3.4');
     expect(gifts).toBe(GIFTS_PER_VISITOR);
     // Accounts that were turned away can ask again from elsewhere, and the day has one end for everybody.

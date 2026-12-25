@@ -19,8 +19,9 @@ export const count = (n: number) => n.toLocaleString('en-US');
 
 /** Reads "12.5" as units, or nothing if it is not a positive amount. */
 export function parseAmount(text: string, decimals: number): bigint | undefined {
-  // A comma counts only between groups of three digits. "2,5" is refused, because it could be read as 25.
-  const m = /^(\d{1,12})(?:\.(\d*))?$/.exec(text.trim().replace(/^\d{1,3}(?:,\d{3})+(?=\.|$)/, (whole) => whole.replace(/,/g, '')));
+  // A comma between groups of three digits is skipped. Any other single comma is a decimal point: many phones offer no other key.
+  const plain = text.trim().replace(/^[1-9]\d{0,2}(?:,\d{3})+(?=\.|$)/, (whole) => whole.replace(/,/g, '')).replace(/^(\d+),(\d+)$/, '$1.$2');
+  const m = /^(\d{1,12})(?:\.(\d*))?$/.exec(plain);
   if (!m || (m[2] ?? '').length > decimals) return undefined;
   const n = BigInt(m[1]! + (m[2] ?? '').padEnd(decimals, '0'));
   return n > 0n ? n : undefined;
@@ -42,6 +43,7 @@ export const STATUSES: Record<number, string> = {
   [Status.Registered]: 'Free', [Status.Pledged]: 'Financed', [Status.PartiallyPaid]: 'Part paid', [Status.Paid]: 'Paid',
   [Status.Disputed]: 'Disputed', [Status.Released]: 'Closed by financier', [Status.Cancelled]: 'Cancelled',
 };
+export const DISPUTED = 'The buyer disputes this invoice. Nobody can pay, sell or close it until the arbiter decides. After 30 days without a decision, anyone can put it back to where it was.';
 export const COUNTRIES: Record<number, string> = {
   [Jurisdiction.India]: 'India', [Jurisdiction.Brazil]: 'Brazil', [Jurisdiction.Any]: 'Any country',
 };

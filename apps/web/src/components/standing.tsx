@@ -6,7 +6,7 @@ import { Id, Notice } from '@/components/ui';
 import { amount, cost, moment } from '@/lib/format';
 import { explainCover } from '@/lib/market';
 import { get, useApi } from '@/lib/records';
-import { explain, useSession } from '@/lib/session';
+import { explain, isAddress, useSession } from '@/lib/session';
 import { bps, points, rateBps, type RateRules } from '@/lib/cover-math';
 
 /** As the passport contract keeps it. Counts are invoices. */
@@ -40,7 +40,7 @@ const BUYER_LATE = 24;
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
 
 /** The buyer's and the seller's payment record, read from the passport contract, and what cover on this invoice costs. */
-export function PaymentRecord({ id, token, level, financed, unseen }: { id: string; token: string | null; level: number; financed: boolean; /** The register did not see the advance paid. */ unseen: boolean }) {
+export function PaymentRecord({ id, token, level, financed, owner, unseen }: { id: string; token: string | null; level: number; financed: boolean; owner: string | null; /** The register did not see the advance paid. */ unseen: boolean }) {
   const { session } = useSession();
   // Networks without a passport, such as a local one, have nothing to show.
   const { data, error } = useApi<Standing>(session?.config.passport ? `/api/records/${id}/standing` : undefined, 30);
@@ -52,6 +52,8 @@ export function PaymentRecord({ id, token, level, financed, unseen }: { id: stri
   const quote = insurable && !unseen ? data.quote : null;
   const refused = insurable && !held && data.refused === BUYER_LATE ? explainCover(BUYER_LATE)?.message : undefined;
   const symbol = 'USDC';
+  // The pool pays only the financier who bought the cover, and only while they hold the invoice.
+  const lapsed = held?.state === 0 && owner !== held.holder;
   const nothing = ROWS.every(([k]) => !buyer[k] && !seller[k]);
   return (
     <section className="mt-12" aria-labelledby="payment-record">
@@ -81,10 +83,10 @@ export function PaymentRecord({ id, token, level, financed, unseen }: { id: stri
       {data.buyer_named === false && <p className="mt-3 max-w-[60ch] text-[0.95rem] text-ink-2">Nobody can look this buyer up: it is foreign, or the seller hid it. Its record stays empty, and cover on it costs the pool&rsquo;s highest rate.</p>}
       {(held || quote || refused) && (
         <dl className="mt-6 border-t-2 border-ink">
-          {held && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">{['Covered', 'Claimed', 'Cover ended', 'Claimed, then repaid'][held.state]}</dt><dd>
+          {held && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">{lapsed ? 'Cover ended' : ['Covered', 'Claimed', 'Cover ended', 'Claimed, then repaid'][held.state]}</dt><dd>
             {held.state === 1 || held.state === 3
               ? <>The pool paid {amount(held.paid_out)} {symbol} to <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} /> and took the invoice over.{held.state === 3 && ' The buyer has since paid it.'}</>
-              : <>Up to {amount(held.covered)} {symbol}, bought for {cost(held.premium)} {symbol} ({pct(held.rate_bps)}) by <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} />{held.state === 2 ? '. The invoice was paid or closed, changed hands, or nobody claimed in time.' : '.'}</>}
+              : <>Up to {amount(held.covered)} {symbol}, bought for {cost(held.premium)} {symbol} ({pct(held.rate_bps)}) by <Id value={held.holder} kind={held.holder.startsWith('C') ? 'contract' : 'account'} />{held.state === 2 ? '. The invoice was paid or closed, changed hands, or nobody claimed in time.' : lapsed ? '. It ended when the invoice changed hands.' : '.'}</>}
           </dd></div>}
           {!held && quote && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">Cover now</dt><dd>Up to {amount(quote.covered)} {symbol} for {cost(quote.premium)} {symbol}, a rate of {pct(quote.rate_bps)}{data.buyer_named === false ? '' : ' set by this buyer’s record'}. <Link className="link" href="/market#cover">How cover works</Link></dd></div>}
           {refused && <div className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-3"><dt className="text-ink-2">No cover now</dt><dd>{refused} <Link className="link" href="/market#cover">How cover works</Link></dd></div>}
@@ -106,8 +108,15 @@ export function PartyLookup() {
   if (!session?.config.passport) return null;
   const look = async () => {
     setError(undefined);
-    const t = text.trim();
-    const id = GSTIN.test(t.toUpperCase()) ? toHex(identifierHash(fromHex(session.config.id_salt), t.toUpperCase())) : t;
+    const t = text.replace(/\s/g, '');
+    const gstin = GSTIN.test(t.toUpperCase());
+    // Whatever else was typed may be a tax number with a mistake in it, and those are not sent as they are.
+    if (!gstin && !isAddress(t) && !/^[0-9a-f]{64}$/i.test(t)) {
+      setFound(undefined);
+      setError('This is not a GSTIN, an account or a reference, so nothing was sent. A GSTIN has 15 characters, an account 56 and a reference 64.');
+      return;
+    }
+    const id = gstin ? toHex(identifierHash(fromHex(session.config.id_salt), t.toUpperCase())) : t;
     try { setFound({ asked: t, party: await get<Party>(`/api/passport/of/${encodeURIComponent(id)}`) }); } catch (e) { setError(explain(e)); setFound(undefined); }
   };
   const columns: [string, History][] = found ? [

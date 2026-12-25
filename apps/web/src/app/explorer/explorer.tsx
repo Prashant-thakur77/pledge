@@ -77,7 +77,7 @@ function describe(e: TimelineEvent): string {
     case 'asked': return d.open ? 'Offered to financiers' : 'Offer withdrawn';
     case 'pledged': return `${d.external ? 'Taken by a financier that pays the seller itself' : 'Financed'}, for ${amount(String(d.advance))}. The buyer owes ${amount(String(d.owed))}`;
     case 'paid': return `Buyer paid ${amount(String(d.amount))}, ${amount(String(d.total_paid))} in total`;
-    case 'transferred': return 'Sold to another financier';
+    case 'transferred': return 'Handed over to a new owner';
     case 'contested': return `Disputed by the buyer: ${d.reason}`;
     case 'resolved': return d.status === Status.Cancelled ? 'Arbiter upheld the dispute' : 'Arbiter rejected the dispute';
     case 'closed': return { [Status.Paid]: 'Paid in full', [Status.Released]: 'Closed by the financier', [Status.Cancelled]: 'Cancelled' }[Number(d.status)] ?? 'Closed';
@@ -116,7 +116,7 @@ function Detail({ id }: { id: string }) {
       </div>
       {blocked.length > 0 && <p className="mt-4">The contract refused {count(blocked.length)} attempt{blocked.length > 1 ? 's' : ''} on this invoice.</p>}
       {isHidden(r.buyer_ref) && <HiddenBuyer buyerRef={r.buyer_ref} />}
-      {(r.owner || r.status === Status.Registered) && <PaymentRecord id={id} token={r.token} level={r.level} financed={!!r.owner} unseen={!!session && byBank(session.config, r)} />}
+      {(r.owner || r.status === Status.Registered) && <PaymentRecord id={id} token={r.token} level={r.level} financed={!!r.owner} owner={r.owner} unseen={!!session && byBank(session.config, r)} />}
     </section>
   );
 }

@@ -1,9 +1,9 @@
 'use client';
 import { Status } from '@pledge/sdk';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { LEVELS, STATUSES, short } from '@/lib/format';
+import { LEVELS, STATUSES, atMost, parseAmount, short } from '@/lib/format';
 import type { Refusal } from '@/lib/play';
-import { explain, refusedBy, useSession } from '@/lib/session';
+import { explain, isAddress, refusedBy, useSession } from '@/lib/session';
 
 export function Lock({ open = false, className = 'size-4' }: { open?: boolean; className?: string }) {
   return (
@@ -98,6 +98,27 @@ export function Done({ hash, next, children }: { hash?: string; next?: { href: s
 export const RecordLink = ({ id }: { id: string }) => (
   <a className="btn" href={`/explorer?key=${id}`} target="_blank" rel="noreferrer">See its record<span className="sr-only"> (opens in a new tab)</span></a>
 );
+
+/** Fields in a line with their button. Enter in the field presses the first button. */
+export const FieldRow = ({ className = '', children }: { className?: string; children: ReactNode }) => (
+  <form className={`flex flex-wrap items-end gap-3 ${className}`} onSubmit={(e) => { e.preventDefault(); e.currentTarget.querySelector('button')?.click(); }}>{children}</form>
+);
+
+const Hint = ({ children }: { children: ReactNode }) => <p role="status" className="basis-full text-[0.95rem] text-red">{children}</p>;
+
+/** Why an amount cannot be used. Without it the button beside the field only turns grey. `most` is what the account has. */
+export function AmountHint({ text, decimals, most }: { text: string; decimals: 2 | 7; most?: bigint }) {
+  if (!text.trim()) return null;
+  const units = parseAmount(text, decimals);
+  if (units === undefined) return <Hint>Write an amount above zero like this: 2.50. At most {decimals === 2 ? 'two' : 'seven'} digits after the point.</Hint>;
+  return most !== undefined && units > most ? <Hint>You have {atMost(most)} USDC.</Hint> : null;
+}
+
+/** Why an address cannot be used. */
+export function AddressHint({ text }: { text: string }) {
+  const a = text.trim();
+  return a && !isAddress(a) ? <Hint>{a.length < 56 ? 'This address is too short. It' : 'This is not a Stellar address. One'} has 56 characters and starts with G or C.</Hint> : null;
+}
 
 /** Says that a list did not load. An empty box would read as "nothing here". */
 export const Unread = ({ of }: { of: { data?: unknown; error?: string } }) => (

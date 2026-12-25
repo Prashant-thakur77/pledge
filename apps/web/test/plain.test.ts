@@ -22,6 +22,15 @@ describe('an error in plain words', () => {
     expect(plain(new Error('Enter an amount above zero.\n  at f'))).toBe('Enter an amount above zero.');
     expect(plain('text')).toBe('text');
   });
+  it('reads the plain objects that a wallet throws', () => {
+    for (const message of ['The user closed the modal.', 'The user rejected this request.', 'User declined access']) expect(plain({ code: -1, message }), message).toBe('You closed the wallet or said no. Nothing was sent.');
+    expect(plain({ code: -3, message: 'Please set the wallet first' })).toBe('Please set the wallet first');
+    expect(plain(undefined)).toBe('undefined');
+  });
+  it('says what to do about a passkey whose account this browser never kept', () => {
+    for (const text of ['Wallet CDJM has unverified birth provenance. The indexer did not return one complete schema-2 birth claim.', 'Smart account contract not found on-chain for credential Fpn'])
+      expect(plain(new Error(text))).toMatch(/^This browser does not know the account of that passkey/);
+  });
 });
 
 describe('asking whether an invoice is registered', () => {

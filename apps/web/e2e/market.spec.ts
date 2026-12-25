@@ -1,4 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
+import { Keypair } from '@stellar/stellar-sdk';
 
 /** Fails the test if a page logs an error. */
 function watch(page: Page): string[] {
@@ -33,8 +34,10 @@ test('a seller offers an invoice to the vault, and the vault finances it', async
   const line = page.getByRole('article').first();
   await line.getByRole('button', { name: 'Offer it to the vault' }).click();
   await expect(line.getByText('On offer to the vault only.')).toBeVisible();
+  await expect(page.getByText('0.00 USDC', { exact: true })).toBeVisible();
   await line.getByRole('button', { name: 'Have the vault finance it' }).click();
   await expect(page.getByText(/^The vault paid you [\d.,]+ USDC for invoice/)).toBeVisible();
+  await expect(page.getByText('0.00 USDC', { exact: true })).toHaveCount(0);
   await expect(line.getByText('Financed', { exact: true })).toBeVisible();
 });
 
@@ -104,7 +107,15 @@ test('a financier splits a held invoice into notes, is refused early and redeems
   await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeVisible();
   const held = page.locator('section[aria-labelledby=held]').getByRole('article').first();
   await held.getByText('Sell, split or close this position').click();
+  // An owner who cannot be paid would leave the buyer with a debt that nobody can settle.
+  const to = held.getByLabel('New owner’s account');
+  await to.fill('GAAA');
+  await expect(held.getByText('This address is too short.')).toBeVisible();
+  await to.fill(Keypair.random().publicKey());
+  await held.getByRole('button', { name: 'Transfer it' }).click();
+  await expect(held.getByRole('alert')).toHaveText('That account cannot receive USDC, so the buyer could never pay it. Nothing was sent.');
   await held.getByRole('button', { name: 'Split it into notes' }).click();
+  await expect(page.getByText(/^Split into notes, one for each USDC still owed\./)).toBeVisible();
   const notes = page.locator('section[aria-labelledby=notes]');
   const note = notes.getByRole('article').first();
   await expect(note.getByText(/^You hold [\d.,]+ of [\d.,]+ notes\./)).toBeVisible();

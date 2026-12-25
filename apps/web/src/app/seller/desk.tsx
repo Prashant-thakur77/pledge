@@ -1,7 +1,6 @@
 'use client';
 import { Jurisdiction, Status, type Evidence, fromHex, identifierHash, parseChave, parseIndiaQr, sha256, toHex, utf8 } from '@pledge/sdk';
 import { CallError, type Wallet, postTo } from '@pledge/wallet';
-import { StrKey } from '@stellar/stellar-sdk';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
@@ -9,15 +8,15 @@ import { ShareBuyer } from '@/components/hidden-buyer';
 import { InvoiceLine } from '@/components/invoice-line';
 import { QrInput } from '@/components/qr-input';
 import { Fold } from '@/components/run';
-import { Done, Id, LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
+import { AddressHint, AmountHint, Done, Id, LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { bytes32, call, explainVault } from '@/lib/market';
-import { amount, atMost, day, money, parseAmount, short } from '@/lib/format';
+import { DISPUTED, amount, atMost, day, money, parseAmount, short } from '@/lib/format';
 import { earlier, onceMore } from '@/lib/play';
 import { PROOF_VERSION, keepBuyer, keptBuyer, provePrivately } from '@/lib/private';
 import { useRecent } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
 import { privateRegister } from '@/lib/results';
-import { type Session, act, byBank, useSession } from '@/lib/session';
+import { type Session, act, byBank, isAddress, useSession } from '@/lib/session';
 
 type Kind = 'IN' | 'BR' | 'ACK' | 'NONE';
 const KINDS: { kind: Kind; name: string; level: number }[] = [
@@ -26,7 +25,6 @@ const KINDS: { kind: Kind; name: string; level: number }[] = [
   { kind: 'ACK', name: 'Ask the buyer to confirm', level: 1 },
   { kind: 'NONE', name: 'No proof', level: 0 },
 ];
-const isAddress = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
 const inDays = (n: number) => BigInt(Math.floor(Date.now() / 1000) + n * 86_400);
 const post = async <T,>(path: string, body: object): Promise<T> => {
   const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -38,12 +36,12 @@ const post = async <T,>(path: string, body: object): Promise<T> => {
 export function SellerDesk() {
   return (
     <WithAccount desk="seller" why="The account owns your invoices and receives the advance." seal="/seller" steps={["Open an account. Fees are paid for you.", "Register an invoice: paste a signed QR code or a document number, make a test invoice, or ask the buyer to confirm it.", "Offer it to every financier, or only to the vault, which finances it if it meets the vault’s rules.", "The first financier to take it pays your advance in the same transaction. After that the contract refuses everyone else."]}>
-      {(s, wallet) => <Desk s={s} wallet={wallet} />}
+      {(s, wallet, { refresh }) => <Desk s={s} wallet={wallet} refresh={refresh} />}
     </WithAccount>
   );
 }
 
-function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
+function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () => void }) {
   const [kind, setKind] = useState<Kind>('IN');
   const mine = useApi<{ records: Row[] }>(`/api/records?seller=${wallet.address}&limit=50`, 8);
   const recent = useRecent(s);
@@ -87,7 +85,7 @@ function Desk({ s, wallet }: { s: Session; wallet: Wallet }) {
         {paid && <div className="mt-4"><Notice tone="good">The vault paid you {paid.usdc} USDC for invoice <span className="mono">{paid.key.slice(0, 8)}</span>. It now holds the invoice, and the buyer&rsquo;s payment will go to its depositors.</Notice></div>}
         <div className="sheet rows mt-6">
           {invoices?.length === 0 && <p className="px-5 py-6">Nothing here yet. Register an invoice above, and offer it from this list.</p>}
-          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}><ShareBuyer id={r.key} buyerRef={r.buyer_ref} />{byBank(s.config, r) && r.status !== Status.Paid && <p className="max-w-[68ch] text-[0.95rem]">Taken by <Id value={r.owner!} kind={r.owner!.startsWith('C') ? 'contract' : 'account'} />, who pays you outside the register. We cannot see whether they did, so look at your bank account.</p>}{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} financed={(usdc) => setPaid({ key: r.key, usdc })} />}</InvoiceLine>)}
+          {invoices?.map((r) => <InvoiceLine key={r.key} row={r}><ShareBuyer id={r.key} buyerRef={r.buyer_ref} />{byBank(s.config, r) && r.status !== Status.Paid && <p className="max-w-[68ch] text-[0.95rem]">Taken by <Id value={r.owner!} kind={r.owner!.startsWith('C') ? 'contract' : 'account'} />, who pays you outside the register. We cannot see whether they did, so look at your bank account.</p>}{r.status === Status.Registered && <Offer s={s} wallet={wallet} row={r} done={() => changed(r.key)} financed={(usdc) => { setPaid({ key: r.key, usdc }); refresh(); }} />}{r.status === Status.Disputed && <p className="max-w-[68ch] text-[0.95rem]">{DISPUTED}</p>}</InvoiceLine>)}
         </div>
       </section>
     </>
@@ -179,6 +177,7 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
         {kind === 'BR' && <label className="field"><span>44-digit access key</span><input className="input mono text-[0.9rem]!" inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} /></label>}
         {kind === 'NONE' && <label className="field"><span>Your description</span><input className="input" value={text} onChange={(e) => setText(e.target.value)} /><small className="text-ink-2">Only a salted hash is stored.</small></label>}
         {kind !== 'IN' && <label className="field max-w-60"><span>Amount in {currency}</span><input className="input figure" inputMode="decimal" value={face} onChange={(e) => setFace(e.target.value)} /></label>}
+        {kind !== 'IN' && <AmountHint text={face} decimals={2} />}
         {kind === 'IN' && canHide && (
           <label className="flex max-w-[60ch] items-start gap-3">
             <input type="checkbox" className="mt-1 size-5 shrink-0 accent-ink" checked={hide} disabled={task.busy !== undefined} onChange={(e) => setHide(e.target.checked)} />
@@ -227,21 +226,27 @@ function AskBuyer({ wallet }: { wallet: Wallet }) {
   const units = parseAmount(face, 2);
   const submit = async () => {
     const salt = crypto.getRandomValues(new Uint8Array(16));
+    setSent(false);
     await post('/api/ack-requests', {
       buyer: buyer.trim(), seller: wallet.address, invoice_ref: toHex(sha256(salt, utf8(number.trim()))), face: String(units), currency: 'USD', due: Number(inDays(60)),
     });
     setSent(true);
+    // A second press would send the buyer a second request for the same invoice.
+    setNumber('');
+    setFace('');
   };
   return (
     <div className="grid max-w-xl gap-5">
       <p>The buyer signs for the debt, which registers the invoice for you. It works in any country.</p>
       <label className="field"><span>Buyer&rsquo;s account</span><input className="input mono text-[0.85rem]!" value={buyer} onChange={(e) => setBuyer(e.target.value)} />
         <small className="text-ink-2">{demoBuyer ? 'Filled in with the buyer account in this browser.' : <>To play both sides, open an account on the <Link className="link" href="/buyer">buyer page</Link> first.</>}</small></label>
+      <AddressHint text={buyer} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <label className="field"><span>Invoice number</span><input className="input" value={number} onChange={(e) => setNumber(e.target.value)} /></label>
+        <label className="field"><span>Invoice number</span><input className="input" value={number} onChange={(e) => setNumber(e.target.value)} /><small className="text-ink-2">The buyer gets only a hash of it, so tell them which invoice you mean.</small></label>
         <label className="field"><span>Amount in USD</span><input className="input figure" inputMode="decimal" value={face} onChange={(e) => setFace(e.target.value)} /></label>
       </div>
-      <div><TaskButton task={task} name="ask" busyText="Sending…" disabled={!buyer.trim() || !number.trim() || !units} onRun={submit}>Send to the buyer</TaskButton></div>
+      <AmountHint text={face} decimals={2} />
+      <div><TaskButton task={task} name="ask" busyText="Sending…" disabled={!isAddress(buyer.trim()) || !number.trim() || !units} onRun={submit}>Send to the buyer</TaskButton></div>
       {task.error && <Notice tone="bad">{task.error}</Notice>}
       {sent && <Notice tone="good">Sent. The buyer sees it on the <Link className="link" href="/buyer">buyer page</Link> and confirms with one signature.</Notice>}
     </div>
@@ -296,7 +301,7 @@ function Offer({ s, wallet, row, done, financed }: { s: Session; wallet: Wallet;
             <label className="field grow"><span>Address of the financier, or of your own contract</span>
               <input className="input mono text-[0.85rem]!" value={one} onChange={(e) => setOne(e.target.value.trim())} spellCheck={false} autoComplete="off" placeholder="G… or C…" /></label>
             <TaskButton task={task} name="one" busyText="Offering…" className="btn btn-line btn-small" disabled={!quote || !isAddress(one)} onRun={ask(true, one)}>Offer it to this one</TaskButton>
-            {one && !isAddress(one) && <p role="status" className="basis-full text-[0.95rem] text-red">{one.length < 56 ? 'This address is too short. It' : 'This is not a Stellar address. One'} has 56 characters and starts with G or C.</p>}
+            <AddressHint text={one} />
           </form>
           <p className="mt-2 max-w-[68ch] text-[0.92rem] text-ink-2">Only that address can then take it. It can also take it <strong className="text-ink">without paying you here</strong>, for example to pay you by
             bank, and the register does not see whether it did. So name only a financier you have an agreement with, or a contract whose code pays you. <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md#from-a-soroban-contract">How a contract takes an invoice</a></p>

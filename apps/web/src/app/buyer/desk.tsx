@@ -1,11 +1,11 @@
 'use client';
 import { Status, accountRef, fromHex, toHex } from '@pledge/sdk';
-import type { Wallet } from '@pledge/wallet';
+import { CallError, type Wallet } from '@pledge/wallet';
 import { useMemo, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { OwnRecord } from '@/components/standing';
-import { Done, Id, Notice, Spinner, TaskButton, Unread, useTask } from '@/components/ui';
+import { AmountHint, Done, FieldRow, Id, Notice, Spinner, TaskButton, Unread, useTask } from '@/components/ui';
 import { amount, day, money, parseAmount } from '@/lib/format';
 import { earlier, pause } from '@/lib/play';
 import { useNamed, useRecent } from '@/lib/recent';
@@ -152,28 +152,31 @@ function Settle({ s, wallet, row, named, done }: { s: Session; wallet: Wallet; r
       done({ text: `Paid ${amount(value)} USDC to the owner of the invoice.`, hash, key: row.key, closed: value === left });
     } catch (e) {
       before.current = refusedBy(e) ? undefined : now;
+      // Said of the invoice's owner. The payer here has just been made able to hold it.
+      if (e instanceof CallError && /cannot hold the token/.test(e.message)) throw new CallError('The invoice’s holder has an account that cannot receive USDC at the moment. Nothing was sent.', undefined, true);
       throw e;
     }
   };
   return (
     <div className="grid gap-3">
-      {row.owner && <p className="text-[0.95rem]">Owned by <Id value={row.owner} kind={row.owner.startsWith('C') ? 'contract' : 'account'} />. Your payment goes there.</p>}
+      {row.owner && <p className="text-[0.95rem]">Owned by <Id value={row.owner} kind={row.owner.startsWith('C') ? 'contract' : 'account'} />.{open && ' Your payment goes there.'}</p>}
       {row.status === Status.Registered && <p className="text-[0.95rem]">Not financed yet, so there is nothing to pay here.</p>}
-      <div className="flex flex-wrap items-end gap-3">
+      <FieldRow>
         {open && (
           <>
             <label className="field"><span>Payment in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
             <TaskButton task={task} name="pay" busyText="Paying…" disabled={!units} onRun={pay}>Pay the owner</TaskButton>
+            <AmountHint text={text} decimals={7} />
           </>
         )}
         {named && (open || row.status === Status.Registered) && (
           <TaskButton task={task} name="dispute" busyText="Sending…" className="btn btn-line" onRun={async () => {
-            if (!confirm('Dispute this invoice? Financing and payment stop until the arbiter decides.')) return;
+            if (!confirm('Dispute this invoice? Financing and payment stop until the arbiter decides, and you cannot take it back.')) return;
             const { hash } = await act(s, wallet, 'dispute', { buyer: wallet.address, key: fromHex(row.key), reason: 'goods' });
             done({ text: 'Disputed. Nobody can finance or collect this invoice until the arbiter decides.', hash, key: row.key });
           }}>Dispute</TaskButton>
         )}
-      </div>
+      </FieldRow>
       {task.error && <p role="alert" className="text-red">{task.error}</p>}
     </div>
   );

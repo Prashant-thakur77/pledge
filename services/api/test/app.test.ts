@@ -297,7 +297,7 @@ describe('demo helpers', () => {
     const { post, ctx } = setup({ relay: async () => ({ success: false, error: 'used', refused: true, earlier: true }) });
     expect((await post('/api/demo/fund', { account: someone })).body).toMatchObject({ success: true });
     expect(await ctx.db.all('SELECT account FROM faucet')).toEqual([{ account: someone }]);
-    expect((await post('/api/demo/fund', { account: someone })).body).toMatchObject({ error: 'This account already received test money.' });
+    expect((await post('/api/demo/fund', { account: someone })).body).toMatchObject({ error: 'Each account gets test money once. Use another account to go on.' });
   });
   it('let an account try again when funding failed', async () => {
     const { post, ctx } = setup({ relay: async () => ({ success: false, error: 'busy' }) });

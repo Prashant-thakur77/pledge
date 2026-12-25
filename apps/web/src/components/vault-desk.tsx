@@ -3,7 +3,7 @@ import type { Wallet } from '@pledge/wallet';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { WithAccount } from './account';
-import { Notice, TaskButton, useTask } from './ui';
+import { AmountHint, FieldRow, Notice, TaskButton, useTask } from './ui';
 import { amount, parseAmount } from '@/lib/format';
 import { address, explainVault, i128, putIn, read, takeOut } from '@/lib/market';
 import { type Session, balanceOf, explain, useSession } from '@/lib/session';
@@ -102,13 +102,14 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc: big
         {task.error && <div className="mt-4"><Notice tone="bad">{task.error}</Notice></div>}
       </div>
       <div className="grid content-start gap-4">
-        <div className="flex flex-wrap items-end gap-3">
+        <FieldRow>
           <label className="field"><span>USDC to put in</span><input className="input figure w-36!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
-          <TaskButton task={task} name="deposit" busyText="Depositing…" disabled={!assets || usdc === 0n} onRun={async () => {
+          <TaskButton task={task} name="deposit" busyText="Depositing…" disabled={!assets || assets > usdc} onRun={async () => {
             const got = await putIn(s, wallet, vault, assets!, explainVault);
             setMessage(`In. You received ${amount(got, SHARE_DECIMALS, 4)} shares.`); await load(); done();
           }}>Deposit</TaskButton>
-        </div>
+          <AmountHint text={text} decimals={7} most={usdc > 0n ? usdc : undefined} />
+        </FieldRow>
         {back && back.of === assets && (
           <p className="text-[0.95rem] text-ink-2" role="status">
             If you put in {amount(back.of)} USDC now, you could take out {amount(back.get)} USDC at once.

@@ -141,7 +141,7 @@ async function noteGift(db: Db, account: string, visitor: string): Promise<{ ref
     ON CONFLICT DO NOTHING RETURNING account`, account, at, day, GIFTS_PER_DAY);
   if (!noted) {
     return { refused: await first(db, 'SELECT 1 FROM faucet WHERE account = ?', account)
-      ? 'This account already received test money.' : 'The demo treasury is empty for today.' };
+      ? 'Each account gets test money once. Use another account to go on.' : 'The demo treasury is empty for today.' };
   }
   const forget: Statement = ['DELETE FROM faucet WHERE account = ?', account];
   if (!(await countOne(db, who, day, GIFTS_PER_VISITOR))) {

@@ -19,11 +19,12 @@ export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
   const { session, error } = useSession();
   const task = useTask();
   const wallet = session?.wallets[desk];
-  const [usdc, setUsdc] = useState(0n);
+  /** Undefined until the network has answered: not knowing is not the same as having none. */
+  const [usdc, setUsdc] = useState<bigint>();
   const refresh = useCallback(() => {
     if (session && wallet) void balanceOf(session, session.config.tokens.USDC, wallet.address).then(setUsdc, () => undefined);
   }, [session, wallet]);
-  useEffect(refresh, [refresh]);
+  useEffect(() => { setUsdc(undefined); refresh(); }, [refresh]);
 
   if (error) return <div className="wrap"><Notice tone="bad">{error}</Notice></div>;
   if (!session) return <div className="wrap flex items-center gap-2 text-ink-2"><Spinner />Connecting to the test network…</div>;
@@ -79,15 +80,15 @@ export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
       <div className="wrap">
         <div className="sheet flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-3">
           <p><span className="head block">{KINDS[wallet.kind]}</span><Id value={wallet.address} kind={wallet.address.startsWith('C') ? 'contract' : 'account'} /></p>
-          <p><span className="head block">Balance</span><span className="figure font-bold">{amount(usdc)} USDC</span></p>
-          {wantsMoney && usdc < 100_000_000n && (
+          <p><span className="head block">Balance</span><span className="figure font-bold">{usdc === undefined ? '…' : amount(usdc)} USDC</span></p>
+          {wantsMoney && usdc !== undefined && usdc < 100_000_000n && !/test money once/.test(task.error ?? '') && (
             <TaskButton task={task} name="fund" busyText="Sending 25 test USDC…" className="btn btn-small" onRun={fund(wallet.address)}>Get 25 test USDC</TaskButton>
           )}
-          <button type="button" className="link ml-auto min-h-11" onClick={() => { void session.passkeys(desk).close().catch(() => undefined); session.setWallet(desk, undefined); }}>Use another account</button>
+          <button type="button" className="link ml-auto min-h-11" onClick={() => { void session.passkeys(desk).close().catch(() => undefined); session.setWallet(desk, undefined); task.clear(); }}>Use another account</button>
         </div>
         {task.error && <div className="mt-3"><Notice tone="bad">{task.error}</Notice></div>}
       </div>
-      {children(session, wallet, { usdc, refresh })}
+      {children(session, wallet, { usdc: usdc ?? 0n, refresh })}
     </>
   );
 }

@@ -61,7 +61,7 @@ export function QrInput({ value, onChange }: { value: string; onChange: (text: s
   return (
     <div className="grid gap-3">
       <label className="field"><span>Text of the signed QR code</span>
-        <textarea className="input" rows={6} spellCheck={false} value={value} onChange={(e) => onChange(e.target.value)} /></label>
+        <textarea className="input" rows={6} spellCheck={false} value={value} onChange={(e) => onChange(e.target.value.replace(/\s/g, ''))} /></label>
       <div className="flex flex-wrap gap-x-5 gap-y-1">
         <label className="link flex min-h-11 cursor-pointer items-center focus-within:outline-3 focus-within:outline-taken">Read it from a picture
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ''; }} /></label>

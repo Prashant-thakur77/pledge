@@ -1,6 +1,7 @@
 // Withdrawal through the public test anchor: SEP-10 or SEP-45 sign-in, then
 // SEP-24. TEST ANCHOR: no real money leaves.
 import { Address, WebAuth, encodeMuxedAccount, encodeMuxedAccountToAddress, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { tokenMeaning } from '@pledge/sdk';
 import { type Network, type Sent, type Submit, type Wallet, send, signerOf } from '@pledge/wallet';
 
 export const ANCHOR = 'testanchor.stellar.org';
@@ -101,5 +102,5 @@ export async function payAnchor(net: Network, usdc: string, wallet: Wallet, t: A
     contractAddress: Address.fromString(usdc).toScAddress(), functionName: 'transfer',
     args: [Address.fromString(wallet.address).toScVal(), Address.fromString(destination).toScVal(), nativeToScVal(units, { type: 'i128' })],
   }));
-  return send(net, wallet, func, submit);
+  return send(net, wallet, func, submit, { [usdc]: (code) => { const message = tokenMeaning(code); return message ? { message } : undefined; } });
 }

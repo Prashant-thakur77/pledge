@@ -1,6 +1,6 @@
 'use client';
 // Network, contract client and the three desks' accounts, shared by all pages.
-import { Address, Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, scValToNative, type xdr } from '@stellar/stellar-sdk';
+import { Address, Asset, BASE_FEE, Keypair, Operation, StrKey, TransactionBuilder, rpc, scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { type Registry, connect, registryError } from '@pledge/sdk';
 import { CallError, LocalStorageAdapter, MemoryStorage, type Network, Passkeys, type Sent, type Submit, type Wallet, askAgain, hostCall, keyWallet, postTo, send, simulate, steady } from '@pledge/wallet';
 import { type ReactNode, createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -32,7 +32,10 @@ export interface SiteConfig {
   demo: boolean;
 }
 
-export type Desk = 'seller' | 'buyer' | 'factor';
+const DESKS = ['seller', 'buyer', 'factor'] as const;
+export type Desk = (typeof DESKS)[number];
+
+export const isAddress = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
 
 /** Taken by a financier who said that it pays the seller by bank. The vault and the example apps also pay by themselves, but their code does it in the same transaction. */
 export const byBank = (config: SiteConfig, row: { external: number; owner: string | null }) =>
@@ -53,6 +56,15 @@ const Context = createContext<{ session?: Session; error?: string }>({});
 export const useSession = () => use(Context);
 
 const slot = (registry: string, desk: Desk) => `pledge.${registry.slice(0, 8)}.${desk}`;
+
+/** Where a desk keeps which account belongs to which passkey. */
+const stores = new Map<string, LocalStorageAdapter | MemoryStorage>();
+function storeOf(registry: string, desk: Desk) {
+  const name = slot(registry, desk);
+  const store = stores.get(name) ?? (remembers() ? new LocalStorageAdapter(name) : new MemoryStorage());
+  stores.set(name, store);
+  return store;
+}
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<SiteConfig>();
@@ -96,7 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!kit) {
           kit = new Passkeys({
             rpcUrl: config.rpc_url, passphrase: config.passphrase, account: config.smart_account,
-            relayUrl: `${location.origin}/api/relay`, storage: remembers() ? new LocalStorageAdapter(slot(config.registry, desk)) : new MemoryStorage(),
+            relayUrl: `${location.origin}/api/relay`, storage: storeOf(config.registry, desk),
           });
           kits.current.set(desk, kit);
         }
@@ -116,7 +128,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Reopens the accounts that this browser used before.
   useEffect(() => {
     if (!base) return;
-    for (const desk of ['seller', 'buyer', 'factor'] as const) {
+    for (const desk of DESKS) {
       const name = slot(base.config.registry, desk);
       const secret = kept.get(`${name}.test`);
       if (secret) {
@@ -141,6 +153,11 @@ export async function createPasskey(s: Session, desk: Desk): Promise<Wallet> {
 }
 
 export async function openPasskey(s: Session, desk: Desk): Promise<Wallet | undefined> {
+  // The browser lists the passkeys of all desks, so this one must know the accounts of the others too.
+  const own = storeOf(s.config.registry, desk);
+  for (const other of DESKS) {
+    for (const made of await storeOf(s.config.registry, other).getAll()) if (!await own.get(made.credentialId)) await own.save(made);
+  }
   const wallet = await s.passkeys(desk).open(true);
   if (wallet) kept.set(`${slot(s.config.registry, desk)}.kind`, 'passkey');
   return wallet;
@@ -200,6 +217,10 @@ export async function balanceOf(s: Session, token: string, address: string): Pro
     throw e;
   }
 }
+
+/** Whether an account can be paid in `token`. A `G…` account that does not exist, or never agreed to hold the token, cannot. */
+export const canHold = (s: Session, token: string, address: string): Promise<boolean> =>
+  simulate(s.net, hostCall(token, 'balance', [Address.fromString(address).toScVal()])).then(() => true, (e) => { if (refusedBy(e)) return false; throw e; });
 
 // --- Calls ---
 

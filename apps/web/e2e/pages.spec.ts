@@ -355,8 +355,14 @@ test('the explorer checks a buyer by GSTIN, and sends only its hash', async ({ p
   });
   await page.goto('/explorer');
   const box = page.locator('section[aria-labelledby=party]');
-  await box.getByLabel('GSTIN, account or reference').fill('29AAGCB7383J1Z4');
+  // One letter short: it could still be somebody's tax number, so it stays here.
+  await box.getByLabel('GSTIN, account or reference').fill('29AAGCB7383J1Z');
   await box.getByRole('button', { name: 'Check the record' }).click();
+  await expect(box.getByRole('alert')).toContainText('nothing was sent');
+  expect(asked).toEqual([]);
+  await box.getByLabel('GSTIN, account or reference').fill(' 29AAG CB7383J1Z4');
+  await box.getByRole('button', { name: 'Check the record' }).click();
+  await expect(box.getByRole('alert')).toHaveCount(0);
   await expect(box.getByRole('row', { name: 'Paid by the date 5' })).toBeVisible();
   expect(asked).toHaveLength(1);
   expect(asked[0]).toMatch(/^[0-9a-f]{64}$/);

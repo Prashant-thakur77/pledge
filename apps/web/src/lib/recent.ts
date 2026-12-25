@@ -5,7 +5,7 @@ import type { Row } from './records';
 import type { Session } from './session';
 
 /** Reads one invoice from the contract, in the shape the index uses. */
-async function fromContract(s: Session, key: string): Promise<Row | undefined> {
+export async function fromContract(s: Session, key: string): Promise<Row | undefined> {
   const [{ result: r }, { result: offer }] = await Promise.all([s.registry.record({ key: fromHex(key) }), s.registry.offer({ key: fromHex(key) })]);
   if (!r) return undefined;
   return {
