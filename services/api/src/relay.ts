@@ -59,7 +59,7 @@ export function refusedBy(policy: RelayPolicy, { func, auth }: Submission): stri
   if (call.contract === policy.registry && REGISTRY_CALLS.has(call.fn)) return undefined;
   if (policy.tokens.includes(call.contract) && call.fn === 'transfer') return undefined;
   if (policy.contracts?.[call.contract]?.includes(call.fn)) return undefined;
-  return 'This service only pays for calls to the registry, its tokens, and the contracts of this project that build on it.';
+  return 'This service only pays for calls to the register, its tokens, and the contracts of this project that build on it.';
 }
 
 export function parseSubmission(body: unknown): Submission {

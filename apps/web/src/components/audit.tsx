@@ -71,7 +71,7 @@ export function Audit({ registry, wasmHash }: { registry: string; wasmHash: stri
         {done && !task.busy && !task.error && (
           <Notice tone={right === hashes.length && (!code || code === wasmHash) ? 'good' : 'bad'}>
             {count(right)} of {count(hashes.length)} transactions are on the ledger with the result shown here. The contract refused {count(refused)} of them, as it should.
-            {code && (code === wasmHash ? ' The registry runs the code with the hash below.' : ` The registry runs other code: ${code}.`)}
+            {code && (code === wasmHash ? ' The register runs the code with the hash below.' : ` The register runs other code: ${code}.`)}
           </Notice>
         )}
         {task.error && <Notice tone="bad">{task.error}</Notice>}

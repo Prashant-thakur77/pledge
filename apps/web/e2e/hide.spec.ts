@@ -53,7 +53,7 @@ test('a visitor hides the customer, looks for it on the ledger, and cannot regis
   expect(leaked).toEqual([]);
 
   await page.getByRole('button', { name: 'Register the same invoice with its QR code' }).click();
-  await expect(page.getByText('This invoice is already in the registry.')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('This invoice is already in the register.')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('heading', { name: 'One record, and no customer list' })).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);

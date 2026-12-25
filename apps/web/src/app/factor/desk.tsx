@@ -7,7 +7,7 @@ import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
 import { AddressHint, AmountHint, Done, FieldRow, Id, Mock, Notice, TaskButton, Unread, useTask } from '@/components/ui';
-import { DISPUTED, LEVELS, STATUSES, amount, atMost, cost, day, moment, money, parseAmount, short } from '@/lib/format';
+import { DISPUTED, LEVELS, STATUSES, amount, atMost, cost, day, moment, money, parseAmount, short, tidy } from '@/lib/format';
 import { exact } from '@/lib/cover-math';
 import { kept } from '@/lib/keep';
 import { useOpenOffers } from '@/lib/offers';
@@ -240,7 +240,8 @@ function Take({ s, wallet, row, stay, usdc, minLevel, named, reload, done }: {
       setQuote(most);
       setOwed((most * 10_000n) / BigInt(rules.advance_bps));
       setShare(rules.advance_bps / 100);
-      setText(amount(most, 7, 7).replace(/,/g, ''));
+      const start = tidy(most);
+      setText(amount(start, 7, start % 100_000n ? 7 : 2).replace(/,/g, ''));
     }, () => undefined);
     get<{ exposure: Record<string, string> }>(`/api/seller/${row.seller}/exposure`).then(({ exposure: e }) =>
       setExposure(Object.entries(e).filter(([, v]) => v !== '0').map(([c, v]) => money(v, c)).join(', ') || 'none'), () => undefined);
@@ -252,7 +253,7 @@ function Take({ s, wallet, row, stay, usdc, minLevel, named, reload, done }: {
     const key = fromHex(row.key);
     const { value, hash } = await onceMore(2, () => saleTo(s, key, wallet.address), () =>
       act<Receipt>(s, wallet, 'pledge', { factor: wallet.address, key, advance: units, token, min_level: minLevel }));
-    done(`Yours. ${amount(value.advance)} USDC went to the seller, and the buyer now owes you ${amount(value.owed)} USDC.`, hash, String(value.advance));
+    done(`Yours. ${atMost(value.advance)} USDC went to the seller, and the buyer now owes you ${amount(value.owed)} USDC.`, hash, String(value.advance));
   };
   if (row.status !== Status.Registered && row.owner !== wallet.address && !task.busy && !bank.busy) return (
     <div className="grid gap-1">

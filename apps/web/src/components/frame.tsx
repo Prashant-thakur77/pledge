@@ -182,7 +182,7 @@ export function Footer() {
             <p className="mt-2">Invoices you make here are synthetic and signed with a TEST key. The <Link className="link" href="/evidence#mock">evidence page</Link> lists everything that is simulated.</p>
             <p className="mt-2">Each seal is drawn from its record&rsquo;s key.</p>
             {error && <p className="mt-3 text-paper">{error}</p>}
-            <p className="mt-4">Registry contract</p>
+            <p className="mt-4">Register contract</p>
             {session ? <Id value={session.config.registry} kind="contract" n={10} /> : '…'}
           </div>
         </div>

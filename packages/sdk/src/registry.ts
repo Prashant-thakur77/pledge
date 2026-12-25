@@ -20,10 +20,10 @@ export const connect = (options: RegistryOptions): Registry => new Client(option
 
 /** One sentence per contract error, written for the person who caused it. */
 export const ERRORS = {
-  1: ['AlreadyRegistered', 'This invoice is already in the registry.'],
+  1: ['AlreadyRegistered', 'This invoice is already in the register.'],
   2: ['AlreadyPledged', 'Another financier already owns this invoice.'],
   3: ['BadGovSignature', 'The government signature does not match this document.'],
-  4: ['UnknownKid', 'The document was signed with a key the registry does not know.'],
+  4: ['UnknownKid', 'The document was signed with a key the register does not know.'],
   5: ['KeyExpired', 'The signing key was not in use on the invoice date.'],
   6: ['InCancelWindow', 'The invoice can still be cancelled. Try again 24 hours after it was issued.'],
   7: ['AmountExceedsSigned', 'The advance is larger than the invoice itself.'],
@@ -38,8 +38,8 @@ export const ERRORS = {
   16: ['Disputed', 'The buyer disputes this invoice.'],
   17: ['NothingOwed', 'Nothing is owed on this invoice.'],
   18: ['SellerNotBound', 'The tax identifier on the invoice is not linked to this account.'],
-  19: ['Unsupported', 'The registry does not accept this currency, token or document type.'],
-  20: ['NotFound', 'This invoice is not in the registry.'],
+  19: ['Unsupported', 'The register does not accept this currency, token or document type.'],
+  20: ['NotFound', 'This invoice is not in the register.'],
   21: ['NotOffered', 'The seller has not offered the invoice on these terms.'],
   22: ['BadDocument', 'The document is damaged or incomplete.'],
   23: ['BadAmount', 'The amount must be positive and realistic.'],

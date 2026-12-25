@@ -80,7 +80,7 @@ test('a buyer who scans the letter sees the invoice before anything is asked of 
   await expect(asked).toContainText('call the seller on a number you already have before you pay');
   await expect(asked.getByRole('article')).toContainText('which the register did not see paid');
   await page.goto(`/buyer?key=${'0'.repeat(64)}`);
-  await expect(page.getByRole('main').getByText('This invoice is not in the registry.')).toBeVisible();
+  await expect(page.getByRole('main').getByText('This invoice is not in the register.')).toBeVisible();
 });
 
 test('no letter for an invoice that nobody holds', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amount, atMost, day, money, parseAmount, short, thousandths } from '../src/lib/format';
+import { amount, atMost, day, money, parseAmount, short, thousandths, tidy } from '../src/lib/format';
 
 describe('amounts', () => {
   it('writes thousandths that add up as the reader adds them', () => {
@@ -17,6 +17,14 @@ describe('amounts', () => {
     expect(amount('12345678900000')).toBe('1,234,567.89');
     expect(amount(5n)).toBe('0.00');
     expect(money('89762', 'INR')).toBe('897.62 INR');
+  });
+  it('proposes an amount that reads the same everywhere, and stays close to the most that is allowed', () => {
+    const most = 69_577_464n;
+    expect(tidy(most)).toBe(69_500_000n);
+    expect([amount(tidy(most)), atMost(tidy(most)), atMost(most)]).toEqual(['6.95', '6.95', '6.95']);
+    // Half a percent below the most may be under what the seller asks for, so a small amount stays as it is.
+    for (const small of [1_099_999n, 99_999n, 12_345n]) expect(tidy(small)).toBe(small);
+    for (let units = 1n; units < 400_000_000n; units = units * 3n + 7n) expect(tidy(units) * 1000n, String(units)).toBeGreaterThanOrEqual(units * 995n);
   });
   it('reads what people type, exactly', () => {
     expect(parseAmount('1,234.5', 7)).toBe(12_345_000_000n);

@@ -14,6 +14,8 @@ export const thousandths = (units: bigint) => units - (units % 10_000n);
 export const atMost = (units: bigint | string) => amount((BigInt(units) / 100_000n) * 100_000n);
 /** Writes a price to pay in hundredths, rounded up so that nobody is charged more than they read. */
 export const cost = (units: bigint | string) => amount(((BigInt(units) + 99_999n) / 100_000n) * 100_000n);
+/** Cuts an amount to whole hundredths where that takes off less than a quarter of a percent, so that what people read is what they pay. */
+export const tidy = (units: bigint) => ((units % 100_000n) * 400n <= units ? units - (units % 100_000n) : units);
 export const money = (units: bigint | string, currency: string) => `${amount(units, 2)} ${currency}`;
 export const count = (n: number) => n.toLocaleString('en-US');
 
