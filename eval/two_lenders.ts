@@ -1,6 +1,7 @@
 // One invoice, two lending apps. First each app keeps only its own list, and
 // both pay. Then the same code also takes the invoice in the register, and the
-// second app is refused. After that the buyer pays, and one invoice is bought back.
+// second app is refused. That invoice stays unpaid, so anybody can ask again and get the same refusal.
+// Then the buyer pays another invoice, and a third is bought back.
 // The apps are contracts/example-lender, written for this project as an EXAMPLE.
 // Usage: node eval/two_lenders.ts [local|testnet]
 import { Keypair, scValToNative, xdr } from '@stellar/stellar-sdk';
@@ -78,15 +79,19 @@ same('the refused app', await cash(e), kept);
 same('the refused seller', await cash(me), got);
 log('App B asks for the same invoice, and its payment is undone', 'AlreadyPledged', refused.hash);
 
-// 3. The buyer pays, and the money is shared out.
+// 3. The buyer pays another invoice, and the money is shared out.
 part = 'paid';
-const { owed } = (await desk.record({ key: second })).result!;
+const third = await invoice('PAID');
+const four = await sold(c, third);
+same('the advance for the same amount', four.paid, three.paid);
+log(`App A buys another invoice and pays ${usdc(four.paid)} USDC`, 'PAID', four.hash);
+const { owed } = (await desk.record({ key: third })).result!;
 const [till, purse] = [await cash(c), await cash(me)];
-const paid = await net.submit(buyer, call(c, 'pay', address(buyer.publicKey()), key$(second)));
+const paid = await net.submit(buyer, call(c, 'pay', address(buyer.publicKey()), key$(third)));
 const rest = scValToNative(paid.returnValue!) as bigint;
 same('the seller got the rest', (await cash(me)) - purse, rest);
 same('app A got its advance and fee', (await cash(c)) - till, owed - rest);
-const fee = owed - three.paid - rest;
+const fee = owed - four.paid - rest;
 log(
   `The buyer pays ${usdc(owed)} USDC: ${usdc(rest)} to the seller, the advance and the fee for one day to app A`,
   'SETTLED',
@@ -95,11 +100,11 @@ log(
 
 // 4. A seller whose buyer is late buys the invoice back.
 part = 'back';
-const third = await invoice('BACK');
-const four = await sold(c, third);
-log(`App A buys another invoice and pays ${usdc(four.paid)} USDC`, 'PAID', four.hash);
-const back = await net.submit(seller, call(c, 'buy_back', key$(third)));
-if ((await desk.owner_of({ key: third })).result !== me) throw new Error('the seller did not get the invoice back');
+const fourth = await invoice('BACK');
+const five = await sold(c, fourth);
+log(`App A buys a third invoice and pays ${usdc(five.paid)} USDC`, 'PAID', five.hash);
+const back = await net.submit(seller, call(c, 'buy_back', key$(fourth)));
+if ((await desk.owner_of({ key: fourth })).result !== me) throw new Error('the seller did not get the invoice back');
 log(`The seller returns the advance with the fee for one day and holds the invoice again`, 'BOUGHT BACK', back.hash);
 
 const units = (n: bigint) => Number(n) / 1e7;
@@ -108,10 +113,10 @@ writeResult(net.name === 'testnet' ? 'two_lenders' : 'two_lenders_local', {
   registry: d.registry,
   apps,
   label: 'EXAMPLE contracts, written for this project',
-  invoices: { without: toHex(first), with: toHex(second), bought_back: toHex(third) },
+  invoices: { without: toHex(first), with: toHex(second), paid: toHex(third), bought_back: toHex(fourth) },
   terms: { fee_percent_for_30_days: lenderTerms.fee_bps / 100, max_advance_usdc: units(lenderTerms.max_advance) },
   without: { paid_usdc: units(one.paid + two.paid), invoices: 1 },
   with: { paid_usdc: units(three.paid), refused_moved_usdc: 0 },
-  deal: { owed_usdc: units(owed), advance_usdc: units(three.paid), fee_usdc: units(fee), rest_usdc: units(rest) },
+  deal: { owed_usdc: units(owed), advance_usdc: units(four.paid), fee_usdc: units(fee), rest_usdc: units(rest) },
   steps,
 });
