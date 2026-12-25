@@ -298,7 +298,7 @@ with the network's own record, and then it sends the second lender's call once m
 [Invariants](docs/invariants.md) · [Threat model](docs/threat-model.md) · [Design decisions](docs/design-decisions.md)
 
 <!-- numbers:checks -->
-297 contract tests, 301 tests of the packages and services, and 102 browser tests. 97.13% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 11,335 runs of contract operations, 14,715 of whole documents and 2,488,560 of the parsers alone. We also broke the contracts on purpose, 1,668 times, one small bug at a time. The tests noticed every bug.
+298 contract tests, 312 tests of the packages and services, and 112 browser tests. 97.13% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 11,335 runs of contract operations, 14,715 of whole documents and 2,488,560 of the parsers alone. We also broke the contracts on purpose, 1,668 times, one small bug at a time. The tests noticed every bug.
 <!-- /numbers -->
 
 Every page, `/try` and `/twice` are tested in Chromium, Firefox and WebKit, which is Safari's engine. The desks need simulated passkeys, so
