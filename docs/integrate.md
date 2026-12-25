@@ -77,11 +77,13 @@ pub struct Financier;
 #[contractimpl]
 impl Financier {
     /// `manager` decides what to buy. The register is fixed here, because
-    /// whoever could choose it could also invent the answer.
-    pub fn __constructor(env: Env, manager: Address, register: Address) {
+    /// whoever could choose it could also invent the answer. `test_ok` lets
+    /// invoices signed with a TEST key pass: never true with real money.
+    pub fn __constructor(env: Env, manager: Address, register: Address, test_ok: bool) {
         let store = env.storage().instance();
         store.set(&symbol_short!("manager"), &manager);
         store.set(&symbol_short!("register"), &register);
+        store.set(&symbol_short!("test_ok"), &test_ok);
     }
 
     /// Buys an invoice that the seller has offered to this contract.
@@ -94,11 +96,16 @@ impl Financier {
         let me = env.current_contract_address();
 
         // Stops the whole transaction if the invoice is taken, unknown,
-        // disputed, or not signed by a government (3).
+        // disputed, or not signed (3).
         register.lock(&me, &key, &me, &advance, &token, &3);
 
-        // Pay the seller in the record, never an address that a caller gives you.
+        // On testnet a TEST key signs in place of the government.
         let record = register.record(&key).unwrap();
+        let test = record.get(symbol_short!("test_key")).unwrap();
+        let test_ok: bool = store.get(&symbol_short!("test_ok")).unwrap();
+        assert!(test_ok || !bool::try_from_val(&env, &test).unwrap());
+
+        // Pay the seller in the record, never an address that a caller gives you.
         let seller = record.get(symbol_short!("seller")).unwrap();
         let seller = Address::try_from_val(&env, &seller).unwrap();
         TokenClient::new(&env, &token).transfer(&me, &seller, &advance);
