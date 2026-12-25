@@ -2,8 +2,22 @@ import { rpc, xdr } from '@stellar/stellar-sdk';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  ERRORS, accountRef, ackKey, checkDigit, fromBase64Url, fromHex, hiddenBuyerRef, identifierHash, namesBuyer, parseChave,
-  parseIndiaQr, refusalOf, registryError, toHex, tokenMeaning, unverifiedKey,
+  ERRORS,
+  accountRef,
+  ackKey,
+  checkDigit,
+  fromBase64Url,
+  fromHex,
+  hiddenBuyerRef,
+  identifierHash,
+  namesBuyer,
+  parseChave,
+  parseIndiaQr,
+  refusalOf,
+  registryError,
+  toHex,
+  tokenMeaning,
+  unverifiedKey,
 } from '../src/index.ts';
 import refusals from './refusals.json' with { type: 'json' };
 
@@ -15,8 +29,13 @@ const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('
 const qr = (data: object | string, header: object = { alg: 'RS256', kid: 'k' }) =>
   `${encode(header)}.${encode({ iss: 'TEST', data: typeof data === 'string' ? data : JSON.stringify(data) })}.c2ln`;
 const invoice = {
-  SellerGstin: '29AAAAA0000A1ZT', BuyerGstin: '27BBBBB0000B1ZT', DocNo: '1', DocTyp: 'INV',
-  TotInvVal: 10.5, Irn: 'ab'.repeat(32), IrnDt: '2026-01-01 05:30:00',
+  SellerGstin: '29AAAAA0000A1ZT',
+  BuyerGstin: '27BBBBB0000B1ZT',
+  DocNo: '1',
+  DocTyp: 'INV',
+  TotInvVal: 10.5,
+  Irn: 'ab'.repeat(32),
+  IrnDt: '2026-01-01 05:30:00',
 };
 
 describe('buyers', () => {
@@ -32,7 +51,12 @@ describe('buyers', () => {
 describe('Indian QR codes', () => {
   it('reads the published government sample', () => {
     const i = parseIndiaQr(`  ${token}\n`);
-    expect(i).toMatchObject({ kid: '4DE1544AE695BDC84EC7BC12F2F57F813F44E301', issuer: 'NIC', face: 200n, issued: 1752477240 });
+    expect(i).toMatchObject({
+      kid: '4DE1544AE695BDC84EC7BC12F2F57F813F44E301',
+      issuer: 'NIC',
+      face: 200n,
+      issued: 1752477240,
+    });
     expect(toHex(i.key)).toBe(keys.india.key);
   });
 
@@ -70,7 +94,8 @@ describe('Brazilian access keys', () => {
   it('accepts a company number with letters, which Brazil issues since July 2026', () => {
     const key = '35261212ABC34501DE35550010000001231000000429'; // the same key as in the contract's test
     expect(parseChave(key).issuer).toBe('12ABC34501DE35');
-    for (const bad of [key.toLowerCase(), `${key.slice(0, 18)}X5${key.slice(20)}`]) expect(() => parseChave(bad)).toThrow();
+    for (const bad of [key.toLowerCase(), `${key.slice(0, 18)}X5${key.slice(20)}`])
+      expect(() => parseChave(bad)).toThrow();
   });
 
   it('rejects damaged keys', () => {
@@ -83,7 +108,8 @@ describe('Brazilian access keys', () => {
       redo(good.slice(0, 4) + '13' + good.slice(6, 43)),
       redo(good.slice(0, 20) + '65' + good.slice(22, 43)),
       redo(good.slice(0, 25) + '000000000' + good.slice(34, 43)),
-    ]) expect(() => parseChave(bad), bad).toThrow(expect.objectContaining({ name: 'DocumentError' }));
+    ])
+      expect(() => parseChave(bad), bad).toThrow(expect.objectContaining({ name: 'DocumentError' }));
   });
 });
 
@@ -108,11 +134,16 @@ it('explains every contract error', () => {
 
 it('names the contract that refused a call, from answers recorded on testnet', () => {
   for (const { what, contract, code, error, events } of refusals) {
-    const sim = { error, events: events.map((e) => xdr.DiagnosticEvent.fromXdr(e, 'base64')) } as unknown as rpc.Api.SimulateTransactionErrorResponse;
+    const sim = {
+      error,
+      events: events.map((e) => xdr.DiagnosticEvent.fromXdr(e, 'base64')),
+    } as unknown as rpc.Api.SimulateTransactionErrorResponse;
     expect(refusalOf(sim), what).toEqual({ contract, code });
     expect(refusalOf({ ...sim, events: [] }), what).toEqual({ contract: undefined, code });
   }
-  expect(refusalOf({ error: 'timeout', events: [] } as unknown as rpc.Api.SimulateTransactionErrorResponse)).toBeUndefined();
+  expect(
+    refusalOf({ error: 'timeout', events: [] } as unknown as rpc.Api.SimulateTransactionErrorResponse),
+  ).toBeUndefined();
   expect(tokenMeaning(10)).toMatch(/not enough money/);
 });
 

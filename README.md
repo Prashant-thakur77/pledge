@@ -87,7 +87,7 @@ pnpm start      # the site on http://localhost:3000, against the testnet contrac
 | `pnpm replay` | The [three offers](#one-invoice-offered-three-times) below, with new transactions on testnet | |
 | `pnpm agent` | A program that buys checks and decides on loans. It makes its own test key and stops at its budget | |
 | `pnpm demo` | Everything on a Stellar network of your own. The first start downloads about 1.6 GB | Docker |
-| `pnpm lint && pnpm typecheck && pnpm test` | Lint, types, and the tests of the packages and services | |
+| `pnpm lint && pnpm typecheck && pnpm test` | Lint and format, types, and the tests of the packages and services | |
 | `pnpm test:e2e` | The whole journey in a browser | Docker, and once `pnpm -C apps/web exec playwright install chromium` |
 | `cargo test --workspace` | Contract tests | Rust |
 | `eval/fraud/run.sh --smoke` | The fraud test on 1,000 invoices | Rust, stellar-cli, Python 3 |

@@ -10,8 +10,18 @@ export default function NotFound() {
       <div>
         <p className="tag">Not in the register</p>
         <h1 className="display mt-5 max-w-[11ch]">No line for this page</h1>
-        <p className="lead mt-7 max-w-[40ch] text-ink-2">Nothing was registered under this address. If you were looking for an invoice, the explorer can find it by its key or document number.</p>
-        <div className="mt-9 flex flex-wrap gap-3"><Link className="btn" href="/explorer">Look up an invoice</Link><Link className="btn btn-line" href="/">Go to the start</Link></div>
+        <p className="lead mt-7 max-w-[40ch] text-ink-2">
+          Nothing was registered under this address. If you were looking for an invoice, the explorer can find it by its
+          key or document number.
+        </p>
+        <div className="mt-9 flex flex-wrap gap-3">
+          <Link className="btn" href="/explorer">
+            Look up an invoice
+          </Link>
+          <Link className="btn btn-line" href="/">
+            Go to the start
+          </Link>
+        </div>
       </div>
       <div className="relative hidden md:block">
         <Seal id="404" size={240} engrave className="text-rule" />

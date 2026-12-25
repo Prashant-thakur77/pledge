@@ -1,0 +1,14 @@
+# Written by a program, or served as it is
+**/generated
+apps/web/public
+eval/results
+deployments
+target
+
+# Written by hand with their own line breaks
+*.md
+*.json
+*.jsonc
+*.yml
+*.yaml
+*.html

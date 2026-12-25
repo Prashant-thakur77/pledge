@@ -1,4 +1,15 @@
-import { Account, Address, BASE_FEE, Keypair, Operation, TransactionBuilder, authorizeEntry, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import {
+  Account,
+  Address,
+  BASE_FEE,
+  Keypair,
+  Operation,
+  TransactionBuilder,
+  authorizeEntry,
+  rpc,
+  scValToNative,
+  xdr,
+} from '@stellar/stellar-sdk';
 import { meaningOf, refusalOf, tokenMeaning } from '@pledge/sdk';
 
 /** Anyone who can approve a contract call. Nobody here pays network fees. */
@@ -53,10 +64,14 @@ const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 /** Who must sign an entry, unless it is the transaction's own source. */
 export function signerOf(entry: xdr.SorobanAuthorizationEntry): string | undefined {
   const c = entry.credentials;
-  const named = c.type === 'sorobanCredentialsAddress' ? c.address
-    : c.type === 'sorobanCredentialsAddressV2' ? c.addressV2
-    : c.type === 'sorobanCredentialsAddressWithDelegates' ? c.addressWithDelegates.addressCredentials
-    : undefined;
+  const named =
+    c.type === 'sorobanCredentialsAddress'
+      ? c.address
+      : c.type === 'sorobanCredentialsAddressV2'
+        ? c.addressV2
+        : c.type === 'sorobanCredentialsAddressWithDelegates'
+          ? c.addressWithDelegates.addressCredentials
+          : undefined;
   return named && Address.fromScAddress(named.address).toString();
 }
 
@@ -77,9 +92,13 @@ export interface Network {
 }
 
 export const hostCall = (contract: string, fn: string, args: xdr.ScVal[]): xdr.HostFunction =>
-  xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({
-    contractAddress: Address.fromString(contract).toScAddress(), functionName: fn, args,
-  }));
+  xdr.HostFunction.hostFunctionTypeInvokeContract(
+    new xdr.InvokeContractArgs({
+      contractAddress: Address.fromString(contract).toScAddress(),
+      functionName: fn,
+      args,
+    }),
+  );
 
 /** What a contract's error codes mean: a sentence, and the code if the contract is the registry. */
 export type Meaning = (code: number) => { message: string; code?: number } | undefined;
@@ -96,11 +115,18 @@ export async function simulate(net: Network, func: xdr.HostFunction, meanings?: 
   if (rpc.Api.isSimulationError(sim)) {
     const refusal = refusalOf(sim);
     if (!refusal) throw new CallError(explain(sim.error), undefined, true);
-    const called = func.type === 'hostFunctionTypeInvokeContract' ? Address.fromScAddress(func.invokeContract.contractAddress).toString() : '';
+    const called =
+      func.type === 'hostFunctionTypeInvokeContract'
+        ? Address.fromScAddress(func.invokeContract.contractAddress).toString()
+        : '';
     const by = refusal.contract ?? called;
     const why = (meanings ?? { [called]: meaningOf })[by]?.(refusal.code);
     if (why) throw new CallError(why.message, why.code, true);
-    throw new CallError((by !== called && tokenMeaning(refusal.code)) || `The contract refused this call with its error ${refusal.code}.`, undefined, true);
+    throw new CallError(
+      (by !== called && tokenMeaning(refusal.code)) || `The contract refused this call with its error ${refusal.code}.`,
+      undefined,
+      true,
+    );
   }
   return sim;
 }
@@ -116,14 +142,21 @@ export interface Sent<T> {
 }
 
 /** Posts a prepared call to an address that pays for it. */
-export type Submit = (body: { func: string; auth: string[] }) => Promise<{ success: boolean; hash?: string; error?: string; code?: number }>;
+export type Submit = (body: {
+  func: string;
+  auth: string[];
+}) => Promise<{ success: boolean; hash?: string; error?: string; code?: number }>;
 
-export const postTo = (url: string, extra: object = {}): Submit => async (body) => {
-  const response = await fetch(url, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, ...extra }),
-  });
-  return (await response.json()) as Awaited<ReturnType<Submit>>;
-};
+export const postTo =
+  (url: string, extra: object = {}): Submit =>
+  async (body) => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...body, ...extra }),
+    });
+    return (await response.json()) as Awaited<ReturnType<Submit>>;
+  };
 
 /** How long a call may still enter a ledger, in seconds: the relay gives each transaction two minutes. */
 const PATIENCE = 130;
@@ -144,10 +177,17 @@ async function confirmed(server: rpc.Server, hash: string) {
  * Simulates a call, lets `wallet` approve its part, has `submit` pay for it and
  * waits until the ledger has it. A refused call throws before anyone signs.
  */
-export async function send<T>(net: Network, wallet: Wallet, func: xdr.HostFunction, submit: Submit, meanings?: Meanings): Promise<Sent<T>> {
+export async function send<T>(
+  net: Network,
+  wallet: Wallet,
+  func: xdr.HostFunction,
+  submit: Submit,
+  meanings?: Meanings,
+): Promise<Sent<T>> {
   const sim = await simulate(net, func, meanings);
-  const auth = await Promise.all((sim.result?.auth ?? []).map((entry) =>
-    (signerOf(entry) === wallet.address ? wallet.approve(entry) : entry)));
+  const auth = await Promise.all(
+    (sim.result?.auth ?? []).map((entry) => (signerOf(entry) === wallet.address ? wallet.approve(entry) : entry)),
+  );
   const answer = await submit({ func: func.toXdr('base64'), auth: auth.map((a) => a.toXdr('base64')) });
   if (!answer.success || !answer.hash) {
     throw new CallError(answer.error ?? 'The call was not accepted.', answer.code);
@@ -163,25 +203,42 @@ export async function send<T>(net: Network, wallet: Wallet, func: xdr.HostFuncti
  * the call, or of one like it, from when it still worked. The wallet's own account pays the fee, a fraction of an XLM.
  * Gives the hash back only if the ledger shows that a contract refused with `code`.
  */
-export async function refuseOnLedger(net: Network, wallet: Wallet, func: xdr.HostFunction, rehearsal: rpc.Api.SimulateTransactionSuccessResponse, code: number): Promise<string | undefined> {
+export async function refuseOnLedger(
+  net: Network,
+  wallet: Wallet,
+  func: xdr.HostFunction,
+  rehearsal: rpc.Api.SimulateTransactionSuccessResponse,
+  code: number,
+): Promise<string | undefined> {
   if (!wallet.signTx || func.type !== 'hostFunctionTypeInvokeContract') return undefined;
   const root = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(func.invokeContract);
   // The very call that worked a moment ago also needs the approvals of its inner calls.
-  const same = (rehearsal.result?.auth ?? []).filter((a) => !signerOf(a) && a.rootInvocation.function.toXdr('base64') === root.toXdr('base64'));
-  const auth = same.length ? same : [new xdr.SorobanAuthorizationEntry({
-    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-    rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: root, subInvocations: [] }),
-  })];
+  const same = (rehearsal.result?.auth ?? []).filter(
+    (a) => !signerOf(a) && a.rootInvocation.function.toXdr('base64') === root.toXdr('base64'),
+  );
+  const auth = same.length
+    ? same
+    : [
+        new xdr.SorobanAuthorizationEntry({
+          credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+          rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: root, subInvocations: [] }),
+        }),
+      ];
   const tx = new TransactionBuilder(await net.server.getAccount(wallet.address), {
-    fee: String(Number(rehearsal.minResourceFee) + 100_000), networkPassphrase: net.passphrase,
+    fee: String(Number(rehearsal.minResourceFee) + 100_000),
+    networkPassphrase: net.passphrase,
   })
     .addOperation(Operation.invokeHostFunction({ func, auth }))
     .setSorobanData(rehearsal.transactionData.build())
     .setTimeout(PATIENCE - 10)
     .build();
-  const sent = await net.server.sendTransaction(TransactionBuilder.fromXDR(await wallet.signTx(tx.toXDR()), net.passphrase));
+  const sent = await net.server.sendTransaction(
+    TransactionBuilder.fromXDR(await wallet.signTx(tx.toXDR()), net.passphrase),
+  );
   if (sent.status !== 'PENDING') return undefined;
   const done = await confirmed(net.server, sent.hash);
   if (done.status !== 'FAILED') return undefined;
-  return (done.diagnosticEventsXdr ?? []).some((e) => JSON.stringify(e.toJson()).includes(`"contract":${code}}`)) ? sent.hash : undefined;
+  return (done.diagnosticEventsXdr ?? []).some((e) => JSON.stringify(e.toJson()).includes(`"contract":${code}}`))
+    ? sent.hash
+    : undefined;
 }

@@ -8,7 +8,8 @@ import martian from '@fontsource-variable/martian-mono/files/martian-mono-latin-
 import bodoni from '@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2';
 import './globals.css';
 
-const description = 'A shared invoice register on Stellar. The contract checks the government’s signature on an invoice and lets one financier take it.';
+const description =
+  'A shared invoice register on Stellar. The contract checks the government’s signature on an invoice and lets one financier take it.';
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.PUBLIC_SITE_URL ?? 'http://localhost:3000'),
   title: { default: 'PLEDGE: one invoice, one financier', template: '%s | PLEDGE' },
@@ -26,7 +27,9 @@ export default function Layout({ children }: { children: ReactNode }) {
       <body>
         <SessionProvider>
           <Header />
-          <main id="main" className="min-h-svh">{children}</main>
+          <main id="main" className="min-h-svh">
+            {children}
+          </main>
           <Footer />
         </SessionProvider>
       </body>

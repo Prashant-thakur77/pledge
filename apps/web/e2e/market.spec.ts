@@ -4,7 +4,9 @@ import { Keypair } from '@stellar/stellar-sdk';
 /** Fails the test if a page logs an error. */
 function watch(page: Page): string[] {
   const problems: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push(m.text());
+  });
   page.on('pageerror', (e) => problems.push(e.message));
   return problems;
 }
@@ -41,7 +43,10 @@ test('a seller offers an invoice to the vault, and the vault finances it', async
   await expect(line.getByText('Financed', { exact: true })).toBeVisible();
 });
 
-test('a seller offers an invoice to one contract only, as a developer trying a contract of their own would', async ({ page, request }) => {
+test('a seller offers an invoice to one contract only, as a developer trying a contract of their own would', async ({
+  page,
+  request,
+}) => {
   const { registry } = await (await request.get('/api/config')).json();
   await page.goto('/seller');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
@@ -51,7 +56,9 @@ test('a seller offers an invoice to one contract only, as a developer trying a c
   const line = page.getByRole('article').first();
   await line.getByText('Offer it to one account or contract').click();
   const offer = line.getByRole('button', { name: 'Offer it to this one' });
-  await line.getByLabel('Address of the financier, or of your own contract').fill(`${registry.slice(0, -1)}${registry.endsWith('A') ? 'B' : 'A'}`);
+  await line
+    .getByLabel('Address of the financier, or of your own contract')
+    .fill(`${registry.slice(0, -1)}${registry.endsWith('A') ? 'B' : 'A'}`);
   await expect(offer).toBeDisabled();
   await line.getByLabel('Address of the financier, or of your own contract').fill(registry);
   await offer.click();
@@ -68,7 +75,10 @@ test('a seller offers an invoice to one contract only, as a developer trying a c
   await expect(queue.locator(`a[href="${record}"]`)).toHaveCount(0);
 });
 
-test('a financier takes an invoice that was offered to them alone, and pays the seller by bank', async ({ page, request }) => {
+test('a financier takes an invoice that was offered to them alone, and pays the seller by bank', async ({
+  page,
+  request,
+}) => {
   const problems = watch(page);
   await page.goto('/factor');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
@@ -79,7 +89,9 @@ test('a financier takes an invoice that was offered to them alone, and pays the 
   const first = queue.getByRole('article').first();
   await first.getByText('Pay the seller by bank instead').click();
   await first.getByRole('button', { name: 'Have the demo seller offer you one' }).click();
-  const mine = queue.getByRole('article').filter({ has: page.getByRole('button', { name: 'Take it, and pay by bank' }) });
+  const mine = queue
+    .getByRole('article')
+    .filter({ has: page.getByRole('button', { name: 'Take it, and pay by bank' }) });
   await expect(mine).toBeVisible();
   const record = (await mine.getByRole('link', { name: /open the record$/ }).getAttribute('href'))!;
   await mine.getByRole('button', { name: 'Take it, and pay by bank' }).click();
@@ -89,13 +101,19 @@ test('a financier takes an invoice that was offered to them alone, and pays the 
   await expect(queue.getByText(/^Refused\. /)).toBeVisible();
   const { cover } = await (await request.get('/api/config')).json();
   // The pool insures an advance, and the register saw none.
-  if (cover) await expect(page.locator('section[aria-labelledby=held]').getByText(/^No cover on this one\. The pool insures an advance/)).toBeVisible();
+  if (cover)
+    await expect(
+      page.locator('section[aria-labelledby=held]').getByText(/^No cover on this one\. The pool insures an advance/),
+    ).toBeVisible();
   await page.goto(record);
   await expect(page.getByText('The financier, not through this register')).toBeVisible();
   expect(problems.filter((p) => !p.includes('422'))).toEqual([]);
 });
 
-test('a financier splits a held invoice into notes, is refused early and redeems all of them once the buyer pays', async ({ page, browser }) => {
+test('a financier splits a held invoice into notes, is refused early and redeems all of them once the buyer pays', async ({
+  page,
+  browser,
+}) => {
   await page.goto('/factor');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
   await expect(page.getByText('25.00 USDC')).toBeVisible();
@@ -113,7 +131,9 @@ test('a financier splits a held invoice into notes, is refused early and redeems
   await expect(held.getByText('This address is too short.')).toBeVisible();
   await to.fill(Keypair.random().publicKey());
   await held.getByRole('button', { name: 'Transfer it' }).click();
-  await expect(held.getByRole('alert')).toHaveText('That account cannot receive USDC, so the buyer could never pay it. Nothing was sent.');
+  await expect(held.getByRole('alert')).toHaveText(
+    'That account cannot receive USDC, so the buyer could never pay it. Nothing was sent.',
+  );
   await held.getByRole('button', { name: 'Split it into notes' }).click();
   await expect(page.getByText(/^Split into notes, one for each USDC still owed\./)).toBeVisible();
   // Nothing is left to press on what was split, also before the index knows.
@@ -124,12 +144,18 @@ test('a financier splits a held invoice into notes, is refused early and redeems
   await note.getByRole('button', { name: 'Redeem' }).click();
   await expect(note.getByRole('alert')).toHaveText(/Notes pay out once the invoice is paid or closed/);
 
-  const key = new URL((await note.getByRole('link').first().getAttribute('href'))!, 'http://x').searchParams.get('key')!;
+  const key = new URL((await note.getByRole('link').first().getAttribute('href'))!, 'http://x').searchParams.get(
+    'key',
+  )!;
   const buyer = await (await browser.newContext()).newPage();
   await buyer.goto(`/buyer?key=${key}`);
   await buyer.getByRole('button', { name: 'Use a throwaway test key' }).click();
   await expect(buyer.getByText('25.00 USDC')).toBeVisible();
-  await buyer.getByRole('article').filter({ has: buyer.locator(`a[href$="${key}"]`) }).getByRole('button', { name: 'Pay the owner' }).click();
+  await buyer
+    .getByRole('article')
+    .filter({ has: buyer.locator(`a[href$="${key}"]`) })
+    .getByRole('button', { name: 'Pay the owner' })
+    .click();
   await expect(buyer.getByText(/^Paid .* USDC to the owner/)).toBeVisible();
 
   await note.getByRole('button', { name: 'Redeem' }).click();
@@ -141,7 +167,9 @@ test('a financier splits a held invoice into notes, is refused early and redeems
 test('an open financier desk asks the public server for little', async ({ page, request }) => {
   const { rpc_url } = await (await request.get('/api/config')).json();
   let asked = 0;
-  page.on('request', (r) => { if (r.method() === 'POST' && r.url().startsWith(rpc_url)) asked++; });
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().startsWith(rpc_url)) asked++;
+  });
   await page.goto('/factor');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
   await expect(page.getByText('25.00 USDC')).toBeVisible();

@@ -19,7 +19,9 @@ describe('the premium, worked out as the cover pool does', () => {
   it('keeps the rate between the floor and the ceiling', () => {
     expect(rateBps(r, { ...none, paid_by_due: 30 })).toBe(r.min_rate_bps);
     expect(rateBps(r, { ...none, overdue: 5 })).toBe(r.max_rate_bps);
-    expect(rateBps(r, { paid_by_due: 4, overdue: 1 })).toBe(r.base_rate_bps - 4 * r.on_time_credit_bps + r.late_charge_bps);
+    expect(rateBps(r, { paid_by_due: 4, overdue: 1 })).toBe(
+      r.base_rate_bps - 4 * r.on_time_credit_bps + r.late_charge_bps,
+    );
   });
   it('covers only the advance that has not come back, and never undercharges', () => {
     expect(price(r, 100_000_000n, 40_000_000n, none).covered).toBe(54_000_000n);
@@ -27,7 +29,13 @@ describe('the premium, worked out as the cover pool does', () => {
     expect(price(r, 1n, 0n, none)).toMatchObject({ covered: 0n, premium: 0n });
   });
   it('shows a price to pay that is never below the charge', () => {
-    expect([cost(1_798_200n), cost(1_800_000n), cost(804_000n), cost(1n), cost(0n)]).toEqual(['0.1799', '0.1800', '0.0804', '0.0001', '0.00']);
+    expect([cost(1_798_200n), cost(1_800_000n), cost(804_000n), cost(1n), cost(0n)]).toEqual([
+      '0.1799',
+      '0.1800',
+      '0.0804',
+      '0.0001',
+      '0.00',
+    ]);
     expect([cost(10_000_000n), cost(12_300_001n)]).toEqual(['1.00', '1.24']);
   });
   it('writes every unit it has', () => {

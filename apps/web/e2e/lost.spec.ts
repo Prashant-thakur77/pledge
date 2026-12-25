@@ -20,7 +20,10 @@ async function pressTwice(page: Page, name: string, fn: string) {
   await expect(button(page, name)).toBeEnabled({ timeout: 60_000 });
   await loseAnswer(page, fn);
   await button(page, name).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'No answer came back' })).toContainText('You can press the button again, or start again from step 1.', { timeout: 180_000 });
+  await expect(page.getByRole('alert').filter({ hasText: 'No answer came back' })).toContainText(
+    'You can press the button again, or start again from step 1.',
+    { timeout: 180_000 },
+  );
   await page.unroute('**/api/relay');
   await button(page, name).click();
 }
@@ -30,7 +33,9 @@ test('the trial goes on after a lost answer at the sale and at the payment', asy
   await page.goto('/try');
   await button(page, 'Make and register an invoice').click();
   await pressTwice(page, 'Finance it as Financier A', 'pledge');
-  await expect(page.getByText(/USDC went to the seller, and the record now names Financier A/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/USDC went to the seller, and the record now names Financier A/)).toBeVisible({
+    timeout: 60_000,
+  });
   await button(page, 'Finance it again as Financier B').click();
   await expect(page.getByText(/It failed on the ledger/)).toBeVisible({ timeout: 60_000 });
   await pressTwice(page, 'Pay it as the buyer', 'pay');
@@ -39,7 +44,10 @@ test('the trial goes on after a lost answer at the sale and at the payment', asy
   await expect(page.getByText(/^5 transactions and one refusal in/)).toBeVisible();
 
   // The record opens beside the finished run, which would be gone otherwise.
-  const [record] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', { name: 'See its record' }).click()]);
+  const [record] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByRole('link', { name: 'See its record' }).click(),
+  ]);
   await expect(record).toHaveURL(/\/explorer\?key=[0-9a-f]{64}$/);
   await expect(page.getByRole('heading', { name: 'That was the whole register' })).toBeVisible();
 });
@@ -49,11 +57,15 @@ test('two lending apps: a lost answer at a sale to each kind, and at the payment
   await page.goto('/twice');
   await button(page, 'Get an invoice').click();
   await pressTwice(page, 'Sell it to App A', 'sell');
-  await expect(page.getByRole('group', { name: 'App A, without the register' }).getByText('Paid you')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('group', { name: 'App A, without the register' }).getByText('Paid you')).toBeVisible({
+    timeout: 60_000,
+  });
   await button(page, 'Sell it to App B too').click();
   await expect(page.getByText(/^You were paid twice/)).toBeVisible({ timeout: 60_000 });
   await pressTwice(page, 'Sell it to App A', 'sell');
-  await expect(page.getByRole('group', { name: 'App A, with the register' }).getByText('Paid you')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('group', { name: 'App A, with the register' }).getByText('Paid you')).toBeVisible({
+    timeout: 60_000,
+  });
   await button(page, 'Sell it to App B too').click();
   await expect(page.getByText('You were paid once.')).toBeVisible({ timeout: 60_000 });
   await pressTwice(page, 'Pay it as the buyer', 'pay');
@@ -82,7 +94,9 @@ test('a hidden customer can still be shown when the answer to the proof was lost
 
 test('a visitor can leave a step that fails, and lands on the first one', async ({ page }) => {
   await page.goto('/try');
-  await page.route('**/api/demo/invoice', (r) => r.fulfill({ status: 500, json: { error: 'The service did not make an invoice.' } }));
+  await page.route('**/api/demo/invoice', (r) =>
+    r.fulfill({ status: 500, json: { error: 'The service did not make an invoice.' } }),
+  );
   await button(page, 'Make and register an invoice').click();
   await button(page, 'start again from step 1').click();
   await expect(page.getByText('The service did not make an invoice.')).toHaveCount(0);

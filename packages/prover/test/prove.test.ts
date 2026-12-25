@@ -13,7 +13,10 @@ it('makes a proof that the verifier accepts for these values only', { timeout: 3
   const blind = newBlind();
   const steps: Step[] = [];
   const evidence = await proveIndiaQr(f.token, {
-    modulus: fromHex(f.modulus), idSalt, blind, onStep: (s) => steps.push(s),
+    modulus: fromHex(f.modulus),
+    idSalt,
+    blind,
+    onStep: (s) => steps.push(s),
   });
   expect(steps).toEqual(['load', 'solve', 'prove']);
   if (evidence.tag !== 'IndiaProof') throw new Error('not a proof');
@@ -23,7 +26,8 @@ it('makes a proof that the verifier accepts for these values only', { timeout: 3
   const { inputs } = circuitInputs(f.token, { modulus: fromHex(f.modulus), sellerSalt: idSalt, buyerSalt: blind });
   const field = (v: string) => `0x${BigInt(v).toString(16).padStart(64, '0')}`;
   const publicInputs = ['modulus', 'key', 'seller_ref', 'buyer_ref', 'total', 'issued']
-    .flatMap((name) => inputs[name] as string | string[]).map(field);
+    .flatMap((name) => inputs[name] as string | string[])
+    .map(field);
   const api = await Barretenberg.new({ backend: BackendType.Wasm, threads: 1, srsSize: 2 ** 17 });
   const backend = new UltraHonkBackend(circuit.bytecode, api);
   expect(await backend.verifyProof({ proof, publicInputs }, { verifierTarget: 'evm' })).toBe(true);

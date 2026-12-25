@@ -8,14 +8,22 @@ import type { ErrorCode } from './registry.ts';
 
 export type Checked =
   | { ok: true; invoice: IndiaInvoice; /** Signed with a key made for demonstrations. */ test: boolean }
-  | { ok: false; code: ErrorCode; /** What the document says, if it can be read. Do not trust it. */ claims?: IndiaInvoice };
+  | {
+      ok: false;
+      code: ErrorCode;
+      /** What the document says, if it can be read. Do not trust it. */ claims?: IndiaInvoice;
+    };
 
 /** Gives the register's key with this identifier, for example `gov_key` of the registry client. */
 export type KeyOf = (kid: string) => Promise<GovKey | undefined>;
 
 const LONGEST = 1536;
 const CANCEL_WINDOW = 86_400;
-const base64Url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const base64Url = (b: Uint8Array) =>
+  btoa(String.fromCharCode(...b))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 
 export async function checkIndiaQr(text: string, keyOf: KeyOf, now = Date.now() / 1000): Promise<Checked> {
   const token = text.trim();
@@ -27,7 +35,11 @@ export async function checkIndiaQr(text: string, keyOf: KeyOf, now = Date.now() 
 
   let claims: IndiaInvoice | undefined;
   let wrong: ErrorCode = 22;
-  try { claims = parseIndiaQr(token); } catch (e) { if (e instanceof DocumentError && e.unsupported) wrong = 19; }
+  try {
+    claims = parseIndiaQr(token);
+  } catch (e) {
+    if (e instanceof DocumentError && e.unsupported) wrong = 19;
+  }
   const no = (code: ErrorCode): Checked => ({ ok: false, code, ...(claims && { claims }) });
 
   const key = await keyOf(kid);
@@ -43,16 +55,26 @@ export async function checkIndiaQr(text: string, keyOf: KeyOf, now = Date.now() 
 }
 
 function open(part: string): Record<string, unknown> | undefined {
-  try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(fromBase64Url(part))) ?? undefined; } catch { return undefined; }
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(fromBase64Url(part))) ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** RSA-2048 with SHA-256 and the exponent 65537. */
 async function signed(text: string, signature: string, modulus: Uint8Array): Promise<boolean> {
   let bytes: Uint8Array;
-  try { bytes = fromBase64Url(signature); } catch { return false; }
+  try {
+    bytes = fromBase64Url(signature);
+  } catch {
+    return false;
+  }
   // Every signature has one spelling. Another one with the same bytes is not what the government wrote.
   if (bytes.length !== 256 || base64Url(bytes) !== signature) return false;
   const rsa = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
-  const key = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: base64Url(modulus), e: 'AQAB' }, rsa, false, ['verify']);
+  const key = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: base64Url(modulus), e: 'AQAB' }, rsa, false, [
+    'verify',
+  ]);
   return crypto.subtle.verify(rsa.name, key, concat(bytes) as BufferSource, utf8(text) as BufferSource);
 }

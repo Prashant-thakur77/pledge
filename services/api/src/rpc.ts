@@ -10,16 +10,19 @@ export class Rpc {
   }
 
   async call<T>(method: string, params?: object): Promise<T> {
-    const ask = () => fetch(this.url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-      signal: AbortSignal.timeout(20_000),
-    });
+    const ask = () =>
+      fetch(this.url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        signal: AbortSignal.timeout(20_000),
+      });
     // Every call here only reads, so one that never got an answer can be asked again.
     const response = await ask().catch(async () => {
       await new Promise((done) => setTimeout(done, 300));
-      return ask().catch((e: Error) => { throw new Error(`RPC ${method}: no answer (${e.message})`); });
+      return ask().catch((e: Error) => {
+        throw new Error(`RPC ${method}: no answer (${e.message})`);
+      });
     });
     if (!response.ok) throw new Error(`RPC ${method}: HTTP ${response.status}`);
     const { result, error } = (await response.json()) as { result?: T; error?: { code: number; message: string } };
@@ -43,10 +46,13 @@ export class Rpc {
   async records(contract: string, keys: string[]): Promise<Map<string, { [field: string]: Plain }>> {
     const found = new Map<string, { [field: string]: Plain }>();
     if (keys.length === 0) return found;
-    const { entries } = await this.call<{ entries: { dataJson: { contract_data?: { val: ScJson } } }[] }>('getLedgerEntries', {
-      xdrFormat: 'json',
-      keys: keys.map((key) => invoiceKey(contract, key)),
-    });
+    const { entries } = await this.call<{ entries: { dataJson: { contract_data?: { val: ScJson } } }[] }>(
+      'getLedgerEntries',
+      {
+        xdrFormat: 'json',
+        keys: keys.map((key) => invoiceKey(contract, key)),
+      },
+    );
     for (const { dataJson } of entries) {
       const record = dataJson.contract_data && (plain(dataJson.contract_data.val) as { [field: string]: Plain });
       if (record) found.set(record.key as string, record);
@@ -56,8 +62,10 @@ export class Rpc {
 }
 
 const invoiceKey = (contract: string, key: string): string =>
-  xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
-    contract: Address.fromString(contract).toScAddress(),
-    key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Invoice'), xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))]),
-    durability: xdr.ContractDataDurability.persistent,
-  })).toXdr('base64');
+  xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: Address.fromString(contract).toScAddress(),
+      key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Invoice'), xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))]),
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  ).toXdr('base64');

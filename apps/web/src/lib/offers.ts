@@ -16,15 +16,23 @@ export function useOpenOffers(s: Session, rows: Row[] | undefined, most: number,
   const asked = useRef(new Set<string>());
   const maybe = rows?.filter((r) => open[r.key] !== false);
   const next = maybe?.slice(0, most) ?? [];
-  const unknown = next.filter((r) => open[r.key] === undefined).map((r) => r.key).join();
+  const unknown = next
+    .filter((r) => open[r.key] === undefined)
+    .map((r) => r.key)
+    .join();
   useEffect(() => {
     for (const key of unknown.split(',').filter((k) => k && !asked.current.has(k))) {
       asked.current.add(key);
-      s.registry.offer({ key: fromHex(key) }).then(({ result: ask }) => {
-        if (me && ask?.financier === me) setNamed((all) => new Set(all).add(key));
-        // Another server may have an offer that this one has not seen yet. If there is none, the contract says so to whoever takes it.
-        return !ask || ((!ask.financier || ask.financier === me) && Number(ask.expires) * 1000 > Date.now());
-      }, () => true)
+      s.registry
+        .offer({ key: fromHex(key) })
+        .then(
+          ({ result: ask }) => {
+            if (me && ask?.financier === me) setNamed((all) => new Set(all).add(key));
+            // Another server may have an offer that this one has not seen yet. If there is none, the contract says so to whoever takes it.
+            return !ask || ((!ask.financier || ask.financier === me) && Number(ask.expires) * 1000 > Date.now());
+          },
+          () => true,
+        )
         .then((yes) => setOpen((all) => ({ ...all, [key]: yes })));
     }
   }, [s, unknown, me]);

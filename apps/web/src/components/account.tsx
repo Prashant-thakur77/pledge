@@ -1,7 +1,17 @@
 'use client';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { amount } from '@/lib/format';
-import { type Desk, type Session, balanceOf, connectBrowserWallet, createPasskey, createTestKey, giveTestMoney, openPasskey, useSession } from '@/lib/session';
+import {
+  type Desk,
+  type Session,
+  balanceOf,
+  connectBrowserWallet,
+  createPasskey,
+  createTestKey,
+  giveTestMoney,
+  openPasskey,
+  useSession,
+} from '@/lib/session';
 import { remembers } from '@/lib/keep';
 import type { Wallet } from '@pledge/wallet';
 import { Seal } from './seal';
@@ -10,10 +20,20 @@ import { Id, Notice, Spinner, TaskButton, useTask } from './ui';
 const KINDS = { passkey: 'Passkey account', test: 'Test key in this browser', extension: 'Browser wallet' };
 
 /** Shows the desk once an account is open, and ways to open one before that. */
-export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
-  desk: Desk; why: string; wantsMoney?: boolean;
+export function WithAccount({
+  desk,
+  why,
+  wantsMoney,
+  steps,
+  seal,
+  children,
+}: {
+  desk: Desk;
+  why: string;
+  wantsMoney?: boolean;
   /** What happens on this page, in order; shown beside the account card until an account is open. */
-  steps?: string[]; seal?: string;
+  steps?: string[];
+  seal?: string;
   children: (s: Session, wallet: Wallet, account: { usdc: bigint; refresh: () => void }) => ReactNode;
 }) {
   const { session, error } = useSession();
@@ -22,51 +42,118 @@ export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
   /** Undefined until the network has answered: not knowing is not the same as having none. */
   const [usdc, setUsdc] = useState<bigint>();
   const refresh = useCallback(() => {
-    if (session && wallet) void balanceOf(session, session.config.tokens.USDC, wallet.address).then(setUsdc, () => undefined);
+    if (session && wallet)
+      void balanceOf(session, session.config.tokens.USDC, wallet.address).then(setUsdc, () => undefined);
   }, [session, wallet]);
-  useEffect(() => { setUsdc(undefined); refresh(); }, [refresh]);
+  useEffect(() => {
+    setUsdc(undefined);
+    refresh();
+  }, [refresh]);
 
-  if (error) return <div className="wrap"><Notice tone="bad">{error}</Notice></div>;
-  if (!session) return <div className="wrap flex items-center gap-2 text-ink-2"><Spinner />Connecting to the test network…</div>;
+  if (error)
+    return (
+      <div className="wrap">
+        <Notice tone="bad">{error}</Notice>
+      </div>
+    );
+  if (!session)
+    return (
+      <div className="wrap flex items-center gap-2 text-ink-2">
+        <Spinner />
+        Connecting to the test network…
+      </div>
+    );
 
   const fund = (address: string) => async () => {
     await giveTestMoney(session, address);
     setUsdc(await balanceOf(session, session.config.tokens.USDC, address));
   };
   if (!wallet) {
-    const open = (work: () => Promise<Wallet | undefined>, isNew = true) => async () => {
-      const w = await work();
-      if (!w) return;
-      session.setWallet(desk, w);
-      // A new account is of no use here without money. If this fails, the button below stays.
-      if (wantsMoney && isNew) setTimeout(() => void task.run('fund', fund(w.address)), 0);
-    };
+    const open =
+      (work: () => Promise<Wallet | undefined>, isNew = true) =>
+      async () => {
+        const w = await work();
+        if (!w) return;
+        session.setWallet(desk, w);
+        // A new account is of no use here without money. If this fails, the button below stays.
+        if (wantsMoney && isNew) setTimeout(() => void task.run('fund', fund(w.address)), 0);
+      };
     return (
-      <section className="wrap grid gap-10 lg:grid-cols-[minmax(0,46rem)_1fr] lg:items-start" aria-labelledby="open-account">
+      <section
+        className="wrap grid gap-10 lg:grid-cols-[minmax(0,46rem)_1fr] lg:items-start"
+        aria-labelledby="open-account"
+      >
         <div className="sheet p-6 md:p-8">
-          <h2 id="open-account" className="text-[1.5rem]!">Open a test account</h2>
+          <h2 id="open-account" className="text-[1.5rem]!">
+            Open a test account
+          </h2>
           <p className="mt-2 max-w-[56ch] text-ink-2">{why} Fees are paid for you.</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <TaskButton task={task} name="create" busyText="Creating your account…" onRun={open(() => createPasskey(session, desk))}>Create a passkey account</TaskButton>
-            <TaskButton task={task} name="test" busyText="Creating a test key…" className="btn btn-line" onRun={open(() => createTestKey(session, desk))}>Use a throwaway test key</TaskButton>
+            <TaskButton
+              task={task}
+              name="create"
+              busyText="Creating your account…"
+              onRun={open(() => createPasskey(session, desk))}
+            >
+              Create a passkey account
+            </TaskButton>
+            <TaskButton
+              task={task}
+              name="test"
+              busyText="Creating a test key…"
+              className="btn btn-line"
+              onRun={open(() => createTestKey(session, desk))}
+            >
+              Use a throwaway test key
+            </TaskButton>
             {desk === 'factor' && (
-              <TaskButton task={task} name="extension" busyText="Waiting for your wallet…" className="btn btn-line" onRun={open(() => connectBrowserWallet(session), false)}>Connect a Stellar wallet</TaskButton>
+              <TaskButton
+                task={task}
+                name="extension"
+                busyText="Waiting for your wallet…"
+                className="btn btn-line"
+                onRun={open(() => connectBrowserWallet(session), false)}
+              >
+                Connect a Stellar wallet
+              </TaskButton>
             )}
           </div>
           <p className="mt-5 max-w-[60ch] text-[0.95rem] text-ink-2">
-            A passkey uses your fingerprint, face or device PIN. A test key needs nothing, and lives only in this browser.
+            A passkey uses your fingerprint, face or device PIN. A test key needs nothing, and lives only in this
+            browser.
             {!remembers() && ' This browser blocks storage, so it forgets either one when you close the page.'}
           </p>
-          <TaskButton task={task} name="open" busyText="Waiting for your passkey…" className="link mt-3 min-h-11" onRun={open(() => openPasskey(session, desk), false)}>I already have a passkey here</TaskButton>
-          {task.error && <div className="mt-4"><Notice tone="bad">{task.error}</Notice></div>}
+          <TaskButton
+            task={task}
+            name="open"
+            busyText="Waiting for your passkey…"
+            className="link mt-3 min-h-11"
+            onRun={open(() => openPasskey(session, desk), false)}
+          >
+            I already have a passkey here
+          </TaskButton>
+          {task.error && (
+            <div className="mt-4">
+              <Notice tone="bad">{task.error}</Notice>
+            </div>
+          )}
         </div>
         {steps && (
           <aside aria-labelledby="desk-steps" className="lg:pl-4">
-            {seal && <div className="mb-6 hidden lg:block"><Seal id={seal} size={132} engrave className="text-hundi" label={`Seal drawn from ${seal}`} /></div>}
-            <h2 id="desk-steps" className="tag !text-[0.78rem]">What happens here</h2>
+            {seal && (
+              <div className="mb-6 hidden lg:block">
+                <Seal id={seal} size={132} engrave className="text-hundi" label={`Seal drawn from ${seal}`} />
+              </div>
+            )}
+            <h2 id="desk-steps" className="tag !text-[0.78rem]">
+              What happens here
+            </h2>
             <ol className="mt-4 grid gap-0 border-t border-ink">
               {steps.map((step, i) => (
-                <li key={step} className="grid grid-cols-[2rem_1fr] border-b border-rule py-3"><span className="figure text-ink-2">{i + 1}</span><span>{step}</span></li>
+                <li key={step} className="grid grid-cols-[2rem_1fr] border-b border-rule py-3">
+                  <span className="figure text-ink-2">{i + 1}</span>
+                  <span>{step}</span>
+                </li>
               ))}
             </ol>
           </aside>
@@ -79,14 +166,45 @@ export function WithAccount({ desk, why, wantsMoney, steps, seal, children }: {
     <>
       <div className="wrap">
         <div className="sheet flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-3">
-          <p><span className="head block">{KINDS[wallet.kind]}</span><Id value={wallet.address} kind={wallet.address.startsWith('C') ? 'contract' : 'account'} /></p>
-          <p><span className="head block">Balance</span><span className="figure font-bold">{usdc === undefined ? '…' : amount(usdc)} USDC</span></p>
+          <p>
+            <span className="head block">{KINDS[wallet.kind]}</span>
+            <Id value={wallet.address} kind={wallet.address.startsWith('C') ? 'contract' : 'account'} />
+          </p>
+          <p>
+            <span className="head block">Balance</span>
+            <span className="figure font-bold">{usdc === undefined ? '…' : amount(usdc)} USDC</span>
+          </p>
           {wantsMoney && usdc !== undefined && usdc < 100_000_000n && !/test money once/.test(task.error ?? '') && (
-            <TaskButton task={task} name="fund" busyText="Sending 25 test USDC…" className="btn btn-small" onRun={fund(wallet.address)}>Get 25 test USDC</TaskButton>
+            <TaskButton
+              task={task}
+              name="fund"
+              busyText="Sending 25 test USDC…"
+              className="btn btn-small"
+              onRun={fund(wallet.address)}
+            >
+              Get 25 test USDC
+            </TaskButton>
           )}
-          <button type="button" className="link ml-auto min-h-11" onClick={() => { void session.passkeys(desk).close().catch(() => undefined); session.setWallet(desk, undefined); task.clear(); }}>Use another account</button>
+          <button
+            type="button"
+            className="link ml-auto min-h-11"
+            onClick={() => {
+              void session
+                .passkeys(desk)
+                .close()
+                .catch(() => undefined);
+              session.setWallet(desk, undefined);
+              task.clear();
+            }}
+          >
+            Use another account
+          </button>
         </div>
-        {task.error && <div className="mt-3"><Notice tone="bad">{task.error}</Notice></div>}
+        {task.error && (
+          <div className="mt-3">
+            <Notice tone="bad">{task.error}</Notice>
+          </div>
+        )}
       </div>
       {children(session, wallet, { usdc: usdc ?? 0n, refresh })}
     </>

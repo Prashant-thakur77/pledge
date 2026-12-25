@@ -18,15 +18,25 @@ export async function lenders(s: Session): Promise<Lenders> {
   if (d.lenders) return d.lenders;
   if (!s.hasKeys) throw new Error(`Nobody has deployed the lending apps on ${net.name}.`);
   const manager = await net.fund(s.keys.account('treasury'));
-  const deploy = (shared: boolean) => net.deploy(manager, wasm('example_lender'), [xdr.ScVal.scvMap(([
-    ['fee_bps', xdr.ScVal.scvU32(lenderTerms.fee_bps)],
-    ['manager', address(manager.publicKey())],
-    ['max_advance', i128(lenderTerms.max_advance)],
-    ['register', address(d.registry)],
-    ['shared', xdr.ScVal.scvBool(shared)],
-    ['token', address(d.tokens.USDC)],
-  ] as const).map(([key, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val })))]);
-  const made: Lenders = { alone: [await deploy(false), await deploy(false)], shared: [await deploy(true), await deploy(true)] };
+  const deploy = (shared: boolean) =>
+    net.deploy(manager, wasm('example_lender'), [
+      xdr.ScVal.scvMap(
+        (
+          [
+            ['fee_bps', xdr.ScVal.scvU32(lenderTerms.fee_bps)],
+            ['manager', address(manager.publicKey())],
+            ['max_advance', i128(lenderTerms.max_advance)],
+            ['register', address(d.registry)],
+            ['shared', xdr.ScVal.scvBool(shared)],
+            ['token', address(d.tokens.USDC)],
+          ] as const
+        ).map(([key, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val })),
+      ),
+    ]);
+  const made: Lenders = {
+    alone: [await deploy(false), await deploy(false)],
+    shared: [await deploy(true), await deploy(true)],
+  };
   saveDeployment({ ...loadDeployment(net.name), lenders: made });
   return made;
 }
@@ -36,9 +46,12 @@ export async function fill(s: Session, apps: Lenders, amount: bigint) {
   const { net, d } = s;
   const treasury = s.keys.account('treasury');
   for (const app of [...apps.alone, ...apps.shared]) {
-    const missing = amount - await net.balance(d.tokens.USDC, app, treasury.publicKey());
+    const missing = amount - (await net.balance(d.tokens.USDC, app, treasury.publicKey()));
     if (missing <= 0n) continue;
     if (net.name === 'local') await s.fund(treasury, missing);
-    await net.submit(treasury, call(d.tokens.USDC, 'transfer', address(treasury.publicKey()), address(app), i128(missing)));
+    await net.submit(
+      treasury,
+      call(d.tokens.USDC, 'transfer', address(treasury.publicKey()), address(app), i128(missing)),
+    );
   }
 }

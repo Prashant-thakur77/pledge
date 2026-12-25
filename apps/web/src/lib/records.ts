@@ -5,40 +5,86 @@ import { plain } from './plain';
 
 /** An invoice as the index has it. Amounts are decimal strings. */
 export interface Row {
-  key: string; seller: string; level: number; jurisdiction: number; face: string; currency: string; test_key: number;
-  status: number; offered: number; owner: string | null; token: string | null; advance: string; owed: string; paid: string;
-  external: number; registered_at: string; buyer_ref: string | null; issued: number | null; due: number | null;
+  key: string;
+  seller: string;
+  level: number;
+  jurisdiction: number;
+  face: string;
+  currency: string;
+  test_key: number;
+  status: number;
+  offered: number;
+  owner: string | null;
+  token: string | null;
+  advance: string;
+  owed: string;
+  paid: string;
+  external: number;
+  registered_at: string;
+  buyer_ref: string | null;
+  issued: number | null;
+  due: number | null;
 }
-export interface TimelineEvent { id: string; type: string; tx: string; ledger: number; at: string; data: Record<string, string | number | boolean | null> }
+export interface TimelineEvent {
+  id: string;
+  type: string;
+  tx: string;
+  ledger: number;
+  at: string;
+  data: Record<string, string | number | boolean | null>;
+}
 /** The contract announces that it closed an invoice before the payment that closed it. Readers expect the payment first. */
-export const inOrder = (events: TimelineEvent[]) => events.map((e, i) => {
-  const [before, after] = [events[i - 1], events[i + 1]];
-  if (e.type === 'closed' && after?.type === 'paid' && after.tx === e.tx) return after;
-  return e.type === 'paid' && before?.type === 'closed' && before.tx === e.tx ? before : e;
-});
+export const inOrder = (events: TimelineEvent[]) =>
+  events.map((e, i) => {
+    const [before, after] = [events[i - 1], events[i + 1]];
+    if (e.type === 'closed' && after?.type === 'paid' && after.tx === e.tx) return after;
+    return e.type === 'paid' && before?.type === 'closed' && before.tx === e.tx ? before : e;
+  });
 /** Another invoice that may stand for the same sale. */
-export interface Similar { key: string; status: number; level: number; why: 'same_buyer_and_day' | 'other_proof' }
-export interface Blocked { at: string; fn: string; code: number; name: string; message: string; key: string | null }
+export interface Similar {
+  key: string;
+  status: number;
+  level: number;
+  why: 'same_buyer_and_day' | 'other_proof';
+}
+export interface Blocked {
+  at: string;
+  fn: string;
+  code: number;
+  name: string;
+  message: string;
+  key: string | null;
+}
 
 export class ServiceError extends Error {
   override name = 'ServiceError';
   readonly status: number;
-  constructor(message: string, status: number) { super(message); this.status = status; }
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
 }
 
 async function read<T>(path: string): Promise<T> {
   const r = await fetch(path);
   // An error page is not JSON.
   const body = (await r.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
-  if (!r.ok || !body) throw new ServiceError(body?.error ?? 'The service is not answering. Try again in a minute.', r.status);
+  if (!r.ok || !body)
+    throw new ServiceError(body?.error ?? 'The service is not answering. Try again in a minute.', r.status);
   return body;
 }
 
 export const get = <T>(path: string): Promise<T> => askAgain(() => read<T>(path));
 
 /** Whether the register has this invoice. Only its own "no" counts: anything else throws. */
-export const isRegistered = (key: string): Promise<boolean> => get(`/api/records/${key}`)
-  .then(() => true, (e: unknown) => { if (e instanceof ServiceError && e.status === 404) return false; throw e; });
+export const isRegistered = (key: string): Promise<boolean> =>
+  get(`/api/records/${key}`).then(
+    () => true,
+    (e: unknown) => {
+      if (e instanceof ServiceError && e.status === 404) return false;
+      throw e;
+    },
+  );
 
 /** Loads from the API and again every `seconds`, or when asked to. */
 export function useApi<T>(path: string | undefined, seconds = 10) {
@@ -46,12 +92,19 @@ export function useApi<T>(path: string | undefined, seconds = 10) {
   const [error, setError] = useState<string>();
   const load = useCallback(async () => {
     if (!path) return;
-    try { setData(await get<T>(path)); setError(undefined); } catch (e) { setError(plain(e)); }
+    try {
+      setData(await get<T>(path));
+      setError(undefined);
+    } catch (e) {
+      setError(plain(e));
+    }
   }, [path]);
   useEffect(() => {
     setData(undefined);
     void load();
-    const timer = setInterval(() => { if (!document.hidden) void load(); }, seconds * 1000);
+    const timer = setInterval(() => {
+      if (!document.hidden) void load();
+    }, seconds * 1000);
     return () => clearInterval(timer);
   }, [load, seconds]);
   return { data, error, reload: load };

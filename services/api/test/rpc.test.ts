@@ -5,7 +5,10 @@ afterEach(() => vi.unstubAllGlobals());
 const answer = () => Response.json({ result: { latestLedger: 7, oldestLedger: 1 } });
 
 it('asks again when a call gets no answer', async () => {
-  const fetch = vi.fn().mockRejectedValueOnce(new TypeError('fetch failed')).mockImplementation(async () => answer());
+  const fetch = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError('fetch failed'))
+    .mockImplementation(async () => answer());
   vi.stubGlobal('fetch', fetch);
   expect((await new Rpc('http://rpc').health()).latestLedger).toBe(7);
   expect(fetch).toHaveBeenCalledTimes(2);

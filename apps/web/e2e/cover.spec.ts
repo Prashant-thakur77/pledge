@@ -5,12 +5,22 @@ async function addPasskeyDevice(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
   });
 }
 
 // The invoice falls due three minutes after it is made.
-test('a financier insures an invoice, the buyer is late, and the claim pays; an underwriter puts money in and takes it out', async ({ page, request }) => {
+test('a financier insures an invoice, the buyer is late, and the claim pays; an underwriter puts money in and takes it out', async ({
+  page,
+  request,
+}) => {
   const config = await (await request.get('/api/config')).json();
   test.skip(!config.cover || !config.demo, 'No cover pool on this network.');
   test.setTimeout(600_000);
@@ -26,12 +36,20 @@ test('a financier insures an invoice, the buyer is late, and the claim pays; an 
   await expect(made).toBeVisible();
   const key = new URL((await made.getByRole('link').getAttribute('href'))!, 'http://x').searchParams.get('key')!;
 
-  const offer = page.locator('section[aria-labelledby=queue]').getByRole('article').filter({ has: page.locator(`a[href$="${key}"]`) });
+  const offer = page
+    .locator('section[aria-labelledby=queue]')
+    .getByRole('article')
+    .filter({ has: page.locator(`a[href$="${key}"]`) });
   await offer.getByRole('button', { name: 'Take it and pay' }).click();
   await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeVisible();
 
-  const held = page.locator('section[aria-labelledby=held]').getByRole('article').filter({ has: page.locator(`a[href$="${key}"]`) });
-  await expect(held.getByText(/^Insure it: the pool pays up to .* USDC of your advance if the buyer does not pay/)).toBeVisible();
+  const held = page
+    .locator('section[aria-labelledby=held]')
+    .getByRole('article')
+    .filter({ has: page.locator(`a[href$="${key}"]`) });
+  await expect(
+    held.getByText(/^Insure it: the pool pays up to .* USDC of your advance if the buyer does not pay/),
+  ).toBeVisible();
   await held.getByRole('button', { name: 'Insure it' }).click();
   await expect(page.getByText(/^Insured for .* USDC\./)).toBeVisible();
   await expect(held.getByText(/A claim opens in/)).toBeVisible();
@@ -47,9 +65,13 @@ test('a financier insures an invoice, the buyer is late, and the claim pays; an 
   // The due date and the pool's waiting time pass.
   await expect(held.getByText(/^The buyer is late\. You can claim until /)).toBeVisible({ timeout: 300_000 });
   await held.getByRole('button', { name: 'Claim the cover' }).click();
-  await expect(page.getByText(/^Claimed\. .* USDC came to your account, and the pool now holds the invoice/)).toBeVisible();
+  await expect(
+    page.getByText(/^Claimed\. .* USDC came to your account, and the pool now holds the invoice/),
+  ).toBeVisible();
 
   await page.goto(`/explorer?key=${key}`);
-  await expect(page.locator('section[aria-labelledby=payment-record]').getByText(/^The pool paid .* USDC to/)).toBeVisible();
+  await expect(
+    page.locator('section[aria-labelledby=payment-record]').getByText(/^The pool paid .* USDC to/),
+  ).toBeVisible();
   expect(problems).toEqual([]);
 });

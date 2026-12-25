@@ -4,7 +4,18 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import {
-  Address, Asset, BASE_FEE, Contract, Keypair, Networks, Operation, SorobanDataBuilder, TransactionBuilder, rpc, scValToNative, xdr,
+  Address,
+  Asset,
+  BASE_FEE,
+  Contract,
+  Keypair,
+  Networks,
+  Operation,
+  SorobanDataBuilder,
+  TransactionBuilder,
+  rpc,
+  scValToNative,
+  xdr,
 } from '@stellar/stellar-sdk';
 import { type AssembledTransaction, basicNodeSigner } from '@stellar/stellar-sdk/contract';
 import { type Registry, connect } from '@pledge/sdk';
@@ -64,7 +75,8 @@ export class Net {
 
   async #build(source: string, ops: xdr.Operation[]) {
     const tx = new TransactionBuilder(await this.server.getAccount(source), {
-      fee: String(Number(BASE_FEE) * 100), networkPassphrase: this.passphrase,
+      fee: String(Number(BASE_FEE) * 100),
+      networkPassphrase: this.passphrase,
     });
     ops.forEach((op) => tx.addOperation(op));
     return tx.setTimeout(120).build();
@@ -96,20 +108,29 @@ export class Net {
    * contract itself refused with `code`.
    */
   async submitRefused(
-    signer: Keypair, op: xdr.Operation, similar: rpc.Api.SimulateTransactionSuccessResponse, code: number,
+    signer: Keypair,
+    op: xdr.Operation,
+    similar: rpc.Api.SimulateTransactionSuccessResponse,
+    code: number,
   ) {
     const source = signer.publicKey();
     const host = op.body.type === 'invokeHostFunction' ? op.body.invokeHostFunctionOp.hostFunction : undefined;
     if (host?.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a contract call');
     const root = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(host.invokeContract);
     // The very call that succeeded a moment ago also needs the approvals of its inner calls.
-    const same = similar.result?.auth.filter((a) => a.rootInvocation.function.toXdr('base64') === root.toXdr('base64')) ?? [];
-    const auth = same.length ? same : [new xdr.SorobanAuthorizationEntry({
-      credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-      rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: root, subInvocations: [] }),
-    })];
+    const same =
+      similar.result?.auth.filter((a) => a.rootInvocation.function.toXdr('base64') === root.toXdr('base64')) ?? [];
+    const auth = same.length
+      ? same
+      : [
+          new xdr.SorobanAuthorizationEntry({
+            credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+            rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: root, subInvocations: [] }),
+          }),
+        ];
     const tx = new TransactionBuilder(await this.server.getAccount(source), {
-      fee: String(Number(similar.minResourceFee) + 100_000), networkPassphrase: this.passphrase,
+      fee: String(Number(similar.minResourceFee) + 100_000),
+      networkPassphrase: this.passphrase,
     })
       .addOperation(Operation.invokeHostFunction({ func: host, auth }))
       .setSorobanData(similar.transactionData.build())
@@ -121,7 +142,8 @@ export class Net {
     const done = await this.server.pollTransaction(sent.hash, { attempts: 60 });
     if (done.status !== 'FAILED') throw new Error(`expected a refusal, got ${done.status}: ${sent.hash}`);
     const errors = (done.diagnosticEventsXdr ?? []).map((e) => JSON.stringify(e.toJson()));
-    if (!errors.some((e) => e.includes(`"contract":${code}`))) throw new Error(`refused for another reason: ${sent.hash}`);
+    if (!errors.some((e) => e.includes(`"contract":${code}`)))
+      throw new Error(`refused for another reason: ${sent.hash}`);
     return { hash: sent.hash };
   }
 
@@ -140,21 +162,33 @@ export class Net {
 
   async deploy(signer: Keypair, code: Buffer, constructorArgs: xdr.ScVal[] = []): Promise<string> {
     const wasmHash = await this.upload(signer, code);
-    const done = await this.submit(signer, Operation.createCustomContract({
-      address: Address.fromString(signer.publicKey()), wasmHash, constructorArgs,
-    }));
+    const done = await this.submit(
+      signer,
+      Operation.createCustomContract({
+        address: Address.fromString(signer.publicKey()),
+        wasmHash,
+        constructorArgs,
+      }),
+    );
     return Address.fromScVal(done.returnValue!).toString();
   }
 
   /** Pays the rent of a contract's code and instance for the next `ledgers`. */
   async extend(signer: Keypair, id: string, code: Buffer, ledgers: number) {
-    const footprint = new SorobanDataBuilder().setReadOnly([
-      new Contract(id).getFootprint(),
-      xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: createHash('sha256').update(code).digest() })),
-    ]).build();
+    const footprint = new SorobanDataBuilder()
+      .setReadOnly([
+        new Contract(id).getFootprint(),
+        xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: createHash('sha256').update(code).digest() })),
+      ])
+      .build();
     const tx = new TransactionBuilder(await this.server.getAccount(signer.publicKey()), {
-      fee: BASE_FEE, networkPassphrase: this.passphrase,
-    }).addOperation(Operation.extendFootprintTtl({ extendTo: ledgers })).setSorobanData(footprint).setTimeout(120).build();
+      fee: BASE_FEE,
+      networkPassphrase: this.passphrase,
+    })
+      .addOperation(Operation.extendFootprintTtl({ extendTo: ledgers }))
+      .setSorobanData(footprint)
+      .setTimeout(120)
+      .build();
     const prepared = await this.server.prepareTransaction(tx);
     prepared.sign(signer);
     const { hash } = await this.server.sendTransaction(prepared);
@@ -191,9 +225,11 @@ export class Net {
 
   /** The instruction limit validators enforce now, read from the ledger. */
   async instructionLimit(): Promise<number> {
-    const key = xdr.LedgerKey.configSetting(new xdr.LedgerKeyConfigSetting({
-      configSettingId: xdr.ConfigSettingId.configSettingContractComputeV0,
-    }));
+    const key = xdr.LedgerKey.configSetting(
+      new xdr.LedgerKeyConfigSetting({
+        configSettingId: xdr.ConfigSettingId.configSettingContractComputeV0,
+      }),
+    );
     const { entries } = await this.server.getLedgerEntries(key);
     const entry = entries[0]?.val;
     if (entry?.type !== 'configSetting' || entry.configSetting.type !== 'configSettingContractComputeV0') {
@@ -229,8 +265,8 @@ export async function send<T>(
     value: typeof value?.unwrap === 'function' ? value.unwrap() : (sent.result as Unwrapped<T>),
     hash: sent.sendTransactionResponse!.hash,
     ledger: response.ledger,
-    instructions: response.envelopeXdr.type === 'envelopeTypeTx'
-      ? sorobanInstructions(response.envelopeXdr.v1.tx.ext) : 0,
+    instructions:
+      response.envelopeXdr.type === 'envelopeTypeTx' ? sorobanInstructions(response.envelopeXdr.v1.tx.ext) : 0,
     fee: Number(response.resultXdr.feeCharged),
   };
 }
@@ -243,7 +279,10 @@ const sorobanInstructions = (ext: xdr.TransactionExt): number =>
 function source() {
   try {
     const git = (...a: string[]) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' }).trim();
-    return { commit: git('rev-parse', 'HEAD'), uncommitted_changes: git('status', '--porcelain', '--untracked-files=no', '--', '.', ':!eval/results') !== '' };
+    return {
+      commit: git('rev-parse', 'HEAD'),
+      uncommitted_changes: git('status', '--porcelain', '--untracked-files=no', '--', '.', ':!eval/results') !== '',
+    };
   } catch {
     return {};
   }

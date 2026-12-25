@@ -6,6 +6,20 @@ export * from './registry.ts';
 export { Client } from './generated/client.ts';
 export { Jurisdiction, Level, Status } from './generated/types.ts';
 export type {
-  AckClaim, Ask, Change, Config, ContractEvent, Derived, Evidence, Feed, GovKey, NfeClaim,
-  PlainClaim, ProofClaim, Proposal, Receipt, Record as InvoiceRecord, TokenInfo,
+  AckClaim,
+  Ask,
+  Change,
+  Config,
+  ContractEvent,
+  Derived,
+  Evidence,
+  Feed,
+  GovKey,
+  NfeClaim,
+  PlainClaim,
+  ProofClaim,
+  Proposal,
+  Receipt,
+  Record as InvoiceRecord,
+  TokenInfo,
 } from './generated/types.ts';

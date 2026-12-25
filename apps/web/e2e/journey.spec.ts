@@ -5,16 +5,27 @@ async function addPasskeyDevice(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
   });
 }
 
 /** Fails the test if a page logs an error, or brings a whole ledger to learn its number. */
 function watch(page: Page): string[] {
   const problems: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push(m.text());
+  });
   page.on('pageerror', (e) => problems.push(e.message));
-  page.on('request', (r) => { if (r.postData()?.includes('getLatestLedger')) problems.push('asked for everything in the latest ledger'); });
+  page.on('request', (r) => {
+    if (r.postData()?.includes('getLatestLedger')) problems.push('asked for everything in the latest ledger');
+  });
   return problems;
 }
 
@@ -48,7 +59,10 @@ test.describe.serial('one invoice', () => {
     await expect(line.getByText('On offer to every financier.')).toBeVisible();
     // A zero from the index once showed up as text here.
     await expect(line).not.toContainText('00Worth');
-    await expect(line.getByRole('link', { name: 'Next: finance it as a financier' })).toHaveAttribute('href', `/factor?key=${key}`);
+    await expect(line.getByRole('link', { name: 'Next: finance it as a financier' })).toHaveAttribute(
+      'href',
+      `/factor?key=${key}`,
+    );
   });
 
   test('the desk goes on after a step: a second invoice, and away by the menu', async () => {
@@ -126,7 +140,12 @@ test.describe.serial('one invoice', () => {
     await line.getByRole('link', { name: 'Next: finance it as a financier' }).click();
     // The list starts with government signatures only, but whoever was sent here for one invoice must see it.
     const named = new URL(page.url()).searchParams.get('key')!;
-    await expect(page.getByRole('article').filter({ has: page.locator(`a[href$="${named}"]`) }).getByRole('button', { name: 'Take it and pay' })).toBeVisible();
+    await expect(
+      page
+        .getByRole('article')
+        .filter({ has: page.locator(`a[href$="${named}"]`) })
+        .getByRole('button', { name: 'Take it and pay' }),
+    ).toBeVisible();
     await expect(page.getByLabel('Lowest level you accept')).toHaveValue('0');
     expect(problems).toEqual([]);
   });

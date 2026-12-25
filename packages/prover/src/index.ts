@@ -41,7 +41,9 @@ export async function proveIndiaQr(token: string, options: ProveOptions): Promis
   onStep?.('load');
   const browser = typeof window !== 'undefined';
   const api = await Barretenberg.new({
-    backend: browser ? BackendType.WasmWorker : BackendType.Wasm, threads, srsSize: SETUP_POINTS,
+    backend: browser ? BackendType.WasmWorker : BackendType.Wasm,
+    threads,
+    srsSize: SETUP_POINTS,
   });
   try {
     onStep?.('solve');
@@ -52,7 +54,9 @@ export async function proveIndiaQr(token: string, options: ProveOptions): Promis
       throw new DocumentError('This QR code was not signed by the government key it names.', { cause });
     }
     onStep?.('prove');
-    const { proof } = await new UltraHonkBackend(circuit.bytecode, api).generateProof(witness, { verifierTarget: 'evm' });
+    const { proof } = await new UltraHonkBackend(circuit.bytecode, api).generateProof(witness, {
+      verifierTarget: 'evm',
+    });
     return { tag: 'IndiaProof', values: [{ ...shown, proof }] };
   } finally {
     await api.destroy();

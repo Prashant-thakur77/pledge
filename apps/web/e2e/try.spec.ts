@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('one visitor plays every part, and the second sale is refused', async ({ page }) => {
   const problems: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push(m.text());
+  });
   page.on('pageerror', (e) => problems.push(e.message));
   await page.goto('/try');
   const slip = page.locator('aside[aria-labelledby=slip]');

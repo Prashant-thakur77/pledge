@@ -4,14 +4,27 @@ const memory = new Map<string, string>();
 
 export const kept = {
   get(name: string): string | null {
-    try { return memory.get(name) ?? localStorage.getItem(name); } catch { return null; }
+    try {
+      return memory.get(name) ?? localStorage.getItem(name);
+    } catch {
+      return null;
+    }
   },
   set(name: string, value: string): void {
-    try { localStorage.setItem(name, value); memory.delete(name); } catch { memory.set(name, value); }
+    try {
+      localStorage.setItem(name, value);
+      memory.delete(name);
+    } catch {
+      memory.set(name, value);
+    }
   },
   remove(name: string): void {
     memory.delete(name);
-    try { localStorage.removeItem(name); } catch { /* nothing was kept there */ }
+    try {
+      localStorage.removeItem(name);
+    } catch {
+      /* nothing was kept there */
+    }
   },
 };
 
@@ -21,5 +34,7 @@ export function remembers(): boolean {
     localStorage.setItem('pledge.test', '1');
     localStorage.removeItem('pledge.test');
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }

@@ -6,17 +6,23 @@ function watch(page: Page, secret: string): string[] {
   const leaked: string[] = [];
   page.on('request', (r) => {
     const body = r.postData() ?? '';
-    const packed = [...body.matchAll(/[A-Za-z0-9+/]{40,}={0,2}/g)].map(([b]) => Buffer.from(b, 'base64').toString('latin1'));
+    const packed = [...body.matchAll(/[A-Za-z0-9+/]{40,}={0,2}/g)].map(([b]) =>
+      Buffer.from(b, 'base64').toString('latin1'),
+    );
     if ([r.url(), body, ...packed].some((text) => text.includes(secret))) leaked.push(new URL(r.url()).pathname);
   });
   return leaked;
 }
 
 // Runs in full where the register takes proofs, which is version 3 and later. The first proof downloads the public setup file.
-test('a visitor hides the customer, looks for it on the ledger, and cannot register the invoice again', async ({ page }) => {
+test('a visitor hides the customer, looks for it on the ledger, and cannot register the invoice again', async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   const problems: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push(m.text());
+  });
   page.on('pageerror', (e) => problems.push(e.message));
   await page.goto('/hide');
   const start = page.getByRole('button', { name: 'Get an invoice' });
@@ -48,19 +54,28 @@ test('a visitor hides the customer, looks for it on the ledger, and cannot regis
   await search.fill('TEST-PLEDGE-1');
   await expect(page.getByText('TEST-PLEDGE-1 is in it.')).toBeVisible();
   // The amount is there as the page writes it too, and the key as whoever knows it would paste it.
-  await search.fill(await page.locator('li', { hasText: /^The amount/ }).locator('.mono').innerText());
+  await search.fill(
+    await page
+      .locator('li', { hasText: /^The amount/ })
+      .locator('.mono')
+      .innerText(),
+  );
   await expect(page.getByText(/ INR is in it\.$/)).toBeVisible();
   expect(leaked).toEqual([]);
 
   await page.getByRole('button', { name: 'Register the same invoice with its QR code' }).click();
   await expect(page.getByText('This invoice is already in the register.')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('heading', { name: 'One record, and no customer list' })).toBeVisible();
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
   expect(problems).toEqual([]);
 
   // The link shows the customer to whoever is given it.
   const link = (await page.getByRole('link', { name: 'Open it' }).getAttribute('href'))!;
   await page.goto(link);
-  await expect(page.getByText(`The buyer is ${customer}. The tax number and the secret match this record.`)).toBeVisible();
+  await expect(
+    page.getByText(`The buyer is ${customer}. The tax number and the secret match this record.`),
+  ).toBeVisible();
 });

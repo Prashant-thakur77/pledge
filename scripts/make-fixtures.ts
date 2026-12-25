@@ -2,7 +2,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  accountRef, ackKey, checkDigit, identifierHash, parseChave, parseIndiaQr, sha256, toHex, unverifiedKey, utf8,
+  accountRef,
+  ackKey,
+  checkDigit,
+  identifierHash,
+  parseChave,
+  parseIndiaQr,
+  sha256,
+  toHex,
+  unverifiedKey,
+  utf8,
 } from '../packages/sdk/dist/index.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -25,21 +34,28 @@ const accounts = [
   'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',
 ];
 const reference = sha256(utf8('INV-1'));
-writeFileSync(`${root}fixtures/keys.json`, JSON.stringify({
-  salt: toHex(salt),
-  india: {
-    key: toHex(india.key),
-    seller_ref: toHex(identifierHash(salt, india.sellerGstin)),
-    buyer_ref: toHex(identifierHash(salt, india.buyerGstin)),
-    face: Number(india.face),
-    issued: india.issued,
-  },
-  brazil,
-  accounts: accounts.map((account) => ({
-    account,
-    reference: toHex(reference),
-    ack_key: toHex(ackKey(account, reference)),
-    unverified_key: toHex(unverifiedKey(account, reference)),
-    account_ref: toHex(accountRef(account)),
-  })),
-}, null, 2) + '\n');
+writeFileSync(
+  `${root}fixtures/keys.json`,
+  JSON.stringify(
+    {
+      salt: toHex(salt),
+      india: {
+        key: toHex(india.key),
+        seller_ref: toHex(identifierHash(salt, india.sellerGstin)),
+        buyer_ref: toHex(identifierHash(salt, india.buyerGstin)),
+        face: Number(india.face),
+        issued: india.issued,
+      },
+      brazil,
+      accounts: accounts.map((account) => ({
+        account,
+        reference: toHex(reference),
+        ack_key: toHex(ackKey(account, reference)),
+        unverified_key: toHex(unverifiedKey(account, reference)),
+        account_ref: toHex(accountRef(account)),
+      })),
+    },
+    null,
+    2,
+  ) + '\n',
+);

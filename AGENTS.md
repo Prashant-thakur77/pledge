@@ -30,7 +30,7 @@ pnpm install
 pnpm start                        # the site on http://localhost:3000, against testnet
 pnpm verify                       # compares testnet with what the documents say
 pnpm demo                         # everything on a network of your own, needs Docker
-pnpm lint && pnpm typecheck && pnpm test   # packages and services
+pnpm lint && pnpm typecheck && pnpm test   # packages and services; `pnpm format` formats
 cargo test --workspace            # contracts
 cargo clippy --workspace --all-targets -- -D warnings
 pnpm test:e2e                     # browser journey, starts the demo if it is not running

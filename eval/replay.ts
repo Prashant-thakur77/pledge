@@ -66,8 +66,13 @@ const ask = { token, min_advance: 1n, expires: BigInt(Math.floor(Date.now() / 10
 await s.send(asSeller.ask({ seller: seller.publicKey(), key, ask }));
 
 const quote = (await asSeller.quote_max_advance({ key, token })).result.unwrap();
-const pledgeBy = (who: Keypair, advance: bigint) =>
-  ({ factor: who.publicKey(), key, advance, token, min_level: Level.GovSigned });
+const pledgeBy = (who: Keypair, advance: bigint) => ({
+  factor: who.publicKey(),
+  key,
+  advance,
+  token,
+  min_level: Level.GovSigned,
+});
 const [a, b] = [s.as(factorA), s.as(factorB)];
 const validA = await a.pledge(pledgeBy(factorA, quote));
 const validB = await b.pledge(pledgeBy(factorB, quote));
@@ -77,8 +82,7 @@ const inflated = (quote * 1_782_626n) / 897_624n;
 {
   const args = pledgeBy(factorA, inflated);
   expectError(await a.pledge(args), 'AmountExceedsSigned');
-  const { hash } = await net.submitRefused(
-    factorA, net.callOp(a, 'pledge', args), net.success(validA), 7);
+  const { hash } = await net.submitRefused(factorA, net.callOp(a, 'pledge', args), net.success(validA), 7);
   log(`Financier A asks for ${usdc(inflated)} USDC on an inflated amount`, 'AmountExceedsSigned', hash);
 }
 // Second attempt: the signed amount.
@@ -88,20 +92,25 @@ log(`Financier A locks the invoice and pays ${usdc(quote)} USDC in one transacti
 {
   const args = pledgeBy(factorB, quote);
   expectError(await b.pledge(args), 'AlreadyPledged');
-  const { hash } = await net.submitRefused(
-    factorB, net.callOp(b, 'pledge', args), net.success(validB), 2);
+  const { hash } = await net.submitRefused(factorB, net.callOp(b, 'pledge', args), net.success(validB), 2);
   log('Financier B tries to finance the same invoice', 'AlreadyPledged', hash);
 }
 const owed = pledged.value.owed;
 const paid = await s.send(s.as(buyer).pay({ payer: buyer.publicKey(), key, amount: owed, token }));
 log(`The buyer pays ${usdc(owed)} USDC, which goes to Financier A`, 'PAID', paid.hash);
 
-if (net.name === 'local' || process.argv.includes('record')) writeResult(net.name === 'testnet' ? 'replay' : 'replay_local', {
-  network: net.name, registry: d.registry, invoice: toHex(key), government_sample: government,
-  financing_attempts: 3, blocked: 2, steps,
-});
+if (net.name === 'local' || process.argv.includes('record'))
+  writeResult(net.name === 'testnet' ? 'replay' : 'replay_local', {
+    network: net.name,
+    registry: d.registry,
+    invoice: toHex(key),
+    government_sample: government,
+    financing_attempts: 3,
+    blocked: 2,
+    steps,
+  });
 
-function expectError(tx: { result: { isErr(): boolean } ; simulation?: unknown }, name: string) {
+function expectError(tx: { result: { isErr(): boolean }; simulation?: unknown }, name: string) {
   const error = registryError((tx.simulation as { error?: string })?.error ?? JSON.stringify(tx.simulation));
   if (error?.name !== name) throw new Error(`expected ${name}, got ${JSON.stringify(error)}`);
 }

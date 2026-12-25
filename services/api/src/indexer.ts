@@ -8,8 +8,23 @@ const PAGE = 100;
 // grow with the number of events.
 const each = (columns: string[]) => columns.map((c) => `value ->> '${c}'`).join(', ');
 const RECORD = [
-  'key', 'seller', 'level', 'jurisdiction', 'face', 'currency', 'test_key', 'status', 'offered', 'owner', 'token',
-  'advance', 'owed', 'paid', 'external', 'registered_at', 'last_event',
+  'key',
+  'seller',
+  'level',
+  'jurisdiction',
+  'face',
+  'currency',
+  'test_key',
+  'status',
+  'offered',
+  'owner',
+  'token',
+  'advance',
+  'owed',
+  'paid',
+  'external',
+  'registered_at',
+  'last_event',
 ];
 
 export interface Progress {
@@ -50,7 +65,8 @@ export async function sync(db: Db, rpc: Rpc, contract: string, startLedger: numb
     count += events.length;
     // A page also ends when the RPC has scanned enough ledgers, so only an
     // unchanged cursor or the newest ledger means that nothing is left.
-    const complete = batch.events.length < PAGE && (batch.cursor === cursor || ledgerOf(batch.cursor) >= batch.latestLedger);
+    const complete =
+      batch.events.length < PAGE && (batch.cursor === cursor || ledgerOf(batch.cursor) >= batch.latestLedger);
     cursor = batch.cursor;
     if (complete || page === maxPages) return { events: count, latestLedger: batch.latestLedger, complete };
   }
@@ -74,13 +90,26 @@ export async function readLate(db: Db, rpc: Rpc, contract: string, maxPages = 3)
     cursor = batch.cursor;
   }
   const rows = await refold(db, events);
-  const found = await rpc.records(contract, rows.slice(-100).map((r) => r.key));
+  const found = await rpc.records(
+    contract,
+    rows.slice(-100).map((r) => r.key),
+  );
   return {
     events,
-    records: new Map(rows.map((r) => {
-      const d = found.get(r.key);
-      return [r.key, { ...r, buyer_ref: (d?.buyer_ref as string) ?? null, issued: d ? Number(d.issued) : null, due: d ? dueOf(d.due) : null }];
-    })),
+    records: new Map(
+      rows.map((r) => {
+        const d = found.get(r.key);
+        return [
+          r.key,
+          {
+            ...r,
+            buyer_ref: (d?.buyer_ref as string) ?? null,
+            issued: d ? Number(d.issued) : null,
+            due: d ? dueOf(d.due) : null,
+          },
+        ];
+      }),
+    ),
   };
 }
 
@@ -89,7 +118,9 @@ async function refold(db: Db, events: Event[]): Promise<RecordRow[]> {
   const keys = [...new Set(events.flatMap((e) => (e.key ? [e.key] : [])))];
   if (keys.length === 0) return [];
   const known = await db.all<Omit<Event, 'data'> & { data: string }>(
-    'SELECT * FROM events WHERE key IN (SELECT value FROM json_each(?))', JSON.stringify(keys));
+    'SELECT * FROM events WHERE key IN (SELECT value FROM json_each(?))',
+    JSON.stringify(keys),
+  );
   const all = new Map(known.map((e) => [e.id, { ...e, data: JSON.parse(e.data) } as Event]));
   events.forEach((e) => all.set(e.id, e));
   const ordered = [...all.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -103,7 +134,10 @@ async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor
   const statements: Statement[] = [];
   if (events.length > 0) {
     // Tells the service that answers built from the invoice table are out of date.
-    statements.push(["INSERT INTO meta VALUES ('changed', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE excluded.v > meta.v", events.at(-1)!.id]);
+    statements.push([
+      "INSERT INTO meta VALUES ('changed', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE excluded.v > meta.v",
+      events.at(-1)!.id,
+    ]);
     statements.push([
       `INSERT OR IGNORE INTO events SELECT ${each(['id', 'type', 'key', 'tx', 'ledger', 'at', 'data'])} FROM json_each(?)`,
       JSON.stringify(events.map((e) => ({ ...e, data: JSON.stringify(e.data) }))),
@@ -114,7 +148,9 @@ async function store(db: Db, rpc: Rpc, contract: string, events: Event[], cursor
         `INSERT INTO bindings SELECT ${each(['id', 'account', 'last_event'])} FROM json_each(?) WHERE true
          ON CONFLICT (id) DO UPDATE SET account = excluded.account, last_event = excluded.last_event
          WHERE excluded.last_event >= bindings.last_event`,
-        JSON.stringify([...bound.values()].map((e) => ({ id: e.data.id, account: e.data.account ?? null, last_event: e.id }))),
+        JSON.stringify(
+          [...bound.values()].map((e) => ({ id: e.data.id, account: e.data.account ?? null, last_event: e.id })),
+        ),
       ]);
     }
     const rows = await refold(db, events);
@@ -143,12 +179,24 @@ const dueOf = (due: unknown) => Math.min(Number(due), LAST_DATE);
 /** Adds what the events leave out: the buyer and the dates. Also for older invoices, when the network did not give them before. */
 async function addDetails(db: Db, rpc: Rpc, contract: string) {
   const missing = await db.all<{ key: string }>('SELECT key FROM records WHERE buyer_ref IS NULL LIMIT 100');
-  const records = await rpc.records(contract, missing.map((r) => r.key));
+  const records = await rpc.records(
+    contract,
+    missing.map((r) => r.key),
+  );
   if (records.size === 0) return;
-  await db.batch([["UPDATE meta SET v = v || '+' WHERE k = 'changed'"], [
-    `UPDATE records SET buyer_ref = d.value ->> 'buyer_ref', issued = d.value ->> 'issued', due = d.value ->> 'due'
+  await db.batch([
+    ["UPDATE meta SET v = v || '+' WHERE k = 'changed'"],
+    [
+      `UPDATE records SET buyer_ref = d.value ->> 'buyer_ref', issued = d.value ->> 'issued', due = d.value ->> 'due'
      FROM json_each(?) AS d WHERE records.key = d.value ->> 'key'`,
-    JSON.stringify([...records.values()].map(({ key, buyer_ref, issued, due }) =>
-      ({ key, buyer_ref, issued: Number(issued), due: dueOf(due) }))),
-  ]]);
+      JSON.stringify(
+        [...records.values()].map(({ key, buyer_ref, issued, due }) => ({
+          key,
+          buyer_ref,
+          issued: Number(issued),
+          due: dueOf(due),
+        })),
+      ),
+    ],
+  ]);
 }

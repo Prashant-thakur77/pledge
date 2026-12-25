@@ -3,7 +3,9 @@
 // has to cope with small squares, a tilted hand and a shadow.
 import { fromBase64Url } from '@pledge/sdk';
 
-interface Detector { detect(source: CanvasImageSource): Promise<{ rawValue: string }[]> }
+interface Detector {
+  detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
+}
 type Reader = (source: CanvasImageSource, width: number, height: number) => Promise<string[]>;
 
 /** Larger pictures are made smaller first: phones refuse a canvas of the size their own camera takes. */
@@ -12,7 +14,11 @@ const LONGEST = 3_000;
 /** Some browsers read QR codes themselves. */
 const native = (): Detector | undefined => {
   const Native = (globalThis as { BarcodeDetector?: new (o: object) => Detector }).BarcodeDetector;
-  try { return Native && new Native({ formats: ['qr_code'] }); } catch { return undefined; }
+  try {
+    return Native && new Native({ formats: ['qr_code'] });
+  } catch {
+    return undefined;
+  }
 };
 
 let zxing: Promise<Reader> | undefined;
@@ -33,13 +39,16 @@ function ours(): Promise<Reader> {
     };
   })();
   // A download that failed can be tried again.
-  zxing.catch(() => { zxing = undefined; });
+  zxing.catch(() => {
+    zxing = undefined;
+  });
   return zxing;
 }
 
 /** The signed code of an e-invoice is three long parts with dots between them. */
 const SIGNED = /eyJ[\w-]{10,}\.[\w-]{40,}\.[\w-]{300,}/g;
-export const signedIn = (text: string): string[] => (text.match(SIGNED) ?? []).filter((token) => !isWholeInvoice(token));
+export const signedIn = (text: string): string[] =>
+  (text.match(SIGNED) ?? []).filter((token) => !isWholeInvoice(token));
 
 /** A portal's file holds two signed texts: the code, and the whole invoice with the addresses of both parties. The check needs the code. */
 function isWholeInvoice(token: string): boolean {
@@ -57,10 +66,18 @@ export class NoReader extends Error {
 
 /** Every code in the picture. */
 export const readQrs: Reader = async (source, width, height) => {
-  const found = (await native()?.detect(source).catch(() => []) ?? []).map((f) => f.rawValue).filter(Boolean);
+  const found = (
+    (await native()
+      ?.detect(source)
+      .catch(() => [])) ?? []
+  )
+    .map((f) => f.rawValue)
+    .filter(Boolean);
   if (found.some((t) => signedIn(t).length)) return found;
-  const read = await ours().catch(() => { throw new NoReader(); });
-  return [...found, ...await read(source, width, height)];
+  const read = await ours().catch(() => {
+    throw new NoReader();
+  });
+  return [...found, ...(await read(source, width, height))];
 };
 
 /** The one that the government signed, or else the first. Many invoices also carry a code for paying them. */

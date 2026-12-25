@@ -26,4 +26,5 @@ if (todo === 'replace' && s.d.lenders) {
 }
 const apps = await lenders(s);
 await fill(s, apps, BigInt(Number(process.argv[3] ?? 500)) * USDC);
-for (const [kind, ids] of Object.entries(apps)) ids.forEach((id, i) => console.log(`${kind.padEnd(7)} app ${'AB'[i]}  ${id}`));
+for (const [kind, ids] of Object.entries(apps))
+  ids.forEach((id, i) => console.log(`${kind.padEnd(7)} app ${'AB'[i]}  ${id}`));

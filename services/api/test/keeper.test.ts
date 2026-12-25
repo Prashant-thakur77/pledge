@@ -11,13 +11,25 @@ const NOW = 1_800_000_000;
 const key = (n: number) => n.toString(16).padStart(64, '0');
 let events = 0;
 
-async function invoice(db: Db, n: number, fields: { seller?: string; owner?: string | null; status?: number; due?: number; level?: number; at?: string }) {
+async function invoice(
+  db: Db,
+  n: number,
+  fields: { seller?: string; owner?: string | null; status?: number; due?: number; level?: number; at?: string },
+) {
   const { seller = 'SELLER', owner = 'FACTOR', status = 1, due = NOW + 86_400, level = 3, at = 'x' } = fields;
   await db.batch([
-    [`INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, owner, token, advance, owed, paid,
+    [
+      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, owner, token, advance, owed, paid,
       external, registered_at, last_event, due) VALUES (?, ?, ?, 0, '1000', 'INR', 1, ?, 0, ?, 'USDC', '800', '1000', '0', 0, ?, 'x', ?)
       ON CONFLICT (key) DO UPDATE SET status = excluded.status, owner = excluded.owner, due = excluded.due`,
-      key(n), seller, level, status, owner, at, due],
+      key(n),
+      seller,
+      level,
+      status,
+      owner,
+      at,
+      due,
+    ],
     ["INSERT INTO events VALUES (?, 'changed', ?, 'tx', 1, 'x', '{}')", String(++events).padStart(10, '0'), key(n)],
   ]);
 }
@@ -38,14 +50,20 @@ function fakeRelay(answer: (key: string) => RelayResult = () => ({ success: true
 
 describe('keep', () => {
   let db: Db;
-  beforeEach(() => { db = openSqlite(); events = 0; });
+  beforeEach(() => {
+    db = openSqlite();
+    events = 0;
+  });
 
   it('reads each financed invoice once, and leaves out unfinanced and load-test invoices', async () => {
     await invoice(db, 1, {});
     await invoice(db, 2, { owner: null, status: 0 });
     await invoice(db, 3, { seller: 'LOAD' });
     const { relay, asked } = fakeRelay();
-    expect(await keep(db, relay, PASSPORT, { skip: ['LOAD'], now: NOW })).toMatchObject({ watched: 1, observed: [{ key: key(1), tx: 'h' }] });
+    expect(await keep(db, relay, PASSPORT, { skip: ['LOAD'], now: NOW })).toMatchObject({
+      watched: 1,
+      observed: [{ key: key(1), tx: 'h' }],
+    });
     expect(asked).toEqual([key(1)]);
     expect(await keep(db, relay, PASSPORT, { skip: ['LOAD'], now: NOW })).toMatchObject({ watched: 0, observed: [] });
     expect(asked).toHaveLength(1);
@@ -71,7 +89,8 @@ describe('keep', () => {
     await keep(db, relay, PASSPORT, { now: NOW + 2000 });
     expect(asked).toHaveLength(4);
     expect(await db.all('SELECT key, status, late FROM watch ORDER BY key')).toEqual([
-      { key: key(1), status: 3, late: 0 }, { key: key(2), status: 1, late: 1 },
+      { key: key(1), status: 3, late: 0 },
+      { key: key(2), status: 1, late: 1 },
     ]);
   });
 
@@ -87,7 +106,11 @@ describe('keep', () => {
 
   it('tries a failed reading again, up to a limit', async () => {
     await invoice(db, 1, {});
-    const { relay, asked } = fakeRelay(() => ({ success: false, refused: true, error: 'The contract refused this call with its error 4.' }));
+    const { relay, asked } = fakeRelay(() => ({
+      success: false,
+      refused: true,
+      error: 'The contract refused this call with its error 4.',
+    }));
     for (let i = 0; i < 7; i++) await keep(db, relay, PASSPORT, { now: NOW });
     expect(asked).toHaveLength(5);
     expect(await db.all('SELECT status, tries FROM watch')).toEqual([{ status: -1, tries: 5 }]);
@@ -115,7 +138,9 @@ describe('keep', () => {
     // One that fails while others get through is counted, so it cannot hold up the queue for ever.
     await invoice(db, 1, { status: 3 });
     await invoice(db, 2, { status: 3 });
-    const partly = fakeRelay((k) => (k === key(1) ? { success: false, error: 'odd' } : { success: true, hash: 'h', status: 'confirmed' }));
+    const partly = fakeRelay((k) =>
+      k === key(1) ? { success: false, error: 'odd' } : { success: true, hash: 'h', status: 'confirmed' },
+    );
     await keep(db, partly.relay, PASSPORT, { now: NOW });
     expect(await db.all('SELECT tries FROM watch ORDER BY key')).toEqual([{ tries: 1 }, { tries: 0 }]);
   });
@@ -134,7 +159,10 @@ describe('keep', () => {
     const first = fakeRelay();
     await keep(db, first.relay, PASSPORT, { now: NOW });
     const asked: string[] = [];
-    const next: Relay = async ({ func }) => { asked.push(readCall(func)!.contract); return { success: true, hash: 'n', status: 'confirmed' }; };
+    const next: Relay = async ({ func }) => {
+      asked.push(readCall(func)!.contract);
+      return { success: true, hash: 'n', status: 'confirmed' };
+    };
     await keep(db, next, NEXT, { now: NOW });
     await keep(db, next, NEXT, { now: NOW });
     expect(asked).toEqual([NEXT]);

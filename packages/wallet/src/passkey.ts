@@ -22,7 +22,10 @@ const DEFAULT_RULE = 0;
  * approval covers nested calls too: taking an invoice also moves the advance.
  */
 export function rulesFor(entry: xdr.SorobanAuthorizationEntry): number[] {
-  const rules = (call: xdr.SorobanAuthorizedInvocation): number[] => [DEFAULT_RULE, ...call.subInvocations.flatMap(rules)];
+  const rules = (call: xdr.SorobanAuthorizedInvocation): number[] => [
+    DEFAULT_RULE,
+    ...call.subInvocations.flatMap(rules),
+  ];
   return rules(entry.rootInvocation);
 }
 

@@ -1,8 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-test('one visitor sells an invoice twice to apps with their own lists, and once to apps that ask the register', async ({ page }) => {
+test('one visitor sells an invoice twice to apps with their own lists, and once to apps that ask the register', async ({
+  page,
+}) => {
   const problems: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push(m.text());
+  });
   page.on('pageerror', (e) => problems.push(e.message));
   await page.goto('/twice');
   await page.getByRole('button', { name: 'Get an invoice' }).click();

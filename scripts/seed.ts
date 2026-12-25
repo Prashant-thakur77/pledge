@@ -27,14 +27,27 @@ const qr = (text: string) => ({ tag: 'IndiaQr' as const, values: [utf8(text)] as
 const sample = parseIndiaQr(read('fixtures/in/nic_published_sample.jwt').toString());
 if (!(await desk.record({ key: sample.key })).result) {
   await s.bind(seller, Jurisdiction.India, sample.sellerGstin);
-  await s.send(desk.register({ seller: me, evidence: qr(read('fixtures/in/nic_published_sample.jwt').toString().trim()), due: 0n }));
+  await s.send(
+    desk.register({
+      seller: me,
+      evidence: qr(read('fixtures/in/nic_published_sample.jwt').toString().trim()),
+      due: 0n,
+    }),
+  );
 }
 
 /** Registers an invoice that only factor A may take. */
 async function standing(number: string): Promise<{ key: string; document: string }> {
-  const document = testQr({
-    sellerGstin: gstin, buyerGstin: testGstin(), number, total: 897.62, issued: new Date(Date.now() - 3 * 86_400_000),
-  }, s.keys.testInvoiceKey);
+  const document = testQr(
+    {
+      sellerGstin: gstin,
+      buyerGstin: testGstin(),
+      number,
+      total: 897.62,
+      issued: new Date(Date.now() - 3 * 86_400_000),
+    },
+    s.keys.testInvoiceKey,
+  );
   const due = BigInt(Math.floor(Date.now() / 1000) + 60 * 86_400);
   const key = (await s.send(desk.register({ seller: me, evidence: qr(document), due }))).value;
   const ask = { token, min_advance: 1n, expires: due + 305n * 86_400n, financier: factorA.publicKey() };
@@ -44,8 +57,9 @@ async function standing(number: string): Promise<{ key: string; document: string
 }
 
 const usable = async (key: string | undefined, free: boolean) =>
-  key !== undefined && (await desk.is_free({ key: fromHex(key) })).result === free
-  && (await desk.record({ key: fromHex(key) })).result !== undefined;
+  key !== undefined &&
+  (await desk.is_free({ key: fromHex(key) })).result === free &&
+  (await desk.record({ key: fromHex(key) })).result !== undefined;
 
 let free = previous?.free;
 if (!free || !(await usable(free.key, true))) free = await standing(`SHOW-${Date.now()}`);
@@ -66,13 +80,24 @@ console.log(`Standing invoices: free ${free.key.slice(0, 12)}, taken ${taken.key
 if (s.net.name === 'testnet') {
   const [header, payload, signature] = free.document.split('.') as [string, string, string];
   const raised = Buffer.from(payload, 'base64url').toString().replace('897.62', '997.62');
-  const unknown = testQr({
-    sellerGstin: gstin, buyerGstin: testGstin(), number: 'NOT-REGISTERED', total: 640, issued: new Date(Date.now() - 3 * 86_400_000),
-  }, s.keys.testInvoiceKey);
+  const unknown = testQr(
+    {
+      sellerGstin: gstin,
+      buyerGstin: testGstin(),
+      number: 'NOT-REGISTERED',
+      total: 640,
+      issued: new Date(Date.now() - 3 * 86_400_000),
+    },
+    s.keys.testInvoiceKey,
+  );
   const batch = [
     { name: 'Genuine invoice, fair advance', document: free.document, advance: 7 },
     { name: 'Same invoice, inflated advance', document: free.document, advance: 15.83 },
-    { name: 'Amount changed after signing', document: [header, Buffer.from(raised).toString('base64url'), signature].join('.'), advance: 7 },
+    {
+      name: 'Amount changed after signing',
+      document: [header, Buffer.from(raised).toString('base64url'), signature].join('.'),
+      advance: 7,
+    },
     { name: 'Invoice that another financier holds', document: taken.document, advance: 7 },
     { name: 'Invoice that nobody registered', document: unknown, advance: 5 },
   ].map((a) => ({ name: a.name, seller: me, document: a.document, advance: a.advance }));

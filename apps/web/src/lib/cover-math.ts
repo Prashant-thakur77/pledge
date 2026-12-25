@@ -1,10 +1,17 @@
 /** The cover pool's price, in the same integer steps as `rate_bps` and `price` in contracts/cover. */
 
 export interface RateRules {
-  cover_bps: number; base_rate_bps: number; min_rate_bps: number; max_rate_bps: number;
-  on_time_credit_bps: number; late_charge_bps: number;
+  cover_bps: number;
+  base_rate_bps: number;
+  min_rate_bps: number;
+  max_rate_bps: number;
+  on_time_credit_bps: number;
+  late_charge_bps: number;
 }
-export interface Record { paid_by_due: number; overdue: number }
+export interface Record {
+  paid_by_due: number;
+  overdue: number;
+}
 
 const MAX_BPS = 10_000n;
 

@@ -32,10 +32,13 @@ for (const role of ['deployer', 'binder', 'arbiter', 'steward'] as const) await 
 const steward = keys.account('steward');
 const account = await net.server.getAccountEntry(steward.publicKey());
 if (account.signers.length === 0) {
-  await net.submit(steward,
+  await net.submit(
+    steward,
     ...(['steward2', 'steward3'] as const).map((role) =>
-      Operation.setOptions({ signer: { ed25519PublicKey: address(role), weight: 1 } })),
-    Operation.setOptions({ masterWeight: 1, lowThreshold: 2, medThreshold: 2, highThreshold: 2 }));
+      Operation.setOptions({ signer: { ed25519PublicKey: address(role), weight: 1 } }),
+    ),
+    Operation.setOptions({ masterWeight: 1, lowThreshold: 2, medThreshold: 2, highThreshold: 2 }),
+  );
 }
 
 // Locally there is no Circle, so a local issuer stands in for it.
@@ -47,7 +50,9 @@ if (name === 'local') {
 const USDC = await net.assetContract(deployer, new Asset('USDC', issuers.USDC));
 const EURC = await net.assetContract(deployer, new Asset('EURC', issuers.EURC));
 
-const mockOracle = await net.deploy(deployer, wasm('mock_oracle'), [Address.fromString(deployer.publicKey()).toScVal()]);
+const mockOracle = await net.deploy(deployer, wasm('mock_oracle'), [
+  Address.fromString(deployer.publicKey()).toScVal(),
+]);
 for (const [code, price] of Object.entries(MOCK_RATES)) {
   // Testnet has live rates for everything except the rupee.
   if (name === 'testnet' && code !== 'INR') continue;
@@ -57,17 +62,30 @@ for (const [code, price] of Object.entries(MOCK_RATES)) {
 const mock: Feed = { oracle: mockOracle, decimals: 14, second: null, mock: true };
 const live: Feed = name === 'testnet' ? { ...mock, oracle: REFLECTOR_FX, mock: false } : mock;
 
-const published = JSON.parse(read('fixtures/in/keys.json').toString()).keys as
-  { file: string; kid: string; issuer: string; from: string; to: string }[];
+const published = JSON.parse(read('fixtures/in/keys.json').toString()).keys as {
+  file: string;
+  kid: string;
+  issuer: string;
+  from: string;
+  to: string;
+}[];
 const seconds = (date: string) => BigInt(Date.parse(date) / 1000);
 const govKeys: GovKey[] = [
   ...published.map((k) => ({
-    kid: utf8(k.kid), issuer: utf8(k.issuer), modulus: modulus(read(`fixtures/in/keys/${k.file}`)),
-    not_before: seconds(k.from), not_after: seconds(k.to), test: false,
+    kid: utf8(k.kid),
+    issuer: utf8(k.issuer),
+    modulus: modulus(read(`fixtures/in/keys/${k.file}`)),
+    not_before: seconds(k.from),
+    not_after: seconds(k.to),
+    test: false,
   })),
   {
-    kid: utf8('TEST-PLEDGE-1'), issuer: utf8('TEST'), modulus: modulus(keys.testInvoiceKey),
-    not_before: seconds('2024-01-01'), not_after: seconds('2028-01-01'), test: true,
+    kid: utf8('TEST-PLEDGE-1'),
+    issuer: utf8('TEST'),
+    modulus: modulus(keys.testInvoiceKey),
+    not_before: seconds('2024-01-01'),
+    not_after: seconds('2028-01-01'),
+    test: true,
   },
 ];
 
@@ -78,13 +96,20 @@ const config: Config = {
   arbiter: address('arbiter'),
   mock_binder: true,
   id_salt: salt,
-  feeds: new Map([['BRL', live], ['EUR', live], ['INR', mock]]),
+  feeds: new Map([
+    ['BRL', live],
+    ['EUR', live],
+    ['INR', mock],
+  ]),
   // The ledger refuses a map whose keys are out of order. Addresses sort by their bytes, not by their letters.
-  tokens: new Map(([
-    [EURC, { currency: 'EUR', decimals: 7 }],
-    [USDC, { currency: 'USD', decimals: 7 }],
-  ] as [string, { currency: string; decimals: number }][])
-    .sort(([a], [b]) => Buffer.compare(StrKey.decodeContract(a), StrKey.decodeContract(b)))),
+  tokens: new Map(
+    (
+      [
+        [EURC, { currency: 'EUR', decimals: 7 }],
+        [USDC, { currency: 'USD', decimals: 7 }],
+      ] as [string, { currency: string; decimals: number }][]
+    ).sort(([a], [b]) => Buffer.compare(StrKey.decodeContract(a), StrKey.decodeContract(b))),
+  ),
   advance_bps: 8000,
   max_price_age: 1800n,
   max_deviation_bps: 500,
@@ -94,7 +119,10 @@ const config: Config = {
 
 const code = wasm('pledge_registry');
 const { spec } = new Client({
-  contractId: mockOracle, rpcUrl: networks[name].rpcUrl, networkPassphrase: net.passphrase, allowHttp: name === 'local',
+  contractId: mockOracle,
+  rpcUrl: networks[name].rpcUrl,
+  networkPassphrase: net.passphrase,
+  allowHttp: name === 'local',
 });
 const registry = await net.deploy(deployer, code, spec.funcArgsToScVals('__constructor', { config, keys: govKeys }));
 // Keeps the code and the instance live for about 60 days without visitors.
@@ -109,7 +137,9 @@ let passkeys = {
 if (name === 'local') {
   const testnet = new Net('testnet').server;
   const verifier = await testnet.getContractWasmByContractId(passkeys.webauthn_verifier);
-  const wasm_hash = (await net.upload(deployer, Buffer.from(await testnet.getContractWasmByHash(passkeys.wasm_hash, 'hex')))).toString('hex');
+  const wasm_hash = (
+    await net.upload(deployer, Buffer.from(await testnet.getContractWasmByHash(passkeys.wasm_hash, 'hex')))
+  ).toString('hex');
   // The passkey kit signs deployments as this shared account, which must exist.
   await net.fund(Keypair.fromPublicKey('GAAH4OT36RRCCAGKARGPN2HLHT2NOBVFHO4GUHA6CF7UKQ4MMV24WQ4N'));
   passkeys = { wasm_hash, webauthn_verifier: await net.deploy(deployer, Buffer.from(verifier)) };
@@ -127,11 +157,18 @@ saveDeployment({
   reflector_fx: name === 'testnet' ? REFLECTOR_FX : null,
   tokens: { USDC, EURC },
   usdc_issuer: issuers.USDC,
-  roles: { deployer: deployer.publicKey(), steward: steward.publicKey(), binder: config.binder, arbiter: config.arbiter },
+  roles: {
+    deployer: deployer.publicKey(),
+    steward: steward.publicKey(),
+    binder: config.binder,
+    arbiter: config.arbiter,
+  },
   id_salt: toHex(salt),
   smart_account: passkeys,
   gov_keys: govKeys.map((k) => ({
-    kid: new TextDecoder().decode(k.kid), issuer: new TextDecoder().decode(k.issuer), test: k.test,
+    kid: new TextDecoder().decode(k.kid),
+    issuer: new TextDecoder().decode(k.issuer),
+    test: k.test,
   })),
 });
 console.log(`Registry ${registry}`);

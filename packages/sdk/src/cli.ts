@@ -21,7 +21,10 @@ can type one. Only a signed QR code shows here that the invoice is genuine.`;
 
 export type Answer = 'free' | 'not registered' | 'financed' | 'disputed' | 'closed' | 'refused' | 'no answer';
 export interface Finding {
-  invoice: string; answer: Answer; key?: string; about?: string;
+  invoice: string;
+  answer: Answer;
+  key?: string;
+  about?: string;
   /** Signed with a key made for demonstrations. Anyone can make such an invoice. Missing if nothing is known about its proof. */
   test?: boolean;
   /** What the register had as proof: 0 nothing, 1 the buyer's word, 2 a number checked by its digits, 3 a government signature. */
@@ -30,9 +33,22 @@ export interface Finding {
 
 /** By the number of its status in the register. */
 const ANSWERS: Answer[] = ['free', 'financed', 'financed', 'closed', 'disputed', 'closed', 'closed'];
-const ENDS: Record<Answer, number> = { free: 0, 'not registered': 0, financed: 1, disputed: 1, closed: 1, refused: 1, 'no answer': 2 };
+const ENDS: Record<Answer, number> = {
+  free: 0,
+  'not registered': 0,
+  financed: 1,
+  disputed: 1,
+  closed: 1,
+  refused: 1,
+  'no answer': 2,
+};
 
-const PROOF = ['nobody checked its amount', 'its buyer confirmed it', 'its number was checked, not its amount', 'a government signed it'];
+const PROOF = [
+  'nobody checked its amount',
+  'its buyer confirmed it',
+  'its number was checked, not its amount',
+  'a government signed it',
+];
 
 type Reader = Pick<Registry, 'record' | 'gov_key'>;
 
@@ -44,7 +60,11 @@ export async function find(text: string, register: Reader, now?: number): Promis
   let scanned = false;
   try {
     if (text.includes('.')) {
-      const checked = await checkIndiaQr(text, async (kid) => (await register.gov_key({ kid: utf8(kid) })).result ?? undefined, now);
+      const checked = await checkIndiaQr(
+        text,
+        async (kid) => (await register.gov_key({ kid: utf8(kid) })).result ?? undefined,
+        now,
+      );
       if (!checked.ok) return { invoice, answer: 'refused', about: meaningOf(checked.code)!.message };
       const { documentNumber, face } = checked.invoice;
       key = checked.invoice.key;
@@ -63,34 +83,60 @@ export async function find(text: string, register: Reader, now?: number): Promis
       about = test ? 'registered with a TEST key, so it is not a real invoice' : `registered: ${PROOF[record.level]}`;
     } else if (!scanned) about = 'a number alone is not proof; give the signed QR text to check the invoice itself';
     return {
-      invoice, answer: record ? ANSWERS[record.status] ?? 'closed' : 'not registered', key: toHex(key), about,
-      ...(test !== undefined && { test }), ...(record && { level: record.level }),
+      invoice,
+      answer: record ? (ANSWERS[record.status] ?? 'closed') : 'not registered',
+      key: toHex(key),
+      about,
+      ...(test !== undefined && { test }),
+      ...(record && { level: record.level }),
     };
   } catch (e) {
     if (e instanceof DocumentError) {
       // Text that is no kind of number was taken for an access key only because nothing else was left.
       const strange = !text.includes('.') && !/^[\dA-Z\s]{30,}$/.test(text);
-      return { invoice, answer: 'refused', about: strange ? 'This is not a signed QR text, an IRN (64 characters, 0-9 and a-f) or an access key (44 digits).' : e.message };
+      return {
+        invoice,
+        answer: 'refused',
+        about: strange
+          ? 'This is not a signed QR text, an IRN (64 characters, 0-9 and a-f) or an access key (44 digits).'
+          : e.message,
+      };
     }
     return { invoice, answer: 'no answer', about: 'Nobody answered. Try again in a minute.' };
   }
 }
 
 /** Runs the command and gives its exit code. */
-export async function run(args: string[], input: () => Promise<string>, register: Reader, print: (line: string) => void): Promise<number> {
-  if (args.some((a) => a === '--help' || a === '-h')) { print(HELP); return 0; }
+export async function run(
+  args: string[],
+  input: () => Promise<string>,
+  register: Reader,
+  print: (line: string) => void,
+): Promise<number> {
+  if (args.some((a) => a === '--help' || a === '-h')) {
+    print(HELP);
+    return 0;
+  }
   const json = args.includes('--json');
   const allowTest = args.includes('--allow-test');
   const unknown = args.find((a) => a.startsWith('--') && a !== '--json' && a !== '--allow-test');
-  if (unknown) { print(`There is no option ${unknown}.\n\n${HELP}`); return 2; }
+  if (unknown) {
+    print(`There is no option ${unknown}.\n\n${HELP}`);
+    return 2;
+  }
   const given = args.filter((a) => !a.startsWith('--'));
   const invoices = (given.length ? given : (await input()).split('\n')).map((t) => t.trim()).filter(Boolean);
-  if (!invoices.length) { print(HELP); return 2; }
+  if (!invoices.length) {
+    print(HELP);
+    return 2;
+  }
   let end = 0;
   for (const text of invoices) {
     const found = await find(text, register);
     end = Math.max(end, ENDS[found.answer], Number(!!found.test && !allowTest));
-    print(json ? JSON.stringify(found) : [found.answer.padEnd(14), found.invoice, found.about].filter(Boolean).join('  '));
+    print(
+      json ? JSON.stringify(found) : [found.answer.padEnd(14), found.invoice, found.about].filter(Boolean).join('  '),
+    );
   }
   return end;
 }

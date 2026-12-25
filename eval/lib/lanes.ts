@@ -31,8 +31,10 @@ export async function openLanes(s: Session, n: number, money: bigint): Promise<L
     const missing = group.filter((k) => held.get(k.publicKey()) === undefined);
     // Each account signs for its own trustline.
     if (missing.length) {
-      await s.net.submit([s.keys.account('deployer'), ...missing],
-        ...missing.map((k) => Operation.changeTrust({ asset, source: k.publicKey() })));
+      await s.net.submit(
+        [s.keys.account('deployer'), ...missing],
+        ...missing.map((k) => Operation.changeTrust({ asset, source: k.publicKey() })),
+      );
     }
   }
   const poor = keys.filter((k, i) => i % 3 > 0 && (held.get(k.publicKey()) ?? 0n) < money);
@@ -41,28 +43,44 @@ export async function openLanes(s: Session, n: number, money: bigint): Promise<L
     // Not the treasury, which belongs to the visitors of the demo.
     const purse = await s.fund(s.keys.account('deployer'), total);
     for (let i = 0; i < poor.length; i += 50) {
-      await s.net.submit(purse, ...poor.slice(i, i + 50).map((k) => Operation.payment({
-        asset, destination: k.publicKey(), amount: (Number(money - (held.get(k.publicKey()) ?? 0n)) / Number(USDC)).toFixed(7),
-      })));
+      await s.net.submit(
+        purse,
+        ...poor.slice(i, i + 50).map((k) =>
+          Operation.payment({
+            asset,
+            destination: k.publicKey(),
+            amount: (Number(money - (held.get(k.publicKey()) ?? 0n)) / Number(USDC)).toFixed(7),
+          }),
+        ),
+      );
     }
     console.log(`Gave ${poor.length} accounts ${usdc(total)} USDC in total`);
   }
   return Array.from({ length: n }, (_, i) => ({ seller: keys[i * 3]!, a: keys[i * 3 + 1]!, b: keys[i * 3 + 2]! }));
 }
 
-export async function inParallel<T>(items: readonly T[], workers: number, run: (item: T, index: number) => Promise<unknown>): Promise<void> {
+export async function inParallel<T>(
+  items: readonly T[],
+  workers: number,
+  run: (item: T, index: number) => Promise<unknown>,
+): Promise<void> {
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(workers, items.length) }, async () => {
-    while (next < items.length) {
-      const i = next++;
-      await run(items[i]!, i);
-    }
-  }));
+  await Promise.all(
+    Array.from({ length: Math.min(workers, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        await run(items[i]!, i);
+      }
+    }),
+  );
 }
 
 /** Network trouble, as opposed to an answer. */
-const trouble = (e: unknown) => registryError(e) === undefined
-  && /fetch failed|timeout|ECONN|socket|429|502|503|504|TRY_AGAIN|Too Many|rejected|NOT_FOUND|network|queue full|retry later/i.test(`${e instanceof Error ? `${e.name} ${e.message} ${String(e.cause ?? '')}` : JSON.stringify(e)}`);
+const trouble = (e: unknown) =>
+  registryError(e) === undefined &&
+  /fetch failed|timeout|ECONN|socket|429|502|503|504|TRY_AGAIN|Too Many|rejected|NOT_FOUND|network|queue full|retry later/i.test(
+    `${e instanceof Error ? `${e.name} ${e.message} ${String(e.cause ?? '')}` : JSON.stringify(e)}`,
+  );
 
 /** Repeats a read or a simulation until the network answers. */
 export async function persist<T>(run: () => Promise<T>, attempts = 8): Promise<T> {
@@ -80,7 +98,11 @@ export async function persist<T>(run: () => Promise<T>, attempts = 8): Promise<T
  * Sends a transaction. After network trouble it first looks whether the
  * transaction took effect, so that nothing is done twice.
  */
-export async function once<T>(run: () => Promise<T>, happened: () => Promise<boolean>, attempts = 6): Promise<T | undefined> {
+export async function once<T>(
+  run: () => Promise<T>,
+  happened: () => Promise<boolean>,
+  attempts = 6,
+): Promise<T | undefined> {
   for (let i = 1; ; i++) {
     try {
       return await run();
@@ -116,7 +138,10 @@ export class Follower {
   }
 
   /** Sends a change once, and remembers the ledger that holds it. */
-  async change<T extends { ledger: number }>(run: () => Promise<T>, happened: () => Promise<boolean>): Promise<T | undefined> {
+  async change<T extends { ledger: number }>(
+    run: () => Promise<T>,
+    happened: () => Promise<boolean>,
+  ): Promise<T | undefined> {
     const sent = await once(run, happened);
     this.since = sent?.ledger ?? this.#seen;
     return sent;

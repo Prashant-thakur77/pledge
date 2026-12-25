@@ -8,15 +8,25 @@ import { tidy } from '../src/tidy.ts';
 
 const COVER = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';
 const VAULT = 'CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63';
-const NOW = 1_800_000_000, DAY = 86_400;
+const NOW = 1_800_000_000,
+  DAY = 86_400;
 const key = (n: number) => n.toString(16).padStart(64, '0');
 const entry = (n: number, due: number) => ({ key: Buffer.from(key(n), 'hex'), due: BigInt(due) });
 
-const invoice = (db: Db, n: number, status: number, { owner = 'F', owed = 100, paid = 0 } = {}) => db.batch([[
-  `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, owner, token, advance, owed, paid,
-    external, registered_at, last_event, due) VALUES (?, 'S', 3, 0, '1', 'INR', 1, ?, 0, ?, 'T', '1', ?, ?, 0, 'x', 'x', 0)`, key(n), status, owner, String(owed), String(paid),
-]]);
-const number = (arg: Parameters<typeof scValToNative>[0]) => Number(BigInt(`0x${Buffer.from(scValToNative(arg) as Uint8Array).toString('hex')}`));
+const invoice = (db: Db, n: number, status: number, { owner = 'F', owed = 100, paid = 0 } = {}) =>
+  db.batch([
+    [
+      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, owner, token, advance, owed, paid,
+    external, registered_at, last_event, due) VALUES (?, 'S', 3, 0, '1', 'INR', 1, ?, 0, ?, 'T', '1', ?, ?, 0, 'x', 'x', 0)`,
+      key(n),
+      status,
+      owner,
+      String(owed),
+      String(paid),
+    ],
+  ]);
+const number = (arg: Parameters<typeof scValToNative>[0]) =>
+  Number(BigInt(`0x${Buffer.from(scValToNative(arg) as Uint8Array).toString('hex')}`));
 /** A function answers by the number of the invoice asked about. */
 const chain = (answers: Record<string, unknown>) => ({
   read: async <T>(func: Parameters<typeof readCall>[0]) => {
@@ -36,7 +46,10 @@ describe('tidy', () => {
     sent.push(`${contract === COVER ? 'cover' : 'vault'} ${fn} ${number(args[0]!)}`);
     return { success: true, hash: 'h', status: 'confirmed' };
   };
-  beforeEach(() => { db = openSqlite(); sent = []; });
+  beforeEach(() => {
+    db = openSqlite();
+    sent = [];
+  });
 
   it('ends cover on closed invoices and cover nobody claimed in time, and nothing else', async () => {
     await invoice(db, 1, 3); // paid
@@ -64,9 +77,15 @@ describe('tidy', () => {
     await invoice(db, 4, 3, { owner, paid: 100 }); // paid and counted: the cover is over
     await invoice(db, 5, 1, { owner }); // nothing came in
     const covers: Record<number, object> = {
-      1: { state: 1, owing: 100n }, 2: { state: 1, owing: 100n }, 3: { state: 1, owing: 60n }, 4: { state: 3, owing: 0n },
+      1: { state: 1, owing: 100n },
+      2: { state: 1, owing: 100n },
+      3: { state: 1, owing: 60n },
+      4: { state: 3, owing: 0n },
     };
-    const cover = (n: number) => { expect(n).not.toBe(5); return covers[n]; };
+    const cover = (n: number) => {
+      expect(n).not.toBe(5);
+      return covers[n];
+    };
     const done = await tidy(db, chain({ promises: [], rules, cover }), relay, { cover: COVER }, { now: NOW });
     expect(sent.sort()).toEqual(['cover end 1', 'cover end 2']);
     expect(done.failed).toEqual([]);
@@ -76,16 +95,17 @@ describe('tidy', () => {
     await invoice(db, 1, 3, { owner: VAULT, paid: 100 }); // settled in the usual way, never given up on
     await invoice(db, 2, 2, { owner: VAULT, paid: 10 }); // given up on, then paid in part
     await invoice(db, 3, 2, { owner: VAULT, paid: 10 }); // the same, and counted before
-    const written_off = (n: number) => ({ 2: { owed: 100n }, 3: { owed: 90n } } as Record<number, object>)[n];
+    const written_off = (n: number) => (({ 2: { owed: 100n }, 3: { owed: 90n } }) as Record<number, object>)[n];
     await tidy(db, chain({ positions: [], written_off }), relay, { vault: VAULT }, { now: NOW });
     expect(sent).toEqual(['vault settle 2']);
   });
 
   it('comes round to every invoice, also when many newer ones were closed since', async () => {
     for (let n = 1; n <= 30; n++) await invoice(db, n, 3, { owner: VAULT, paid: 100 });
-    await db.batch([["UPDATE records SET last_event = key"]]);
+    await db.batch([['UPDATE records SET last_event = key']]);
     const written_off = (n: number) => (n === 1 ? { owed: 100n } : undefined);
-    for (let hour = 0; hour < 7; hour++) await tidy(db, chain({ positions: [], written_off }), relay, { vault: VAULT }, { now: NOW + hour * 3_600 });
+    for (let hour = 0; hour < 7; hour++)
+      await tidy(db, chain({ positions: [], written_off }), relay, { vault: VAULT }, { now: NOW + hour * 3_600 });
     expect(sent).toEqual(['vault settle 1']);
   });
 
@@ -94,10 +114,19 @@ describe('tidy', () => {
     await invoice(db, 2, 3);
     let first = true;
     const flaky: Relay = async (call) => {
-      if (first) { first = false; return { success: false, error: 'no' }; }
+      if (first) {
+        first = false;
+        return { success: false, error: 'no' };
+      }
       return relay(call);
     };
-    const done = await tidy(db, chain({ promises: [entry(1, NOW), entry(2, NOW)], rules }), flaky, { cover: COVER }, { now: NOW });
+    const done = await tidy(
+      db,
+      chain({ promises: [entry(1, NOW), entry(2, NOW)], rules }),
+      flaky,
+      { cover: COVER },
+      { now: NOW },
+    );
     expect(done).toMatchObject({ ended: [key(2)], failed: [{ key: key(1), error: 'no' }] });
   });
 

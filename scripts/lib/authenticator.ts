@@ -5,13 +5,17 @@ import type { PasskeyOptions } from '@pledge/wallet';
 
 const b64 = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');
 
-export function softwareAuthenticator(rpId = 'localhost', origin = `http://${rpId}:3000`): NonNullable<PasskeyOptions['webAuthn']> {
+export function softwareAuthenticator(
+  rpId = 'localhost',
+  origin = `http://${rpId}:3000`,
+): NonNullable<PasskeyOptions['webAuthn']> {
   const keys = new Map<string, KeyObject>();
   const rpIdHash = createHash('sha256').update(rpId).digest();
   // User present and user verified.
   const data = (flags: number, rest: Uint8Array = new Uint8Array()) =>
     Buffer.concat([rpIdHash, Buffer.from([flags, 0, 0, 0, 0]), rest]);
-  const client = (type: string, challenge: string) => b64(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
+  const client = (type: string, challenge: string) =>
+    b64(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
 
   return {
     startRegistration: async ({ optionsJSON }) => {
@@ -21,18 +25,28 @@ export function softwareAuthenticator(rpId = 'localhost', origin = `http://${rpI
       const { x, y } = publicKey.export({ format: 'jwk' });
       // A COSE key: kty EC2, alg ES256, curve P-256, then both coordinates.
       const cose = Buffer.concat([
-        Buffer.from('a5010203262001215820', 'hex'), Buffer.from(x!, 'base64url'),
-        Buffer.from('225820', 'hex'), Buffer.from(y!, 'base64url'),
+        Buffer.from('a5010203262001215820', 'hex'),
+        Buffer.from(x!, 'base64url'),
+        Buffer.from('225820', 'hex'),
+        Buffer.from(y!, 'base64url'),
       ]);
       const authData = data(0x45, Buffer.concat([Buffer.alloc(16), Buffer.from([0, id.length]), id, cose]));
       return {
-        id: b64(id), rawId: b64(id), type: 'public-key', clientExtensionResults: {}, authenticatorAttachment: 'platform',
+        id: b64(id),
+        rawId: b64(id),
+        type: 'public-key',
+        clientExtensionResults: {},
+        authenticatorAttachment: 'platform',
         response: {
           clientDataJSON: client('webauthn.create', optionsJSON.challenge),
           authenticatorData: b64(authData),
-          attestationObject: b64(Buffer.concat([
-            Buffer.from('a363666d74646e6f6e656761747453746d74a068617574684461746158', 'hex'), Buffer.from([authData.length]), authData,
-          ])),
+          attestationObject: b64(
+            Buffer.concat([
+              Buffer.from('a363666d74646e6f6e656761747453746d74a068617574684461746158', 'hex'),
+              Buffer.from([authData.length]),
+              authData,
+            ]),
+          ),
           publicKey: b64(publicKey.export({ type: 'spki', format: 'der' })),
           publicKeyAlgorithm: -7,
           transports: ['internal'],
@@ -47,9 +61,14 @@ export function softwareAuthenticator(rpId = 'localhost', origin = `http://${rpI
       const authenticatorData = data(0x05);
       const hash = createHash('sha256').update(Buffer.from(clientDataJSON, 'base64url')).digest();
       return {
-        id, rawId: id, type: 'public-key', clientExtensionResults: {}, authenticatorAttachment: 'platform',
+        id,
+        rawId: id,
+        type: 'public-key',
+        clientExtensionResults: {},
+        authenticatorAttachment: 'platform',
         response: {
-          clientDataJSON, authenticatorData: b64(authenticatorData),
+          clientDataJSON,
+          authenticatorData: b64(authenticatorData),
           signature: b64(sign('sha256', Buffer.concat([authenticatorData, hash]), key)),
         },
       };

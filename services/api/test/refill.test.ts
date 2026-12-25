@@ -9,7 +9,11 @@ const A = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';
 const B = 'CA4YZWX2MW4IUPRXNUIH7TYEXPF4AAVLIJCU4U72C3NQRXNH3F55PH63';
 const treasury = Keypair.random();
 
-function setup(tills: Record<string, bigint>, reserve: bigint, answer = { success: true, hash: 'h', status: 'confirmed' } as const) {
+function setup(
+  tills: Record<string, bigint>,
+  reserve: bigint,
+  answer = { success: true, hash: 'h', status: 'confirmed' } as const,
+) {
   const sent: unknown[][] = [];
   const chain = {
     read: async <T>(func: Submission['func']) => {
@@ -18,8 +22,12 @@ function setup(tills: Record<string, bigint>, reserve: bigint, answer = { succes
     },
     signed: async (func: Submission['func']) => ({ func, auth: [] }),
   };
-  const run = (relay = async ({ func }: Submission) => { sent.push([readCall(func)!.fn, ...readCall(func)!.args.map((a) => scValToNative(a) as unknown)]); return answer; }) =>
-    refill(chain, relay, treasury, USDC, [A, B]);
+  const run = (
+    relay = async ({ func }: Submission) => {
+      sent.push([readCall(func)!.fn, ...readCall(func)!.args.map((a) => scValToNative(a) as unknown)]);
+      return answer;
+    },
+  ) => refill(chain, relay, treasury, USDC, [A, B]);
   return { sent, run };
 }
 

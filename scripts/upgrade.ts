@@ -20,12 +20,21 @@ if (process.argv[3] === 'propose') {
   if (wasm_hash === d.wasm_hash) throw new Error('this code is already running');
   const deployer = await net.fund(s.keys.account('deployer'));
   await net.upload(deployer, code);
-  const done = await net.submit([s.keys.account('steward'), s.keys.account('steward2')], net.callOp(registry, 'propose', {
-    change: { tag: 'Upgrade', values: [Buffer.from(wasm_hash, 'hex')] },
-  }));
+  const done = await net.submit(
+    [s.keys.account('steward'), s.keys.account('steward2')],
+    net.callOp(registry, 'propose', {
+      change: { tag: 'Upgrade', values: [Buffer.from(wasm_hash, 'hex')] },
+    }),
+  );
   const proposal = registry.spec.funcResToNative('propose', done.returnValue!).unwrap() as number;
   const { ready_at } = (await registry.proposal({ id: proposal })).result!;
-  const upgrade = { wasm_hash, replaces: d.wasm_hash, proposal, ready_at: new Date(Number(ready_at) * 1000).toISOString(), propose_tx: done.hash };
+  const upgrade = {
+    wasm_hash,
+    replaces: d.wasm_hash,
+    proposal,
+    ready_at: new Date(Number(ready_at) * 1000).toISOString(),
+    propose_tx: done.hash,
+  };
   saveDeployment({ ...loadDeployment(net.name), upgrades: [...upgrades, upgrade] });
   console.log(upgrade);
 } else if (process.argv[3] === 'execute') {
@@ -34,7 +43,11 @@ if (process.argv[3] === 'propose') {
   const done = await net.submit(anyone, net.callOp(registry, 'execute', { id: waiting.proposal }));
   const { result: version } = await registry.version();
   const over = { ...waiting, execute_tx: done.hash, executed_at: new Date().toISOString() };
-  saveDeployment({ ...loadDeployment(net.name), wasm_hash: waiting.wasm_hash, upgrades: upgrades.map((u) => (u === waiting ? over : u)) });
+  saveDeployment({
+    ...loadDeployment(net.name),
+    wasm_hash: waiting.wasm_hash,
+    upgrades: upgrades.map((u) => (u === waiting ? over : u)),
+  });
   console.log(`The registry runs version ${version}. ${done.hash}`);
 } else {
   throw new Error('say propose or execute');

@@ -5,8 +5,20 @@ import { Keypair } from '@stellar/stellar-sdk';
 import { type NetworkName, root } from './net.ts';
 
 export const ROLES = [
-  'deployer', 'issuer', 'binder', 'arbiter', 'steward', 'steward2', 'steward3',
-  'seller', 'buyer', 'factorA', 'factorB', 'agent', 'payee', 'treasury',
+  'deployer',
+  'issuer',
+  'binder',
+  'arbiter',
+  'steward',
+  'steward2',
+  'steward3',
+  'seller',
+  'buyer',
+  'factorA',
+  'factorB',
+  'agent',
+  'payee',
+  'treasury',
 ] as const;
 export type Role = (typeof ROLES)[number];
 

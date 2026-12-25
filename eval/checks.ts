@@ -29,23 +29,56 @@ const packages = sum(run('pnpm', ['-r', 'test']), /Tests\s+(\d+) passed/g);
 const browser = sum(run('pnpm', ['-C', 'apps/web', 'exec', 'playwright', 'test', '--list']), /Total: (\d+) tests/g);
 const counts = { contract_tests: contracts, package_tests: packages, browser_tests: browser };
 if (TESTS_ONLY) {
-  const { generated_at, commit, uncommitted_changes: _, ...before } = JSON.parse(readFileSync(`${root}eval/results/checks.json`, 'utf8'));
-  console.log(JSON.stringify(writeResult('checks', { rest_measured_at: generated_at, rest_measured_on: commit, ...before, ...counts }), null, 2));
+  const {
+    generated_at,
+    commit,
+    uncommitted_changes: _,
+    ...before
+  } = JSON.parse(readFileSync(`${root}eval/results/checks.json`, 'utf8'));
+  console.log(
+    JSON.stringify(
+      writeResult('checks', { rest_measured_at: generated_at, rest_measured_on: commit, ...before, ...counts }),
+      null,
+      2,
+    ),
+  );
   process.exit();
 }
-const coverage = JSON.parse(run('cargo', [
-  'llvm-cov', '--json', '--summary-only', '--locked', '-p', 'pledge-registry', '-p', 'pledge-crypto', '--ignore-filename-regex', 'tests|mock-oracle|example-lender',
-]).match(/^\{.*\}$/m)![0]).data[0].totals.lines.percent as number;
-run('cargo', ['test', '--release', '--locked', '-p', 'pledge-registry', '--test', 'props'], { PROPTEST_CASES: String(CASES) });
+const coverage = JSON.parse(
+  run('cargo', [
+    'llvm-cov',
+    '--json',
+    '--summary-only',
+    '--locked',
+    '-p',
+    'pledge-registry',
+    '-p',
+    'pledge-crypto',
+    '--ignore-filename-regex',
+    'tests|mock-oracle|example-lender',
+  ]).match(/^\{.*\}$/m)![0],
+).data[0].totals.lines.percent as number;
+run('cargo', ['test', '--release', '--locked', '-p', 'pledge-registry', '--test', 'props'], {
+  PROPTEST_CASES: String(CASES),
+});
 const fuzz: Record<string, number> = {};
 for (const target of ['parsers', 'evidence', 'operations']) {
   const text = run('cargo', ['+nightly', 'fuzz', 'run', target, '--', `-max_total_time=${MINUTES * 60}`]);
   fuzz[target] = Number(text.match(/Done (\d+) runs/)![1]);
 }
-console.log(JSON.stringify(writeResult('checks', {
-  ...counts,
-  contract_line_coverage_percent: Number(coverage.toFixed(2)),
-  random_sequences: CASES, random_sequence_violations: 0,
-  fuzz_minutes_per_target: MINUTES, fuzz_runs: fuzz, fuzz_crashes: 0,
-  registry_wasm_bytes: statSync(`${root}target/wasm32v1-none/release/pledge_registry.wasm`).size,
-}), null, 2));
+console.log(
+  JSON.stringify(
+    writeResult('checks', {
+      ...counts,
+      contract_line_coverage_percent: Number(coverage.toFixed(2)),
+      random_sequences: CASES,
+      random_sequence_violations: 0,
+      fuzz_minutes_per_target: MINUTES,
+      fuzz_runs: fuzz,
+      fuzz_crashes: 0,
+      registry_wasm_bytes: statSync(`${root}target/wasm32v1-none/release/pledge_registry.wasm`).size,
+    }),
+    null,
+    2,
+  ),
+);

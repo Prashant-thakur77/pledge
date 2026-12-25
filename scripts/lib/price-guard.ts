@@ -16,16 +16,27 @@ export interface GuardSource {
 // https://docs.chain.link/data-feeds/price-feeds/addresses?network=stellar (read on 24 December 2026).
 export const EUR_SOURCES: GuardSource[] = [
   {
-    provider: 'reflector', name: 'Reflector, exchange rates, EUR', decimals: 14, max_age: 1_800,
-    contract: 'CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W', feed: { sep40: 'EUR' },
+    provider: 'reflector',
+    name: 'Reflector, exchange rates, EUR',
+    decimals: 14,
+    max_age: 1_800,
+    contract: 'CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W',
+    feed: { sep40: 'EUR' },
   },
   {
-    provider: 'reflector', name: 'Reflector, crypto exchanges, EURC', decimals: 14, max_age: 1_800,
-    contract: 'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63', feed: { sep40: 'EURC' },
+    provider: 'reflector',
+    name: 'Reflector, crypto exchanges, EURC',
+    decimals: 14,
+    max_age: 1_800,
+    contract: 'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63',
+    feed: { sep40: 'EURC' },
   },
   {
     // Chainlink writes a new round when the price moves 0.5%, or once in 86,355 seconds.
-    provider: 'chainlink', name: 'Chainlink, EURC / USD', decimals: 18, max_age: 25 * 3_600,
+    provider: 'chainlink',
+    name: 'Chainlink, EURC / USD',
+    decimals: 18,
+    max_age: 25 * 3_600,
     contract: 'CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4',
     feed: { chainlink: '01962615c3000332000000000000000000000000000000000000000000000000' },
   },
@@ -42,9 +53,12 @@ export function guardRules(sources: GuardSource[], code = 'EUR'): xdr.ScVal {
     const contract = Address.fromString(s.contract).toScVal();
     return xdr.ScVal.scvMap([
       entry('decimals', u32(s.decimals)),
-      entry('feed', 'sep40' in s.feed
-        ? xdr.ScVal.scvVec([symbol('Sep40'), contract, other(s.feed.sep40)])
-        : xdr.ScVal.scvVec([symbol('Chainlink'), contract, xdr.ScVal.scvBytes(Buffer.from(s.feed.chainlink, 'hex'))])),
+      entry(
+        'feed',
+        'sep40' in s.feed
+          ? xdr.ScVal.scvVec([symbol('Sep40'), contract, other(s.feed.sep40)])
+          : xdr.ScVal.scvVec([symbol('Chainlink'), contract, xdr.ScVal.scvBytes(Buffer.from(s.feed.chainlink, 'hex'))]),
+      ),
       entry('max_age', nativeToScVal(s.max_age, { type: 'u64' })),
       entry('provider', symbol(s.provider)),
     ]);

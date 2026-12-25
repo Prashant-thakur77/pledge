@@ -64,8 +64,10 @@ export function parseIndiaQr(token: string): IndiaInvoice {
     if (typeof v !== 'string') throw new DocumentError(`The QR code has no ${name}.`);
     return v;
   };
-  if (text('DocTyp') !== 'INV') throw new DocumentError('Credit and debit notes cannot be financed.', { unsupported: true });
-  if (text('SellerGstin').length !== 15) throw new DocumentError('The seller has no Indian tax number of its own.', { unsupported: true });
+  if (text('DocTyp') !== 'INV')
+    throw new DocumentError('Credit and debit notes cannot be financed.', { unsupported: true });
+  if (text('SellerGstin').length !== 15)
+    throw new DocumentError('The seller has no Indian tax number of its own.', { unsupported: true });
   const irn = text('Irn');
   if (!/^[0-9a-f]{64}$/.test(irn)) throw new DocumentError('The invoice reference number is malformed.');
   return {
@@ -94,7 +96,8 @@ function indianTime(text: string): number {
   const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/.exec(text);
   const ms = m ? Date.parse(`${m[1]}T${m[2]}Z`) : NaN;
   // Some browsers turn 30 February or 24:00 into the next day.
-  if (Number.isNaN(ms) || new Date(ms).toISOString() !== `${m![1]}T${m![2]}.000Z`) throw new DocumentError('The invoice date is malformed.');
+  if (Number.isNaN(ms) || new Date(ms).toISOString() !== `${m![1]}T${m![2]}.000Z`)
+    throw new DocumentError('The invoice date is malformed.');
   return ms / 1000 - IST_OFFSET;
 }
 
@@ -108,9 +111,7 @@ export interface Chave {
   key: Uint8Array;
 }
 
-const STATES = new Set(
-  '11 12 13 14 15 16 17 21 22 23 24 25 26 27 28 29 31 32 33 35 41 42 43 50 51 52 53'.split(' '),
-);
+const STATES = new Set('11 12 13 14 15 16 17 21 22 23 24 25 26 27 28 29 31 32 33 35 41 42 43 50 51 52 53'.split(' '));
 
 /** Parses a Brazilian NF-e access key. Spaces are ignored. */
 export function parseChave(input: string): Chave {
@@ -148,8 +149,7 @@ export function checkDigit(digits: string): number {
   return sum % 11 < 2 ? 0 : 11 - (sum % 11);
 }
 
-const addressXdr = (address: string): Uint8Array =>
-  new Uint8Array(Address.fromString(address).toScVal().toXDR());
+const addressXdr = (address: string): Uint8Array => new Uint8Array(Address.fromString(address).toScVal().toXDR());
 
 export const ackKey = (buyer: string, invoiceRef: Uint8Array): Uint8Array =>
   sha256(utf8('ACK:'), addressXdr(buyer), invoiceRef);
@@ -158,12 +158,10 @@ export const unverifiedKey = (seller: string, commitment: Uint8Array): Uint8Arra
   sha256(utf8('U:'), addressXdr(seller), commitment);
 
 /** The `buyer_ref` of an invoice acknowledged by an account. */
-export const accountRef = (account: string): Uint8Array =>
-  sha256(utf8('ACCOUNT:'), addressXdr(account));
+export const accountRef = (account: string): Uint8Array => sha256(utf8('ACCOUNT:'), addressXdr(account));
 
 /** The stored form of a tax identifier. */
-export const identifierHash = (salt: Uint8Array, id: string): Uint8Array =>
-  sha256(concat(salt, utf8(id)));
+export const identifierHash = (salt: Uint8Array, id: string): Uint8Array => sha256(concat(salt, utf8(id)));
 
 /**
  * False if a `buyer_ref` belongs to a buyer that nobody can look up: a foreign

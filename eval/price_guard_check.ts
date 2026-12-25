@@ -37,7 +37,10 @@ async function read(id: string, sources: GuardSource[]) {
   const seen = answers.filter((a) => a.counted).map((a) => usd(a.price));
   return {
     sources: answers.map((a, i) => ({
-      name: sources[i]!.name, contract: sources[i]!.contract, counted: a.counted, usd: usd(a.price),
+      name: sources[i]!.name,
+      contract: sources[i]!.contract,
+      counted: a.counted,
+      usd: usd(a.price),
       age_seconds: a.counted ? Math.round(Date.now() / 1000) - Number(a.timestamp) : null,
     })),
     spread_bps: Math.round((Math.max(...seen) / Math.min(...seen) - 1) * 1e6) / 100,
@@ -50,16 +53,34 @@ console.log(real);
 if (!real.price) throw new Error('the real feeds gave no price');
 
 // A copy of the guard with one more provider, a MOCK that says twice the price.
-const liar: GuardSource = { provider: 'mock', name: 'MOCK, set by hand to twice the price', contract: '', feed: { sep40: 'EUR' }, decimals: 14, max_age: 1_800 };
+const liar: GuardSource = {
+  provider: 'mock',
+  name: 'MOCK, set by hand to twice the price',
+  contract: '',
+  feed: { sep40: 'EUR' },
+  decimals: 14,
+  max_age: 1_800,
+};
 liar.contract = await net.deploy(deployer, wasm('mock_oracle'), [Address.fromString(reader).toScVal()]);
-const lie = await net.submit(deployer, call(liar.contract, 'set_fixed', other('EUR'),
-  nativeToScVal(BigInt(Math.round(real.price * 2 * 1e6)) * 100_000_000n, { type: 'i128' })));
+const lie = await net.submit(
+  deployer,
+  call(
+    liar.contract,
+    'set_fixed',
+    other('EUR'),
+    nativeToScVal(BigInt(Math.round(real.price * 2 * 1e6)) * 100_000_000n, { type: 'i128' }),
+  ),
+);
 const copy = await net.deploy(deployer, code, [guardRules([...EUR_SOURCES, liar])]);
 const lied = await read(copy, [...EUR_SOURCES, liar]);
 console.log(lied);
 if (lied.price !== null) throw new Error('the guard believed a feed that lies');
 
 writeResult('price_guard', {
-  network: net.name, contract: guard, link: explorerLink('contract', guard), rules: GUARD_RULES, real,
+  network: net.name,
+  contract: guard,
+  link: explorerLink('contract', guard),
+  rules: GUARD_RULES,
+  real,
   with_a_lying_feed: { contract: copy, mock: liar.contract, mock_tx: lie.hash, ...lied },
 });

@@ -27,7 +27,10 @@ test('the holder of an invoice prints a letter that the buyer can check', async 
   expect(read?.text).toBe(`${new URL(baseURL!).origin}/buyer?key=${key}`);
 });
 
-test('a holder who is paid by bank gives the buyer its bank details, and they stay in the browser', async ({ page, request }) => {
+test('a holder who is paid by bank gives the buyer its bank details, and they stay in the browser', async ({
+  page,
+  request,
+}) => {
   const { showcase } = await (await request.get('/api/config')).json();
   const { key, document } = showcase.taken as { key: string; document: string };
   const invoice = parseIndiaQr(document);
@@ -44,7 +47,9 @@ test('a holder who is paid by bank gives the buyer its bank details, and they st
   await expect(letter).toContainText('Please pay it to our account below, and not to the seller.');
   await expect(letter).not.toContainText('Still to pay');
   await page.getByLabel('Your bank details').fill('Rohini Finance\nAccount 0012 3456');
-  await expect(letter).toContainText(`Please pay ${(Number(invoice.face) / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })} INR by bank to:`);
+  await expect(letter).toContainText(
+    `Please pay ${(Number(invoice.face) / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })} INR by bank to:`,
+  );
   await expect(letter).toContainText('Account 0012 3456');
   await expect(letter).toContainText('Bank details in a letter can be forged.');
 
@@ -74,7 +79,9 @@ test('a buyer who scans the letter sees the invoice before anything is asked of 
   await expect(asked.getByRole('article')).toContainText('INR');
   await expect(asked).toContainText('Held by');
   await expect(asked).toContainText('Compare the holder with the one in your letter.');
-  expect((await asked.boundingBox())!.y).toBeLessThan((await page.getByRole('heading', { name: 'Open a test account' }).boundingBox())!.y);
+  expect((await asked.boundingBox())!.y).toBeLessThan(
+    (await page.getByRole('heading', { name: 'Open a test account' }).boundingBox())!.y,
+  );
   external = 1;
   await page.reload();
   await expect(asked).toContainText('call the seller on a number you already have before you pay');

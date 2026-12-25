@@ -27,6 +27,9 @@ importers:
       oxlint:
         specifier: 1.99.0
         version: 1.99.0
+      prettier:
+        specifier: 3.10.3
+        version: 3.10.3
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -3101,6 +3104,11 @@ packages:
     peerDependenciesMeta:
       preact-render-to-string:
         optional: true
+
+  prettier@3.10.3:
+    resolution: {integrity: sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==}
+    engines: {node: '>=14'}
+    hasBin: true
 
   process-warning@5.1.1:
     resolution: {integrity: sha512-oCkNVj4OKnKEcocVBcDfiIugN1/cE6rgfT3nCtzeqZPA8+rIxMaQ0xXzIkGP8Gj2qUaP1UR7uhJ1VD8lUCpzCg==}
@@ -7213,6 +7221,8 @@ snapshots:
     optional: true
 
   preact@10.29.8: {}
+
+  prettier@3.10.3: {}
 
   process-warning@5.1.1: {}
 

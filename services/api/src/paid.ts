@@ -56,15 +56,38 @@ export async function answer({ chain, deployment }: Context, key: string): Promi
   const { value: r, ledger } = await ask<LedgerRecord | null | undefined>('record', id);
   if (!r) {
     return {
-      key, registered: false, free: false, status: 'NotRegistered', level: null, level_name: null, test_key: false,
-      currency: null, face_bucket: null, exposure_bucket: null, due: null, ledger,
+      key,
+      registered: false,
+      free: false,
+      status: 'NotRegistered',
+      level: null,
+      level_name: null,
+      test_key: false,
+      currency: null,
+      face_bucket: null,
+      exposure_bucket: null,
+      due: null,
+      ledger,
     };
   }
-  const { value: exposure } = await ask<bigint>('exposure', address(r.seller), nativeToScVal(r.currency, { type: 'symbol' }));
+  const { value: exposure } = await ask<bigint>(
+    'exposure',
+    address(r.seller),
+    nativeToScVal(r.currency, { type: 'symbol' }),
+  );
   return {
-    key, registered: true, free: r.status === Status.Registered, status: Status[r.status]!,
-    level: r.level, level_name: Level[r.level]!, test_key: r.test_key,
-    currency: r.currency, face_bucket: bucket(r.face), exposure_bucket: bucket(exposure), due: Number(r.due), ledger,
+    key,
+    registered: true,
+    free: r.status === Status.Registered,
+    status: Status[r.status]!,
+    level: r.level,
+    level_name: Level[r.level]!,
+    test_key: r.test_key,
+    currency: r.currency,
+    face_bucket: bucket(r.face),
+    exposure_bucket: bucket(exposure),
+    due: Number(r.due),
+    ledger,
   };
 }
 
@@ -74,13 +97,16 @@ export class PaidCheck {
   #ready = false;
 
   constructor(o: PaidOptions) {
-    this.#http = new x402HTTPResourceServer(new x402ResourceServer(o.facilitator).register(o.network, new ExactStellarScheme()), {
-      'GET /v1/check/*': {
-        accepts: { scheme: 'exact', network: o.network, payTo: o.payTo, price: o.price },
-        description: 'Is this invoice free to finance, how well is it proven, and how exposed is its seller?',
-        mimeType: 'application/json',
+    this.#http = new x402HTTPResourceServer(
+      new x402ResourceServer(o.facilitator).register(o.network, new ExactStellarScheme()),
+      {
+        'GET /v1/check/*': {
+          accepts: { scheme: 'exact', network: o.network, payTo: o.payTo, price: o.price },
+          description: 'Is this invoice free to finance, how well is it proven, and how exposed is its seller?',
+          mimeType: 'application/json',
+        },
       },
-    });
+    );
   }
 
   async handle(c: HttpContext, run: () => Promise<object>): Promise<Response> {
@@ -115,7 +141,12 @@ export class PaidCheck {
     if (result.type === 'payment-error') return send(result.response);
     if (result.type !== 'payment-verified') throw new Error('the paid check ran without a payment');
     const body = await run();
-    const paid = await this.#http.processSettlement(result.paymentPayload, result.paymentRequirements, result.declaredExtensions, { request });
+    const paid = await this.#http.processSettlement(
+      result.paymentPayload,
+      result.paymentRequirements,
+      result.declaredExtensions,
+      { request },
+    );
     return paid.success ? send({ status: 200, headers: paid.headers, body }) : send(paid.response);
   }
 }

@@ -24,11 +24,20 @@ await build({
     'main.worker': `${workers}/barretenberg_wasm_main/factory/browser/main.worker.js`,
     'thread.worker': `${workers}/barretenberg_wasm_thread/factory/browser/thread.worker.js`,
   },
-  outdir: out, chunkNames: '[name]-[hash]',
-  bundle: true, splitting: true, minify: true, format: 'esm', platform: 'browser', target: 'es2022',
+  outdir: out,
+  chunkNames: '[name]-[hash]',
+  bundle: true,
+  splitting: true,
+  minify: true,
+  format: 'esm',
+  platform: 'browser',
+  target: 'es2022',
   define: { global: 'globalThis' },
 });
 // The compiled parts of Noir, which it loads from beside itself.
-for (const [name, file] of [['acvm_js', 'acvm_js_bg.wasm'], ['noirc_abi', 'noirc_abi_wasm_bg.wasm']] as const) {
+for (const [name, file] of [
+  ['acvm_js', 'acvm_js_bg.wasm'],
+  ['noirc_abi', 'noirc_abi_wasm_bg.wasm'],
+] as const) {
   cpSync(join(library(noir, `@noir-lang/${name}`), 'web', file), join(out, file));
 }

@@ -24,18 +24,27 @@ describe('amounts', () => {
     expect([amount(tidy(most)), atMost(tidy(most)), atMost(most)]).toEqual(['6.95', '6.95', '6.95']);
     // Half a percent below the most may be under what the seller asks for, so a small amount stays as it is.
     for (const small of [1_099_999n, 99_999n, 12_345n]) expect(tidy(small)).toBe(small);
-    for (let units = 1n; units < 400_000_000n; units = units * 3n + 7n) expect(tidy(units) * 1000n, String(units)).toBeGreaterThanOrEqual(units * 995n);
+    for (let units = 1n; units < 400_000_000n; units = units * 3n + 7n)
+      expect(tidy(units) * 1000n, String(units)).toBeGreaterThanOrEqual(units * 995n);
   });
   it('reads what people type, exactly', () => {
     expect(parseAmount('1,234.5', 7)).toBe(12_345_000_000n);
     expect(parseAmount('0.0000001', 7)).toBe(1n);
     for (const bad of ['', '0', '-1', '1.23456789', 'abc', '1e5', '1.2.3']) expect(parseAmount(bad, 7)).toBeUndefined();
     // Many phones have no other key than a comma for this.
-    for (const [text, units] of [['2,5', 25_000_000n], ['64,80', 648_000_000n], ['0,125', 1_250_000n], ['1,2345', 12_345_000n], ['1234,567', 12_345_670_000n]] as const) expect(parseAmount(text, 7), text).toBe(units);
+    for (const [text, units] of [
+      ['2,5', 25_000_000n],
+      ['64,80', 648_000_000n],
+      ['0,125', 1_250_000n],
+      ['1,2345', 12_345_000n],
+      ['1234,567', 12_345_670_000n],
+    ] as const)
+      expect(parseAmount(text, 7), text).toBe(units);
     // Between groups of three digits it is none.
     expect(parseAmount('2,500', 7)).toBe(25_000_000_000n);
     expect(parseAmount(' 1,234,567 ', 7)).toBe(12_345_670_000_000n);
-    for (const unclear of ['1,234,5', ',5', '5,', '1.234,56', '2,555']) expect(parseAmount(unclear, 2), unclear).toBe(unclear === '2,555' ? 255_500n : undefined);
+    for (const unclear of ['1,234,5', ',5', '5,', '1.234,56', '2,555'])
+      expect(parseAmount(unclear, 2), unclear).toBe(unclear === '2,555' ? 255_500n : undefined);
   });
   it('writes a day, and never fails on one that no calendar has', () => {
     expect(day(1_800_000_000)).toBe('15 Jan 2027');

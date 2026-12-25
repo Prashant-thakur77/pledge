@@ -5,7 +5,14 @@ import { Client } from './generated/client.ts';
 export type Registry = Client;
 export type RegistryOptions = Pick<
   ClientOptions,
-  'contractId' | 'rpcUrl' | 'networkPassphrase' | 'publicKey' | 'signTransaction' | 'signAuthEntry' | 'allowHttp' | 'server'
+  | 'contractId'
+  | 'rpcUrl'
+  | 'networkPassphrase'
+  | 'publicKey'
+  | 'signTransaction'
+  | 'signAuthEntry'
+  | 'allowHttp'
+  | 'server'
 >;
 
 /** The register on Stellar's test network. */
@@ -57,7 +64,11 @@ export const ERRORS = {
 export type ErrorCode = keyof typeof ERRORS;
 export type ErrorName = (typeof ERRORS)[ErrorCode][0];
 
-export interface RegistryError { code: ErrorCode; name: ErrorName; message: string }
+export interface RegistryError {
+  code: ErrorCode;
+  name: ErrorName;
+  message: string;
+}
 
 /** What one of the registry's error codes means. */
 export function meaningOf(code: number): RegistryError | undefined {

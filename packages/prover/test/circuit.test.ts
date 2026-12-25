@@ -15,8 +15,16 @@ const noir = new Noir(circuit);
 
 const [SELLER, BUYER, IRN] = ['29AAAAA0000A1ZT', '27BBBBB0000B1ZT', 'ab'.repeat(32)];
 const invoice = {
-  SellerGstin: SELLER, BuyerGstin: BUYER, DocNo: 'INV/1', DocTyp: 'INV', DocDt: '10/12/2026',
-  TotInvVal: 5000 as unknown, ItemCnt: 1, MainHsnCode: '9983', Irn: IRN, IrnDt: '2026-12-10 10:00:00',
+  SellerGstin: SELLER,
+  BuyerGstin: BUYER,
+  DocNo: 'INV/1',
+  DocTyp: 'INV',
+  DocDt: '10/12/2026',
+  TotInvVal: 5000 as unknown,
+  ItemCnt: 1,
+  MainHsnCode: '9983',
+  Irn: IRN,
+  IrnDt: '2026-12-10 10:00:00',
 };
 const b64 = (t: string) => Buffer.from(t).toString('base64url');
 
@@ -28,14 +36,33 @@ function sign(fields: object = {}, kid = 'K', edit = (data: string) => data): st
 }
 
 type Inputs = InputMap & {
-  signed: number[]; signature: number[]; dot: number; blocks: number; at: { [name: string]: number };
-  key: string[]; seller_ref: string[]; buyer_ref: string[]; total: string; issued: string;
+  signed: number[];
+  signature: number[];
+  dot: number;
+  blocks: number;
+  at: { [name: string]: number };
+  key: string[];
+  seller_ref: string[];
+  buyer_ref: string[];
+  total: string;
+  issued: string;
 };
 const honest = (token = sign()) => circuitInputs(token, secrets).inputs as Inputs;
-const solves = (inputs: InputMap) => noir.execute(inputs).then(() => true, () => false);
+const solves = (inputs: InputMap) =>
+  noir.execute(inputs).then(
+    () => true,
+    () => false,
+  );
 const hex = (text: string) => `0x${Buffer.from(text).toString('hex')}`;
 const halves = (hash: Uint8Array) => [`0x${toHex(hash.subarray(0, 16))}`, `0x${toHex(hash.subarray(16))}`];
-const payload = (i: Inputs) => Buffer.from(Buffer.from(i.signed).toString('latin1').slice(i.dot + 1).split('\x80')[0]!, 'base64url').toString('latin1');
+const payload = (i: Inputs) =>
+  Buffer.from(
+    Buffer.from(i.signed)
+      .toString('latin1')
+      .slice(i.dot + 1)
+      .split('\x80')[0]!,
+    'base64url',
+  ).toString('latin1');
 
 /**
  * The inputs of a signed document that is not an invoice the circuit accepts:
@@ -55,7 +82,14 @@ function disguised(token: string, twin: string): Inputs {
 /** Where the fields of a disguised document really are. */
 function positions(i: Inputs): Inputs['at'] {
   const text = payload(i);
-  const names = { seller: 'SellerGstin', buyer: 'BuyerGstin', kind: 'DocTyp', total: 'TotInvVal', irn: 'Irn', issued: 'IrnDt' };
+  const names = {
+    seller: 'SellerGstin',
+    buyer: 'BuyerGstin',
+    kind: 'DocTyp',
+    total: 'TotInvVal',
+    irn: 'Irn',
+    issued: 'IrnDt',
+  };
   const found = Object.entries(names).map(([k, name]) => [k, text.indexOf(`\\"${name}\\":`)] as const);
   expect(found.every(([, at]) => at > 0)).toBe(true);
   return { ...i.at, ...Object.fromEntries(found) };
@@ -80,7 +114,9 @@ describe('accepts', () => {
     const pem = readFileSync(new URL('in/keys/nic_irp1_4DE1544A.pem', root), 'utf8').replace(/-----[^-]+-----|\s/g, '');
     const nic = new Uint8Array(Buffer.from(pem, 'base64').subarray(-261, -5));
     const { shown, inputs } = circuitInputs(token, {
-      modulus: nic, sellerSalt: new Uint8Array(32).fill(7), buyerSalt: new Uint8Array(32).fill(9),
+      modulus: nic,
+      sellerSalt: new Uint8Array(32).fill(7),
+      buyerSalt: new Uint8Array(32).fill(9),
     });
     for (const [name, value] of Object.entries(shown)) expect(toHex(value)).toBe(published[name]);
     expect(await solves(inputs)).toBe(true);
@@ -150,14 +186,25 @@ describe('refuses', () => {
       { seller_ref: ref(secrets.sellerSalt, BUYER) },
       { seller_ref: ref(secrets.buyerSalt, SELLER) },
       { buyer_ref: ref(secrets.buyerSalt, SELLER) },
-      { total: hex('5001') }, { total: hex('5000.0') }, { total: hex('500') }, { total: hex('\x005000') },
+      { total: hex('5001') },
+      { total: hex('5000.0') },
+      { total: hex('500') },
+      { total: hex('\x005000') },
       { issued: hex('2026-12-09 10:00:00') },
     ];
     // A leading zero byte is the same number, which is why the contract
     // refuses zero bytes itself.
-    expect(await Promise.all(changes.map((c) => solves({ ...good, ...c })))).toEqual(
-      [false, false, false, false, false, false, false, true, false],
-    );
+    expect(await Promise.all(changes.map((c) => solves({ ...good, ...c })))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
   });
 
   it('a credit note', async () => {
@@ -171,8 +218,18 @@ describe('refuses', () => {
   it.each([
     ['kind', '\\"DocTyp\\":\\"INV\\"', () => ({}), { DocTyp: 'CRN' }],
     ['total', '\\"TotInvVal\\":9999999,', () => ({ total: hex('9999999') }), {}],
-    ['seller', `\\"SellerGstin\\":\\"${BUYER}\\"`, () => ({ seller_ref: halves(identifierHash(secrets.sellerSalt, BUYER)) }), {}],
-    ['buyer', `\\"BuyerGstin\\":\\"${SELLER}\\"`, () => ({ buyer_ref: halves(identifierHash(secrets.buyerSalt, SELLER)) }), {}],
+    [
+      'seller',
+      `\\"SellerGstin\\":\\"${BUYER}\\"`,
+      () => ({ seller_ref: halves(identifierHash(secrets.sellerSalt, BUYER)) }),
+      {},
+    ],
+    [
+      'buyer',
+      `\\"BuyerGstin\\":\\"${SELLER}\\"`,
+      () => ({ buyer_ref: halves(identifierHash(secrets.buyerSalt, SELLER)) }),
+      {},
+    ],
     ['irn', `\\"Irn\\":\\"${'cd'.repeat(32)}\\"`, () => ({ key: halves(sha256(utf8(`IN:${'cd'.repeat(32)}`))) }), {}],
     ['issued', '\\"IrnDt\\":\\"2026-01-01 10:00:00\\"', () => ({ issued: hex('2026-01-01 10:00:00') }), {}],
   ])('a field written after the signed text: %s', async (name, text, shown, fields) => {
@@ -209,7 +266,8 @@ describe('refuses', () => {
 
   it('a value cut short or run on', async () => {
     const inputs = honest(sign({ TotInvVal: 5000.25 }));
-    const cut = (total: string) => solves({ ...inputs, total: hex(total), at: { ...inputs.at, total_len: total.length } });
+    const cut = (total: string) =>
+      solves({ ...inputs, total: hex(total), at: { ...inputs.at, total_len: total.length } });
     expect(await cut('5000.25')).toBe(true);
     for (const total of ['5', '5000', '5000.', '5000.2', '5000.25,']) expect(await cut(total)).toBe(false);
 
@@ -224,7 +282,10 @@ describe('refuses', () => {
 
     // More digits than are packed: the last one would be lost.
     const digits = '1'.repeat(21);
-    const many = disguised(sign({}, 'K', (d) => d.replace('5000', digits)), sign());
+    const many = disguised(
+      sign({}, 'K', (d) => d.replace('5000', digits)),
+      sign(),
+    );
     const lost = { ...many, total: hex(digits.slice(1)), at: positions(many) };
     expect(await solves({ ...lost, at: { ...lost.at, total_len: 21 } })).toBe(false);
     expect(await solves({ ...lost, at: { ...lost.at, total_len: 20 } })).toBe(false);
@@ -268,7 +329,9 @@ describe('refuses', () => {
     }
     // The same text, read from one group of characters earlier or later.
     for (const groups of [-1, 1]) {
-      const at = Object.fromEntries(Object.entries(good.at).map(([k, v]) => [k, k.endsWith('_len') ? v : v - 3 * groups]));
+      const at = Object.fromEntries(
+        Object.entries(good.at).map(([k, v]) => [k, k.endsWith('_len') ? v : v - 3 * groups]),
+      );
       expect(await solves({ ...good, dot: good.dot + 4 * groups, at })).toBe(false);
     }
     // A whole payload of the prover's own after a second dot.
@@ -286,7 +349,9 @@ describe('refuses', () => {
 it('proofs in the fixtures belong to their QR code', () => {
   const f = JSON.parse(readFileSync(new URL('../../../fixtures/proofs.json', import.meta.url), 'utf8'));
   const { shown } = circuitInputs(f.token, {
-    modulus: fromHex(f.modulus), sellerSalt: new Uint8Array(32).fill(7), buyerSalt: new Uint8Array(32).fill(9),
+    modulus: fromHex(f.modulus),
+    sellerSalt: new Uint8Array(32).fill(7),
+    buyerSalt: new Uint8Array(32).fill(9),
   });
   for (const [name, value] of Object.entries(shown)) expect(toHex(value)).toBe(f.invoice[name]);
 });

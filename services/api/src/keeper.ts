@@ -42,25 +42,41 @@ export const observeCall = (passport: string, key: string) => ({
 
 export async function keep(db: Db, relay: Relay, passport: string, options: KeepOptions = {}): Promise<Kept> {
   const { skip = [], now = Math.floor(Date.now() / 1000), limit = 2, page = 1000 } = options;
-  const watched = await startOver(db, passport, skip) + await watchNew(db, new Set(skip), page);
+  const watched = (await startOver(db, passport, skip)) + (await watchNew(db, new Set(skip), page));
   await tryAgainTomorrow(db, new Date(now * 1000).toISOString().slice(0, 10));
 
   const due = await db.all<{ key: string; status: number; late: number; record: number; due: number | null }>(
     `SELECT w.key, w.status, w.late, r.status AS record, r.due FROM watch w JOIN records r ON r.key = w.key
      WHERE w.tries < ? AND r.level > ${Level.Unverified} AND (w.status <> r.status OR (r.status IN (${PLEDGED}, ${PARTIALLY_PAID}) AND r.due < ? AND w.late = 0))
      ORDER BY w.status = -1, coalesce(r.due BETWEEN ? AND ?, 0) DESC, CASE WHEN r.due BETWEEN ? AND ? THEN r.due END, r.registered_at DESC, w.key LIMIT ?`,
-    MAX_TRIES, now - MARGIN, now, now + SOON, now, now + SOON, limit,
+    MAX_TRIES,
+    now - MARGIN,
+    now,
+    now + SOON,
+    now,
+    now + SOON,
+    limit,
   );
   const kept: Kept = { watched, observed: [], failed: [] };
   let refused = false;
   for (const row of due) {
     const result = await relay(observeCall(passport, row.key));
     if (result.success) {
-      const late = row.late || ((row.record === PLEDGED || row.record === PARTIALLY_PAID) && row.due !== null && row.due < now - MARGIN) ? 1 : 0;
-      await db.batch([[
-        'UPDATE watch SET status = ?, late = ?, tries = 0, at = ?, tx = ? WHERE key = ?',
-        row.record, late, new Date(now * 1000).toISOString(), result.hash, row.key,
-      ]]);
+      const late =
+        row.late ||
+        ((row.record === PLEDGED || row.record === PARTIALLY_PAID) && row.due !== null && row.due < now - MARGIN)
+          ? 1
+          : 0;
+      await db.batch([
+        [
+          'UPDATE watch SET status = ?, late = ?, tries = 0, at = ?, tx = ? WHERE key = ?',
+          row.record,
+          late,
+          new Date(now * 1000).toISOString(),
+          result.hash,
+          row.key,
+        ],
+      ]);
       kept.observed.push({ key: row.key, tx: result.hash });
     } else {
       refused ||= result.refused === true;
@@ -69,7 +85,12 @@ export async function keep(db: Db, relay: Relay, passport: string, options: Keep
   }
   // When nothing got through and no contract said no, the network or the relay is down. That is not the invoice's fault.
   if (kept.failed.length && (refused || kept.observed.length)) {
-    await db.batch([['UPDATE watch SET tries = tries + 1 WHERE key IN (SELECT value FROM json_each(?))', JSON.stringify(kept.failed.map((f) => f.key))]]);
+    await db.batch([
+      [
+        'UPDATE watch SET tries = tries + 1 WHERE key IN (SELECT value FROM json_each(?))',
+        JSON.stringify(kept.failed.map((f) => f.key)),
+      ],
+    ]);
   }
   return kept;
 }
@@ -79,8 +100,13 @@ async function startOver(db: Db, passport: string, skip: readonly string[]): Pro
   if ((await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'keeper_for'"))?.v === passport) return 0;
   await db.batch([
     ['DELETE FROM watch'],
-    ['INSERT INTO watch (key, status) SELECT key, -1 FROM records WHERE owner IS NOT NULL AND seller NOT IN (SELECT value FROM json_each(?))', JSON.stringify(skip)],
-    ["INSERT INTO meta SELECT 'keeper', coalesce(max(id), '') FROM events WHERE true ON CONFLICT (k) DO UPDATE SET v = excluded.v"],
+    [
+      'INSERT INTO watch (key, status) SELECT key, -1 FROM records WHERE owner IS NOT NULL AND seller NOT IN (SELECT value FROM json_each(?))',
+      JSON.stringify(skip),
+    ],
+    [
+      "INSERT INTO meta SELECT 'keeper', coalesce(max(id), '') FROM events WHERE true ON CONFLICT (k) DO UPDATE SET v = excluded.v",
+    ],
     ["INSERT INTO meta VALUES ('keeper_for', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", passport],
   ]);
   return (await first<{ n: number }>(db, 'SELECT count(*) AS n FROM watch'))!.n;
@@ -101,13 +127,17 @@ async function watchNew(db: Db, skip: Set<string>, page: number): Promise<number
   const events = await db.all<{ id: string; key: string | null; seller: string | null; owner: string | null }>(
     `SELECT e.id, e.key, r.seller, r.owner FROM events e LEFT JOIN records r ON r.key = e.key
      WHERE e.id > ? ORDER BY e.id LIMIT ?`,
-    cursor, page,
+    cursor,
+    page,
   );
   if (events.length === 0) return 0;
   const keys = new Set(events.filter((e) => e.key && e.owner && e.seller && !skip.has(e.seller)).map((e) => e.key!));
   await db.batch([
     // A new event means the invoice changed, so failed readings start counting again.
-    ['INSERT INTO watch (key, status) SELECT value, -1 FROM json_each(?) WHERE true ON CONFLICT (key) DO UPDATE SET tries = 0', JSON.stringify([...keys])],
+    [
+      'INSERT INTO watch (key, status) SELECT value, -1 FROM json_each(?) WHERE true ON CONFLICT (key) DO UPDATE SET tries = 0',
+      JSON.stringify([...keys]),
+    ],
     ["INSERT INTO meta VALUES ('keeper', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", events.at(-1)!.id],
   ]);
   return keys.size;

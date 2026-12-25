@@ -40,5 +40,7 @@ test('the command line signs what it is given', () => {
   const key = run(['keygen', Buffer.from(seed).toString('hex')]);
   const out = run(['sign', Buffer.from(payload).toString('hex')], { PQ_SEED: key.seed });
   assert.equal(out.public_key, key.public_key);
-  assert.ok(verify(fromHex(out.public_key, PUBLIC_KEY_LEN, 'key'), payload, fromHex(out.signature, SIGNATURE_LEN, 'sig')));
+  assert.ok(
+    verify(fromHex(out.public_key, PUBLIC_KEY_LEN, 'key'), payload, fromHex(out.signature, SIGNATURE_LEN, 'sig')),
+  );
 });

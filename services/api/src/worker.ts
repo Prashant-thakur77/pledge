@@ -44,7 +44,12 @@ interface Env {
 }
 
 const d1 = ({ DB }: Env): Db => ({
-  all: async (sql, ...args) => (await DB.prepare(sql).bind(...args).all()).results as never,
+  all: async (sql, ...args) =>
+    (
+      await DB.prepare(sql)
+        .bind(...args)
+        .all()
+    ).results as never,
   batch: async (statements) => {
     await DB.batch(statements.map(([sql, ...args]) => DB.prepare(sql).bind(...args)));
   },
@@ -55,17 +60,22 @@ const edge = () => (caches as unknown as { default: Cache }).default;
 const shelf = (key: string) => `https://kept.pledge.invalid/${encodeURIComponent(key)}`;
 const kept: Context['kept'] = {
   get: async (key) => (await edge().match(shelf(key)))?.json(),
-  put: (key, body) => edge().put(shelf(key), new Response(JSON.stringify(body), {
-    headers: { 'content-type': 'application/json', 'cache-control': 'max-age=604800' },
-  })),
+  put: (key, body) =>
+    edge().put(
+      shelf(key),
+      new Response(JSON.stringify(body), {
+        headers: { 'content-type': 'application/json', 'cache-control': 'max-age=604800' },
+      }),
+    ),
 };
 
 let ready: Context | undefined;
 let sponsor: Relay | undefined;
 /** One relay for the service's own key, so that every call it pays for waits its turn for the sequence number. */
-const sponsorOf = (env: Env) => env.SPONSOR_SECRET
-  ? (sponsor ??= sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), keyOf(env.SPONSOR_SECRET)))
-  : undefined;
+const sponsorOf = (env: Env) =>
+  env.SPONSOR_SECRET
+    ? (sponsor ??= sponsorRelay(new Chain(env.RPC_URL, deployment.passphrase), keyOf(env.SPONSOR_SECRET)))
+    : undefined;
 /** Built once for every copy of the Worker. */
 function context(env: Env): Context {
   return (ready ??= {
@@ -93,7 +103,8 @@ function context(env: Env): Context {
     }),
     kept,
     allow: async (kind, visitor) =>
-      (await { relay: env.RELAY_LIMIT, demo: env.DEMO_LIMIT, read: env.READ_LIMIT }[kind].limit({ key: visitor })).success,
+      (await { relay: env.RELAY_LIMIT, demo: env.DEMO_LIMIT, read: env.READ_LIMIT }[kind].limit({ key: visitor }))
+        .success,
   });
 }
 
@@ -110,24 +121,40 @@ export default {
     if (cron === HOURLY) {
       const payer = sponsorOf(env);
       if (payer && demo) {
-        const filled = await refill(chain, payer, demo.treasury, deployment.tokens.USDC, Object.values(deployment.lenders).flat()).catch((e: unknown) => String(e));
+        const filled = await refill(
+          chain,
+          payer,
+          demo.treasury,
+          deployment.tokens.USDC,
+          Object.values(deployment.lenders).flat(),
+        ).catch((e: unknown) => String(e));
         if (filled) console.log('refill', JSON.stringify(filled));
       }
       // A run may make fifty calls to the network, so the two jobs take turns when there is something to pay.
       if (payer && demo && new Date().getUTCHours() % 2) {
-        const paid = await payOldest(db, chain, payer, demo.treasury, deployment).catch((e: unknown) => ({ paid: [], failed: [String(e)] }));
+        const paid = await payOldest(db, chain, payer, demo.treasury, deployment).catch((e: unknown) => ({
+          paid: [],
+          failed: [String(e)],
+        }));
         console.log('buyer', JSON.stringify(paid));
         if (paid.paid.length || paid.failed.length) return;
       }
-      if (payer) console.log('tidy', JSON.stringify(await tidy(db, chain, payer, deployment).catch((e: unknown) => String(e))));
+      if (payer)
+        console.log('tidy', JSON.stringify(await tidy(db, chain, payer, deployment).catch((e: unknown) => String(e))));
       return;
     }
     const failed = await markLoadTests(db, deployment.load_test_sellers)
-      .then(() => sync(db, rpc, deployment.registry, deployment.ledger, 3)).then(() => undefined, (e: unknown) => e);
+      .then(() => sync(db, rpc, deployment.registry, deployment.ledger, 3))
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
     // The passport only learns what it is shown: read the invoices that changed. Due dates pass even when the sync fails.
     const relay = sponsorOf(env);
     if (relay && deployment.passport) {
-      const kept = await keep(db, relay, deployment.passport, { skip: deployment.load_test_sellers, limit: 3 }).catch((e: unknown) => String(e));
+      const kept = await keep(db, relay, deployment.passport, { skip: deployment.load_test_sellers, limit: 3 }).catch(
+        (e: unknown) => String(e),
+      );
       console.log('keeper', JSON.stringify(kept));
     }
     if (failed) throw failed;

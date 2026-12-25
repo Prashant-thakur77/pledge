@@ -2,22 +2,49 @@
 // show itself, and nothing may throw.
 import { type Page, expect, test } from '@playwright/test';
 
-const PAGES = ['/', '/try', '/twice', '/how', '/fraud', '/market', '/build', '/seller', '/check', '/factor', '/buyer', '/explorer', '/evidence', '/withdraw'];
+const PAGES = [
+  '/',
+  '/try',
+  '/twice',
+  '/how',
+  '/fraud',
+  '/market',
+  '/build',
+  '/seller',
+  '/check',
+  '/factor',
+  '/buyer',
+  '/explorer',
+  '/evidence',
+  '/withdraw',
+];
 
 const FAULTS: Record<string, (page: Page) => Promise<unknown>> = {
-  'the browser blocks storage': (page) => page.addInitScript(() => {
-    for (const name of ['localStorage', 'sessionStorage']) {
-      Object.defineProperty(window, name, { get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } });
-    }
-  }),
-  'the browser kept something damaged': (page) => page.addInitScript(() => {
-    const read = Storage.prototype.getItem;
-    Storage.prototype.getItem = function (name: string) { return name.startsWith('pledge.') ? '{"damaged' : read.call(this, name); };
-  }),
+  'the browser blocks storage': (page) =>
+    page.addInitScript(() => {
+      for (const name of ['localStorage', 'sessionStorage']) {
+        Object.defineProperty(window, name, {
+          get() {
+            throw new DOMException('Access is denied for this document.', 'SecurityError');
+          },
+        });
+      }
+    }),
+  'the browser kept something damaged': (page) =>
+    page.addInitScript(() => {
+      const read = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (name: string) {
+        return name.startsWith('pledge.') ? '{"damaged' : read.call(this, name);
+      };
+    }),
   'the service does not answer': (page) => page.route('**/api/**', (r) => r.abort()),
-  'the service answers with an error page': (page) => page.route('**/api/**', (r) => r.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })),
+  'the service answers with an error page': (page) =>
+    page.route('**/api/**', (r) => r.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })),
   'the network does not answer': async (page) => {
-    await page.route((url) => url.origin !== new URL(process.env.SITE_URL ?? 'http://localhost:3000').origin, (r) => r.abort());
+    await page.route(
+      (url) => url.origin !== new URL(process.env.SITE_URL ?? 'http://localhost:3000').origin,
+      (r) => r.abort(),
+    );
   },
 };
 
@@ -31,7 +58,9 @@ for (const [name, cause] of Object.entries(FAULTS)) {
       await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => undefined);
       await expect.soft(page.locator('main h1').first(), path).toBeVisible({ timeout: 5000 });
       await expect.soft(page.getByText('This page broke'), path).toHaveCount(0);
-      await expect.soft(page.getByText(/Unexpected token|is not valid JSON|Failed to fetch|\[object Object\]/), path).toHaveCount(0, { timeout: 2000 });
+      await expect
+        .soft(page.getByText(/Unexpected token|is not valid JSON|Failed to fetch|\[object Object\]/), path)
+        .toHaveCount(0, { timeout: 2000 });
     }
     expect(problems).toEqual([]);
   });
@@ -41,8 +70,12 @@ const KEY = 'ab'.repeat(32);
 
 test('silence is never shown as an answer', async ({ page }) => {
   await page.route('**/api/records**', (r) => r.abort());
-  await page.route('**/api/records/**', (r) => r.fulfill({ status: 503, json: { error: 'The Stellar network did not answer.' } }));
-  await page.route('**/api/ack-requests**', (r) => r.fulfill({ status: 502, contentType: 'text/html', body: 'Bad gateway' }));
+  await page.route('**/api/records/**', (r) =>
+    r.fulfill({ status: 503, json: { error: 'The Stellar network did not answer.' } }),
+  );
+  await page.route('**/api/ack-requests**', (r) =>
+    r.fulfill({ status: 502, contentType: 'text/html', body: 'Bad gateway' }),
+  );
   // The one thing a financier must not be told by mistake.
   await page.goto('/explorer');
   await page.getByLabel('Invoice', { exact: true }).fill(KEY);
@@ -57,8 +90,18 @@ test('silence is never shown as an answer', async ({ page }) => {
 test('a "no" from the register is shown as one, and an IRN is not sent as it is', async ({ page }) => {
   const sent: string[] = [];
   // What goes to the ledger's server is base64.
-  page.on('request', (r) => sent.push(r.url(), r.postData() ?? '', ...[...(r.postData() ?? '').matchAll(/[A-Za-z0-9+/]{40,}=*/g)].map(([b]) => Buffer.from(b, 'base64').toString('hex'))));
-  await page.route('**/api/records/*', (r) => r.fulfill({ status: 404, json: { error: 'This invoice is not in the register.' } }));
+  page.on('request', (r) =>
+    sent.push(
+      r.url(),
+      r.postData() ?? '',
+      ...[...(r.postData() ?? '').matchAll(/[A-Za-z0-9+/]{40,}=*/g)].map(([b]) =>
+        Buffer.from(b, 'base64').toString('hex'),
+      ),
+    ),
+  );
+  await page.route('**/api/records/*', (r) =>
+    r.fulfill({ status: 404, json: { error: 'This invoice is not in the register.' } }),
+  );
   await page.goto('/explorer');
   await page.getByLabel('Invoice', { exact: true }).fill(KEY);
   await page.getByRole('button', { name: 'Look it up' }).click();
@@ -71,7 +114,10 @@ test('a "no" from the register is shown as one, and an IRN is not sent as it is'
 });
 
 test('the demos on the home page do not call a dead network a refusal', async ({ page }) => {
-  await page.route((url) => url.origin !== new URL(process.env.SITE_URL ?? 'http://localhost:3000').origin, (r) => r.abort());
+  await page.route(
+    (url) => url.origin !== new URL(process.env.SITE_URL ?? 'http://localhost:3000').origin,
+    (r) => r.abort(),
+  );
   await page.goto('/');
   const tamper = page.locator('section[aria-labelledby=tamper]');
   await expect(tamper.getByText('No answer', { exact: true })).toBeVisible();
@@ -105,7 +151,10 @@ test('a page that breaks says so, and the rest of the site stays', async ({ page
 test('a trial page that has nothing left to give today does not tell the visitor to press again', async ({ page }) => {
   const why = 'Your network address has had its share of test money for today. Try again tomorrow.';
   await page.route('**/api/demo/invoice', (r) => r.fulfill({ status: 422, json: { error: why } }));
-  for (const [path, button] of [['/twice', 'Get an invoice'], ['/try', 'Make and register an invoice']] as const) {
+  for (const [path, button] of [
+    ['/twice', 'Get an invoice'],
+    ['/try', 'Make and register an invoice'],
+  ] as const) {
     await page.goto(path);
     await page.getByRole('button', { name: button }).click();
     await expect(page.getByText(why)).toContainText('Until then, the recorded runs show the rest.');

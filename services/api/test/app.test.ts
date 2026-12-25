@@ -7,7 +7,15 @@ import { NoAnswer, address, invoke, readCall } from '../src/chain.ts';
 import type { Context } from '../src/context.ts';
 import { GIFTS_PER_DAY, demoInvoice, isMadeUp, testCnpj } from '../src/demo.ts';
 import { markLoadTests } from '../src/indexer.ts';
-import { type Relay, type RelayResult, channelsRelay, inTurn, refusedBy, sponsorRelay, withBackup } from '../src/relay.ts';
+import {
+  type Relay,
+  type RelayResult,
+  channelsRelay,
+  inTurn,
+  refusedBy,
+  sponsorRelay,
+  withBackup,
+} from '../src/relay.ts';
 import { openSqlite } from '../src/sqlite.ts';
 import { signedBy } from './signed.ts';
 
@@ -17,16 +25,26 @@ const OTHER = 'CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ';
 const salt = 'aa'.repeat(32);
 const someone = Keypair.random().publicKey();
 const invoiceKey = generateKeyPairSync('rsa', {
-  modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  modulusLength: 2048,
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
 }).privateKey;
 
 function setup(change: Partial<Context> = {}) {
   const sent: unknown[] = [];
   const ctx = {
     deployment: { network: 'test', registry: REGISTRY, tokens: { USDC, EURC: OTHER }, id_salt: salt, ledger: 1 },
-    db: openSqlite(), rpc: { health: async () => { throw new Error('offline'); } },
+    db: openSqlite(),
+    rpc: {
+      health: async () => {
+        throw new Error('offline');
+      },
+    },
     chain: { refusal: async () => 2, signed: async (func: unknown) => ({ func, auth: [] }) },
-    relay: async (call: unknown) => { sent.push(call); return { success: true, hash: 'h', status: 'confirmed' }; },
+    relay: async (call: unknown) => {
+      sent.push(call);
+      return { success: true, hash: 'h', status: 'confirmed' };
+    },
     demo: { binder: Keypair.random(), treasury: Keypair.random(), seller: Keypair.random(), invoiceKey },
     allow: async () => true,
     ...change,
@@ -44,7 +62,8 @@ const u32 = (n: number) => nativeToScVal(n, { type: 'u32' });
 describe('relay', () => {
   const policy = { registry: REGISTRY, tokens: [USDC], accountWasm: 'ff'.repeat(32) };
   it('pays only for the registry, its tokens and passkey accounts', () => {
-    const check = (contract: string, fn: string) => refusedBy(policy, { func: invoke(contract, fn), auth: [signedBy(someone, invoke(contract, fn))] });
+    const check = (contract: string, fn: string) =>
+      refusedBy(policy, { func: invoke(contract, fn), auth: [signedBy(someone, invoke(contract, fn))] });
     expect(check(REGISTRY, 'pledge')).toBeUndefined();
     // For a financier who pays the seller by bank.
     expect(check(REGISTRY, 'lock')).toBeUndefined();
@@ -59,12 +78,23 @@ describe('relay', () => {
   });
   it('pays from its own key when the outside relayer is down, but never retries a refusal', async () => {
     const tried: string[] = [];
-    const answer = (name: string, result: RelayResult): Relay => async () => { tried.push(name); return result; };
+    const answer =
+      (name: string, result: RelayResult): Relay =>
+      async () => {
+        tried.push(name);
+        return result;
+      };
     const call = { func: invoke(REGISTRY, 'pledge'), auth: [] };
     const ok: RelayResult = { success: true, hash: 'b', status: 'confirmed' };
-    const down = withBackup(answer('channels', { success: false, error: 'relayer answered 502 ""' }), answer('own', ok));
+    const down = withBackup(
+      answer('channels', { success: false, error: 'relayer answered 502 ""' }),
+      answer('own', ok),
+    );
     expect(await down(call)).toEqual(ok);
-    const refused = withBackup(answer('channels', { success: false, error: 'Another financier', code: 3 }), answer('own', ok));
+    const refused = withBackup(
+      answer('channels', { success: false, error: 'Another financier', code: 3 }),
+      answer('own', ok),
+    );
     expect(await refused(call)).toMatchObject({ success: false, code: 3 });
     expect(tried).toEqual(['channels', 'own', 'channels']);
   });
@@ -99,21 +129,39 @@ describe('relay', () => {
   });
   it('knows an approval that was used before, and does not call it a failure of the call', async () => {
     const used = 'HostError: Error(Auth, ExistingValue)\n\nEvent log: nonce already exists for address';
-    const chain = { build: () => ({}), server: { getAccount: async () => ({}), prepareTransaction: async () => { throw new Error(used); } } };
+    const chain = {
+      build: () => ({}),
+      server: {
+        getAccount: async () => ({}),
+        prepareTransaction: async () => {
+          throw new Error(used);
+        },
+      },
+    };
     const own = sponsorRelay(chain as never, Keypair.random());
-    const late = withBackup(async () => { throw new Error('The operation was aborted due to timeout'); }, own);
-    expect(await late({ func: invoke(USDC, 'transfer'), auth: [] })).toMatchObject({ success: false, earlier: true, refused: true, error: expect.stringContaining('most likely went through') });
+    const late = withBackup(async () => {
+      throw new Error('The operation was aborted due to timeout');
+    }, own);
+    expect(await late({ func: invoke(USDC, 'transfer'), auth: [] })).toMatchObject({
+      success: false,
+      earlier: true,
+      refused: true,
+      error: expect.stringContaining('most likely went through'),
+    });
   });
   it('never acts as its own account', () => {
     const func = invoke(USDC, 'transfer');
-    const auth = [new xdr.SorobanAuthorizationEntry({
-      credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-      rootInvocation: new xdr.SorobanAuthorizedInvocation({
-        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
-          (func as { invokeContract: xdr.InvokeContractArgs }).invokeContract),
-        subInvocations: [],
+    const auth = [
+      new xdr.SorobanAuthorizationEntry({
+        credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+        rootInvocation: new xdr.SorobanAuthorizedInvocation({
+          function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+            (func as { invokeContract: xdr.InvokeContractArgs }).invokeContract,
+          ),
+          subInvocations: [],
+        }),
       }),
-    })];
+    ];
     expect(refusedBy(policy, { func, auth })).toMatch(/account/);
   });
   it('answers bad input and refused calls without sending them', async () => {
@@ -121,7 +169,14 @@ describe('relay', () => {
     expect((await post('/api/relay', { func: 'AAAA', auth: [] })).status).toBe(400);
     expect((await post('/api/relay', { func: b64(invoke(OTHER, 'steal')), auth: [] })).status).toBe(403);
     expect(sent).toHaveLength(0);
-    expect((await post('/api/relay', { func: b64(invoke(REGISTRY, 'pay')), auth: [signedBy(someone, invoke(REGISTRY, 'pay')).toXdr('base64')] })).body).toMatchObject({ success: true, hash: 'h' });
+    expect(
+      (
+        await post('/api/relay', {
+          func: b64(invoke(REGISTRY, 'pay')),
+          auth: [signedBy(someone, invoke(REGISTRY, 'pay')).toXdr('base64')],
+        })
+      ).body,
+    ).toMatchObject({ success: true, hash: 'h' });
   });
   it('pays for the vault, the notes factory, the cover pool and the example lending apps, and for notes only by their code, but not for passport readings', async () => {
     const PASSPORT = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
@@ -132,17 +187,45 @@ describe('relay', () => {
     const IMPOSTOR = 'CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG';
     const APP = 'CCUTBNFYXHPOXATA35FSUDET66BQZ26PBX6Y2PQEL6EFF7Q32TUG7AZA';
     const noteWasm = 'ab'.repeat(32);
-    const instance = (hex: string) => ({ val: { type: 'contractData', contractData: { val: { type: 'scvContractInstance', instance: {
-      executable: { type: 'contractExecutableWasm', wasmHash: { value: Buffer.from(hex, 'hex') } } } } } } });
+    const instance = (hex: string) => ({
+      val: {
+        type: 'contractData',
+        contractData: {
+          val: {
+            type: 'scvContractInstance',
+            instance: {
+              executable: { type: 'contractExecutableWasm', wasmHash: { value: Buffer.from(hex, 'hex') } },
+            },
+          },
+        },
+      },
+    });
     const { post, sent } = setup({
-      deployment: { network: 'test', registry: REGISTRY, tokens: { USDC, EURC: OTHER }, id_salt: salt, ledger: 1, vault: VAULT, notes: NOTES, note_wasm_hash: noteWasm, passport: PASSPORT, cover: COVER,
-        lenders: { alone: [APP, APP], shared: [APP, APP] } },
+      deployment: {
+        network: 'test',
+        registry: REGISTRY,
+        tokens: { USDC, EURC: OTHER },
+        id_salt: salt,
+        ledger: 1,
+        vault: VAULT,
+        notes: NOTES,
+        note_wasm_hash: noteWasm,
+        passport: PASSPORT,
+        cover: COVER,
+        lenders: { alone: [APP, APP], shared: [APP, APP] },
+      },
       chain: {
         server: { getContractData: async (id: string) => instance(id === NOTE ? noteWasm : 'cd'.repeat(32)) },
         read: async (func: xdr.HostFunction) => (readCall(func)!.fn === 'note_of' ? NOTE : new Uint8Array(32)),
       },
     } as unknown as Partial<Context>);
-    const status = async (contract: string, fn: string) => (await post('/api/relay', { func: b64(invoke(contract, fn)), auth: [signedBy(someone, invoke(contract, fn)).toXdr('base64')] })).status;
+    const status = async (contract: string, fn: string) =>
+      (
+        await post('/api/relay', {
+          func: b64(invoke(contract, fn)),
+          auth: [signedBy(someone, invoke(contract, fn)).toXdr('base64')],
+        })
+      ).status;
     expect(await status(VAULT, 'deposit')).toBe(200);
     expect(await status(VAULT, 'finance')).toBe(200);
     expect(await status(NOTES, 'issue')).toBe(200);
@@ -163,20 +246,49 @@ describe('relay', () => {
   it('stops visitors who ask too often', async () => {
     const { app, post } = setup({ allow: async () => false });
     expect((await post('/api/relay', {})).status).toBe(429);
-    for (const path of ['records', `records/${'a'.repeat(64)}`, 'stats', 'blocked', 'passport', 'ack-requests', `seller/${someone}/exposure`]) {
+    for (const path of [
+      'records',
+      `records/${'a'.repeat(64)}`,
+      'stats',
+      'blocked',
+      'passport',
+      'ack-requests',
+      `seller/${someone}/exposure`,
+    ]) {
       expect((await app.request(`/api/${path}`)).status, path).toBe(429);
     }
   });
-  it('never gives a token\'s refusal the registry\'s words', async () => {
+  it("never gives a token's refusal the registry's words", async () => {
     const refusedWith = async (contract: string, fn: string, code: number) => {
       const down = channelsRelay('https://relayer.invalid', 'key');
-      vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ success: false, error: `HostError: Error(Contract, #${code})` }), { status: 400 }));
-      try { return await down({ func: invoke(contract, fn), auth: [] }); } finally { vi.unstubAllGlobals(); }
+      vi.stubGlobal(
+        'fetch',
+        async () =>
+          new Response(JSON.stringify({ success: false, error: `HostError: Error(Contract, #${code})` }), {
+            status: 400,
+          }),
+      );
+      try {
+        return await down({ func: invoke(contract, fn), auth: [] });
+      } finally {
+        vi.unstubAllGlobals();
+      }
     };
-    expect(await refusedWith(REGISTRY, 'pledge', 2)).toMatchObject({ code: 2, error: 'Another financier already owns this invoice.' });
+    expect(await refusedWith(REGISTRY, 'pledge', 2)).toMatchObject({
+      code: 2,
+      error: 'Another financier already owns this invoice.',
+    });
     // Error 10 is NotOwner in the registry and "not enough money" in a token.
-    expect(await refusedWith(REGISTRY, 'pay', 10)).toEqual({ success: false, refused: true, error: 'The contract refused this call with its error 10.' });
-    expect(await refusedWith(OTHER, 'deposit', 4)).toEqual({ success: false, refused: true, error: 'The contract refused this call with its error 4.' });
+    expect(await refusedWith(REGISTRY, 'pay', 10)).toEqual({
+      success: false,
+      refused: true,
+      error: 'The contract refused this call with its error 10.',
+    });
+    expect(await refusedWith(OTHER, 'deposit', 4)).toEqual({
+      success: false,
+      refused: true,
+      error: 'The contract refused this call with its error 4.',
+    });
   });
 });
 
@@ -192,7 +304,9 @@ describe('index', () => {
 describe('the free check', () => {
   it('tells an invoice that nobody registered from one that is taken', async () => {
     const at = async (status?: Status) => {
-      const { app } = setup({ chain: { read: async () => (status === undefined ? null : { status }) } } as unknown as Partial<Context>);
+      const { app } = setup({
+        chain: { read: async () => (status === undefined ? null : { status }) },
+      } as unknown as Partial<Context>);
       return (await app.request(`/api/check/${'a'.repeat(64)}`)).json();
     };
     expect(await at()).toEqual({ key: 'a'.repeat(64), status: 'not_registered', free: false });
@@ -200,7 +314,8 @@ describe('the free check', () => {
     expect(await at(Status.Pledged)).toMatchObject({ status: 'taken', free: false });
     expect(await at(Status.PartiallyPaid)).toMatchObject({ status: 'taken', free: false });
     expect(await at(Status.Disputed)).toMatchObject({ status: 'disputed', free: false });
-    for (const over of [Status.Paid, Status.Released, Status.Cancelled]) expect(await at(over)).toMatchObject({ status: 'closed', free: false });
+    for (const over of [Status.Paid, Status.Released, Status.Cancelled])
+      expect(await at(over)).toMatchObject({ status: 'closed', free: false });
   });
 });
 
@@ -208,8 +323,13 @@ describe('blocked attempts', () => {
   const func = b64(invoke(REGISTRY, 'pledge', address(someone), xdr.ScVal.scvBytes(Buffer.alloc(32, 7))));
   it('logs a call once, after reproducing the refusal', async () => {
     const { app, post, ctx } = setup();
-    await ctx.db.batch([[`INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, token, advance, owed, paid,
-      external, registered_at, last_event, due) VALUES (?, 'S', 3, 0, '1', 'INR', 1, 2, 0, 'U', '8', '10', '0', 0, '2026-12-24T10:00:00Z', '1', 1)`, '07'.repeat(32)]]);
+    await ctx.db.batch([
+      [
+        `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, token, advance, owed, paid,
+      external, registered_at, last_event, due) VALUES (?, 'S', 3, 0, '1', 'INR', 1, 2, 0, 'U', '8', '10', '0', 0, '2026-12-24T10:00:00Z', '1', 1)`,
+        '07'.repeat(32),
+      ],
+    ]);
     expect((await post('/api/blocked', { func })).body).toMatchObject({ blocked: true, name: 'AlreadyPledged' });
     await post('/api/blocked', { func });
     const { blocked } = (await (await app.request('/api/blocked')).json()) as { blocked: object[] };
@@ -218,8 +338,13 @@ describe('blocked attempts', () => {
   });
   it('gives the reason even when it cannot be logged', async () => {
     const { post, ctx } = setup();
-    ctx.db.batch = async () => { throw new Error('D1_ERROR: daily row write limit'); };
-    expect(await post('/api/blocked', { func })).toMatchObject({ status: 200, body: { blocked: true, name: 'AlreadyPledged' } });
+    ctx.db.batch = async () => {
+      throw new Error('D1_ERROR: daily row write limit');
+    };
+    expect(await post('/api/blocked', { func })).toMatchObject({
+      status: 200,
+      body: { blocked: true, name: 'AlreadyPledged' },
+    });
   });
   it('ignores calls that would succeed', async () => {
     const { post, ctx } = setup();
@@ -234,7 +359,11 @@ describe('demo helpers', () => {
     const { post, ctx } = setup();
     (ctx as { friendbot: string }).friendbot = 'https://friendbot.test';
     const asked: string[] = [];
-    const answers = [new Error('network changed'), new Response('busy', { status: 502 }), new Response('{}', { status: 200 })];
+    const answers = [
+      new Error('network changed'),
+      new Response('busy', { status: 502 }),
+      new Response('{}', { status: 200 }),
+    ];
     const real = globalThis.fetch;
     globalThis.fetch = (async (url: string) => {
       asked.push(String(url));
@@ -256,7 +385,10 @@ describe('demo helpers', () => {
     const india = demoInvoice('IN', 897.62, invoiceKey);
     expect(parseIndiaQr(india.document)).toMatchObject({ face: 89762n, sellerGstin: india.identifier, issuer: 'TEST' });
     expect(isMadeUp(Jurisdiction.India, india.identifier)).toBe(true);
-    const [one, two] = [india.document, india.twin!].map(parseIndiaQr) as [ReturnType<typeof parseIndiaQr>, ReturnType<typeof parseIndiaQr>];
+    const [one, two] = [india.document, india.twin!].map(parseIndiaQr) as [
+      ReturnType<typeof parseIndiaQr>,
+      ReturnType<typeof parseIndiaQr>,
+    ];
     expect([two.sellerGstin, two.buyerGstin, two.face]).toEqual([one.sellerGstin, one.buyerGstin, one.face]);
     expect(two.documentNumber).not.toBe(one.documentNumber);
     for (let i = 0; i < 200; i++) expect(isMadeUp(Jurisdiction.Brazil, testCnpj())).toBe(true);
@@ -269,8 +401,12 @@ describe('demo helpers', () => {
     expect(isMadeUp(Jurisdiction.India, '29AABCT1332L000')).toBe(false);
     const { post, sent } = setup();
     const func = b64(invoke(REGISTRY, 'bind', address(someone), u32(0), xdr.ScVal.scvBytes(Buffer.alloc(32))));
-    expect((await post('/api/demo/bind', { func, auth: [], identifier: '29AABCT1332L000' })).body.error).toMatch(/made-up/);
-    expect((await post('/api/demo/bind', { func, auth: [], identifier: '00ABCDE1234T1ZT' })).body.error).toMatch(/match/);
+    expect((await post('/api/demo/bind', { func, auth: [], identifier: '29AABCT1332L000' })).body.error).toMatch(
+      /made-up/,
+    );
+    expect((await post('/api/demo/bind', { func, auth: [], identifier: '00ABCDE1234T1ZT' })).body.error).toMatch(
+      /match/,
+    );
     const hash = Buffer.from(identifierHash(fromHex(salt), '00ABCDE1234T1ZT'));
     const good = b64(invoke(REGISTRY, 'bind', address(someone), u32(0), xdr.ScVal.scvBytes(hash)));
     expect((await post('/api/demo/bind', { func: good, auth: [], identifier: '00ABCDE1234T1ZT' })).status).toBe(200);
@@ -286,18 +422,26 @@ describe('demo helpers', () => {
   it('fund an empty account, and only an empty one, while the database takes no writes', async () => {
     const held = 20_000_0000000n;
     const { post, ctx, sent } = setup();
-    ctx.db.batch = async () => { throw new Error('D1_ERROR: daily row write limit'); };
-    ctx.chain.read = (async (f: xdr.HostFunction) => (scValToNative(readCall(f)!.args[0]!) === someone ? 0n : held)) as never;
+    ctx.db.batch = async () => {
+      throw new Error('D1_ERROR: daily row write limit');
+    };
+    ctx.chain.read = (async (f: xdr.HostFunction) =>
+      scValToNative(readCall(f)!.args[0]!) === someone ? 0n : held) as never;
     expect((await post('/api/demo/fund', { account: someone })).status).toBe(200);
-    ctx.chain.read = (async (f: xdr.HostFunction) => (scValToNative(readCall(f)!.args[0]!) === someone ? 1n : held)) as never;
+    ctx.chain.read = (async (f: xdr.HostFunction) =>
+      scValToNative(readCall(f)!.args[0]!) === someone ? 1n : held) as never;
     expect((await post('/api/demo/fund', { account: someone })).status).toBe(422);
     expect(sent).toHaveLength(1);
   });
   it('counts a gift that the first relayer paid without saying so', async () => {
-    const { post, ctx } = setup({ relay: async () => ({ success: false, error: 'used', refused: true, earlier: true }) });
+    const { post, ctx } = setup({
+      relay: async () => ({ success: false, error: 'used', refused: true, earlier: true }),
+    });
     expect((await post('/api/demo/fund', { account: someone })).body).toMatchObject({ success: true });
     expect(await ctx.db.all('SELECT account FROM faucet')).toEqual([{ account: someone }]);
-    expect((await post('/api/demo/fund', { account: someone })).body).toMatchObject({ error: 'Each account gets test money once. Use another account to go on.' });
+    expect((await post('/api/demo/fund', { account: someone })).body).toMatchObject({
+      error: 'Each account gets test money once. Use another account to go on.',
+    });
   });
   it('let an account try again when funding failed', async () => {
     const { post, ctx } = setup({ relay: async () => ({ success: false, error: 'busy' }) });
@@ -318,10 +462,13 @@ describe('demo seller', () => {
     expect((await post('/api/demo/offer', { soon: true })).body).toMatchObject({ mock: true, success: true });
     expect((await post('/api/demo/offer', { only: someone })).body).toMatchObject({ mock: true, success: true });
     expect((await post('/api/demo/offer', { only: 'me' })).status).toBe(400);
-    const financier = (i: number) => (scValToNative(readCall((sent[i] as { func: xdr.HostFunction }).func)!.args[2]!) as { financier: unknown }).financier;
+    const financier = (i: number) =>
+      (scValToNative(readCall((sent[i] as { func: xdr.HostFunction }).func)!.args[2]!) as { financier: unknown })
+        .financier;
     expect([financier(1), financier(5)]).toEqual([null, someone]);
     // Each offer is two calls: register, then ask.
-    const due = (i: number) => Number(scValToNative(readCall((sent[i] as { func: xdr.HostFunction }).func)!.args[2]!)) - now;
+    const due = (i: number) =>
+      Number(scValToNative(readCall((sent[i] as { func: xdr.HostFunction }).func)!.args[2]!)) - now;
     expect(due(0)).toBeGreaterThan(59 * 86_400);
     expect(due(2)).toBeGreaterThan(170);
     expect(due(2)).toBeLessThan(200);
@@ -333,7 +480,10 @@ describe('reading', () => {
     const { app, ctx } = setup();
     const limits: unknown[] = [];
     const all = ctx.db.all;
-    ctx.db.all = (sql, ...args) => { if (/FROM records .*LIMIT/.test(sql)) limits.push(args.at(-1)); return all(sql, ...args); };
+    ctx.db.all = (sql, ...args) => {
+      if (/FROM records .*LIMIT/.test(sql)) limits.push(args.at(-1));
+      return all(sql, ...args);
+    };
     for (const limit of ['-1', '0', '2.7', '1e9', 'x', '']) await app.request(`/api/records?limit=${limit}`);
     // The last two ask for the same list as the second, which is still good.
     expect(limits).toEqual([1, 25, 2, 100]);
@@ -345,7 +495,9 @@ describe('reading', () => {
     expect((await app.request('/api/nothing')).status).toBe(404);
   });
   it('never takes silence for a no', async () => {
-    const read = async () => { throw new NoAnswer('offline'); };
+    const read = async () => {
+      throw new NoAnswer('offline');
+    };
     const { app, ctx } = setup({ chain: { read } } as unknown as Partial<Context>);
     ctx.deployment.passport = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
     const key = 'ab'.repeat(32);
@@ -355,7 +507,11 @@ describe('reading', () => {
     for (const path of paths) expect((await app.request(path)).status, path).toBe(503);
     await ctx.db.all(
       `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, owner, advance, owed, paid, external, registered_at, last_event, buyer_ref)
-       VALUES (?, ?, 3, 0, '1', 'INR', 1, 1, 0, 'F', '0', '0', '0', 0, 'x', '', ?) RETURNING key`, key, someone, 'cd'.repeat(32));
+       VALUES (?, ?, 3, 0, '1', 'INR', 1, 1, 0, 'F', '0', '0', '0', 0, 'x', '', ?) RETURNING key`,
+      key,
+      someone,
+      'cd'.repeat(32),
+    );
     const r = await app.request(`/api/records/${key}/standing`);
     expect([r.status, await r.json()]).toEqual([503, { error: expect.stringContaining('did not answer') }]);
     errors.mockRestore();
@@ -368,7 +524,7 @@ describe('reading', () => {
     const nowhere = setup({ chain: { read: async () => null } } as unknown as Partial<Context>);
     expect((await nowhere.app.request(`/api/records/${'1'.repeat(64)}`)).status).toBe(404);
   });
-  it('reads the payment record of an invoice\'s buyer and seller, and what cover would cost', async () => {
+  it("reads the payment record of an invoice's buyer and seller, and what cover would cost", async () => {
     const PASSPORT = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
     const COVER = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';
     const asked: string[] = [];
@@ -377,7 +533,8 @@ describe('reading', () => {
       const call = readCall(func)!;
       const subject = call.fn === 'history' ? String(scValToNative(call.args[0]!)[0]) : '';
       asked.push(`${call.contract === PASSPORT ? 'passport' : 'cover'}.${call.fn}${subject && `(${subject})`}`);
-      if (call.fn === 'history') return { financed: subject === 'Buyer' ? 2 : 5, paid_by_due: 1, first: 1_800_000_000n };
+      if (call.fn === 'history')
+        return { financed: subject === 'Buyer' ? 2 : 5, paid_by_due: 1, first: 1_800_000_000n };
       if (call.fn === 'names_buyer') return true;
       if (call.fn === 'seen') return { first: 1_799_000_000n, overdue: false, disputed: false, done: false };
       if (call.fn === 'quote' && late) throw new Error('HostError: Error(Contract, #24)');
@@ -392,18 +549,38 @@ describe('reading', () => {
     expect((await app.request(`/api/records/${key}/standing`)).status).toBe(404);
     await ctx.db.all(
       `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, owner, advance, owed, paid, external, registered_at, last_event, buyer_ref)
-       VALUES (?, ?, 3, 0, '1', 'INR', 1, 1, 0, 'F', '0', '0', '0', 0, 'x', '', ?) RETURNING key`, key, someone, 'cd'.repeat(32));
+       VALUES (?, ?, 3, 0, '1', 'INR', 1, 1, 0, 'F', '0', '0', '0', 0, 'x', '', ?) RETURNING key`,
+      key,
+      someone,
+      'cd'.repeat(32),
+    );
     const r = await app.request(`/api/records/${key}/standing`);
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({
-      passport: PASSPORT, cover: COVER,
-      buyer: { financed: 2, paid_by_due: 1, first: '1800000000' }, seller: { financed: 5, paid_by_due: 1, first: '1800000000' },
-      buyer_named: true, seen: { first: '1799000000', overdue: false, disputed: false, done: false },
-      held: null, quote: { covered: '8990000', premium: '224750', rate_bps: 250 }, refused: null, kept: null,
+      passport: PASSPORT,
+      cover: COVER,
+      buyer: { financed: 2, paid_by_due: 1, first: '1800000000' },
+      seller: { financed: 5, paid_by_due: 1, first: '1800000000' },
+      buyer_named: true,
+      seen: { first: '1799000000', overdue: false, disputed: false, done: false },
+      held: null,
+      quote: { covered: '8990000', premium: '224750', rate_bps: 250 },
+      refused: null,
+      kept: null,
     });
-    expect(asked.sort()).toEqual(['cover.cover', 'cover.quote', 'passport.history(Buyer)', 'passport.history(Seller)', 'passport.names_buyer', 'passport.seen']);
+    expect(asked.sort()).toEqual([
+      'cover.cover',
+      'cover.quote',
+      'passport.history(Buyer)',
+      'passport.history(Seller)',
+      'passport.names_buyer',
+      'passport.seen',
+    ]);
     late = true;
-    expect(await (await app.request(`/api/records/${key}/standing`)).json()).toMatchObject({ quote: null, refused: 24 });
+    expect(await (await app.request(`/api/records/${key}/standing`)).json()).toMatchObject({
+      quote: null,
+      refused: 24,
+    });
   });
   it('says how many financed invoices the passport has read', async () => {
     const { app, ctx } = setup();
@@ -415,8 +592,13 @@ describe('reading', () => {
       ["INSERT INTO watch (key, status, at, tx) VALUES ('c', 1, '2026-12-20T21:40:00Z', 'h2')"],
     ]);
     expect(await (await app.request('/api/passport')).json()).toEqual({
-      passport: ctx.deployment.passport, watched: 3, read: 2,
-      latest: [{ key: 'c', at: '2026-12-20T21:40:00Z', tx: 'h2' }, { key: 'b', at: '2026-12-20T21:30:00Z', tx: 'h1' }],
+      passport: ctx.deployment.passport,
+      watched: 3,
+      read: 2,
+      latest: [
+        { key: 'c', at: '2026-12-20T21:40:00Z', tx: 'h2' },
+        { key: 'b', at: '2026-12-20T21:30:00Z', tx: 'h1' },
+      ],
     });
   });
   it('reads the payment record of an account, as a seller and as a buyer, or of a hashed tax number', async () => {
@@ -430,27 +612,48 @@ describe('reading', () => {
     const { app, ctx } = setup({ chain: { read } } as unknown as Partial<Context>);
     ctx.deployment.passport = 'CCGHB54OUN2VCYJP4FCJL2TNUER7DBVDNGPSXUT2TDKFO37FDEHV4M7W';
     await ctx.db.batch([['INSERT INTO bindings VALUES (?, ?, ?)', 'ee'.repeat(32), someone, 'x']]);
-    const body = await (await app.request(`/api/passport/of/${someone}`)).json() as { seller: object; buyer: { ref: string; via: string; history: object }[] };
+    const body = (await (await app.request(`/api/passport/of/${someone}`)).json()) as {
+      seller: object;
+      buyer: { ref: string; via: string; history: object }[];
+    };
     expect(body.seller).toEqual({ financed: 3, paid_by_due: 1, first: '5' });
     expect(body.buyer.map((b) => b.via)).toEqual(['account', 'tax number']);
-    expect(body.buyer[1]).toEqual({ ref: 'ee'.repeat(32), via: 'tax number', history: { financed: 1, paid_by_due: 1, first: '5' } });
+    expect(body.buyer[1]).toEqual({
+      ref: 'ee'.repeat(32),
+      via: 'tax number',
+      history: { financed: 1, paid_by_due: 1, first: '5' },
+    });
     expect(asked).toContain(`Seller:${someone}`);
     expect(asked).toContain(`Buyer:${'ee'.repeat(32)}`);
-    const ref = await (await app.request(`/api/passport/of/${'AB'.repeat(32)}`)).json() as { buyer: { ref: string }[] };
+    const ref = (await (await app.request(`/api/passport/of/${'AB'.repeat(32)}`)).json()) as {
+      buyer: { ref: string }[];
+    };
     expect(ref.buyer[0]!.ref).toBe('ab'.repeat(32));
     expect((await app.request('/api/passport/of/nobody')).status).toBe(400);
   });
   it('tells visitors from load tests', async () => {
     const { app, ctx } = setup();
     ctx.deployment.load_test_sellers = ['LOAD'];
-    const add = (key: string, seller: string, test: number) => ctx.db.all(
-      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event)
-       VALUES (?, ?, 3, 0, '1', 'INR', ?, 0, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '') RETURNING key`, key, seller, test);
+    const add = (key: string, seller: string, test: number) =>
+      ctx.db.all(
+        `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event)
+       VALUES (?, ?, 3, 0, '1', 'INR', ?, 0, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '') RETURNING key`,
+        key,
+        seller,
+        test,
+      );
     await add('a', 'LOAD', 1);
     await add('b', someone, 0);
     await markLoadTests(ctx.db, ['LOAD']);
-    expect(await (await app.request('/api/stats')).json()).toMatchObject({ invoices: 2, from_load_tests: 1, signed_by_a_government: ['b'] });
-    const keys = async (query: string) => ((await (await app.request(`/api/records?${query}`)).json()) as { records: { key: string }[] }).records.map((r) => r.key);
+    expect(await (await app.request('/api/stats')).json()).toMatchObject({
+      invoices: 2,
+      from_load_tests: 1,
+      signed_by_a_government: ['b'],
+    });
+    const keys = async (query: string) =>
+      ((await (await app.request(`/api/records?${query}`)).json()) as { records: { key: string }[] }).records.map(
+        (r) => r.key,
+      );
     expect(await keys('offered=1&visitors=1')).toEqual(['b']);
     expect((await keys('offered=1')).sort()).toEqual(['a', 'b']);
   });
@@ -458,12 +661,20 @@ describe('reading', () => {
     const { app, ctx } = setup();
     const scans: string[] = [];
     const all = ctx.db.all;
-    ctx.db.all = (sql, ...args) => { if (/FROM records/.test(sql)) scans.push(sql); return all(sql, ...args); };
-    const add = (key: string) => all(
-      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event)
-       VALUES (?, 'S', 3, 0, '1', 'INR', 1, 1, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '') RETURNING key`, key);
-    const stats = async (on = app) => ((await (await on.request('/api/stats')).json()) as { invoices: number }).invoices;
-    const list = async () => ((await (await app.request('/api/records?offered=1')).json()) as { records: unknown[] }).records.length;
+    ctx.db.all = (sql, ...args) => {
+      if (/FROM records/.test(sql)) scans.push(sql);
+      return all(sql, ...args);
+    };
+    const add = (key: string) =>
+      all(
+        `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event)
+       VALUES (?, 'S', 3, 0, '1', 'INR', 1, 1, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '') RETURNING key`,
+        key,
+      );
+    const stats = async (on = app) =>
+      ((await (await on.request('/api/stats')).json()) as { invoices: number }).invoices;
+    const list = async () =>
+      ((await (await app.request('/api/records?offered=1')).json()) as { records: unknown[] }).records.length;
     await add('a');
     expect([await stats(), await list()]).toEqual([1, 1]);
     const first = scans.length;
@@ -483,12 +694,19 @@ describe('reading', () => {
   });
   it('serves the last answers it gave when the database fails', async () => {
     const shelf = new Map<string, unknown>();
-    const kept = { get: async (k: string) => shelf.get(k), put: async (k: string, body: unknown) => { shelf.set(k, body); } };
+    const kept = {
+      get: async (k: string) => shelf.get(k),
+      put: async (k: string, body: unknown) => {
+        shelf.set(k, body);
+      },
+    };
     const { app, ctx } = setup({ kept } as unknown as Partial<Context>);
     const stats = await (await app.request('/api/stats')).json();
     const list = await (await app.request('/api/records?offered=1')).json();
     await new Promise((done) => setTimeout(done, 0));
-    ctx.db.all = async () => { throw new Error('D1_ERROR: daily read limit exceeded'); };
+    ctx.db.all = async () => {
+      throw new Error('D1_ERROR: daily read limit exceeded');
+    };
     // A new copy of the service has nothing in memory, as after a restart.
     const again = createApp(() => ctx);
     const s = await again.request('/api/stats');
@@ -499,9 +717,16 @@ describe('reading', () => {
   });
   it('points out invoices that may stand for the same sale', async () => {
     const { app, ctx } = setup();
-    const add = (key: string, face: string, level: number, buyer: string, issued: number) => ctx.db.all(
-      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event, buyer_ref, issued)
-       VALUES (?, 'S', ?, 0, ?, 'INR', 1, 0, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '', ?, ?) RETURNING key`, key.repeat(64), level, face, buyer, issued);
+    const add = (key: string, face: string, level: number, buyer: string, issued: number) =>
+      ctx.db.all(
+        `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event, buyer_ref, issued)
+       VALUES (?, 'S', ?, 0, ?, 'INR', 1, 0, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '', ?, ?) RETURNING key`,
+        key.repeat(64),
+        level,
+        face,
+        buyer,
+        issued,
+      );
     const noon = Date.parse('2026-12-10T06:30:00Z') / 1000;
     await add('a', '500', 3, 'B', noon);
     await add('b', '500', 3, 'B', noon + 3600);
@@ -509,15 +734,29 @@ describe('reading', () => {
     await add('d', '500', 3, 'B', noon + 86_400); // the next day
     await add('e', '501', 3, 'B', noon);
     await add('f', '500', 3, 'C', noon); // another buyer
-    const { similar } = (await (await app.request(`/api/records/${'a'.repeat(64)}`)).json()) as { similar: { key: string; why: string }[] };
-    expect(similar.map((s) => [s.key[0], s.why]).sort()).toEqual([['b', 'same_buyer_and_day'], ['c', 'other_proof']]);
+    const { similar } = (await (await app.request(`/api/records/${'a'.repeat(64)}`)).json()) as {
+      similar: { key: string; why: string }[];
+    };
+    expect(similar.map((s) => [s.key[0], s.why]).sort()).toEqual([
+      ['b', 'same_buyer_and_day'],
+      ['c', 'other_proof'],
+    ]);
   });
-  it('keeps a seller\'s request for the buyer it names', async () => {
+  it("keeps a seller's request for the buyer it names", async () => {
     const { app, post } = setup();
-    const claim = { buyer: someone, seller: REGISTRY, invoice_ref: 'ab'.repeat(32), face: '1000', currency: 'USD', due: 1_800_000_000 };
+    const claim = {
+      buyer: someone,
+      seller: REGISTRY,
+      invoice_ref: 'ab'.repeat(32),
+      face: '1000',
+      currency: 'USD',
+      due: 1_800_000_000,
+    };
     expect((await post('/api/ack-requests', { ...claim, face: '-1' })).status).toBe(400);
     expect((await post('/api/ack-requests', claim)).status).toBe(200);
-    const { requests } = (await (await app.request(`/api/ack-requests?buyer=${someone}`)).json()) as { requests: object[] };
+    const { requests } = (await (await app.request(`/api/ack-requests?buyer=${someone}`)).json()) as {
+      requests: object[];
+    };
     expect(requests).toMatchObject([{ seller: REGISTRY, claim: { face: '1000', currency: 'USD' } }]);
   });
 });
@@ -525,7 +764,11 @@ describe('reading', () => {
 describe('status', () => {
   const COVER = 'CA2RTGJ4OCILALUAE65CJXN7Y7BWLSAO4M2URZAIUSA5JVML4KFP25FG';
   it('reports the treasury and the pools from the contracts, and leaves out what it cannot read', async () => {
-    const answers: { [fn: string]: bigint } = { balance: 4_000_0000000n, total_assets: 468_0000000n, reserved: 5_0000000n };
+    const answers: { [fn: string]: bigint } = {
+      balance: 4_000_0000000n,
+      total_assets: 468_0000000n,
+      reserved: 5_0000000n,
+    };
     const read = async (func: xdr.HostFunction) => {
       const call = readCall(func)!;
       if (call.contract !== USDC && call.contract !== COVER) throw new Error('not deployed');
@@ -536,8 +779,13 @@ describe('status', () => {
     await ctx.db.batch([["INSERT INTO faucet VALUES ('G1', ?, 'h')", new Date().toISOString()]]);
     const body = await (await app.request('/api/status')).json();
     expect(body).toMatchObject({
-      treasury_usdc: '40000000000', gift_usdc: '250000000', gifts_today: 1, gifts_per_day: GIFTS_PER_DAY,
-      cover_assets: '4680000000', cover_reserved: '50000000', vault_assets: null,
+      treasury_usdc: '40000000000',
+      gift_usdc: '250000000',
+      gifts_today: 1,
+      gifts_per_day: GIFTS_PER_DAY,
+      cover_assets: '4680000000',
+      cover_reserved: '50000000',
+      vault_assets: null,
     });
   });
 });

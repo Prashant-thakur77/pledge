@@ -28,10 +28,28 @@ export const isHeld = (r: Row) => r.status === Status.Pledged || r.status === St
 
 /** The exchange rate behind a debt: units of the invoice's currency for one USDC. */
 const perUsdc = (face: string, owed: bigint) => (Number(face) / 100 / (Number(owed) / 1e7)).toFixed(2);
-const percentOver = (more: bigint, less: bigint) => `${(Number(more - less) / Number(less) * 100).toFixed(1)}%`;
+const percentOver = (more: bigint, less: bigint) => `${((Number(more - less) / Number(less)) * 100).toFixed(1)}%`;
 
-export function Take({ s, wallet, row, stay, usdc, minLevel, named, reload, done }: {
-  s: Session; wallet: Wallet; row: Row; stay: Stay; usdc: bigint; minLevel: number; named: boolean; reload: () => Promise<void>; done: (text: string, hash: string, advance: string) => void;
+export function Take({
+  s,
+  wallet,
+  row,
+  stay,
+  usdc,
+  minLevel,
+  named,
+  reload,
+  done,
+}: {
+  s: Session;
+  wallet: Wallet;
+  row: Row;
+  stay: Stay;
+  usdc: bigint;
+  minLevel: number;
+  named: boolean;
+  reload: () => Promise<void>;
+  done: (text: string, hash: string, advance: string) => void;
 }) {
   const task = useTask();
   const bank = useTask();
@@ -47,73 +65,230 @@ export function Take({ s, wallet, row, stay, usdc, minLevel, named, reload, done
   const [similar, setSimilar] = useState<Similar[] | false>();
   const token = s.config.tokens.USDC;
   useEffect(() => {
-    Promise.all([s.registry.quote_max_advance({ key: fromHex(row.key), token }), rulesOf(s)]).then(([{ result }, rules]) => {
-      if (!result.isOk()) return;
-      const most = result.unwrap();
-      setQuote(most);
-      setOwed((most * 10_000n) / BigInt(rules.advance_bps));
-      setShare(rules.advance_bps / 100);
-      const start = tidy(most);
-      setText(amount(start, 7, start % 100_000n ? 7 : 2).replace(/,/g, ''));
-    }, () => undefined);
-    get<{ exposure: Record<string, string> }>(`/api/seller/${row.seller}/exposure`).then(({ exposure: e }) =>
-      setExposure(Object.entries(e).filter(([, v]) => v !== '0').map(([c, v]) => money(v, c)).join(', ') || 'none'), () => undefined);
-    get<{ similar: Similar[] }>(`/api/records/${row.key}`).then((d) => setSimilar(d.similar ?? []), () => setSimilar(false));
+    Promise.all([s.registry.quote_max_advance({ key: fromHex(row.key), token }), rulesOf(s)]).then(
+      ([{ result }, rules]) => {
+        if (!result.isOk()) return;
+        const most = result.unwrap();
+        setQuote(most);
+        setOwed((most * 10_000n) / BigInt(rules.advance_bps));
+        setShare(rules.advance_bps / 100);
+        const start = tidy(most);
+        setText(amount(start, 7, start % 100_000n ? 7 : 2).replace(/,/g, ''));
+      },
+      () => undefined,
+    );
+    get<{ exposure: Record<string, string> }>(`/api/seller/${row.seller}/exposure`).then(
+      ({ exposure: e }) =>
+        setExposure(
+          Object.entries(e)
+            .filter(([, v]) => v !== '0')
+            .map(([c, v]) => money(v, c))
+            .join(', ') || 'none',
+        ),
+      () => undefined,
+    );
+    get<{ similar: Similar[] }>(`/api/records/${row.key}`).then(
+      (d) => setSimilar(d.similar ?? []),
+      () => setSimilar(false),
+    );
   }, [s, row.key, row.seller, token]);
   const advance = parseAmount(text, 7);
   const days = row.due ? Math.ceil(row.due / 86_400 - Date.now() / 86_400_000) : 0;
   const take = (units: bigint | undefined) => async () => {
     const key = fromHex(row.key);
-    const { value, hash } = await onceMore(2, () => saleTo(s, key, wallet.address), () =>
-      act<Receipt>(s, wallet, 'pledge', { factor: wallet.address, key, advance: units, token, min_level: minLevel }));
-    done(`Yours. ${atMost(value.advance)} USDC went to the seller, and the buyer now owes you ${amount(value.owed)} USDC.`, hash, String(value.advance));
+    const { value, hash } = await onceMore(
+      2,
+      () => saleTo(s, key, wallet.address),
+      () =>
+        act<Receipt>(s, wallet, 'pledge', { factor: wallet.address, key, advance: units, token, min_level: minLevel }),
+    );
+    done(
+      `Yours. ${atMost(value.advance)} USDC went to the seller, and the buyer now owes you ${amount(value.owed)} USDC.`,
+      hash,
+      String(value.advance),
+    );
   };
-  if (row.status !== Status.Registered && row.owner !== wallet.address && !task.busy && !bank.busy) return (
-    <div className="grid gap-1">
-      {failed.error && <p role="alert" className="text-red">{failed.refused && 'Refused. '}{failed.error}</p>}
-      <p className="text-[0.95rem]">{isHeld(row) ? 'Another financier holds this invoice now.' : 'This invoice is no longer on offer.'}</p>
-    </div>
-  );
+  if (row.status !== Status.Registered && row.owner !== wallet.address && !task.busy && !bank.busy)
+    return (
+      <div className="grid gap-1">
+        {failed.error && (
+          <p role="alert" className="text-red">
+            {failed.refused && 'Refused. '}
+            {failed.error}
+          </p>
+        )}
+        <p className="text-[0.95rem]">
+          {isHeld(row) ? 'Another financier holds this invoice now.' : 'This invoice is no longer on offer.'}
+        </p>
+      </div>
+    );
   return (
     <div className="grid gap-3">
-      {similar === false
-        ? <p role="alert" className="text-[0.95rem] text-red">Nobody could check now whether another invoice stands for the same sale. Reload the page before you pay.</p>
-        : similar && <SimilarInvoices list={similar} />}
-      <p className="text-[0.95rem]">Seller <Id value={row.seller} kind={row.seller.startsWith('C') ? 'contract' : 'account'} />, with other unproven debts here: <strong>{exposure ?? '…'}</strong>. <BuyerSeen s={s} buyer={row.buyer_ref} /></p>
-      <p className="text-[0.95rem]">Largest advance today: <strong className="figure">{quote ? `${atMost(quote)} USDC` : '…'}</strong>{quote && owed && share && <>, {share}% of the invoice{row.currency !== 'USD' && <> at {perUsdc(row.face, owed)} {row.currency} for 1 USDC{row.currency === 'INR' && <> <Mock>MOCK rate</Mock></>}</>}</>}.</p>
+      {similar === false ? (
+        <p role="alert" className="text-[0.95rem] text-red">
+          Nobody could check now whether another invoice stands for the same sale. Reload the page before you pay.
+        </p>
+      ) : (
+        similar && <SimilarInvoices list={similar} />
+      )}
+      <p className="text-[0.95rem]">
+        Seller <Id value={row.seller} kind={row.seller.startsWith('C') ? 'contract' : 'account'} />, with other unproven
+        debts here: <strong>{exposure ?? '…'}</strong>. <BuyerSeen s={s} buyer={row.buyer_ref} />
+      </p>
+      <p className="text-[0.95rem]">
+        Largest advance today: <strong className="figure">{quote ? `${atMost(quote)} USDC` : '…'}</strong>
+        {quote && owed && share && (
+          <>
+            , {share}% of the invoice
+            {row.currency !== 'USD' && (
+              <>
+                {' '}
+                at {perUsdc(row.face, owed)} {row.currency} for 1 USDC
+                {row.currency === 'INR' && (
+                  <>
+                    {' '}
+                    <Mock>MOCK rate</Mock>
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+        .
+      </p>
       <FieldRow>
-        <label className="field"><span>Advance in USDC</span><input className="input figure w-44!" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
-        <TaskButton task={task} name="take" busyText="Taking it…" disabled={!advance || usdc === 0n} onRun={take(advance)}>Take it and pay</TaskButton>
-        <TaskButton task={task} name="twice" busyText="Asking the contract…" className="link flex min-h-11 items-center gap-2" disabled={!quote} onRun={take(quote && quote * 2n)}>Try twice the amount</TaskButton>
+        <label className="field">
+          <span>Advance in USDC</span>
+          <input
+            className="input figure w-44!"
+            inputMode="decimal"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </label>
+        <TaskButton
+          task={task}
+          name="take"
+          busyText="Taking it…"
+          disabled={!advance || usdc === 0n}
+          onRun={take(advance)}
+        >
+          Take it and pay
+        </TaskButton>
+        <TaskButton
+          task={task}
+          name="twice"
+          busyText="Asking the contract…"
+          className="link flex min-h-11 items-center gap-2"
+          disabled={!quote}
+          onRun={take(quote && quote * 2n)}
+        >
+          Try twice the amount
+        </TaskButton>
         <AmountHint text={text} decimals={7} />
       </FieldRow>
       {advance && owed && advance <= owed && (
-        <p className="text-[0.95rem]">You pay <strong className="figure">{atMost(advance)} USDC</strong>, and the buyer owes you <strong className="figure">{amount(owed)} USDC</strong>
-          {days > 0 && row.due ? <> on {day(row.due)}: {percentOver(owed, advance)} more, in {days} {days === 1 ? 'day' : 'days'}</> : `: ${percentOver(owed, advance)} more`}. A real lender would give most of that difference back to the seller, <Link className="link" href="/twice">as this example app does</Link>.</p>
+        <p className="text-[0.95rem]">
+          You pay <strong className="figure">{atMost(advance)} USDC</strong>, and the buyer owes you{' '}
+          <strong className="figure">{amount(owed)} USDC</strong>
+          {days > 0 && row.due ? (
+            <>
+              {' '}
+              on {day(row.due)}: {percentOver(owed, advance)} more, in {days} {days === 1 ? 'day' : 'days'}
+            </>
+          ) : (
+            `: ${percentOver(owed, advance)} more`
+          )}
+          . A real lender would give most of that difference back to the seller,{' '}
+          <Link className="link" href="/twice">
+            as this example app does
+          </Link>
+          .
+        </p>
       )}
       <details>
-        <summary className="link min-h-11 w-fit cursor-pointer content-center">Before you pay: what the contract cannot tell you</summary>
+        <summary className="link min-h-11 w-fit cursor-pointer content-center">
+          Before you pay: what the contract cannot tell you
+        </summary>
         <ul className="mt-1 grid max-w-[68ch] list-disc gap-1.5 pl-5 text-[0.95rem]">
           <li>Whether the sale happened. The government signs what the seller reports, so ask the buyer.</li>
-          <li>Whether the seller cancelled it at the government&rsquo;s portal on the first day. Its QR code stays valid. Ask the seller to show it to you there.</li>
-          <li>Whether this buyer pays on time. See <Link className="link" href={`/explorer?key=${row.key}#payment-record`}>what the ledger has seen of this buyer</Link>.</li>
+          <li>
+            Whether the seller cancelled it at the government&rsquo;s portal on the first day. Its QR code stays valid.
+            Ask the seller to show it to you there.
+          </li>
+          <li>
+            Whether this buyer pays on time. See{' '}
+            <Link className="link" href={`/explorer?key=${row.key}#payment-record`}>
+              what the ledger has seen of this buyer
+            </Link>
+            .
+          </li>
         </ul>
       </details>
-      <ByBank s={s} wallet={wallet} row={row} task={bank} named={named} advance={advance} owed={owed} minLevel={minLevel} reload={reload} done={done} />
-      {usdc === 0n && <p className="text-[0.95rem] text-ink-2">Your test USDC is on its way. If it does not come, ask for it at the top of the page.</p>}
-      {task.error && <p role="alert" className="text-red">{task.refused && 'Refused. '}{task.error}</p>}
+      <ByBank
+        s={s}
+        wallet={wallet}
+        row={row}
+        task={bank}
+        named={named}
+        advance={advance}
+        owed={owed}
+        minLevel={minLevel}
+        reload={reload}
+        done={done}
+      />
+      {usdc === 0n && (
+        <p className="text-[0.95rem] text-ink-2">
+          Your test USDC is on its way. If it does not come, ask for it at the top of the page.
+        </p>
+      )}
+      {task.error && (
+        <p role="alert" className="text-red">
+          {task.refused && 'Refused. '}
+          {task.error}
+        </p>
+      )}
     </div>
   );
 }
 
-export function Again({ s, wallet, row, text = 'Finance it anyway' }: { s: Session; wallet: Wallet; row: Row; text?: string }) {
+export function Again({
+  s,
+  wallet,
+  row,
+  text = 'Finance it anyway',
+}: {
+  s: Session;
+  wallet: Wallet;
+  row: Row;
+  text?: string;
+}) {
   const task = useTask();
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <TaskButton task={task} name="again" busyText="Asking the contract…" className="btn btn-line btn-small" onRun={async () => {
-        await act(s, wallet, 'pledge', { factor: wallet.address, key: fromHex(row.key), advance: BigInt(row.advance), token: row.token, min_level: 0 });
-      }}>{text}</TaskButton>
-      {task.error && <span role="alert" className="font-medium text-red">{task.refused && 'Refused. '}{task.error}</span>}
+      <TaskButton
+        task={task}
+        name="again"
+        busyText="Asking the contract…"
+        className="btn btn-line btn-small"
+        onRun={async () => {
+          await act(s, wallet, 'pledge', {
+            factor: wallet.address,
+            key: fromHex(row.key),
+            advance: BigInt(row.advance),
+            token: row.token,
+            min_level: 0,
+          });
+        }}
+      >
+        {text}
+      </TaskButton>
+      {task.error && (
+        <span role="alert" className="font-medium text-red">
+          {task.refused && 'Refused. '}
+          {task.error}
+        </span>
+      )}
     </div>
   );
 }

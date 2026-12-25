@@ -13,7 +13,8 @@ export function openSqlite(path = ':memory:'): Db {
   const fresh = db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'events'").all().length === 0;
   if (fresh) db.exec(readFileSync(schema, 'utf8'));
   for (const file of later) db.exec(readFileSync(file, 'utf8'));
-  if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'gifts'").all().length === 0) db.exec(readFileSync(visitors, 'utf8'));
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'gifts'").all().length === 0)
+    db.exec(readFileSync(visitors, 'utf8'));
   return {
     all: async (sql, ...args) => db.prepare(sql).all(...args) as never,
     batch: async (statements) => {
@@ -23,7 +24,11 @@ export function openSqlite(path = ':memory:'): Db {
         db.exec('COMMIT');
       } catch (e) {
         // SQLite ends the transaction itself after some errors, and then this fails too. The first error is the one to report.
-        try { db.exec('ROLLBACK'); } catch { /* already ended */ }
+        try {
+          db.exec('ROLLBACK');
+        } catch {
+          /* already ended */
+        }
         throw e;
       }
     },

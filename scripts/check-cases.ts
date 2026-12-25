@@ -10,15 +10,28 @@ const at = (text: string) => Date.parse(text) / 1000;
 /** The moment of the check, and the period in which the key was used. */
 const now = at('2026-12-20T00:00:00Z');
 const key = {
-  kid: 'CASES-1', issuer: 'NIC', not_before: at('2026-06-01T00:00:00Z'), not_after: at('2027-05-01T00:00:00Z'),
+  kid: 'CASES-1',
+  issuer: 'NIC',
+  not_before: at('2026-06-01T00:00:00Z'),
+  not_after: at('2027-05-01T00:00:00Z'),
   modulus: Buffer.from(publicKey.export({ format: 'jwk' }).n!, 'base64url').toString('hex'),
 };
 
 const invoice: Record<string, string> = {
-  SellerGstin: '"00AAAAA0000A1ZT"', BuyerGstin: '"00BBBBB0000B1ZT"', DocNo: '"A/17"', DocTyp: '"INV"', DocDt: '"01/12/2026"',
-  TotInvVal: '118000.5', ItemCnt: '2', Irn: `"${createHash('sha256').update('case').digest('hex')}"`, IrnDt: '"2026-12-01 10:30:00"',
+  SellerGstin: '"00AAAAA0000A1ZT"',
+  BuyerGstin: '"00BBBBB0000B1ZT"',
+  DocNo: '"A/17"',
+  DocTyp: '"INV"',
+  DocDt: '"01/12/2026"',
+  TotInvVal: '118000.5',
+  ItemCnt: '2',
+  Irn: `"${createHash('sha256').update('case').digest('hex')}"`,
+  IrnDt: '"2026-12-01 10:30:00"',
 };
-const flat = (fields: Record<string, string>) => `{${Object.entries(fields).map(([k, v]) => `"${k}":${v}`).join(',')}}`;
+const flat = (fields: Record<string, string>) =>
+  `{${Object.entries(fields)
+    .map(([k, v]) => `"${k}":${v}`)
+    .join(',')}}`;
 const sign = (header: string, payload: string) => {
   const text = `${b64(header)}.${b64(payload)}`;
   return `${text}.${createSign('RSA-SHA256').update(text).sign(privateKey).toString('base64url')}`;
@@ -39,7 +52,11 @@ const cases: [name: string, token: string, code: number][] = [
   ['a buyer without a tax number', qr({ BuyerGstin: '"URP"' }), 0],
   ['an amount in quotes', qr({ TotInvVal: '"118000.50"' }), 0],
   ['an amount with zeros after the paise', qr({ TotInvVal: '118000.5000' }), 0],
-  ['spaces in the document', sign(HEADER, JSON.stringify({ iss: 'NIC', data: flat(invoice).replace(/":/g, '" : ') })), 0],
+  [
+    'spaces in the document',
+    sign(HEADER, JSON.stringify({ iss: 'NIC', data: flat(invoice).replace(/":/g, '" : ') })),
+    0,
+  ],
   ['issued exactly 24 hours ago', qr({ IrnDt: '"2026-12-19 05:30:00"' }), 0],
   ['issued a second less than 24 hours ago', qr({ IrnDt: '"2026-12-19 05:30:01"' }), 6],
   ['issued the second the key came into use', qr({ IrnDt: '"2026-06-01 05:30:00"' }), 0],
@@ -62,14 +79,28 @@ const cases: [name: string, token: string, code: number][] = [
   ['a negative amount', qr({ TotInvVal: '-118000.5' }), 22],
   ['an amount with an exponent', qr({ TotInvVal: '1e3' }), 22],
   ['an empty amount', qr({ TotInvVal: '""' }), 22],
-  ['two amounts', sign(HEADER, JSON.stringify({ iss: 'NIC', data: flat(invoice).replace('{', '{"TotInvVal":1,') })), 22],
+  [
+    'two amounts',
+    sign(HEADER, JSON.stringify({ iss: 'NIC', data: flat(invoice).replace('{', '{"TotInvVal":1,') })),
+    22,
+  ],
   ['a list inside', qr({ ItemCnt: '[1,2]' }), 22],
   ['a reference number in capitals', qr({ Irn: invoice.Irn!.toUpperCase() }), 22],
   ['a short reference number', qr({ Irn: '"ab"' }), 22],
   ['30 February', qr({ IrnDt: '"2026-02-30 10:00:00"' }), 22],
   ['24 o’clock', qr({ IrnDt: '"2026-12-01 24:00:00"' }), 22],
   ['a date in another form', qr({ IrnDt: '"01/12/2026 10:30:00"' }), 22],
-  ['no date', sign(HEADER, JSON.stringify({ iss: 'NIC', data: flat(Object.fromEntries(Object.entries(invoice).filter(([k]) => k !== 'IrnDt'))) })), 22],
+  [
+    'no date',
+    sign(
+      HEADER,
+      JSON.stringify({
+        iss: 'NIC',
+        data: flat(Object.fromEntries(Object.entries(invoice).filter(([k]) => k !== 'IrnDt'))),
+      }),
+    ),
+    22,
+  ],
   ['a signed text that is no invoice', sign(HEADER, JSON.stringify({ iss: 'NIC', data: 'hello' })), 22],
   ['no content', sign(HEADER, JSON.stringify({ iss: 'NIC' })), 22],
   ['two parts', `${h}.${p}`, 22],
@@ -77,5 +108,8 @@ const cases: [name: string, token: string, code: number][] = [
   ['an empty signature', `${h}.${p}.`, 22],
   ['a text of 1,537 characters', `${h}.${p}.${s}`.padEnd(1537, 'A'), 22],
 ];
-writeFileSync(new URL('../fixtures/checks.json', import.meta.url), `${JSON.stringify({ now, key, cases: cases.map(([name, token, code]) => ({ name, token, code })) }, null, 1)}\n`);
+writeFileSync(
+  new URL('../fixtures/checks.json', import.meta.url),
+  `${JSON.stringify({ now, key, cases: cases.map(([name, token, code]) => ({ name, token, code })) }, null, 1)}\n`,
+);
 console.log(`${cases.length} cases`);

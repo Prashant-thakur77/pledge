@@ -6,10 +6,7 @@ import { Net, call, read, writeResult, type NetworkName } from '../scripts/lib/n
 
 const token = read('fixtures/in/nic_published_sample.jwt').toString().trim();
 const jwk = createPublicKey(read('fixtures/in/keys/nic_irp1_4DE1544A.pem')).export({ format: 'jwk' });
-const args = [
-  xdr.ScVal.scvBytes(Buffer.from(token)),
-  xdr.ScVal.scvBytes(Buffer.from(jwk.n!, 'base64url')),
-];
+const args = [xdr.ScVal.scvBytes(Buffer.from(token)), xdr.ScVal.scvBytes(Buffer.from(jwk.n!, 'base64url'))];
 const wasm = read('target/wasm32v1-none/release/rs256_bench.wasm');
 const functions = ['baseline', 'verify', 'verify_limb32', 'verify_parse'];
 const chosen = process.argv.slice(2) as NetworkName[];
@@ -26,7 +23,7 @@ for (const name of chosen.length ? chosen : (['local', 'testnet'] as const)) {
     const instructions = sim.transactionData.build().resources.instructions;
     cost[fn] = {
       instructions,
-      percent_of_limit: Number((100 * instructions / limit).toFixed(2)),
+      percent_of_limit: Number(((100 * instructions) / limit).toFixed(2)),
       resource_fee_stroops: Number(sim.minResourceFee),
     };
   }

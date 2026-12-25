@@ -36,13 +36,27 @@ const batch = JSON.parse(readFileSync(o.invoices, 'utf8')) as Application[];
 const signer = key();
 console.error(`Agent ${signer.publicKey()} may spend ${o.budget} USDC on checks and ${o.take} USDC on advances.`);
 const agent = await Underwriter.start({
-  api: o.api.replace(/\/$/, ''), key: signer, checkBudget: Number(o.budget), advanceBudget: Number(o.take),
+  api: o.api.replace(/\/$/, ''),
+  key: signer,
+  checkBudget: Number(o.budget),
+  advanceBudget: Number(o.take),
   rules: { minLevel: Number(o['min-level']), minDays: 7, maxLateShare: 0.25 },
 });
 if (Number(o.take) > 0) {
   // MOCK: the demo seller makes an offer, so that there is something to take.
-  const offer = (await (await fetch(`${o.api}/api/demo/offer`, { method: 'POST' })).json()) as { success: boolean; error?: string; seller: string; document: string };
-  if (offer.success) batch.push({ name: 'Fresh offer from the demo seller', seller: offer.seller, document: offer.document, advance: 2 });
+  const offer = (await (await fetch(`${o.api}/api/demo/offer`, { method: 'POST' })).json()) as {
+    success: boolean;
+    error?: string;
+    seller: string;
+    document: string;
+  };
+  if (offer.success)
+    batch.push({
+      name: 'Fresh offer from the demo seller',
+      seller: offer.seller,
+      document: offer.document,
+      advance: 2,
+    });
   else console.error(`The demo seller made no offer: ${offer.error}`);
 }
 const outcomes: Outcome[] = [];

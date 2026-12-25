@@ -7,7 +7,10 @@ import { StoryHead } from '@/components/story';
 import { count, short } from '@/lib/format';
 import { cover, indexer, twoLenders, x402 } from '@/lib/results';
 
-export const metadata: Metadata = { title: 'Build', description: 'Call the register from your own contract, from JavaScript, or over HTTP with a paid check.' };
+export const metadata: Metadata = {
+  title: 'Build',
+  description: 'Call the register from your own contract, from JavaScript, or over HTTP with a paid check.',
+};
 
 const GUIDE = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md';
 const ACCOUNTS_DOC = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/accounts.md';
@@ -30,23 +33,48 @@ const CHECK = `npx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:${twoLen
 const INSTALL = 'npm install https://pledge.prashantthakur.dev/pledge-sdk.tgz';
 
 const Code = ({ children, label }: { children: string; label: string }) => (
-  <pre tabIndex={0} aria-label={label} className="on-night self-start overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"><code>{children}</code></pre>
+  <pre
+    tabIndex={0}
+    aria-label={label}
+    className="on-night self-start overflow-x-auto bg-night p-6 font-mono text-[0.78rem] leading-[1.9] text-paper"
+  >
+    <code>{children}</code>
+  </pre>
 );
 
 export default function Build() {
   return (
     <>
       <StoryHead tag="Build" title="Ask the register before you pay" seal="/build" ink="text-hundi">
-        <p>A financing contract, a marketplace or a program can check an invoice here before money moves. Nobody needs permission, and reading is free.</p>
+        <p>
+          A financing contract, a marketplace or a program can check an invoice here before money moves. Nobody needs
+          permission, and reading is free.
+        </p>
       </StoryHead>
 
       <Reveal as="section" className="wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="soroban">
         <div>
-          <SectionHead tag="From a Soroban contract" id="soroban" className="max-w-[12ch]">One call before the transfer</SectionHead>
-          <p className="lead mt-5 max-w-[40ch] text-ink-2">This is a whole contract that buys invoices with its own money, and our tests run it as printed. It declares the two functions it calls and needs none of our code. <code className="mono">lock</code> stops the whole transaction if the invoice is taken, unknown, disputed or weaker than you asked for.</p>
+          <SectionHead tag="From a Soroban contract" id="soroban" className="max-w-[12ch]">
+            One call before the transfer
+          </SectionHead>
+          <p className="lead mt-5 max-w-[40ch] text-ink-2">
+            This is a whole contract that buys invoices with its own money, and our tests run it as printed. It declares
+            the two functions it calls and needs none of our code. <code className="mono">lock</code> stops the whole
+            transaction if the invoice is taken, unknown, disputed or weaker than you asked for.
+          </p>
           <ol className="mt-8 grid gap-3 text-[0.98rem]">
-            {['The seller must name your contract in its offer.', 'Pay the seller in the record, never an address a caller gives you.', 'The owner you set receives the buyer’s payment.', 'If the buyer pays some other way, call release.', 'With real money, refuse an invoice signed with a TEST key.', 'To try yours, offer it an invoice on the seller desk.'].map((t, i) => (
-              <li key={t} className="rise grid grid-cols-[2rem_1fr] border-t border-rule pt-3"><span className="figure text-ink-2">{i + 1}</span>{t}</li>
+            {[
+              'The seller must name your contract in its offer.',
+              'Pay the seller in the record, never an address a caller gives you.',
+              'The owner you set receives the buyer’s payment.',
+              'If the buyer pays some other way, call release.',
+              'With real money, refuse an invoice signed with a TEST key.',
+              'To try yours, offer it an invoice on the seller desk.',
+            ].map((t, i) => (
+              <li key={t} className="rise grid grid-cols-[2rem_1fr] border-t border-rule pt-3">
+                <span className="figure text-ink-2">{i + 1}</span>
+                {t}
+              </li>
             ))}
           </ol>
         </div>
@@ -54,42 +82,93 @@ export default function Build() {
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="lenders">
-        <SectionHead tag="Running on testnet" id="lenders" className="max-w-[20ch]">One lending app, with the call and without it</SectionHead>
+        <SectionHead tag="Running on testnet" id="lenders" className="max-w-[20ch]">
+          One lending app, with the call and without it
+        </SectionHead>
         <p className="lead mt-5 max-w-[60ch] text-ink-2">
-          This example lending app was written for this project. Without the call, two copies of it paid {twoLenders.without.paid_usdc.toFixed(2)} USDC for one invoice.
-          With it they paid {twoLenders.with.paid_usdc.toFixed(2)} USDC, and the second copy was refused before its money moved.
+          This example lending app was written for this project. Without the call, two copies of it paid{' '}
+          {twoLenders.without.paid_usdc.toFixed(2)} USDC for one invoice. With it they paid{' '}
+          {twoLenders.with.paid_usdc.toFixed(2)} USDC, and the second copy was refused before its money moved.
         </p>
         <p className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
-          <Link className="link" href="/twice">Cheat both yourself</Link>
-          <a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/contracts/example-lender/src/lib.rs">Read the contract</a>
+          <Link className="link" href="/twice">
+            Cheat both yourself
+          </Link>
+          <a
+            className="link"
+            href="https://github.com/Prashant-thakur77/pledge/blob/main/contracts/example-lender/src/lib.rs"
+          >
+            Read the contract
+          </a>
         </p>
-        <div className="mt-6"><Run name="The recorded run" steps={twoLenders.steps} open /></div>
+        <div className="mt-6">
+          <Run name="The recorded run" steps={twoLenders.steps} open />
+        </div>
       </Reveal>
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="record">
         <div>
-          <SectionHead tag="From a Soroban contract" id="record" className="max-w-[14ch]">Read a buyer&rsquo;s payment record</SectionHead>
+          <SectionHead tag="From a Soroban contract" id="record" className="max-w-[14ch]">
+            Read a buyer&rsquo;s payment record
+          </SectionHead>
           <p className="lead mt-5 max-w-[40ch] text-ink-2">
-            The passport counts, for each buyer and each seller, the financed invoices paid by their due date, paid late, seen overdue or disputed.
-            Every count comes from a reading of the register that anyone can make, and reading the record is free. It refuses an invoice that
-            nobody but the seller vouches for, and it names a buyer only when a government signature or the buyer&rsquo;s own does.
+            The passport counts, for each buyer and each seller, the financed invoices paid by their due date, paid
+            late, seen overdue or disputed. Every count comes from a reading of the register that anyone can make, and
+            reading the record is free. It refuses an invoice that nobody but the seller vouches for, and it names a
+            buyer only when a government signature or the buyer&rsquo;s own does.
           </p>
           <ul className="mt-8 grid gap-3 text-[0.98rem]">
-            <li className="rise border-t border-rule pt-3">The <Link className="link" href="/market#cover">cover pool</Link> sets its rate from it, inside the same transaction as the sale.</li>
-            <li className="rise border-t border-rule pt-3">The underwriting program declines a buyer late on more than a quarter of its invoices.</li>
-            <li className="rise border-t border-rule pt-3">The <Link className="link" href="/explorer#party">explorer</Link> shows it for any buyer, by GSTIN, account or reference.</li>
+            <li className="rise border-t border-rule pt-3">
+              The{' '}
+              <Link className="link" href="/market#cover">
+                cover pool
+              </Link>{' '}
+              sets its rate from it, inside the same transaction as the sale.
+            </li>
+            <li className="rise border-t border-rule pt-3">
+              The underwriting program declines a buyer late on more than a quarter of its invoices.
+            </li>
+            <li className="rise border-t border-rule pt-3">
+              The{' '}
+              <Link className="link" href="/explorer#party">
+                explorer
+              </Link>{' '}
+              shows it for any buyer, by GSTIN, account or reference.
+            </li>
           </ul>
-          <p className="mt-6 text-[0.95rem] text-ink-2">Passport <a className="link mono" href={contract(cover.contracts.passport)}>{short(cover.contracts.passport)}</a></p>
+          <p className="mt-6 text-[0.95rem] text-ink-2">
+            Passport{' '}
+            <a className="link mono" href={contract(cover.contracts.passport)}>
+              {short(cover.contracts.passport)}
+            </a>
+          </p>
         </div>
         <Code label="Rust, reading the passport">{PASSPORT}</Code>
       </Reveal>
 
       <Reveal as="section" className="wrap grid gap-12 pt-28 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="js">
         <div>
-          <SectionHead tag="From JavaScript" id="js" className="max-w-[12ch]">Ask it from your terminal</SectionHead>
-          <p className="lead mt-5 max-w-[40ch] text-ink-2">One line, with nothing to install, no key and no account. Give it a signed QR code, an IRN, a Brazilian access key, or a list of them.</p>
-          <p className="mt-6 max-w-[46ch]">It checks the signature on your machine and sends the register only a hash. It ends with an error if an invoice is taken or signed with a TEST key, so a script can stop before it pays. This one is a TEST invoice: <code className="mono">--allow-test</code> lets those pass while you try it.</p>
-          <p className="mt-4 max-w-[46ch]">The same package is our client library, <code className="mono">@pledge/sdk</code>. This site serves it, because it is not on npm: <a className="link" href="https://github.com/Prashant-thakur77/pledge/tree/main/packages/sdk">its guide and code</a>. The program beside this text needs only Stellar&rsquo;s own client, which reads the register&rsquo;s functions from the ledger.</p>
+          <SectionHead tag="From JavaScript" id="js" className="max-w-[12ch]">
+            Ask it from your terminal
+          </SectionHead>
+          <p className="lead mt-5 max-w-[40ch] text-ink-2">
+            One line, with nothing to install, no key and no account. Give it a signed QR code, an IRN, a Brazilian
+            access key, or a list of them.
+          </p>
+          <p className="mt-6 max-w-[46ch]">
+            It checks the signature on your machine and sends the register only a hash. It ends with an error if an
+            invoice is taken or signed with a TEST key, so a script can stop before it pays. This one is a TEST invoice:{' '}
+            <code className="mono">--allow-test</code> lets those pass while you try it.
+          </p>
+          <p className="mt-4 max-w-[46ch]">
+            The same package is our client library, <code className="mono">@pledge/sdk</code>. This site serves it,
+            because it is not on npm:{' '}
+            <a className="link" href="https://github.com/Prashant-thakur77/pledge/tree/main/packages/sdk">
+              its guide and code
+            </a>
+            . The program beside this text needs only Stellar&rsquo;s own client, which reads the register&rsquo;s
+            functions from the ledger.
+          </p>
         </div>
         <div className="grid min-w-0 content-start gap-5">
           <Code label="Terminal">{`${CHECK}\n\n# or in your own project\n${INSTALL}`}</Code>
@@ -98,24 +177,56 @@ export default function Build() {
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="http">
-        <SectionHead tag="Over HTTP" id="http" className="max-w-[16ch]">A check an agent pays for itself</SectionHead>
+        <SectionHead tag="Over HTTP" id="http" className="max-w-[16ch]">
+          A check an agent pays for itself
+        </SectionHead>
         <div className="sheet rows mt-10">
-          {[['GET /api/check/{key}', 'Free, taken, disputed, closed, or not registered', 'Nothing, with a rate limit'], ['GET /v1/check/{key}', 'Status, proof level, size and seller exposure as ranges', `${x402.price_usdc} USDC over x402`]].map(([req, what, price]) => (
-            <div key={req} className="grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[16rem_1fr_14rem]"><span className="mono">{req}</span><span>{what}</span><span className="figure text-ink-2">{price}</span></div>
+          {[
+            ['GET /api/check/{key}', 'Free, taken, disputed, closed, or not registered', 'Nothing, with a rate limit'],
+            [
+              'GET /v1/check/{key}',
+              'Status, proof level, size and seller exposure as ranges',
+              `${x402.price_usdc} USDC over x402`,
+            ],
+          ].map(([req, what, price]) => (
+            <div key={req} className="grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[16rem_1fr_14rem]">
+              <span className="mono">{req}</span>
+              <span>{what}</span>
+              <span className="figure text-ink-2">{price}</span>
+            </div>
           ))}
         </div>
-        <p className="mt-6 max-w-[62ch] text-ink-2">On testnet a program that underwrites loans bought {x402.payments} checks, and the ledger has {x402.confirmed_on_ledger} of its payments. Half of them took {x402.seconds.p50} seconds or less. It can pay from <a className="link text-ink" href={ACCOUNTS_DOC}>an account that cannot overspend</a>.</p>
+        <p className="mt-6 max-w-[62ch] text-ink-2">
+          On testnet a program that underwrites loans bought {x402.payments} checks, and the ledger has{' '}
+          {x402.confirmed_on_ledger} of its payments. Half of them took {x402.seconds.p50} seconds or less. It can pay
+          from{' '}
+          <a className="link text-ink" href={ACCOUNTS_DOC}>
+            an account that cannot overspend
+          </a>
+          .
+        </p>
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="index">
         <div className="max-w-[48rem]">
-          <SectionHead tag="Events" id="index" className="max-w-[14ch]">An index you can rebuild from the chain</SectionHead>
-          <p className="lead mt-5 max-w-[44ch] text-ink-2">The explorer reads the contract&rsquo;s events from Stellar RPC. After {count(indexer.operations)} random operations its index had {indexer.differences} differences from the chain.</p>
+          <SectionHead tag="Events" id="index" className="max-w-[14ch]">
+            An index you can rebuild from the chain
+          </SectionHead>
+          <p className="lead mt-5 max-w-[44ch] text-ink-2">
+            The explorer reads the contract&rsquo;s events from Stellar RPC. After {count(indexer.operations)} random
+            operations its index had {indexer.differences} differences from the chain.
+          </p>
         </div>
         <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-          <a className="btn" href={GUIDE}>Read the integration guide</a>
-          <Link className="link" href="/evidence">Every contract address and transaction</Link>
-          <a className="link" href="https://github.com/Prashant-thakur77/pledge">Source code</a>
+          <a className="btn" href={GUIDE}>
+            Read the integration guide
+          </a>
+          <Link className="link" href="/evidence">
+            Every contract address and transaction
+          </Link>
+          <a className="link" href="https://github.com/Prashant-thakur77/pledge">
+            Source code
+          </a>
         </div>
       </Reveal>
     </>

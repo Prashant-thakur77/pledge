@@ -20,9 +20,15 @@ export async function browserWallet(net: Network): Promise<Wallet> {
     address,
     kind: 'extension',
     signTx: async (tx) => (await StellarWalletsKit.signTransaction(tx, options)).signedTxXdr,
-    approve: async (entry) => authorizeEntry(entry, async (preimage) => {
-      const { signedAuthEntry } = await StellarWalletsKit.signAuthEntry(preimage.toXdr('base64'), options);
-      return Buffer.from(signedAuthEntry, 'base64');
-    }, (await net.server.getHealth()).latestLedger + 120, net.passphrase),
+    approve: async (entry) =>
+      authorizeEntry(
+        entry,
+        async (preimage) => {
+          const { signedAuthEntry } = await StellarWalletsKit.signAuthEntry(preimage.toXdr('base64'), options);
+          return Buffer.from(signedAuthEntry, 'base64');
+        },
+        (await net.server.getHealth()).latestLedger + 120,
+        net.passphrase,
+      ),
   };
 }

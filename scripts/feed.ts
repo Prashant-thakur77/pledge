@@ -22,16 +22,25 @@ if (process.argv[3] === 'propose') {
   const now = await config();
   const eur = now.feeds.get('EUR')!;
   if (eur.oracle === d.price_guard) throw new Error('the register already reads the guard');
-  const feeds = new Map([...now.feeds].map(([code, feed]) => [code, code === 'EUR' ? { ...feed, oracle: d.price_guard! } : feed] as const));
+  const feeds = new Map(
+    [...now.feeds].map(([code, feed]) => [code, code === 'EUR' ? { ...feed, oracle: d.price_guard! } : feed] as const),
+  );
   await net.fund(s.keys.account('steward'));
-  const done = await net.submit([s.keys.account('steward'), s.keys.account('steward2')], net.callOp(registry, 'propose', {
-    change: { tag: 'SetConfig', values: [{ ...now, feeds }] },
-  }));
+  const done = await net.submit(
+    [s.keys.account('steward'), s.keys.account('steward2')],
+    net.callOp(registry, 'propose', {
+      change: { tag: 'SetConfig', values: [{ ...now, feeds }] },
+    }),
+  );
   const proposal = registry.spec.funcResToNative('propose', done.returnValue!).unwrap() as number;
   const { ready_at } = (await registry.proposal({ id: proposal })).result!;
   const feed_change = {
-    currency: 'EUR', from: eur.oracle, to: d.price_guard, proposal,
-    ready_at: new Date(Number(ready_at) * 1000).toISOString(), propose_tx: done.hash,
+    currency: 'EUR',
+    from: eur.oracle,
+    to: d.price_guard,
+    proposal,
+    ready_at: new Date(Number(ready_at) * 1000).toISOString(),
+    propose_tx: done.hash,
   };
   saveDeployment({ ...loadDeployment(net.name), feed_change });
   console.log(feed_change);
@@ -39,8 +48,12 @@ if (process.argv[3] === 'propose') {
   if (!d.feed_change || d.feed_change.execute_tx) throw new Error('no change is waiting');
   const anyone = await net.fund(s.keys.account('seller'));
   const done = await net.submit(anyone, net.callOp(registry, 'execute', { id: d.feed_change.proposal }));
-  if ((await config()).feeds.get('EUR')!.oracle !== d.feed_change.to) throw new Error('the register did not take the change');
-  saveDeployment({ ...loadDeployment(net.name), feed_change: { ...d.feed_change, execute_tx: done.hash, executed_at: new Date().toISOString() } });
+  if ((await config()).feeds.get('EUR')!.oracle !== d.feed_change.to)
+    throw new Error('the register did not take the change');
+  saveDeployment({
+    ...loadDeployment(net.name),
+    feed_change: { ...d.feed_change, execute_tx: done.hash, executed_at: new Date().toISOString() },
+  });
   console.log(`The register reads its euro rate from the guard. ${done.hash}`);
 } else {
   throw new Error('say propose or execute');

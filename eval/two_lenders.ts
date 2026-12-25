@@ -30,19 +30,22 @@ const key$ = (key: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(key));
 /** The seller accepts any advance here: the app always offers the most that the register allows. */
 const sell = (app: string, key: Uint8Array) => call(app, 'sell', address(me), key$(key), i128(1n));
 const cash = (who: string) => net.balance(token, who, me);
-const same = (what: string, a: bigint, b: bigint) => { if (a !== b) throw new Error(`${what}: ${usdc(a)} USDC, expected ${usdc(b)}`); };
+const same = (what: string, a: bigint, b: bigint) => {
+  if (a !== b) throw new Error(`${what}: ${usdc(a)} USDC, expected ${usdc(b)}`);
+};
 async function invoice(number: string) {
   const document = await s.testInvoice(seller, 412.5, `${number}-${Date.now()}`);
   const due = BigInt(Math.floor(Date.now() / 1000) + 60 * 86_400);
-  return (await s.send(desk.register({ seller: me, evidence: { tag: 'IndiaQr', values: [utf8(document)] }, due }))).value;
+  return (await s.send(desk.register({ seller: me, evidence: { tag: 'IndiaQr', values: [utf8(document)] }, due })))
+    .value;
 }
 /** Sells to an app and returns what it paid. */
 async function sold(app: string, key: Uint8Array) {
   const [before, held] = [await cash(app), await cash(me)];
   const done = await net.submit(seller, sell(app, key));
   const paid = scValToNative(done.returnValue!) as bigint;
-  same('the app paid', before - await cash(app), paid);
-  same('the seller got', await cash(me) - held, paid);
+  same('the app paid', before - (await cash(app)), paid);
+  same('the seller got', (await cash(me)) - held, paid);
   return { paid, hash: done.hash };
 }
 
@@ -63,7 +66,12 @@ const three = await sold(c, second);
 if ((await desk.owner_of({ key: second })).result !== c) throw new Error('the register does not name app A');
 log(`App A takes the invoice in the register and pays ${usdc(three.paid)} USDC`, 'PAID', three.hash);
 const [kept, got] = [await cash(e), await cash(me)];
-const error = registryError(await net.simulate(me, sell(e, second)).then(() => 'accepted', (x: unknown) => x as Error));
+const error = registryError(
+  await net.simulate(me, sell(e, second)).then(
+    () => 'accepted',
+    (x: unknown) => x as Error,
+  ),
+);
 if (error?.name !== 'AlreadyPledged') throw new Error(`expected AlreadyPledged, got ${error?.name}`);
 const refused = await net.submitRefused(seller, sell(e, second), allowed, error.code);
 same('the refused app', await cash(e), kept);
@@ -76,10 +84,14 @@ const { owed } = (await desk.record({ key: second })).result!;
 const [till, purse] = [await cash(c), await cash(me)];
 const paid = await net.submit(buyer, call(c, 'pay', address(buyer.publicKey()), key$(second)));
 const rest = scValToNative(paid.returnValue!) as bigint;
-same('the seller got the rest', await cash(me) - purse, rest);
-same('app A got its advance and fee', await cash(c) - till, owed - rest);
+same('the seller got the rest', (await cash(me)) - purse, rest);
+same('app A got its advance and fee', (await cash(c)) - till, owed - rest);
 const fee = owed - three.paid - rest;
-log(`The buyer pays ${usdc(owed)} USDC: ${usdc(rest)} to the seller, the advance and the fee for one day to app A`, 'SETTLED', paid.hash);
+log(
+  `The buyer pays ${usdc(owed)} USDC: ${usdc(rest)} to the seller, the advance and the fee for one day to app A`,
+  'SETTLED',
+  paid.hash,
+);
 
 // 4. A seller whose buyer is late buys the invoice back.
 part = 'back';
@@ -92,7 +104,10 @@ log(`The seller returns the advance with the fee for one day and holds the invoi
 
 const units = (n: bigint) => Number(n) / 1e7;
 writeResult(net.name === 'testnet' ? 'two_lenders' : 'two_lenders_local', {
-  network: net.name, registry: d.registry, apps, label: 'EXAMPLE contracts, written for this project',
+  network: net.name,
+  registry: d.registry,
+  apps,
+  label: 'EXAMPLE contracts, written for this project',
   invoices: { without: toHex(first), with: toHex(second), bought_back: toHex(third) },
   terms: { fee_percent_for_30_days: lenderTerms.fee_bps / 100, max_advance_usdc: units(lenderTerms.max_advance) },
   without: { paid_usdc: units(one.paid + two.paid), invoices: 1 },

@@ -1,8 +1,35 @@
 'use client';
 // Network, contract client and the three desks' accounts, shared by all pages.
-import { Address, Asset, BASE_FEE, Keypair, Operation, StrKey, TransactionBuilder, rpc, scValToNative, type xdr } from '@stellar/stellar-sdk';
+import {
+  Address,
+  Asset,
+  BASE_FEE,
+  Keypair,
+  Operation,
+  StrKey,
+  TransactionBuilder,
+  rpc,
+  scValToNative,
+  type xdr,
+} from '@stellar/stellar-sdk';
 import { type Registry, connect, registryError } from '@pledge/sdk';
-import { CallError, LocalStorageAdapter, MemoryStorage, type Network, Passkeys, type Sent, type Submit, type Wallet, askAgain, hostCall, keyWallet, postTo, send, simulate, steady } from '@pledge/wallet';
+import {
+  CallError,
+  LocalStorageAdapter,
+  MemoryStorage,
+  type Network,
+  Passkeys,
+  type Sent,
+  type Submit,
+  type Wallet,
+  askAgain,
+  hostCall,
+  keyWallet,
+  postTo,
+  send,
+  simulate,
+  steady,
+} from '@pledge/wallet';
 import { type ReactNode, createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { kept, remembers } from './keep';
 import { plain } from './plain';
@@ -19,7 +46,12 @@ export interface SiteConfig {
   mock_oracle: string;
   reflector_fx: string | null;
   smart_account: { wasm_hash: string; webauthn_verifier: string };
-  showcase?: { free: { key: string; document: string }; taken: { key: string; document: string }; factor_a: string; factor_b: string };
+  showcase?: {
+    free: { key: string; document: string };
+    taken: { key: string; document: string };
+    factor_a: string;
+    factor_b: string;
+  };
   /** Contracts built on the registry: the vault, the notes factory and the code of each note. */
   vault?: string;
   notes?: string;
@@ -92,7 +124,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
     };
     void ask();
-    return () => { over = true; clearTimeout(timer); };
+    return () => {
+      over = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   const base = useMemo(() => {
@@ -102,13 +137,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return {
       config,
       net: { server, passphrase: config.passphrase },
-      registry: connect({ contractId: config.registry, rpcUrl: config.rpc_url, networkPassphrase: config.passphrase, allowHttp, server }),
+      registry: connect({
+        contractId: config.registry,
+        rpcUrl: config.rpc_url,
+        networkPassphrase: config.passphrase,
+        allowHttp,
+        server,
+      }),
       passkeys: (desk: Desk) => {
         let kit = kits.current.get(desk);
         if (!kit) {
           kit = new Passkeys({
-            rpcUrl: config.rpc_url, passphrase: config.passphrase, account: config.smart_account,
-            relayUrl: `${location.origin}/api/relay`, storage: storeOf(config.registry, desk),
+            rpcUrl: config.rpc_url,
+            passphrase: config.passphrase,
+            account: config.smart_account,
+            relayUrl: `${location.origin}/api/relay`,
+            storage: storeOf(config.registry, desk),
           });
           kits.current.set(desk, kit);
         }
@@ -117,13 +161,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [config]);
 
-  const setWallet = useCallback((desk: Desk, wallet: Wallet | undefined) => {
-    setWallets((w) => ({ ...w, [desk]: wallet }));
-    if (!wallet && config) {
-      kept.remove(`${slot(config.registry, desk)}.kind`);
-      kept.remove(`${slot(config.registry, desk)}.test`);
-    }
-  }, [config]);
+  const setWallet = useCallback(
+    (desk: Desk, wallet: Wallet | undefined) => {
+      setWallets((w) => ({ ...w, [desk]: wallet }));
+      if (!wallet && config) {
+        kept.remove(`${slot(config.registry, desk)}.kind`);
+        kept.remove(`${slot(config.registry, desk)}.test`);
+      }
+    },
+    [config],
+  );
 
   // Reopens the accounts that this browser used before.
   useEffect(() => {
@@ -132,10 +179,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const name = slot(base.config.registry, desk);
       const secret = kept.get(`${name}.test`);
       if (secret) {
-        try { setWallet(desk, keyWallet(Keypair.fromSecret(secret), base.net.server, base.net.passphrase)); } catch { kept.remove(`${name}.test`); }
-      }
-      else if (kept.get(`${name}.kind`) === 'passkey') {
-        base.passkeys(desk).open(false).then((w) => w && setWallet(desk, w), () => undefined);
+        try {
+          setWallet(desk, keyWallet(Keypair.fromSecret(secret), base.net.server, base.net.passphrase));
+        } catch {
+          kept.remove(`${name}.test`);
+        }
+      } else if (kept.get(`${name}.kind`) === 'passkey') {
+        base
+          .passkeys(desk)
+          .open(false)
+          .then(
+            (w) => w && setWallet(desk, w),
+            () => undefined,
+          );
       }
     }
   }, [base, setWallet]);
@@ -156,7 +212,8 @@ export async function openPasskey(s: Session, desk: Desk): Promise<Wallet | unde
   // The browser lists the passkeys of all desks, so this one must know the accounts of the others too.
   const own = storeOf(s.config.registry, desk);
   for (const other of DESKS) {
-    for (const made of await storeOf(s.config.registry, other).getAll()) if (!await own.get(made.credentialId)) await own.save(made);
+    for (const made of await storeOf(s.config.registry, other).getAll())
+      if (!(await own.get(made.credentialId))) await own.save(made);
   }
   const wallet = await s.passkeys(desk).open(true);
   if (wallet) kept.set(`${slot(s.config.registry, desk)}.kind`, 'passkey');
@@ -166,18 +223,42 @@ export async function openPasskey(s: Session, desk: Desk): Promise<Wallet | unde
 /** A classic account needs a starting balance and a trustline to hold USDC. */
 async function prepareClassic(s: Session, { address, signTx }: Wallet) {
   const { net, config } = s;
-  const exists = await net.server.getAccount(address).then(() => true, () => false);
+  const exists = await net.server.getAccount(address).then(
+    () => true,
+    () => false,
+  );
   if (!exists) {
     // The service asks the faucet and tries again; the faucet itself is the fallback.
-    const made = await fetch('/api/demo/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: address }) })
-      .then((r) => r.ok, () => false)
-      || await fetch(`${config.friendbot}?addr=${address}`).then((r) => r.ok, () => false);
+    const made =
+      (await fetch('/api/demo/account', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ account: address }),
+      }).then(
+        (r) => r.ok,
+        () => false,
+      )) ||
+      (await fetch(`${config.friendbot}?addr=${address}`).then(
+        (r) => r.ok,
+        () => false,
+      ));
     if (!made) throw new Error('The test network did not create the account. Try again in a minute.');
   }
   const asset = new Asset('USDC', config.usdc_issuer);
-  if (await net.server.getTrustline(address, asset).then(() => true, () => false)) return;
-  const tx = new TransactionBuilder(await net.server.getAccount(address), { fee: String(Number(BASE_FEE) * 10), networkPassphrase: net.passphrase })
-    .addOperation(Operation.changeTrust({ asset })).setTimeout(120).build();
+  if (
+    await net.server.getTrustline(address, asset).then(
+      () => true,
+      () => false,
+    )
+  )
+    return;
+  const tx = new TransactionBuilder(await net.server.getAccount(address), {
+    fee: String(Number(BASE_FEE) * 10),
+    networkPassphrase: net.passphrase,
+  })
+    .addOperation(Operation.changeTrust({ asset }))
+    .setTimeout(120)
+    .build();
   const sent = await net.server.sendTransaction(TransactionBuilder.fromXDR(await signTx!(tx.toXDR()), net.passphrase));
   await net.server.pollTransaction(sent.hash, { attempts: 30 });
 }
@@ -193,7 +274,11 @@ export async function createTestKey(s: Session, desk?: Desk): Promise<Wallet> {
 
 /** Test USDC from the demo treasury, once for each account. */
 export async function giveTestMoney(s: Session, address: string): Promise<void> {
-  const r = await fetch('/api/demo/fund', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: address }) });
+  const r = await fetch('/api/demo/fund', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ account: address }),
+  });
   const body = (await r.json()) as { success?: boolean; error?: string; hash?: string };
   if (!body.success) throw new Error(body.error ?? 'The demo treasury did not answer.');
   if (body.hash) await s.net.server.pollTransaction(body.hash, { attempts: 30 });
@@ -210,7 +295,9 @@ export async function connectBrowserWallet(s: Session): Promise<Wallet> {
 /** Throws when the network does not answer: an unknown balance is not an empty one. */
 export async function balanceOf(s: Session, token: string, address: string): Promise<bigint> {
   try {
-    return scValToNative((await simulate(s.net, hostCall(token, 'balance', [Address.fromString(address).toScVal()]))).result!.retval);
+    return scValToNative(
+      (await simulate(s.net, hostCall(token, 'balance', [Address.fromString(address).toScVal()]))).result!.retval,
+    );
   } catch (e) {
     // The token refuses the question for an account that cannot hold it yet.
     if (refusedBy(e)) return 0n;
@@ -220,7 +307,13 @@ export async function balanceOf(s: Session, token: string, address: string): Pro
 
 /** Whether an account can be paid in `token`. A `G…` account that does not exist, or never agreed to hold the token, cannot. */
 export const canHold = (s: Session, token: string, address: string): Promise<boolean> =>
-  simulate(s.net, hostCall(token, 'balance', [Address.fromString(address).toScVal()])).then(() => true, (e) => { if (refusedBy(e)) return false; throw e; });
+  simulate(s.net, hostCall(token, 'balance', [Address.fromString(address).toScVal()])).then(
+    () => true,
+    (e) => {
+      if (refusedBy(e)) return false;
+      throw e;
+    },
+  );
 
 // --- Calls ---
 
@@ -230,14 +323,22 @@ export const registryCall = (s: Session, fn: string, args: object) =>
 /** Tells the service about a refusal. The simulation stopped it, so it left no trace on the ledger. */
 export function reportRefusal(func: xdr.HostFunction) {
   fetch('/api/blocked', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ func: func.toXdr('base64') }),
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ func: func.toXdr('base64') }),
   }).catch(() => undefined);
 }
 
 export const relay: Submit = postTo('/api/relay');
 
 /** Has `wallet` approve a registry call and waits for the ledger. */
-export async function act<T>(s: Session, wallet: Wallet, fn: string, args: object, submit: Submit = relay): Promise<Sent<T>> {
+export async function act<T>(
+  s: Session,
+  wallet: Wallet,
+  fn: string,
+  args: object,
+  submit: Submit = relay,
+): Promise<Sent<T>> {
   const func = registryCall(s, fn, args);
   try {
     return await send<T>(s.net, wallet, func, submit);
@@ -256,7 +357,10 @@ export async function onceOnly<T>(work: Promise<T>): Promise<T> {
     return await work;
   } catch (e) {
     if (e instanceof CallError || !/^(No answer|The service is not)/.test(plain(e))) throw e;
-    throw new Error('We got no reply, and the money may have gone all the same. Look at your balance before you press again.', { cause: e });
+    throw new Error(
+      'We got no reply, and the money may have gone all the same. Look at your balance before you press again.',
+      { cause: e },
+    );
   }
 }
 

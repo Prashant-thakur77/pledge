@@ -1,21 +1,42 @@
 import { Account, Address, Keypair, Networks, SorobanDataBuilder, rpc, xdr } from '@stellar/stellar-sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { CallError, type Meanings, type Network, type Submit, askAgain, keyWallet, refuseOnLedger, rulesFor, send, signerOf, steady } from '../src/index.ts';
+import {
+  CallError,
+  type Meanings,
+  type Network,
+  type Submit,
+  askAgain,
+  keyWallet,
+  refuseOnLedger,
+  rulesFor,
+  send,
+  signerOf,
+  steady,
+} from '../src/index.ts';
 
 const CONTRACT = 'CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ';
 const [me, binder] = [Keypair.random(), Keypair.random()];
 const args = new xdr.InvokeContractArgs({
-  contractAddress: Address.fromString(CONTRACT).toScAddress(), functionName: 'bind', args: [],
+  contractAddress: Address.fromString(CONTRACT).toScAddress(),
+  functionName: 'bind',
+  args: [],
 });
 const func = xdr.HostFunction.hostFunctionTypeInvokeContract(args);
-const entryFor = (account: string) => new xdr.SorobanAuthorizationEntry({
-  credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(new xdr.SorobanAddressCredentials({
-    address: Address.fromString(account).toScAddress(), nonce: 1n, signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid(),
-  })),
-  rootInvocation: new xdr.SorobanAuthorizedInvocation({
-    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(args), subInvocations: [],
-  }),
-});
+const entryFor = (account: string) =>
+  new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({
+        address: Address.fromString(account).toScAddress(),
+        nonce: 1n,
+        signatureExpirationLedger: 0,
+        signature: xdr.ScVal.scvVoid(),
+      }),
+    ),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(args),
+      subInvocations: [],
+    }),
+  });
 
 function network(answer: object) {
   const server = {
@@ -27,7 +48,8 @@ function network(answer: object) {
   return { server, passphrase: Networks.TESTNET } satisfies Network;
 }
 const ok = (...accounts: string[]) => ({
-  transactionData: new SorobanDataBuilder(), result: { auth: accounts.map(entryFor), retval: xdr.ScVal.scvVoid() },
+  transactionData: new SorobanDataBuilder(),
+  result: { auth: accounts.map(entryFor), retval: xdr.ScVal.scvVoid() },
 });
 const accepts = () => vi.fn<Submit>(async () => ({ success: true, hash: 'ab' }));
 
@@ -38,7 +60,9 @@ describe('send', () => {
     expect(await send(net, keyWallet(me, net.server, net.passphrase), func, submit)).toEqual({ hash: 'ab', value: 7 });
     const auth = submit.mock.calls[0]![0].auth.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64'));
     expect(auth.map(signerOf)).toEqual([me.publicKey(), binder.publicKey()]);
-    const signed = auth.map((a) => a.credentials.type === 'sorobanCredentialsAddress' && a.credentials.address.signature.type !== 'scvVoid');
+    const signed = auth.map(
+      (a) => a.credentials.type === 'sorobanCredentialsAddress' && a.credentials.address.signature.type !== 'scvVoid',
+    );
     expect(signed).toEqual([true, false]);
   });
 
@@ -47,12 +71,16 @@ describe('send', () => {
     try {
       const net = network(ok(me.publicKey()));
       let asked = 0;
-      const late = (after: number) => { net.server.getTransaction = (async () => {
-        if (++asked % 7 === 0) throw new Error('HTTP 503');
-        return asked > after ? { status: 'SUCCESS', returnValue: xdr.ScVal.scvU32(7) } : { status: 'NOT_FOUND' };
-      }) as never; };
+      const late = (after: number) => {
+        net.server.getTransaction = (async () => {
+          if (++asked % 7 === 0) throw new Error('HTTP 503');
+          return asked > after ? { status: 'SUCCESS', returnValue: xdr.ScVal.scvU32(7) } : { status: 'NOT_FOUND' };
+        }) as never;
+      };
       const outcome = async () => {
-        const result = send(net, keyWallet(me, net.server, net.passphrase), func, accepts()).catch((e: Error) => e.message);
+        const result = send(net, keyWallet(me, net.server, net.passphrase), func, accepts()).catch(
+          (e: Error) => e.message,
+        );
         await vi.advanceTimersByTimeAsync(140_000);
         return result;
       };
@@ -62,7 +90,9 @@ describe('send', () => {
       late(Infinity);
       expect(await outcome()).toMatch(/has not confirmed this call yet/);
       expect(asked).toBeGreaterThan(120);
-    } finally { vi.useRealTimers(); }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('reports a refusal of the registry before anyone signs', async () => {
@@ -81,50 +111,115 @@ describe('send', () => {
     const TOKEN = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
     const said = (contract: string, code: number) => ({
       error: `HostError: Error(Contract, #${code})`,
-      events: [new xdr.DiagnosticEvent({ inSuccessfulContractCall: false, event: new xdr.ContractEvent({
-        ext: xdr.ExtensionPoint.v0(), type: xdr.ContractEventType.diagnostic, contractId: (Address.fromString(contract).toScAddress() as xdr.ScAddressContract).contractId,
-        body: xdr.ContractEventBody.v0(new xdr.ContractEventV0({ topics: [xdr.ScVal.scvSymbol('error')], data: xdr.ScVal.scvVoid() })),
-      }) })],
+      events: [
+        new xdr.DiagnosticEvent({
+          inSuccessfulContractCall: false,
+          event: new xdr.ContractEvent({
+            ext: xdr.ExtensionPoint.v0(),
+            type: xdr.ContractEventType.diagnostic,
+            contractId: (Address.fromString(contract).toScAddress() as xdr.ScAddressContract).contractId,
+            body: xdr.ContractEventBody.v0(
+              new xdr.ContractEventV0({ topics: [xdr.ScVal.scvSymbol('error')], data: xdr.ScVal.scvVoid() }),
+            ),
+          }),
+        }),
+      ],
     });
     const refused = (answer: object, meanings?: Meanings) => {
       const net = network(answer);
       return send(net, keyWallet(me, net.server, net.passphrase), func, accepts(), meanings).catch((e) => e);
     };
     // Error 10 is NotOwner in the registry. From a token it says nothing about the invoice.
-    expect(await refused(said(CONTRACT, 10))).toMatchObject({ code: 10, message: 'Only the invoice owner can do this.' });
-    expect(await refused(said(TOKEN, 10))).toMatchObject({ code: undefined, message: 'There is not enough money in this account.' });
-    expect(await refused(said(TOKEN, 13))).toMatchObject({ code: undefined, message: 'This account cannot hold the token yet.' });
+    expect(await refused(said(CONTRACT, 10))).toMatchObject({
+      code: 10,
+      message: 'Only the invoice owner can do this.',
+    });
+    expect(await refused(said(TOKEN, 10))).toMatchObject({
+      code: undefined,
+      message: 'There is not enough money in this account.',
+    });
+    expect(await refused(said(TOKEN, 13))).toMatchObject({
+      code: undefined,
+      message: 'This account cannot hold the token yet.',
+    });
     // A vault passes on what the registry refused.
     const vault = { [TOKEN]: () => ({ message: 'The vault says no.' }) };
     expect(await refused(said(TOKEN, 2), vault)).toMatchObject({ message: 'The vault says no.' });
-    expect(await refused(said(CONTRACT, 2), vault)).toMatchObject({ message: 'The contract refused this call with its error 2.' });
+    expect(await refused(said(CONTRACT, 2), vault)).toMatchObject({
+      message: 'The contract refused this call with its error 2.',
+    });
   });
 
   it('passes on what the relay says when it refuses', async () => {
     const net = network(ok(me.publicKey()));
     const submit: Submit = async () => ({ success: false, error: 'Too many requests.' });
-    await expect(send(net, keyWallet(me, net.server, net.passphrase), func, submit)).rejects.toThrow('Too many requests.');
+    await expect(send(net, keyWallet(me, net.server, net.passphrase), func, submit)).rejects.toThrow(
+      'Too many requests.',
+    );
   });
 });
 
 describe('a refusal that is put on the ledger', () => {
-  const other = new xdr.InvokeContractArgs({ contractAddress: Address.fromString(CONTRACT).toScAddress(), functionName: 'pay', args: [] });
-  const approval = (call: xdr.InvokeContractArgs, inner: xdr.InvokeContractArgs[] = []) => new xdr.SorobanAuthorizationEntry({
-    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-    rootInvocation: new xdr.SorobanAuthorizedInvocation({
-      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),
-      subInvocations: inner.map((c) => new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(c), subInvocations: [] })),
-    }),
+  const other = new xdr.InvokeContractArgs({
+    contractAddress: Address.fromString(CONTRACT).toScAddress(),
+    functionName: 'pay',
+    args: [],
   });
-  const says = (code: number) => new xdr.DiagnosticEvent({ inSuccessfulContractCall: false, event: new xdr.ContractEvent({
-    ext: xdr.ExtensionPoint.v0(), type: xdr.ContractEventType.diagnostic, contractId: null,
-    body: xdr.ContractEventBody.v0(new xdr.ContractEventV0({ topics: [xdr.ScVal.scvSymbol('error'), xdr.ScVal.scvError(xdr.ScError.sceContract(code))], data: xdr.ScVal.scvVoid() })),
-  }) });
+  const approval = (call: xdr.InvokeContractArgs, inner: xdr.InvokeContractArgs[] = []) =>
+    new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({
+        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),
+        subInvocations: inner.map(
+          (c) =>
+            new xdr.SorobanAuthorizedInvocation({
+              function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(c),
+              subInvocations: [],
+            }),
+        ),
+      }),
+    });
+  const says = (code: number) =>
+    new xdr.DiagnosticEvent({
+      inSuccessfulContractCall: false,
+      event: new xdr.ContractEvent({
+        ext: xdr.ExtensionPoint.v0(),
+        type: xdr.ContractEventType.diagnostic,
+        contractId: null,
+        body: xdr.ContractEventBody.v0(
+          new xdr.ContractEventV0({
+            topics: [xdr.ScVal.scvSymbol('error'), xdr.ScVal.scvError(xdr.ScError.sceContract(code))],
+            data: xdr.ScVal.scvVoid(),
+          }),
+        ),
+      }),
+    });
   const run = async (outcome: object, auth: xdr.SorobanAuthorizationEntry[] = [], status = 'PENDING') => {
-    const sent = vi.fn(async (_: { fee: string; source: string; operations: { auth?: xdr.SorobanAuthorizationEntry[] }[]; signatures: unknown[] }) => ({ status, hash: 'cd' }));
-    const server = { getAccount: async (id: string) => new Account(id, '7'), sendTransaction: sent, getTransaction: async () => outcome } as unknown as rpc.Server;
-    const rehearsal = { transactionData: new SorobanDataBuilder(), minResourceFee: '5000', result: { auth, retval: xdr.ScVal.scvVoid() } } as unknown as rpc.Api.SimulateTransactionSuccessResponse;
-    const hash = await refuseOnLedger({ server, passphrase: Networks.TESTNET }, keyWallet(me, server, Networks.TESTNET), func, rehearsal, 2);
+    const sent = vi.fn(
+      async (_: {
+        fee: string;
+        source: string;
+        operations: { auth?: xdr.SorobanAuthorizationEntry[] }[];
+        signatures: unknown[];
+      }) => ({ status, hash: 'cd' }),
+    );
+    const server = {
+      getAccount: async (id: string) => new Account(id, '7'),
+      sendTransaction: sent,
+      getTransaction: async () => outcome,
+    } as unknown as rpc.Server;
+    const rehearsal = {
+      transactionData: new SorobanDataBuilder(),
+      minResourceFee: '5000',
+      result: { auth, retval: xdr.ScVal.scvVoid() },
+    } as unknown as rpc.Api.SimulateTransactionSuccessResponse;
+    const hash = await refuseOnLedger(
+      { server, passphrase: Networks.TESTNET },
+      keyWallet(me, server, Networks.TESTNET),
+      func,
+      rehearsal,
+      2,
+    );
     return { hash, tx: sent.mock.calls[0]![0] };
   };
 
@@ -155,7 +250,11 @@ describe('a connection that drops', () => {
     vi.useFakeTimers();
     try {
       const said = async (...answers: unknown[]) => {
-        const ask = vi.fn(async () => { const a = answers.shift(); if (typeof a === 'object') throw a; return a; });
+        const ask = vi.fn(async () => {
+          const a = answers.shift();
+          if (typeof a === 'object') throw a;
+          return a;
+        });
         const result = askAgain(ask).catch((e: unknown) => ({ failed: e }));
         await vi.advanceTimersByTimeAsync(5_000);
         return [await result, ask.mock.calls.length];
@@ -167,7 +266,9 @@ describe('a connection that drops', () => {
       expect(await said(gone, gone, gone, 'too late')).toEqual([{ failed: gone }, 3]);
       // A plain no is an answer.
       expect(await said({ status: 404 }, 'yes')).toEqual([{ failed: { status: 404 } }, 1]);
-    } finally { vi.useRealTimers(); }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('is hidden from everything that reads the network, but nothing is sent to it twice', async () => {
@@ -185,16 +286,20 @@ describe('a connection that drops', () => {
     expect(server).toBeInstanceOf(rpc.Server);
     expect(await flaky.getHealth()).toMatchObject({ latestLedger: 5 });
     expect(asked).toEqual(['getHealth', 'getHealth']);
-    await expect(flaky.httpClient.post('https://rpc.example', { method: 'sendTransaction' })).rejects.toThrow('fetch failed');
+    await expect(flaky.httpClient.post('https://rpc.example', { method: 'sendTransaction' })).rejects.toThrow(
+      'fetch failed',
+    );
     expect(asked).toHaveLength(3);
   });
 });
 
 describe('passkey approvals', () => {
   it('name one rule for each call, nested ones included', () => {
-    const call = (...subInvocations: xdr.SorobanAuthorizedInvocation[]) => new xdr.SorobanAuthorizedInvocation({
-      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(args), subInvocations,
-    });
+    const call = (...subInvocations: xdr.SorobanAuthorizedInvocation[]) =>
+      new xdr.SorobanAuthorizedInvocation({
+        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(args),
+        subInvocations,
+      });
     const entry = (rootInvocation: xdr.SorobanAuthorizedInvocation) =>
       new xdr.SorobanAuthorizationEntry({ credentials: entryFor(me.publicKey()).credentials, rootInvocation });
     expect(rulesFor(entry(call()))).toEqual([0]);

@@ -8,44 +8,74 @@ import type { Rpc } from '../src/rpc.ts';
 import { openSqlite } from '../src/sqlite.ts';
 
 const KEY = 'cd'.repeat(32);
-const id = (ledger: number, n = 0) => `${String(BigInt(ledger) << 32n).padStart(19, '0')}-${String(n).padStart(10, '0')}`;
+const id = (ledger: number, n = 0) =>
+  `${String(BigInt(ledger) << 32n).padStart(19, '0')}-${String(n).padStart(10, '0')}`;
 const event = (ledger: number, type: string, topics: object[], value: { [k: string]: object }): RpcEvent => ({
-  id: id(ledger), ledger, ledgerClosedAt: `2026-01-01T00:00:${String(ledger % 60).padStart(2, '0')}Z`, txHash: `tx${ledger}`,
+  id: id(ledger),
+  ledger,
+  ledgerClosedAt: `2026-01-01T00:00:${String(ledger % 60).padStart(2, '0')}Z`,
+  txHash: `tx${ledger}`,
   topicJson: [{ symbol: type }, ...topics] as never,
   valueJson: { map: Object.entries(value).map(([k, val]) => ({ key: { symbol: k }, val })) } as never,
 });
 const history = [
   event(10, 'bound', [{ bytes: 'ee' }], { account: { address: 'SELLER' } }),
   event(11, 'registered', [{ bytes: KEY }, { address: 'SELLER' }], {
-    level: { u32: 3 }, jurisdiction: { u32: 0 }, face: { i128: '89762' }, currency: { symbol: 'INR' }, test_key: { bool: true },
+    level: { u32: 3 },
+    jurisdiction: { u32: 0 },
+    face: { i128: '89762' },
+    currency: { symbol: 'INR' },
+    test_key: { bool: true },
   }),
   event(12, 'asked', [{ bytes: KEY }], { open: { bool: true } }),
   event(13, 'pledged', [{ bytes: KEY }, { address: 'FACTOR' }], {
-    advance: { i128: '800' }, owed: { i128: '1000' }, token: { address: 'USDC' }, external: { bool: false },
+    advance: { i128: '800' },
+    owed: { i128: '1000' },
+    token: { address: 'USDC' },
+    external: { bool: false },
   }),
-  event(14, 'paid', [{ bytes: KEY }, { address: 'FACTOR' }], { payer: { address: 'B' }, amount: { i128: '400' }, total_paid: { i128: '400' } }),
+  event(14, 'paid', [{ bytes: KEY }, { address: 'FACTOR' }], {
+    payer: { address: 'B' },
+    amount: { i128: '400' },
+    total_paid: { i128: '400' },
+  }),
 ];
 
 /** Serves `history` up to `latest`, at most `size` events at a time. */
-const fakeRpc = (latest: number, size = 100): Rpc => ({
-  health: async () => ({ latestLedger: latest, oldestLedger: 1 }),
-  records: async (_: string, keys: string[]) => new Map(keys.map((key) => [key, { key, buyer_ref: 'ff', issued: '1', due: '2' }])),
-  events: async (_: string, from: { cursor?: string }) => {
-    const events = history.filter((e) => e.ledger <= latest && e.id > (from.cursor ?? '')).slice(0, size);
-    const end = events.length === size ? events.at(-1)!.id : `${(BigInt(latest + 1) << 32n) - 1n}`.padStart(19, '0') + '-4294967295';
-    return { events, cursor: end, latestLedger: latest, oldestLedger: 1 };
-  },
-}) as unknown as Rpc;
+const fakeRpc = (latest: number, size = 100): Rpc =>
+  ({
+    health: async () => ({ latestLedger: latest, oldestLedger: 1 }),
+    records: async (_: string, keys: string[]) =>
+      new Map(keys.map((key) => [key, { key, buyer_ref: 'ff', issued: '1', due: '2' }])),
+    events: async (_: string, from: { cursor?: string }) => {
+      const events = history.filter((e) => e.ledger <= latest && e.id > (from.cursor ?? '')).slice(0, size);
+      const end =
+        events.length === size
+          ? events.at(-1)!.id
+          : `${(BigInt(latest + 1) << 32n) - 1n}`.padStart(19, '0') + '-4294967295';
+      return { events, cursor: end, latestLedger: latest, oldestLedger: 1 };
+    },
+  }) as unknown as Rpc;
 
 describe('sync', () => {
   let db: Db;
-  beforeEach(() => { db = openSqlite(); });
+  beforeEach(() => {
+    db = openSqlite();
+  });
   const record = async () => (await db.all('SELECT * FROM records'))[0];
 
   it('copies the history, with details that events leave out', async () => {
     expect(await sync(db, fakeRpc(14), 'C', 5)).toMatchObject({ events: 5, complete: true });
     expect(await record()).toMatchObject({
-      key: KEY, seller: 'SELLER', owner: 'FACTOR', status: 2, paid: '400', face: '89762', test_key: 1, buyer_ref: 'ff', due: 2,
+      key: KEY,
+      seller: 'SELLER',
+      owner: 'FACTOR',
+      status: 2,
+      paid: '400',
+      face: '89762',
+      test_key: 1,
+      buyer_ref: 'ff',
+      due: 2,
     });
     expect(await db.all('SELECT * FROM bindings')).toMatchObject([{ id: 'ee', account: 'SELLER' }]);
   });
@@ -67,12 +97,19 @@ describe('sync', () => {
 
   it('still shows new invoices while the database takes no writes', async () => {
     await sync(db, fakeRpc(10), 'C', 5);
-    const full = { ...db, batch: async () => { throw new Error('D1_ERROR: daily row write limit'); } };
+    const full = {
+      ...db,
+      batch: async () => {
+        throw new Error('D1_ERROR: daily row write limit');
+      },
+    };
     const ctx = { db: full, rpc: fakeRpc(14), deployment: { registry: 'C', ledger: 5 }, allow: async () => true };
     await db.batch([["UPDATE meta SET v = '0' WHERE k = 'synced_at'"]]);
     const app = createApp(() => ctx as unknown as Context);
     const get = async (path: string) => (await app.request(path)).json() as Promise<{ [k: string]: unknown }>;
-    expect((await get('/api/records?seller=SELLER')).records).toMatchObject([{ key: KEY, owner: 'FACTOR', status: 2, due: 2 }]);
+    expect((await get('/api/records?seller=SELLER')).records).toMatchObject([
+      { key: KEY, owner: 'FACTOR', status: 2, due: 2 },
+    ]);
     expect((await get('/api/records?status=0')).records).toEqual([]);
     expect((await get('/api/records?buyer=x&buyer_ref=ff')).records).toHaveLength(1);
     const one = await get(`/api/records/${KEY}`);

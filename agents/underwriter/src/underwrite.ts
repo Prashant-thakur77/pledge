@@ -71,11 +71,18 @@ export class Underwriter {
     this.#o = o;
     this.#config = config;
     this.#net = { server: new rpc.Server(config.rpc_url), passphrase: config.passphrase };
-    this.#registry = connect({ contractId: config.registry, rpcUrl: config.rpc_url, networkPassphrase: config.passphrase });
+    this.#registry = connect({
+      contractId: config.registry,
+      rpcUrl: config.rpc_url,
+      networkPassphrase: config.passphrase,
+    });
     this.#checks = new Budget(o.checkBudget);
     this.#advances = new Budget(o.advanceBudget);
     const payer = new x402Client()
-      .register('stellar:testnet', new ExactStellarScheme(createEd25519Signer(o.key.secret(), 'stellar:testnet'), { url: config.rpc_url }))
+      .register(
+        'stellar:testnet',
+        new ExactStellarScheme(createEd25519Signer(o.key.secret(), 'stellar:testnet'), { url: config.rpc_url }),
+      )
       // Asked before anything is signed.
       .onBeforePaymentCreation(async ({ selectedRequirements: r }) => {
         if (this.#checks.take(BigInt(r.amount))) return undefined;
@@ -105,19 +112,32 @@ export class Underwriter {
       await fetch(`${friendbot}?addr=${address}`);
       return server.getAccount(address);
     });
-    if (await server.getTrustline(address, asset).then(() => true, () => false)) return;
+    if (
+      await server.getTrustline(address, asset).then(
+        () => true,
+        () => false,
+      )
+    )
+      return;
     const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: passphrase })
-      .addOperation(Operation.changeTrust({ asset })).setTimeout(60).build();
+      .addOperation(Operation.changeTrust({ asset }))
+      .setTimeout(60)
+      .build();
     tx.sign(this.#o.key);
     await server.pollTransaction((await server.sendTransaction(tx)).hash, { attempts: 30 });
-    const gift = (await (await fetch(`${this.#o.api}/api/demo/fund`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: address }),
-    })).json()) as { success: boolean; hash: string; error?: string };
+    const gift = (await (
+      await fetch(`${this.#o.api}/api/demo/fund`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ account: address }),
+      })
+    ).json()) as { success: boolean; hash: string; error?: string };
     if (!gift.success) throw new Error(`No test USDC: ${gift.error}`);
     await server.pollTransaction(gift.hash, { attempts: 30 });
   }
 
-  #call = (fn: string, args: object) => hostCall(this.#config.registry, fn, this.#registry.spec.funcArgsToScVals(fn, args));
+  #call = (fn: string, args: object) =>
+    hostCall(this.#config.registry, fn, this.#registry.spec.funcArgsToScVals(fn, args));
 
   /** Asks the contract without sending anything. A refusal throws its reason. */
   async #read<T>(fn: string, args: object): Promise<T> {
@@ -129,19 +149,38 @@ export class Underwriter {
     const { passport } = this.#config;
     if (!passport) return undefined;
     const subject = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Buyer'), xdr.ScVal.scvBytes(Buffer.from(buyerRef))]);
-    const h = scValToNative((await simulate(this.#net, hostCall(passport, 'history', [subject]))).result!.retval) as Record<string, number>;
-    return { financed: h.financed!, paid_by_due: h.paid_by_due!, overdue: h.overdue!, late_now: h.late_now ?? 0, paid_late: h.paid_late!, disputed: h.disputed! };
+    const h = scValToNative(
+      (await simulate(this.#net, hostCall(passport, 'history', [subject]))).result!.retval,
+    ) as Record<string, number>;
+    return {
+      financed: h.financed!,
+      paid_by_due: h.paid_by_due!,
+      overdue: h.overdue!,
+      late_now: h.late_now ?? 0,
+      paid_late: h.paid_late!,
+      disputed: h.disputed!,
+    };
   }
 
   async run(a: Application): Promise<Outcome> {
     const facts: Facts = {};
-    const done = (more: Partial<Outcome> = {}): Outcome => ({ application: a, facts, decision: decide(a, facts, this.#o.rules), ...more });
+    const done = (more: Partial<Outcome> = {}): Outcome => ({
+      application: a,
+      facts,
+      decision: decide(a, facts, this.#o.rules),
+      ...more,
+    });
 
     // 1. Is the document genuine, and does it belong to the applicant?
     let derived: Derived;
     try {
-      derived = await this.#read('inspect', { seller: a.seller, evidence: { tag: 'IndiaQr', values: [utf8(a.document)] } });
-      if (derived.seller_ref) facts.sellerMatches = (await this.#read('binding', { jurisdiction: derived.jurisdiction, id: derived.seller_ref })) === a.seller;
+      derived = await this.#read('inspect', {
+        seller: a.seller,
+        evidence: { tag: 'IndiaQr', values: [utf8(a.document)] },
+      });
+      if (derived.seller_ref)
+        facts.sellerMatches =
+          (await this.#read('binding', { jurisdiction: derived.jurisdiction, id: derived.seller_ref })) === a.seller;
     } catch (e) {
       // Only the contract can refuse a document. A network that does not answer refuses nothing.
       facts[e instanceof CallError ? 'documentRefused' : 'unread'] = reason(e);
@@ -160,7 +199,11 @@ export class Underwriter {
       if (!response.ok || !receipt) throw new Error(`the service answered ${response.status}`);
       facts.check = (await response.json()) as NonNullable<Facts['check']>;
       const settled = decodePaymentResponseHeader(receipt);
-      payment = { hash: settled.transaction, usdc: Number(this.#checks.spent - before) / USDC, seconds: (Date.now() - started) / 1000 };
+      payment = {
+        hash: settled.transaction,
+        usdc: Number(this.#checks.spent - before) / USDC,
+        seconds: (Date.now() - started) / 1000,
+      };
     } catch (e) {
       facts.unpaid = reason(e);
       return done({ key });
@@ -184,11 +227,16 @@ export class Underwriter {
 
     // 4. Take it. The contract checks everything again in the same transaction.
     const advance = BigInt(Math.round(a.advance * USDC));
-    if (!this.#advances.take(advance)) return { ...outcome, financed: { refused: 'The budget for advances is used up.' } };
+    if (!this.#advances.take(advance))
+      return { ...outcome, financed: { refused: 'The budget for advances is used up.' } };
     try {
       const wallet = keyWallet(this.#o.key, this.#net.server, this.#net.passphrase);
       const func = this.#call('pledge', {
-        factor: wallet.address, key: derived.key, advance, token, min_level: this.#o.rules.minLevel,
+        factor: wallet.address,
+        key: derived.key,
+        advance,
+        token,
+        min_level: this.#o.rules.minLevel,
       });
       const sent = await send<Receipt>(this.#net, wallet, func, postTo(`${this.#o.api}/api/relay`));
       return { ...outcome, financed: { hash: sent.hash, advance: Number(sent.value.advance) / USDC } };

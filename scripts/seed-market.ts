@@ -24,14 +24,21 @@ for (let left = amount; left > 0n;) {
   const depositor = await s.fund(Keypair.random(), part);
   const me = Address.fromString(depositor.publicKey()).toScVal();
   // Others may move the price of a share a little in between; more than 1% stops the deposit.
-  const least = scValToNative((await s.net.simulate(depositor.publicKey(), call(contract, 'preview_deposit', i128(part)))).result!.retval) as bigint * 99n / 100n;
+  const least =
+    ((scValToNative(
+      (await s.net.simulate(depositor.publicKey(), call(contract, 'preview_deposit', i128(part)))).result!.retval,
+    ) as bigint) *
+      99n) /
+    100n;
   const { hash } = await s.net.submit(depositor, call(contract, 'deposit', me, i128(part), me, i128(least)));
   left -= part;
   // Written after each deposit, so that a stop half way loses no record of one.
   const d = loadDeployment(s.net.name);
   const before = d[`${pool}_seed`];
   d[`${pool}_seed`] = {
-    usdc: usdc(BigInt(Math.round(Number(before?.usdc ?? 0) * 1e7)) + part), txs: [...(before?.txs ?? []), hash], at: new Date().toISOString(),
+    usdc: usdc(BigInt(Math.round(Number(before?.usdc ?? 0) * 1e7)) + part),
+    txs: [...(before?.txs ?? []), hash],
+    at: new Date().toISOString(),
   };
   saveDeployment(d);
   console.log(`Deposited ${usdc(part)} USDC into the ${pool} ${contract}: ${hash}`);

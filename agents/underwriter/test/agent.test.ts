@@ -7,10 +7,15 @@ import { Budget } from '../src/underwrite.ts';
 const application: Application = { name: 'Steel parts', seller: 'G', document: 'a.b.c', advance: 7 };
 const rules = { minLevel: Level.GovSigned, minDays: 7, maxLateShare: 0.25 };
 const good: Facts = {
-  sellerMatches: true, maxAdvance: 7.97, dueInDays: 60,
+  sellerMatches: true,
+  maxAdvance: 7.97,
+  dueInDays: 60,
   check: { registered: true, free: true, status: 'Registered', level: 3, exposure_bucket: '0' },
 };
-const check = (change: Partial<NonNullable<Facts['check']>>): Facts => ({ ...good, check: { ...good.check!, ...change } });
+const check = (change: Partial<NonNullable<Facts['check']>>): Facts => ({
+  ...good,
+  check: { ...good.check!, ...change },
+});
 
 describe('credit rules', () => {
   it('accept an invoice that passes every question', () => {
@@ -18,16 +23,28 @@ describe('credit rules', () => {
   });
   it.each<[string, Facts, RegExp]>([
     ['a document the contract refused', { documentRefused: 'bad signature' }, /bad signature/],
-    ['someone else\'s document', { sellerMatches: false }, /not linked/],
+    ["someone else's document", { sellerMatches: false }, /not linked/],
     ['a check that was not paid', { sellerMatches: true, unpaid: 'budget used up' }, /budget used up/],
-    ['anything while the ledger is silent', { ...good, unread: 'no answer' }, /did not answer, so nothing was decided: no answer/],
+    [
+      'anything while the ledger is silent',
+      { ...good, unread: 'no answer' },
+      /did not answer, so nothing was decided: no answer/,
+    ],
     ['an unknown invoice', check({ registered: false, free: false }), /not in the register/],
     ['an invoice that is taken', check({ free: false, status: 'Pledged' }), /Pledged/],
     ['weak proof', check({ level: 1 }), /level 1/],
     ['an advance above the limit', { ...good, maxAdvance: 6.99 }, /allows 6\.99/],
     ['an invoice that is due too soon', { ...good, dueInDays: 2.5 }, /due in 2 days/],
-    ['a buyer who was often late', { ...good, buyerRecord: { financed: 4, paid_by_due: 2, overdue: 1, late_now: 0, paid_late: 1, disputed: 1 } }, /late or disputed on 2 of 4/],
-    ['a buyer who is late right now', { ...good, buyerRecord: { financed: 9, paid_by_due: 8, overdue: 1, late_now: 1, paid_late: 0, disputed: 0 } }, /1 overdue invoice that nobody has seen paid/],
+    [
+      'a buyer who was often late',
+      { ...good, buyerRecord: { financed: 4, paid_by_due: 2, overdue: 1, late_now: 0, paid_late: 1, disputed: 1 } },
+      /late or disputed on 2 of 4/,
+    ],
+    [
+      'a buyer who is late right now',
+      { ...good, buyerRecord: { financed: 9, paid_by_due: 8, overdue: 1, late_now: 1, paid_late: 0, disputed: 0 } },
+      /1 overdue invoice that nobody has seen paid/,
+    ],
   ])('decline %s', (_, facts, why) => {
     const decision = decide(application, facts, rules);
     expect(decision.accept).toBe(false);
@@ -35,12 +52,26 @@ describe('credit rules', () => {
   });
 });
 
-describe('the buyer\'s payment record', () => {
+describe("the buyer's payment record", () => {
   it('counts for the buyer when it is good, and says so when there is none', () => {
-    const record = (r: Partial<NonNullable<Facts['buyerRecord']>>) => ({ financed: 4, paid_by_due: 4, overdue: 0, late_now: 0, paid_late: 0, disputed: 0, ...r });
-    expect(decide(application, { ...good, buyerRecord: record({}) }, rules).reasons).toContain('The buyer paid 4 of 4 financed invoices by the due date.');
-    expect(decide(application, { ...good, buyerRecord: record({ overdue: 1, paid_by_due: 3 }) }, rules).accept).toBe(true);
-    expect(decide(application, { ...good, buyerRecord: record({ financed: 0, paid_by_due: 0 }) }, rules).reasons).toContain('The buyer has no payment record yet.');
+    const record = (r: Partial<NonNullable<Facts['buyerRecord']>>) => ({
+      financed: 4,
+      paid_by_due: 4,
+      overdue: 0,
+      late_now: 0,
+      paid_late: 0,
+      disputed: 0,
+      ...r,
+    });
+    expect(decide(application, { ...good, buyerRecord: record({}) }, rules).reasons).toContain(
+      'The buyer paid 4 of 4 financed invoices by the due date.',
+    );
+    expect(decide(application, { ...good, buyerRecord: record({ overdue: 1, paid_by_due: 3 }) }, rules).accept).toBe(
+      true,
+    );
+    expect(
+      decide(application, { ...good, buyerRecord: record({ financed: 0, paid_by_due: 0 }) }, rules).reasons,
+    ).toContain('The buyer has no payment record yet.');
     expect(decide(application, good, rules).reasons).toContain('No payment record was read.');
   });
 });
@@ -57,9 +88,19 @@ describe('budget', () => {
 
 it('the memo states the decision, its reason and its cost', () => {
   const facts = check({ free: false, status: 'Pledged' });
-  const text = memo([{
-    application, facts, decision: decide(application, facts, rules), key: 'ab'.repeat(32), payment: { hash: 'cd'.repeat(32), usdc: 0.001, seconds: 5 },
-  }], { checks: 0.001, advances: 0 }, new Date('2026-12-17'));
+  const text = memo(
+    [
+      {
+        application,
+        facts,
+        decision: decide(application, facts, rules),
+        key: 'ab'.repeat(32),
+        payment: { hash: 'cd'.repeat(32), usdc: 0.001, seconds: 5 },
+      },
+    ],
+    { checks: 0.001, advances: 0 },
+    new Date('2026-12-17'),
+  );
   expect(text).toContain('1 applications, 0 accepted');
   expect(text).toContain('## Decline: Steel parts');
   expect(text).toContain('Check paid with 0.001 USDC');

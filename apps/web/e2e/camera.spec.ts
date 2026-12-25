@@ -10,7 +10,10 @@ const text = (page: Page) => page.getByLabel('Text of the signed QR code');
 // The camera that the browser finds. A file of one picture is a film with one frame. Only the full browser has a camera.
 const film = join(tmpdir(), 'pledge-e-invoice.mjpeg');
 test.beforeAll(() => copyFileSync(new URL('./e-invoice-photo.jpg', import.meta.url), film));
-test.use({ channel: 'chromium', launchOptions: { args: ['--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${film}`] } });
+test.use({
+  channel: 'chromium',
+  launchOptions: { args: ['--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${film}`] },
+});
 
 test('says that there is no camera when the visitor refuses it', async ({ page }) => {
   await page.goto('/#your-own');
@@ -26,10 +29,22 @@ test('reads the code from the camera, then turns it off', async ({ page, context
     const ask = media.getUserMedia.bind(media);
     const streams: MediaStream[] = [];
     let answer = Promise.resolve();
-    Object.assign(window, { hold: () => { answer = new Promise((done) => Object.assign(window, { answer: done })); }, on: () => streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === 'live').length, asked: () => streams.length });
-    media.getUserMedia = async (o) => { const s = await ask(o); streams.push(s); await answer; return s; };
+    Object.assign(window, {
+      hold: () => {
+        answer = new Promise((done) => Object.assign(window, { answer: done }));
+      },
+      on: () => streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === 'live').length,
+      asked: () => streams.length,
+    });
+    media.getUserMedia = async (o) => {
+      const s = await ask(o);
+      streams.push(s);
+      await answer;
+      return s;
+    };
   });
-  const call = (name: 'on' | 'asked' | 'hold' | 'answer') => page.evaluate((n) => (window as unknown as Record<string, () => number>)[n]!(), name);
+  const call = (name: 'on' | 'asked' | 'hold' | 'answer') =>
+    page.evaluate((n) => (window as unknown as Record<string, () => number>)[n]!(), name);
   await page.goto('/#your-own');
   await page.getByRole('button', { name: 'Scan with the camera' }).click();
   await expect(text(page)).toHaveValue(sample);

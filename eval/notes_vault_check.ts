@@ -43,8 +43,12 @@ const view = async (id: string, fn: string, ...args: xdr.ScVal[]) =>
   scValToNative((await net.simulate(reader, call(id, fn, ...args))).result!.retval);
 /** The simulated refusal must be the contract's own error `code`. */
 async function refusedWith(signer: Keypair, op: xdr.Operation, code: number) {
-  const error = await net.simulate(signer.publicKey(), op).then(() => 'accepted', (e: Error) => e.message);
-  if (!error.includes(`Error(Contract, #${code})`)) throw new Error(`expected contract error ${code}, got ${error.slice(0, 200)}`);
+  const error = await net.simulate(signer.publicKey(), op).then(
+    () => 'accepted',
+    (e: Error) => e.message,
+  );
+  if (!error.includes(`Error(Contract, #${code})`))
+    throw new Error(`expected contract error ${code}, got ${error.slice(0, 200)}`);
   return code;
 }
 
@@ -74,8 +78,9 @@ const offer = (key: Uint8Array, min_advance: bigint, financier: string | null) =
   s.send(desk.ask({ seller: me, key, ask: { token, min_advance, expires, financier } }));
 const balance = (who: string) => net.balance(token, who, reader);
 const feeds: unknown = (await desk.config()).result.feeds;
-const rupeeFeed = (feeds instanceof Map ? feeds
-  : new Map(Array.isArray(feeds) ? feeds : Object.entries(feeds as object))).get('INR') as { mock: boolean } | undefined;
+const rupeeFeed = (
+  feeds instanceof Map ? feeds : new Map(Array.isArray(feeds) ? feeds : Object.entries(feeds as object))
+).get('INR') as { mock: boolean } | undefined;
 
 // --- 1. The vault ---
 
@@ -83,13 +88,28 @@ const ONE_SHARE = 10n ** BigInt(await view(vault, 'decimals'));
 const snapshot = async () => {
   const total: bigint = await view(vault, 'total_assets');
   const price: bigint = await view(vault, 'convert_to_assets', i128(ONE_SHARE));
-  return { total_assets_units: total.toString(), total_assets_usdc: usdc(total), usdc_per_share: (Number(price) / 1e7).toFixed(7) };
+  return {
+    total_assets_units: total.toString(),
+    total_assets_usdc: usdc(total),
+    usdc_per_share: (Number(price) / 1e7).toFixed(7),
+  };
 };
 const vaultBefore = await snapshot();
 const deposit = 20n * USDC;
-const least = async (fn: 'preview_deposit' | 'preview_redeem', n: bigint) => i128(BigInt(await view(vault, fn, i128(n))) * 99n / 100n);
-const deposited = await run('vault.deposit', depositor, call(vault, 'deposit',
-  address(depositor.publicKey()), i128(deposit), address(depositor.publicKey()), await least('preview_deposit', deposit)));
+const least = async (fn: 'preview_deposit' | 'preview_redeem', n: bigint) =>
+  i128((BigInt(await view(vault, fn, i128(n))) * 99n) / 100n);
+const deposited = await run(
+  'vault.deposit',
+  depositor,
+  call(
+    vault,
+    'deposit',
+    address(depositor.publicKey()),
+    i128(deposit),
+    address(depositor.publicKey()),
+    await least('preview_deposit', deposit),
+  ),
+);
 const shares = BigInt(deposited.value);
 log(`A depositor puts ${usdc(deposit)} USDC into the vault`, 'DEPOSITED', deposited.hash);
 const afterDeposit = await snapshot();
@@ -102,9 +122,13 @@ const finance = call(vault, 'finance', bytes(forVault));
 const financeSim = await net.simulate(anyone.publicKey(), finance);
 const sellerBefore = await balance(me);
 const financed = await run('vault.finance', anyone, finance);
-if (await balance(me) !== sellerBefore + advance) throw new Error('the seller was not paid the advance');
+if ((await balance(me)) !== sellerBefore + advance) throw new Error('the seller was not paid the advance');
 if ((await desk.owner_of({ key: forVault })).result !== vault) throw new Error('the vault does not own the invoice');
-log(`A stranger, not the depositor, has the vault finance the invoice; the seller gets ${usdc(advance)} USDC`, 'FINANCED', financed.hash);
+log(
+  `A stranger, not the depositor, has the vault finance the invoice; the seller gets ${usdc(advance)} USDC`,
+  'FINANCED',
+  financed.hash,
+);
 const afterFinance = await snapshot();
 
 // The vault's error 4 is NotOpen.
@@ -113,7 +137,11 @@ log('Anyone asks the vault to finance the same invoice again', 'NotOpen', again.
 
 const { owed: vaultOwed } = (await desk.record({ key: forVault })).result!;
 const repaid = await s.send(s.as(buyer).pay({ payer: buyer.publicKey(), key: forVault, amount: vaultOwed, token }));
-costs['register.pay (to the vault)'] = { instructions: repaid.instructions, fee_xlm: repaid.fee / 1e7, tx: repaid.hash };
+costs['register.pay (to the vault)'] = {
+  instructions: repaid.instructions,
+  fee_xlm: repaid.fee / 1e7,
+  tx: repaid.hash,
+};
 log(`The buyer pays ${usdc(vaultOwed)} USDC through the register, which sends it to the vault`, 'PAID', repaid.hash);
 const afterPayment = await snapshot();
 const settled = await run('vault.settle', anyone, call(vault, 'settle', bytes(forVault)));
@@ -121,10 +149,20 @@ log('Anyone settles the paid position', 'SETTLED', settled.hash);
 
 const depositorBefore = await balance(depositor.publicKey());
 const redeemable: bigint = await view(vault, 'max_redeem', address(depositor.publicKey()));
-const redeemed = await run('vault.redeem', depositor, call(vault, 'redeem',
-  i128(redeemable), address(depositor.publicKey()), address(depositor.publicKey()), await least('preview_redeem', redeemable)));
+const redeemed = await run(
+  'vault.redeem',
+  depositor,
+  call(
+    vault,
+    'redeem',
+    i128(redeemable),
+    address(depositor.publicKey()),
+    address(depositor.publicKey()),
+    await least('preview_redeem', redeemable),
+  ),
+);
 const back = BigInt(redeemed.value);
-if (await balance(depositor.publicKey()) !== depositorBefore + back) throw new Error('the redemption did not arrive');
+if ((await balance(depositor.publicKey())) !== depositorBefore + back) throw new Error('the redemption did not arrive');
 log(`The depositor redeems ${redeemable} share units for ${usdc(back)} USDC`, 'REDEEMED', redeemed.hash);
 const vaultAfter = await snapshot();
 
@@ -133,9 +171,15 @@ const vaultAfter = await snapshot();
 const forNotes = await invoice('NOTES', 900);
 const advanceA = (await desk.quote_max_advance({ key: forNotes, token })).result.unwrap();
 await offer(forNotes, 1n, null);
-const pledged = await s.send(s.as(factorA).pledge({
-  factor: factorA.publicKey(), key: forNotes, advance: advanceA, token, min_level: Level.GovSigned,
-}));
+const pledged = await s.send(
+  s.as(factorA).pledge({
+    factor: factorA.publicKey(),
+    key: forNotes,
+    advance: advanceA,
+    token,
+    min_level: Level.GovSigned,
+  }),
+);
 log(`Financier A takes a second invoice for ${usdc(advanceA)} USDC`, 'PLEDGED', pledged.hash);
 
 const issue = call(notes, 'issue', address(factorA.publicKey()), bytes(forNotes));
@@ -150,25 +194,38 @@ log(`Financier A turns the invoice into ${usdc(supply)} notes; the note now owns
 const twice = await net.submitRefused(factorA, issue, issueSim, await refusedWith(factorA, issue, 4));
 log('Financier A asks for a second note on the same invoice', 'AlreadyIssued', twice.hash);
 
-const sold = supply * 4n / 10n;
-const moved = await run('note.transfer', factorA, call(note, 'transfer',
-  address(factorA.publicKey()), address(holder.publicKey()), i128(sold)));
+const sold = (supply * 4n) / 10n;
+const moved = await run(
+  'note.transfer',
+  factorA,
+  call(note, 'transfer', address(factorA.publicKey()), address(holder.publicKey()), i128(sold)),
+);
 log(`Financier A sells ${usdc(sold)} notes (40%) to a second holder`, 'TRANSFERRED', moved.hash);
 
 const { owed: notesOwed } = (await desk.record({ key: forNotes })).result!;
 const paidNote = await s.send(s.as(buyer).pay({ payer: buyer.publicKey(), key: forNotes, amount: notesOwed, token }));
-costs['register.pay (to a note)'] = { instructions: paidNote.instructions, fee_xlm: paidNote.fee / 1e7, tx: paidNote.hash };
-if (await balance(note) !== notesOwed) throw new Error('the payment did not reach the note');
+costs['register.pay (to a note)'] = {
+  instructions: paidNote.instructions,
+  fee_xlm: paidNote.fee / 1e7,
+  tx: paidNote.hash,
+};
+if ((await balance(note)) !== notesOwed) throw new Error('the payment did not reach the note');
 log(`The buyer pays ${usdc(notesOwed)} USDC through the register, which sends it to the note`, 'PAID', paidNote.hash);
 
 const payouts: Record<string, { notes: string; paid_usdc: string; tx: string }> = {};
-for (const [name, who, amount] of [['The second holder', holder, sold], ['Financier A', factorA, supply - sold]] as const) {
-  const r = await run(`note.redeem (${name.toLowerCase()})`, who, call(note, 'redeem', address(who.publicKey()), i128(amount)));
+for (const [name, who, amount] of [
+  ['The second holder', holder, sold],
+  ['Financier A', factorA, supply - sold],
+] as const) {
+  const r = await run(
+    `note.redeem (${name.toLowerCase()})`,
+    who,
+    call(note, 'redeem', address(who.publicKey()), i128(amount)),
+  );
   payouts[name] = { notes: usdc(amount), paid_usdc: usdc(BigInt(r.value)), tx: r.hash };
   log(`${name} redeems ${usdc(amount)} notes for ${usdc(BigInt(r.value))} USDC`, 'REDEEMED', r.hash);
 }
-const [, , status] = await view(note, 'backing') as [bigint, bigint, unknown];
-
+const [, , status] = (await view(note, 'backing')) as [bigint, bigint, unknown];
 
 // Calls that pay a new contract's first rent cost far more than the rest; say which ones did in this run.
 function rentNote(): string {
@@ -178,10 +235,16 @@ function rentNote(): string {
     const f = (x: number) => String(Number(x.toPrecision(2)));
     return `${f(Math.min(...fees))} to ${f(Math.max(...fees))} XLM`;
   };
-  const rent = all.filter(([, c]) => c.fee_xlm >= 1), rest = all.filter(([, c]) => c.fee_xlm < 1);
-  if (!rent.length) return `The contracts already existed, so no call paid a new contract's first rent. The calls charged ${range(rest)}.`;
-  return `The first call that touches a new contract extends its code and instance for 30 days and pays that rent, which is why ${rent.map(([n]) => n).join(', ').replace(/, ([^,]*)$/, ' and $1')} `
-    + `charged ${range(rent)}. The other calls charged ${range(rest)}.`;
+  const rent = all.filter(([, c]) => c.fee_xlm >= 1),
+    rest = all.filter(([, c]) => c.fee_xlm < 1);
+  if (!rent.length)
+    return `The contracts already existed, so no call paid a new contract's first rent. The calls charged ${range(rest)}.`;
+  return (
+    `The first call that touches a new contract extends its code and instance for 30 days and pays that rent, which is why ${rent
+      .map(([n]) => n)
+      .join(', ')
+      .replace(/, ([^,]*)$/, ' and $1')} ` + `charged ${range(rent)}. The other calls charged ${range(rest)}.`
+  );
 }
 
 writeResult(net.name === 'testnet' ? 'notes_vault' : 'notes_vault_local', {
@@ -191,10 +254,17 @@ writeResult(net.name === 'testnet' ? 'notes_vault' : 'notes_vault_local', {
   vault_policy: { ...plain(vaultPolicy), asset: token },
   invoices: { vault: toHex(forVault), notes: toHex(forNotes) },
   vault: {
-    deposit_usdc: usdc(deposit), shares_minted: shares.toString(), advance_usdc: usdc(advance),
-    owed_usdc: usdc(vaultOwed), redeemed_shares: redeemable.toString(), redeemed_usdc: usdc(back),
-    before: vaultBefore, after_deposit: afterDeposit, after_finance: afterFinance,
-    after_payment: afterPayment, after_redeem: vaultAfter,
+    deposit_usdc: usdc(deposit),
+    shares_minted: shares.toString(),
+    advance_usdc: usdc(advance),
+    owed_usdc: usdc(vaultOwed),
+    redeemed_shares: redeemable.toString(),
+    redeemed_usdc: usdc(back),
+    before: vaultBefore,
+    after_deposit: afterDeposit,
+    after_finance: afterFinance,
+    after_payment: afterPayment,
+    after_redeem: vaultAfter,
   },
   notes: { supply: usdc(supply), owed_usdc: usdc(notesOwed), payouts, note_status_after: status },
   refusals_moved_money: 0,

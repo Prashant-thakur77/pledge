@@ -12,8 +12,14 @@ export function SimilarInvoices({ list }: { list: Similar[] }) {
       <ul className="mt-1">
         {list.map((s) => (
           <li key={s.key}>
-            {s.why === 'same_buyer_and_day' ? 'Same buyer, amount and day' : `Same amount at level ${s.level}, ${LEVELS[s.level]?.name.toLowerCase()}`}:{' '}
-            <Link className="link" href={`/explorer?key=${s.key}`}><span className="mono">{short(s.key, 8)}</span></Link>, {s.status === Status.Registered ? 'not financed' : STATUSES[s.status]?.toLowerCase()}
+            {s.why === 'same_buyer_and_day'
+              ? 'Same buyer, amount and day'
+              : `Same amount at level ${s.level}, ${LEVELS[s.level]?.name.toLowerCase()}`}
+            :{' '}
+            <Link className="link" href={`/explorer?key=${s.key}`}>
+              <span className="mono">{short(s.key, 8)}</span>
+            </Link>
+            , {s.status === Status.Registered ? 'not financed' : STATUSES[s.status]?.toLowerCase()}
           </li>
         ))}
       </ul>

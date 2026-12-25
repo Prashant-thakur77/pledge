@@ -28,7 +28,9 @@ export class Session {
   static withKeys(network: NetworkName): Session {
     const s = new Session(network);
     if (s.hasKeys) return s;
-    console.error(`This script needs the private keys of the ${network} deployment. Start \`pnpm demo\` and run it with "local" instead.`);
+    console.error(
+      `This script needs the private keys of the ${network} deployment. Start \`pnpm demo\` and run it with "local" instead.`,
+    );
     process.exit(1);
   }
 
@@ -47,10 +49,21 @@ export class Session {
   /** Links an identifier to an account. The demo binder approves anything: MOCK. */
   async bind(account: Keypair, jurisdiction: Jurisdiction, id: string) {
     if (!this.hasKeys) {
-      const func = hostCall(this.d.registry, 'bind', this.as(account).spec.funcArgsToScVals('bind', {
-        account: account.publicKey(), jurisdiction, id: this.hashId(id),
-      }));
-      await sendSponsored(this.net, keyWallet(account, this.net.server, this.net.passphrase), func, postTo(`${DEMO}/api/demo/bind`, { identifier: id }));
+      const func = hostCall(
+        this.d.registry,
+        'bind',
+        this.as(account).spec.funcArgsToScVals('bind', {
+          account: account.publicKey(),
+          jurisdiction,
+          id: this.hashId(id),
+        }),
+      );
+      await sendSponsored(
+        this.net,
+        keyWallet(account, this.net.server, this.net.passphrase),
+        func,
+        postTo(`${DEMO}/api/demo/bind`, { identifier: id }),
+      );
       return;
     }
     const call = this.as('binder').bind({ account: account.publicKey(), jurisdiction, id: this.hashId(id) });
@@ -58,12 +71,24 @@ export class Session {
   }
 
   /** A synthetic invoice in rupees that `seller` may register, signed with the TEST key of the deployment. */
-  async testInvoice(seller: Keypair, total: number, number = `TEST-${Date.now()}`, buyerGstin = testGstin()): Promise<string> {
-    let sellerGstin = testGstin(), document: string;
+  async testInvoice(
+    seller: Keypair,
+    total: number,
+    number = `TEST-${Date.now()}`,
+    buyerGstin = testGstin(),
+  ): Promise<string> {
+    let sellerGstin = testGstin(),
+      document: string;
     if (this.hasKeys) {
-      document = testQr({ sellerGstin, buyerGstin, number, total, issued: new Date(Date.now() - 3 * 86_400_000) }, this.keys.testInvoiceKey);
+      document = testQr(
+        { sellerGstin, buyerGstin, number, total, issued: new Date(Date.now() - 3 * 86_400_000) },
+        this.keys.testInvoiceKey,
+      );
     } else {
-      const r = await fetch(`${DEMO}/api/demo/invoice`, { method: 'POST', body: JSON.stringify({ country: 'IN', total }) });
+      const r = await fetch(`${DEMO}/api/demo/invoice`, {
+        method: 'POST',
+        body: JSON.stringify({ country: 'IN', total }),
+      });
       if (!r.ok) throw new Error(`the demo service at ${DEMO} gave no invoice: HTTP ${r.status}`);
       ({ document, identifier: sellerGstin } = (await r.json()) as { document: string; identifier: string });
     }
@@ -87,10 +112,17 @@ export class Session {
     } else {
       // Testnet USDC is for sale on the testnet exchange, so no faucet is needed.
       // The network drops an offer of more than the account holds without a word.
-      await net.submit(key, Operation.pathPaymentStrictReceive({
-        sendAsset: Asset.native(), sendMax: String(Math.ceil(Number(text) * 2)),
-        destination: key.publicKey(), destAsset: asset, destAmount: text, path: [],
-      }));
+      await net.submit(
+        key,
+        Operation.pathPaymentStrictReceive({
+          sendAsset: Asset.native(),
+          sendMax: String(Math.ceil(Number(text) * 2)),
+          destination: key.publicKey(),
+          destAsset: asset,
+          destAmount: text,
+          path: [],
+        }),
+      );
     }
     return key;
   }

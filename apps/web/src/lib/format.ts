@@ -26,7 +26,10 @@ export const count = (n: number) => n.toLocaleString('en-US');
 /** Reads "12.5" as units, or nothing if it is not a positive amount. */
 export function parseAmount(text: string, decimals: number): bigint | undefined {
   // A comma between groups of three digits is skipped. Any other single comma is a decimal point: many phones offer no other key.
-  const plain = text.trim().replace(/^[1-9]\d{0,2}(?:,\d{3})+(?=\.|$)/, (whole) => whole.replace(/,/g, '')).replace(/^(\d+),(\d+)$/, '$1.$2');
+  const plain = text
+    .trim()
+    .replace(/^[1-9]\d{0,2}(?:,\d{3})+(?=\.|$)/, (whole) => whole.replace(/,/g, ''))
+    .replace(/^(\d+),(\d+)$/, '$1.$2');
   const m = /^(\d{1,12})(?:\.(\d*))?$/.exec(plain);
   if (!m || (m[2] ?? '').length > decimals) return undefined;
   const n = BigInt(m[1]! + (m[2] ?? '').padEnd(decimals, '0'));
@@ -36,26 +39,46 @@ export function parseAmount(text: string, decimals: number): bigint | undefined 
 /** Shortens contract ids, account ids and 64-digit hashes inside running text. */
 export const trimIds = (t: string) => t.replace(/\b([CG][A-Z2-7]{55}|[0-9a-f]{64})\b/g, (m) => `${m.slice(0, 8)}…`);
 /** The recorded runs say "Factor"; this site says "Financier" for the same part. */
-export const financier = (t: string) => t.replace(/\bFactor (?=[AB]\b)/g, 'Financier ').replace(/^A factor\b/, 'A financier');
+export const financier = (t: string) =>
+  t.replace(/\bFactor (?=[AB]\b)/g, 'Financier ').replace(/^A factor\b/, 'A financier');
 export const short = (id: string, n = 6) => (id.length > 2 * n + 1 ? `${id.slice(0, n)}…${id.slice(-4)}` : id);
 
 export const LEVELS: Record<number, { name: string; plain: string }> = {
-  [Level.GovSigned]: { name: 'Government signed', plain: 'The tax authority’s signature covers both parties and the amount.' },
-  [Level.IssuerSigned]: { name: 'Valid document number', plain: 'The access key is genuine in form and belongs to this seller. The amount is the seller’s word.' },
+  [Level.GovSigned]: {
+    name: 'Government signed',
+    plain: 'The tax authority’s signature covers both parties and the amount.',
+  },
+  [Level.IssuerSigned]: {
+    name: 'Valid document number',
+    plain: 'The access key is genuine in form and belongs to this seller. The amount is the seller’s word.',
+  },
   [Level.BuyerAcked]: { name: 'Buyer confirmed', plain: 'The buyer signed for the debt.' },
   [Level.Unverified]: { name: 'Unverified', plain: 'Only the seller’s word. It counts towards a public total.' },
 };
 export const STATUSES: Record<number, string> = {
-  [Status.Registered]: 'Free', [Status.Pledged]: 'Financed', [Status.PartiallyPaid]: 'Part paid', [Status.Paid]: 'Paid',
-  [Status.Disputed]: 'Disputed', [Status.Released]: 'Closed by financier', [Status.Cancelled]: 'Cancelled',
+  [Status.Registered]: 'Free',
+  [Status.Pledged]: 'Financed',
+  [Status.PartiallyPaid]: 'Part paid',
+  [Status.Paid]: 'Paid',
+  [Status.Disputed]: 'Disputed',
+  [Status.Released]: 'Closed by financier',
+  [Status.Cancelled]: 'Cancelled',
 };
-export const DISPUTED = 'The buyer disputes this invoice. Nobody can pay, sell or close it until the arbiter decides. After 30 days without a decision, anyone can put it back to where it was.';
+export const DISPUTED =
+  'The buyer disputes this invoice. Nobody can pay, sell or close it until the arbiter decides. After 30 days without a decision, anyone can put it back to where it was.';
 export const COUNTRIES: Record<number, string> = {
-  [Jurisdiction.India]: 'India', [Jurisdiction.Brazil]: 'Brazil', [Jurisdiction.Any]: 'Any country',
+  [Jurisdiction.India]: 'India',
+  [Jurisdiction.Brazil]: 'Brazil',
+  [Jurisdiction.Any]: 'Any country',
 };
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const timeFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 /** The contract takes any due date up to 2^64 seconds, which is more than a calendar has. */
 export const day = (seconds: number | bigint) => {
   const at = new Date(Number(seconds) * 1000);

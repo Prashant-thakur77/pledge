@@ -14,11 +14,9 @@ export function concat(...parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-export const sha256 = (...parts: Uint8Array[]): Uint8Array =>
-  new Uint8Array(hash(concat(...parts) as never));
+export const sha256 = (...parts: Uint8Array[]): Uint8Array => new Uint8Array(hash(concat(...parts) as never));
 
-export const toHex = (b: Uint8Array): string =>
-  Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+export const toHex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
 export function fromHex(hex: string): Uint8Array {
   if (!/^([0-9a-f]{2})*$/i.test(hex)) throw new TypeError('not a hex string');

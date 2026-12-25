@@ -1,7 +1,16 @@
 'use client';
 // What the guided pages share: throwaway accounts for each part, a made-up invoice, and patience with a network server that is a ledger behind.
 import { type ErrorCode, Jurisdiction, fromHex, identifierHash, toHex } from '@pledge/sdk';
-import { CallError, type Sent, type Submit, type Wallet, postTo, refuseOnLedger, send, type simulate } from '@pledge/wallet';
+import {
+  CallError,
+  type Sent,
+  type Submit,
+  type Wallet,
+  postTo,
+  refuseOnLedger,
+  send,
+  type simulate,
+} from '@pledge/wallet';
 import { scValToNative, type xdr } from '@stellar/stellar-sdk';
 import type { Receipt } from './contract';
 import { type TimelineEvent, get } from './records';
@@ -30,7 +39,13 @@ export async function player(s: Session, desk: Desk, needsMoney: boolean): Promi
   const mine = s.wallets[desk];
   if (mine?.kind === 'test') {
     if (!needsMoney || (await balanceOf(s, USDC, mine.address)) >= ENOUGH) return mine;
-    if (await giveTestMoney(s, mine.address).then(() => true, () => false)) return mine;
+    if (
+      await giveTestMoney(s, mine.address).then(
+        () => true,
+        () => false,
+      )
+    )
+      return mine;
   }
   const wallet = await createTestKey(s, mine ? undefined : desk);
   if (!mine) s.setWallet(desk, wallet);
@@ -39,11 +54,21 @@ export async function player(s: Session, desk: Desk, needsMoney: boolean): Promi
 }
 
 /** Sends a call on the register. */
-export const callRegister = <T,>(s: Session, wallet: Wallet, fn: string, args: object, late: ErrorCode[] = [], submit: Submit = relay): Promise<Sent<T>> =>
-  patiently(late, () => send<T>(s.net, wallet, registryCall(s, fn, args), submit));
+export const callRegister = <T>(
+  s: Session,
+  wallet: Wallet,
+  fn: string,
+  args: object,
+  late: ErrorCode[] = [],
+  submit: Submit = relay,
+): Promise<Sent<T>> => patiently(late, () => send<T>(s.net, wallet, registryCall(s, fn, args), submit));
 
 /** Sends a call that an earlier try may have got through without an answer. The `refusal` it then meets is no failure if `through` finds its work on the ledger. */
-export async function onceMore<T, D extends { value: T }>(refusal: number, through: () => Promise<D | undefined>, work: () => Promise<Sent<T>>): Promise<D | Sent<T>> {
+export async function onceMore<T, D extends { value: T }>(
+  refusal: number,
+  through: () => Promise<D | undefined>,
+  work: () => Promise<Sent<T>>,
+): Promise<D | Sent<T>> {
   try {
     return await work();
   } catch (e) {
@@ -61,20 +86,32 @@ export async function earlier<T>(s: Session, key: Uint8Array, event: string): Pr
     try {
       const { events = [] } = await get<{ events?: TimelineEvent[] }>(`/api/records/${toHex(key)}`);
       const hash = events.filter((e) => e.type === event).at(-1)?.tx;
-      const done = hash && await s.net.server.getTransaction(hash);
-      if (done && done.status === 'SUCCESS' && done.returnValue) return { hash, value: scValToNative(done.returnValue) as T };
-    } catch { /* No answer yet. */ }
+      const done = hash && (await s.net.server.getTransaction(hash));
+      if (done && done.status === 'SUCCESS' && done.returnValue)
+        return { hash, value: scValToNative(done.returnValue) as T };
+    } catch {
+      /* No answer yet. */
+    }
   }
   return undefined;
 }
 
 /** A refusal the visitor met. The page then sends the refused call anyway, so that it fails on the ledger: `hash` once it did, `over` if it could not. */
-export interface Refusal { message: string; hash?: string; over?: true }
+export interface Refusal {
+  message: string;
+  hash?: string;
+  over?: true;
+}
 export type Rehearsal = Awaited<ReturnType<typeof simulate>>;
 
 /** Sends a call that the register refused because the invoice is taken, from the visitor's own test account. The refusal stands if this fails. */
-export const refuseInPublic = async (s: Session, wallet: Wallet, func: xdr.HostFunction, rehearsal: Rehearsal | undefined): Promise<Partial<Refusal>> => {
-  const hash = rehearsal && await refuseOnLedger(s.net, wallet, func, rehearsal, 2).catch(() => undefined);
+export const refuseInPublic = async (
+  s: Session,
+  wallet: Wallet,
+  func: xdr.HostFunction,
+  rehearsal: Rehearsal | undefined,
+): Promise<Partial<Refusal>> => {
+  const hash = rehearsal && (await refuseOnLedger(s.net, wallet, func, rehearsal, 2).catch(() => undefined));
   return hash ? { hash } : { over: true };
 };
 
@@ -87,7 +124,9 @@ export async function saleTo(s: Session, key: Uint8Array, owner: string): Promis
 /** An Indian invoice signed with the TEST key, and a second one from the same seller. */
 export async function testInvoice(total: number): Promise<{ document: string; twin: string; identifier: string }> {
   const r = await fetch('/api/demo/invoice', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ country: 'IN', total: Math.round(total * 100) / 100 }),
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ country: 'IN', total: Math.round(total * 100) / 100 }),
   });
   const made = (await r.json()) as { document: string; twin: string; identifier: string; error?: string };
   if (!r.ok) throw new Error(made.error ?? 'The service did not make an invoice.');
@@ -96,7 +135,18 @@ export async function testInvoice(total: number): Promise<{ document: string; tw
 
 /** Links a made-up tax number to the seller's account, which the MOCK binder signs too. */
 export const linkSeller = (s: Session, seller: Wallet, identifier: string): Promise<Sent<unknown>> =>
-  callRegister(s, seller, 'bind', { account: seller.address, jurisdiction: Jurisdiction.India, id: identifierHash(fromHex(s.config.id_salt), identifier) }, [], postTo('/api/demo/bind', { identifier }));
+  callRegister(
+    s,
+    seller,
+    'bind',
+    {
+      account: seller.address,
+      jurisdiction: Jurisdiction.India,
+      id: identifierHash(fromHex(s.config.id_salt), identifier),
+    },
+    [],
+    postTo('/api/demo/bind', { identifier }),
+  );
 
 /** Two months from now, as the register writes a date. */
 export const inTwoMonths = (): bigint => BigInt(Math.floor(Date.now() / 1000) + 60 * 86_400);

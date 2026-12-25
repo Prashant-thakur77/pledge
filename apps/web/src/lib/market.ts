@@ -81,7 +81,10 @@ const LENDER: Record<number, string> = {
   108: 'The invoice is already due.',
 };
 
-const meaning = (labels: Record<number, string>): Meaning => (code) => (labels[code] ? { message: labels[code] } : undefined);
+const meaning =
+  (labels: Record<number, string>): Meaning =>
+  (code) =>
+    labels[code] ? { message: labels[code] } : undefined;
 export const explainVault = meaning(VAULT);
 export const explainNotes = meaning(NOTES);
 export const explainNote = meaning(NOTE);
@@ -93,7 +96,14 @@ export const explainLender: Meaning = (code) => {
 };
 
 /** Has `wallet` approve a call on `contract`; the site pays the fee. The register behind it may refuse too, in its own words. */
-export const call = <T>(s: Session, wallet: Wallet, contract: string, fn: string, args: xdr.ScVal[], known: Meaning): Promise<Sent<T>> =>
+export const call = <T>(
+  s: Session,
+  wallet: Wallet,
+  contract: string,
+  fn: string,
+  args: xdr.ScVal[],
+  known: Meaning,
+): Promise<Sent<T>> =>
   send<T>(s.net, wallet, hostCall(contract, fn, args), relay, { [s.config.registry]: meaningOf, [contract]: known });
 
 /** What such a call would do if `wallet` itself sent it. Nothing is sent. */
@@ -101,7 +111,13 @@ export const rehearse = (s: Session, wallet: Wallet, contract: string, fn: strin
   simulate(s.net, hostCall(contract, fn, args), { [s.config.registry]: meaningOf, [contract]: known }, wallet.address);
 
 /** A contract's answer to a question, without sending anything. With `known`, a refusal reads in that contract's words. */
-export async function read<T>(s: Session, contract: string, fn: string, args: xdr.ScVal[] = [], known?: Meaning): Promise<T> {
+export async function read<T>(
+  s: Session,
+  contract: string,
+  fn: string,
+  args: xdr.ScVal[] = [],
+  known?: Meaning,
+): Promise<T> {
   const sim = await simulate(s.net, hostCall(contract, fn, args), known && { [contract]: known });
   return scValToNative(sim.result!.retval) as T;
 }
@@ -113,11 +129,18 @@ const nearly = (n: bigint) => n - n / 100n;
 export async function putIn(s: Session, wallet: Wallet, pool: string, assets: bigint, known: Meaning): Promise<bigint> {
   const me = address(wallet.address);
   const shares = await read<bigint>(s, pool, 'preview_deposit', [i128(assets)], known);
-  return (await onceOnly(call<bigint>(s, wallet, pool, 'deposit', [me, i128(assets), me, i128(nearly(shares))], known))).value;
+  return (await onceOnly(call<bigint>(s, wallet, pool, 'deposit', [me, i128(assets), me, i128(nearly(shares))], known)))
+    .value;
 }
 
 /** Gives `shares` back to their pool, and returns what it paid. */
-export async function takeOut(s: Session, wallet: Wallet, pool: string, shares: bigint, known: Meaning): Promise<bigint> {
+export async function takeOut(
+  s: Session,
+  wallet: Wallet,
+  pool: string,
+  shares: bigint,
+  known: Meaning,
+): Promise<bigint> {
   const me = address(wallet.address);
   const assets = await read<bigint>(s, pool, 'preview_redeem', [i128(shares)], known);
   return (await call<bigint>(s, wallet, pool, 'redeem', [i128(shares), me, me, i128(nearly(assets))], known)).value;

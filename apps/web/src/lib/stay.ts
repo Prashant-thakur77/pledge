@@ -20,20 +20,31 @@ export function useStay(s: Session, rows: Row[] | undefined): { rows: Row[] | un
   for (const { row, at } of [...dropped].sort((a, b) => a.at - b.at)) all?.splice(at, 0, row);
 
   const shown = useRef<Row[]>([]);
-  useEffect(() => { shown.current = all ?? []; });
-  const stay = useCallback<Stay>((key, on) => setKept((old) => {
-    const at = shown.current.findIndex((r) => r.key === key);
-    const has = old.some((k) => k.row.key === key);
-    if (on) return has || at < 0 ? old : [...old, { row: shown.current[at]!, at }];
-    return has ? old.filter((k) => k.row.key !== key) : old;
-  }), []);
+  useEffect(() => {
+    shown.current = all ?? [];
+  });
+  const stay = useCallback<Stay>(
+    (key, on) =>
+      setKept((old) => {
+        const at = shown.current.findIndex((r) => r.key === key);
+        const has = old.some((k) => k.row.key === key);
+        if (on) return has || at < 0 ? old : [...old, { row: shown.current[at]!, at }];
+        return has ? old.filter((k) => k.row.key !== key) : old;
+      }),
+    [],
+  );
 
   const unlisted = dropped.map((k) => k.row.key).join();
   useEffect(() => {
     if (!unlisted) return;
     const ask = () => {
       for (const key of unlisted.split(',')) {
-        fromContract(s, key).then((row) => { if (row) setKept((old) => old.map((k) => (k.row.key === key ? { ...k, row } : k))); }, () => undefined);
+        fromContract(s, key).then(
+          (row) => {
+            if (row) setKept((old) => old.map((k) => (k.row.key === key ? { ...k, row } : k)));
+          },
+          () => undefined,
+        );
       }
     };
     ask();
@@ -45,6 +56,8 @@ export function useStay(s: Session, rows: Row[] | undefined): { rows: Row[] | un
 
 /** For a line of such a list: it stays while a step runs or has failed. */
 export function useStaying(stay: Stay, key: string, busy: boolean) {
-  useEffect(() => { stay(key, busy); }, [stay, key, busy]);
+  useEffect(() => {
+    stay(key, busy);
+  }, [stay, key, busy]);
   useEffect(() => () => stay(key, false), [stay, key]);
 }

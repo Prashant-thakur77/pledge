@@ -1,8 +1,6 @@
 // Works out what the circuit is given for one QR code: the signed text as
 // SHA-256 pads it, and the place of every field in it.
-import {
-  DocumentError, fromBase64Url, identifierHash, parseIndiaQr, utf8, type ProofClaim,
-} from '@pledge/sdk';
+import { DocumentError, fromBase64Url, identifierHash, parseIndiaQr, utf8, type ProofClaim } from '@pledge/sdk';
 import type { InputMap } from '@noir-lang/noir_js';
 
 /** Sizes of the circuit, see circuits/private-invoice/src/main.nr. */

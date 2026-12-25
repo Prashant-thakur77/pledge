@@ -36,13 +36,20 @@ async function claim(token: string, blind: number, key = modulus, salt = idSalt)
   return Object.fromEntries(Object.entries(evidence.values[0]).map(([k, v]) => [k, toHex(v)]));
 }
 
-writeFileSync(`${root}fixtures/proofs.json`, JSON.stringify({
-  kid: TEST_KID,
-  modulus: toHex(modulus),
-  token: open,
-  published: await claim(published, 9, nic),
-  invoice: await claim(open, 9),
-  other_blind: await claim(open, 8),
-  other_salt: await claim(open, 9, modulus, new Uint8Array(32).fill(8)),
-  recent: await claim(recent, 9),
-}, null, 2) + '\n');
+writeFileSync(
+  `${root}fixtures/proofs.json`,
+  JSON.stringify(
+    {
+      kid: TEST_KID,
+      modulus: toHex(modulus),
+      token: open,
+      published: await claim(published, 9, nic),
+      invoice: await claim(open, 9),
+      other_blind: await claim(open, 8),
+      other_salt: await claim(open, 9, modulus, new Uint8Array(32).fill(8)),
+      recent: await claim(recent, 9),
+    },
+    null,
+    2,
+  ) + '\n',
+);

@@ -13,7 +13,12 @@ const circuit = `${root}circuits/private-invoice`;
 // The compiler puts the libraries it downloads beside the source.
 const work = mkdtempSync(join(tmpdir(), 'circuit-'));
 cpSync(circuit, work, { recursive: true });
-const { program } = await compile(createFileManager(work), undefined, () => {}, () => {});
+const { program } = await compile(
+  createFileManager(work),
+  undefined,
+  () => {},
+  () => {},
+);
 rmSync(work, { recursive: true });
 
 const { noir_version, abi, bytecode } = program;

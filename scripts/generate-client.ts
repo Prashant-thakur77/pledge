@@ -9,11 +9,20 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const target = `${root}packages/sdk/src/generated`;
 const temp = mkdtempSync(join(tmpdir(), 'pledge-'));
 try {
-  execFileSync(`${root}packages/sdk/node_modules/.bin/stellar-js`, [
-    'generate', '--overwrite', '--contract-name', 'registry',
-    '--wasm', `${root}target/wasm32v1-none/release/pledge_registry.wasm`,
-    '--output-dir', join(temp, 'registry'),
-  ], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync(
+    `${root}packages/sdk/node_modules/.bin/stellar-js`,
+    [
+      'generate',
+      '--overwrite',
+      '--contract-name',
+      'registry',
+      '--wasm',
+      `${root}target/wasm32v1-none/release/pledge_registry.wasm`,
+      '--output-dir',
+      join(temp, 'registry'),
+    ],
+    { stdio: ['ignore', 'ignore', 'inherit'] },
+  );
   rmSync(target, { recursive: true, force: true });
   cpSync(join(temp, 'registry/src'), target, { recursive: true });
   for (const file of ['client.ts', 'index.ts', 'types.ts']) {

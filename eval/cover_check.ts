@@ -21,7 +21,12 @@ const token = d.tokens.USDC;
 const steps: { step: string; outcome: string; hash?: string; link?: string }[] = [];
 const costs: Record<string, { instructions: number; fee_xlm: number; tx: string }> = {};
 function log(step: string, outcome: string, hash?: string) {
-  steps.push({ step, outcome, ...(hash && { hash }), ...(hash && net.name === 'testnet' && { link: explorerLink('tx', hash) }) });
+  steps.push({
+    step,
+    outcome,
+    ...(hash && { hash }),
+    ...(hash && net.name === 'testnet' && { link: explorerLink('tx', hash) }),
+  });
   console.log(`${outcome.padEnd(20)} ${step}  ${hash ?? '(not sent)'}`);
 }
 const address = (a: string) => Address.fromString(a).toScVal();
@@ -48,8 +53,12 @@ const view = async (id: string, fn: string, ...args: xdr.ScVal[]) =>
   scValToNative((await net.simulate(reader, call(id, fn, ...args))).result!.retval);
 /** The simulated refusal must be the contract's own error `code`. */
 async function refusedWith(signer: Keypair, op: xdr.Operation, code: number) {
-  const error = await net.simulate(signer.publicKey(), op).then(() => 'accepted', (e: Error) => e.message);
-  if (!error.includes(`Error(Contract, #${code})`)) throw new Error(`expected contract error ${code}, got ${error.slice(0, 200)}`);
+  const error = await net.simulate(signer.publicKey(), op).then(
+    () => 'accepted',
+    (e: Error) => e.message,
+  );
+  if (!error.includes(`Error(Contract, #${code})`))
+    throw new Error(`expected contract error ${code}, got ${error.slice(0, 200)}`);
   return code;
 }
 
@@ -77,7 +86,9 @@ const now = () => BigInt(Math.floor(Date.now() / 1000));
 async function take(evidence: Evidence, due: bigint, min_level: number) {
   const key = (await s.send(desk.register({ seller: me, evidence, due }))).value;
   const advance = (await desk.quote_max_advance({ key, token })).result.unwrap();
-  await s.send(desk.ask({ seller: me, key, ask: { token, min_advance: 1n, expires: now() + 86_400n, financier: null } }));
+  await s.send(
+    desk.ask({ seller: me, key, ask: { token, min_advance: 1n, expires: now() + 86_400n, financier: null } }),
+  );
   const pledged = await s.send(s.as(factor).pledge({ factor: factor.publicKey(), key, advance, token, min_level }));
   return { key, advance, hash: pledged.hash };
 }
@@ -94,15 +105,29 @@ const history = async () => {
 const observe = async (name: string, key: Uint8Array) => run(name, anyone, call(passport, 'observe', bytes(key)));
 const pay = async (key: Uint8Array) => {
   const { owed, paid } = (await desk.record({ key })).result!;
-  return { amount: owed - paid, sent: await s.send(s.as(payer).pay({ payer: payer.publicKey(), key, amount: owed - paid, token })) };
+  return {
+    amount: owed - paid,
+    sent: await s.send(s.as(payer).pay({ payer: payer.publicKey(), key, amount: owed - paid, token })),
+  };
 };
 
 // --- 1. Underwriters fund the pool ---
 
 const deposit = 100n * USDC;
-const least = async (fn: 'preview_deposit' | 'preview_redeem', n: bigint) => i128(BigInt(await view(cover, fn, i128(n))) * 99n / 100n);
-const deposited = await run('cover.deposit', underwriter, call(cover, 'deposit',
-  address(underwriter.publicKey()), i128(deposit), address(underwriter.publicKey()), await least('preview_deposit', deposit)));
+const least = async (fn: 'preview_deposit' | 'preview_redeem', n: bigint) =>
+  i128((BigInt(await view(cover, fn, i128(n))) * 99n) / 100n);
+const deposited = await run(
+  'cover.deposit',
+  underwriter,
+  call(
+    cover,
+    'deposit',
+    address(underwriter.publicKey()),
+    i128(deposit),
+    address(underwriter.publicKey()),
+    await least('preview_deposit', deposit),
+  ),
+);
 log(`An underwriter puts ${usdc(deposit)} USDC into the cover pool`, 'DEPOSITED', deposited.hash);
 const shares = BigInt(deposited.value);
 
@@ -116,28 +141,50 @@ log(`The buyer pays ${usdc(firstPaid.amount)} USDC, 30 days before the due date`
 const seenPaid = await observe('passport.observe (paid by the due date)', first.key);
 log('Anyone shows the passport the paid invoice; it records "paid by the due date"', 'OBSERVED', seenPaid.hash);
 const historyAfterFirst = await history();
-if (historyAfterFirst.paid_by_due !== (historyBefore.paid_by_due ?? 0) + 1) throw new Error('the passport did not count the payment');
+if (historyAfterFirst.paid_by_due !== (historyBefore.paid_by_due ?? 0) + 1)
+  throw new Error('the passport did not count the payment');
 
 // Paper that names the same buyer, with nobody's signature under it. The passport's error 3 is NotProven.
-const paper = await take({ tag: 'Unverified', values: [{
-  commitment: randomBytes(32), buyer_ref: Buffer.from(buyerRef), face: 100n, currency: 'USD',
-}] }, now() + 30n * 86_400n, Level.Unverified);
+const paper = await take(
+  {
+    tag: 'Unverified',
+    values: [
+      {
+        commitment: randomBytes(32),
+        buyer_ref: Buffer.from(buyerRef),
+        face: 100n,
+        currency: 'USD',
+      },
+    ],
+  },
+  now() + 30n * 86_400n,
+  Level.Unverified,
+);
 await pay(paper.key);
 await refusedWith(anyone, call(passport, 'observe', bytes(paper.key)), 3);
 log('The seller invents an invoice to the same buyer, has it financed and paid, and shows the passport', 'NotProven');
-if ((await history()).paid_by_due !== historyAfterFirst.paid_by_due) throw new Error('invented paper changed the history');
+if ((await history()).paid_by_due !== historyAfterFirst.paid_by_due)
+  throw new Error('invented paper changed the history');
 
 // --- 3. Cover on the next invoice, priced from that history ---
 
 const DUE_IN = 240n;
 const second = await financed('COVERED', 900, now() + DUE_IN);
-log(`The same financier takes the buyer's next invoice, due in ${DUE_IN} seconds, for ${usdc(second.advance)} USDC`, 'PLEDGED', second.hash);
-const quote = await view(cover, 'quote', bytes(second.key)) as { covered: bigint; premium: bigint; rate_bps: number };
+log(
+  `The same financier takes the buyer's next invoice, due in ${DUE_IN} seconds, for ${usdc(second.advance)} USDC`,
+  'PLEDGED',
+  second.hash,
+);
+const quote = (await view(cover, 'quote', bytes(second.key))) as { covered: bigint; premium: bigint; rate_bps: number };
 const buy = call(cover, 'buy', address(factor.publicKey()), bytes(second.key), i128(quote.premium));
 const buySim = await net.simulate(factor.publicKey(), buy);
 const bought = await run('cover.buy', factor, buy);
-log(`The financier buys cover on ${usdc(quote.covered)} USDC for ${usdc(quote.premium)} USDC: ${Number(quote.rate_bps) / 100}%, `
-  + `${(rules.base_rate_bps - Number(quote.rate_bps)) / 100} points under a new buyer's rate`, 'COVERED', bought.hash);
+log(
+  `The financier buys cover on ${usdc(quote.covered)} USDC for ${usdc(quote.premium)} USDC: ${Number(quote.rate_bps) / 100}%, ` +
+    `${(rules.base_rate_bps - Number(quote.rate_bps)) / 100} points under a new buyer's rate`,
+  'COVERED',
+  bought.hash,
+);
 
 // The pool's error 9 is AlreadyCovered.
 const twice = await net.submitRefused(factor, buy, buySim, await refusedWith(factor, buy, 9));
@@ -145,11 +192,21 @@ log('The financier tries to buy cover on the same invoice again', 'AlreadyCovere
 
 // The pool's error 20 is PartyLimit.
 const third = await financed('LARGE', 1_900, now() + 30n * 86_400n);
-const large = await view(cover, 'quote', bytes(third.key)) as { covered: bigint; premium: bigint };
-const partyLimit = await refusedWith(factor, call(cover, 'buy', address(factor.publicKey()), bytes(third.key), i128(large.premium)), 20)
-  .then(() => true, () => false);
+const large = (await view(cover, 'quote', bytes(third.key))) as { covered: bigint; premium: bigint };
+const partyLimit = await refusedWith(
+  factor,
+  call(cover, 'buy', address(factor.publicKey()), bytes(third.key), i128(large.premium)),
+  20,
+).then(
+  () => true,
+  () => false,
+);
 // A pool that holds much more than this run put in has room for the invoice.
-if (partyLimit) log(`The financier asks for ${usdc(large.covered)} USDC of cover on a third invoice to the same buyer: with the second, more than ${rules.max_party_bps / 100}% of the pool`, 'PartyLimit');
+if (partyLimit)
+  log(
+    `The financier asks for ${usdc(large.covered)} USDC of cover on a third invoice to the same buyer: with the second, more than ${rules.max_party_bps / 100}% of the pool`,
+    'PartyLimit',
+  );
 
 // The pool's error 13 is TooEarly. The refusal comes from the contract in simulation;
 // a claim that cannot succeed yet has no footprint to send it with.
@@ -160,11 +217,29 @@ log('The financier tries to claim before the due date and the wait have passed',
 // The pool's error 15 is NotEnoughFree. The same call for one share unit succeeds
 // in simulation, which gives the refused call its footprint.
 if (BigInt(await view(cover, 'max_redeem', address(underwriter.publicKey()))) < shares) {
-  const small = call(cover, 'redeem', i128(1n), address(underwriter.publicKey()), address(underwriter.publicKey()), i128(0n));
+  const small = call(
+    cover,
+    'redeem',
+    i128(1n),
+    address(underwriter.publicKey()),
+    address(underwriter.publicKey()),
+    i128(0n),
+  );
   const smallSim = await net.simulate(underwriter.publicKey(), small);
-  const all = call(cover, 'redeem', i128(shares), address(underwriter.publicKey()), address(underwriter.publicKey()), i128(0n));
+  const all = call(
+    cover,
+    'redeem',
+    i128(shares),
+    address(underwriter.publicKey()),
+    address(underwriter.publicKey()),
+    i128(0n),
+  );
   const tooMuch = await net.submitRefused(underwriter, all, smallSim, await refusedWith(underwriter, all, 15));
-  log('The underwriter tries to take out everything, including the money set aside for the cover', 'NotEnoughFree', tooMuch.hash);
+  log(
+    'The underwriter tries to take out everything, including the money set aside for the cover',
+    'NotEnoughFree',
+    tooMuch.hash,
+  );
 }
 
 // --- 4. The invoice goes unpaid; the holder claims ---
@@ -175,36 +250,63 @@ const seenLate = await observe('passport.observe (overdue)', second.key);
 log('Anyone shows the passport the unpaid invoice after its due date; it records "overdue"', 'OBSERVED', seenLate.hash);
 // The pool's error 24 is BuyerLate.
 await refusedWith(factor, call(cover, 'buy', address(factor.publicKey()), bytes(third.key), i128(large.premium)), 24);
-log("The financier asks for cover on the buyer's third invoice, due in a month, while the second is unpaid", 'BuyerLate');
+log(
+  "The financier asks for cover on the buyer's third invoice, due in a month, while the second is unpaid",
+  'BuyerLate',
+);
 const factorBefore = await balance(factor.publicKey());
 const claimed = await run('cover.claim', factor, claim);
 const payout = BigInt(claimed.value);
-if (await balance(factor.publicKey()) !== factorBefore + payout) throw new Error('the payout did not arrive');
+if ((await balance(factor.publicKey())) !== factorBefore + payout) throw new Error('the payout did not arrive');
 if ((await desk.owner_of({ key: second.key })).result !== cover) throw new Error('the pool does not hold the invoice');
-log(`The financier claims: the pool pays ${usdc(payout)} USDC and takes the invoice over in the register`, 'CLAIMED', claimed.hash);
+log(
+  `The financier claims: the pool pays ${usdc(payout)} USDC and takes the invoice over in the register`,
+  'CLAIMED',
+  claimed.hash,
+);
 
 // --- 5. The buyer pays late; the money reaches the pool ---
 
 const poolBefore = await balance(cover);
 const latePaid = await pay(second.key);
-if (await balance(cover) !== poolBefore + latePaid.amount) throw new Error('the late payment did not reach the pool');
-log(`The buyer pays the ${usdc(latePaid.amount)} USDC late; the register sends it to the pool`, 'PAID', latePaid.sent.hash);
+if ((await balance(cover)) !== poolBefore + latePaid.amount) throw new Error('the late payment did not reach the pool');
+log(
+  `The buyer pays the ${usdc(latePaid.amount)} USDC late; the register sends it to the pool`,
+  'PAID',
+  latePaid.sent.hash,
+);
 const seenLatePaid = await observe('passport.observe (paid late)', second.key);
 log('Anyone shows the passport the late payment; it records "paid late"', 'OBSERVED', seenLatePaid.hash);
 const historyAfter = await history();
 
 const exposed: bigint = await view(cover, 'exposure', theBuyer);
-if (exposed !== payout) throw new Error(`the buyer should count for ${payout} until the pool is paid back, not ${exposed}`);
+if (exposed !== payout)
+  throw new Error(`the buyer should count for ${payout} until the pool is paid back, not ${exposed}`);
 const recovered = await run('cover.end', anyone, call(cover, 'end', bytes(second.key)));
-if (await view(cover, 'exposure', theBuyer) !== 0n) throw new Error('the paid claim still counts against the buyer');
-log('Anyone tells the pool it was paid back; the claim no longer counts against the buyer and the seller', 'RECOVERED', recovered.hash);
+if ((await view(cover, 'exposure', theBuyer)) !== 0n) throw new Error('the paid claim still counts against the buyer');
+log(
+  'Anyone tells the pool it was paid back; the claim no longer counts against the buyer and the seller',
+  'RECOVERED',
+  recovered.hash,
+);
 
-const dearer = await view(cover, 'quote', bytes(third.key)) as { rate_bps: number };
-if (Number(dearer.rate_bps) !== Number(quote.rate_bps) + rules.late_charge_bps) throw new Error(`the late payment should add ${rules.late_charge_bps} to the rate, which is now ${dearer.rate_bps}`);
+const dearer = (await view(cover, 'quote', bytes(third.key))) as { rate_bps: number };
+if (Number(dearer.rate_bps) !== Number(quote.rate_bps) + rules.late_charge_bps)
+  throw new Error(`the late payment should add ${rules.late_charge_bps} to the rate, which is now ${dearer.rate_bps}`);
 
 const redeemable: bigint = await view(cover, 'max_redeem', address(underwriter.publicKey()));
-const redeemed = await run('cover.redeem', underwriter, call(cover, 'redeem',
-  i128(redeemable), address(underwriter.publicKey()), address(underwriter.publicKey()), await least('preview_redeem', redeemable)));
+const redeemed = await run(
+  'cover.redeem',
+  underwriter,
+  call(
+    cover,
+    'redeem',
+    i128(redeemable),
+    address(underwriter.publicKey()),
+    address(underwriter.publicKey()),
+    await least('preview_redeem', redeemable),
+  ),
+);
 const back = BigInt(redeemed.value);
 log(`The underwriter takes out ${usdc(back)} USDC for the ${usdc(deposit)} put in`, 'REDEEMED', redeemed.hash);
 
@@ -216,10 +318,16 @@ function rentNote(): string {
     const fees = list.map(([, c]) => c.fee_xlm);
     return `${f(Math.min(...fees))} to ${f(Math.max(...fees))} XLM`;
   };
-  const rent = all.filter(([, c]) => c.fee_xlm >= 1), rest = all.filter(([, c]) => c.fee_xlm < 1);
-  if (!rent.length) return `The contracts already existed, so no call paid a new contract's first rent. The calls charged ${range(rest)}.`;
-  return `The first call that touches a new contract pays its first rent, which is why ${rent.map(([n]) => n).join(', ').replace(/, ([^,]*)$/, ' and $1')} `
-    + `charged ${range(rent)}. The other calls charged ${range(rest)}.`;
+  const rent = all.filter(([, c]) => c.fee_xlm >= 1),
+    rest = all.filter(([, c]) => c.fee_xlm < 1);
+  if (!rent.length)
+    return `The contracts already existed, so no call paid a new contract's first rent. The calls charged ${range(rest)}.`;
+  return (
+    `The first call that touches a new contract pays its first rent, which is why ${rent
+      .map(([n]) => n)
+      .join(', ')
+      .replace(/, ([^,]*)$/, ' and $1')} ` + `charged ${range(rent)}. The other calls charged ${range(rest)}.`
+  );
 }
 
 writeResult(net.name === 'testnet' ? 'cover' : 'cover_local', {
@@ -230,8 +338,14 @@ writeResult(net.name === 'testnet' ? 'cover' : 'cover_local', {
   buyer_ref: Buffer.from(buyerRef).toString('hex'),
   history: { before: historyBefore, after_first_payment: historyAfterFirst, after: historyAfter },
   cover: {
-    advance_units: second.advance.toString(), covered_usdc: usdc(quote.covered), premium_usdc: usdc(quote.premium), rate_bps: Number(quote.rate_bps),
-    new_buyer_rate_bps: rules.base_rate_bps, rate_after_late_bps: Number(dearer.rate_bps), paid_out_usdc: usdc(payout), recovered_usdc: usdc(latePaid.amount),
+    advance_units: second.advance.toString(),
+    covered_usdc: usdc(quote.covered),
+    premium_usdc: usdc(quote.premium),
+    rate_bps: Number(quote.rate_bps),
+    new_buyer_rate_bps: rules.base_rate_bps,
+    rate_after_late_bps: Number(dearer.rate_bps),
+    paid_out_usdc: usdc(payout),
+    recovered_usdc: usdc(latePaid.amount),
   },
   underwriter: { deposit_usdc: usdc(deposit), redeemed_usdc: usdc(back) },
   steps,

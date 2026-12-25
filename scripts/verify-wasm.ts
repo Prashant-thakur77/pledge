@@ -52,7 +52,9 @@ const contracts: [string, string, string | undefined][] = [
 
 const unbuilt = [...new Set(contracts.filter(([, file, id]) => id && !built(file)).map(([, file]) => file))];
 if (unbuilt.length) {
-  console.error(`Nothing to compare with: ${unbuilt.join(', ')} ${unbuilt.length > 1 ? 'are' : 'is'} not built here. Run \`pnpm build:contracts\` first.`);
+  console.error(
+    `Nothing to compare with: ${unbuilt.join(', ')} ${unbuilt.length > 1 ? 'are' : 'is'} not built here. Run \`pnpm build:contracts\` first.`,
+  );
   process.exit(1);
 }
 
@@ -65,12 +67,24 @@ for (const [name, file, id] of contracts) {
   const chain = sha(await net.server.getContractWasmByContractId(id));
   const local = built(file);
   const proposed = id === d.registry && local === waiting;
-  rows.push({ name, contract: id, wasm: `${file}.wasm`, on_chain: chain, built_here: local, same: chain === local, ...(proposed && { proposed }) });
-  console.log(`${chain === local ? 'same     ' : proposed ? 'PROPOSED ' : 'DIFFERENT'}  ${name}: chain ${chain.slice(0, 16)}, built ${local?.slice(0, 16) ?? 'missing'}`);
+  rows.push({
+    name,
+    contract: id,
+    wasm: `${file}.wasm`,
+    on_chain: chain,
+    built_here: local,
+    same: chain === local,
+    ...(proposed && { proposed }),
+  });
+  console.log(
+    `${chain === local ? 'same     ' : proposed ? 'PROPOSED ' : 'DIFFERENT'}  ${name}: chain ${chain.slice(0, 16)}, built ${local?.slice(0, 16) ?? 'missing'}`,
+  );
 }
 const same = rows.filter((r) => r.same).length;
 if (rows.some((r) => !r.same && !r.proposed)) {
-  console.error('Some code on testnet is not what this folder builds, so nothing was recorded. Another version of Rust or of stellar-cli also gives other bytes; CI builds with the ones in rust-toolchain.toml and .github/workflows/ci.yml.');
+  console.error(
+    'Some code on testnet is not what this folder builds, so nothing was recorded. Another version of Rust or of stellar-cli also gives other bytes; CI builds with the ones in rust-toolchain.toml and .github/workflows/ci.yml.',
+  );
   process.exit(1);
 }
 writeResult('wasm_match', { network: 'testnet', contracts: rows, same, total: rows.length });
