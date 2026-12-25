@@ -356,7 +356,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 | Rupee exchange rate | MOCK, a fixed rate. No oracle on testnet has a rupee price. Real and euro rates are live |
 | The seller on the financier desk | A demo account, so that one person can try that side alone |
 | Withdrawals | A public TEST ANCHOR. No bank is contacted |
-| The four lending apps | EXAMPLES with test money, written for this project. All run one code, two with the register and two without |
+| The four lending apps | EXAMPLES with test money, written for this project. All run one code, and two of them also take each invoice in the register |
 | Money | Circle's testnet USDC, without value |
 
 The signature check is not simulated, and neither are the [government's keys](#how-it-works).
