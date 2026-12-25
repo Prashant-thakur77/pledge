@@ -10,7 +10,8 @@ export type Stay = (key: string, on: boolean) => void;
 /**
  * The index drops an invoice from a list as soon as it is sold or paid. If its line went at once, the next invoice would stand under the
  * cursor while the first step still runs, and whoever was refused would never read why. So a line stays where it is while its step runs and
- * while its error is there to read. Once the index has dropped the invoice, the line shows what the contract says of it.
+ * while its error is there to read. Once the index has dropped the invoice, the line shows what the contract says of it, asked again every
+ * few seconds: somebody else may take it while it stands there.
  */
 export function useStay(s: Session, rows: Row[] | undefined): { rows: Row[] | undefined; stay: Stay } {
   const [kept, setKept] = useState<{ row: Row; at: number }[]>([]);
@@ -29,9 +30,15 @@ export function useStay(s: Session, rows: Row[] | undefined): { rows: Row[] | un
 
   const unlisted = dropped.map((k) => k.row.key).join();
   useEffect(() => {
-    for (const key of unlisted.split(',').filter((k) => k)) {
-      fromContract(s, key).then((row) => { if (row) setKept((old) => old.map((k) => (k.row.key === key ? { ...k, row } : k))); }, () => undefined);
-    }
+    if (!unlisted) return;
+    const ask = () => {
+      for (const key of unlisted.split(',')) {
+        fromContract(s, key).then((row) => { if (row) setKept((old) => old.map((k) => (k.row.key === key ? { ...k, row } : k))); }, () => undefined);
+      }
+    };
+    ask();
+    const again = setInterval(ask, 5000);
+    return () => clearInterval(again);
   }, [s, unlisted]);
   return { rows: all, stay };
 }

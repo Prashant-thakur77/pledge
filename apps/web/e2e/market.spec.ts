@@ -51,7 +51,7 @@ test('a seller offers an invoice to one contract only, as a developer trying a c
   const line = page.getByRole('article').first();
   await line.getByText('Offer it to one account or contract').click();
   const offer = line.getByRole('button', { name: 'Offer it to this one' });
-  await line.getByLabel('Address of the financier, or of your own contract').fill(`${registry.slice(0, -1)}A`);
+  await line.getByLabel('Address of the financier, or of your own contract').fill(`${registry.slice(0, -1)}${registry.endsWith('A') ? 'B' : 'A'}`);
   await expect(offer).toBeDisabled();
   await line.getByLabel('Address of the financier, or of your own contract').fill(registry);
   await offer.click();

@@ -113,9 +113,8 @@ test('an offer stays in its place while it is asked for and while its refusal is
   await expect(list.getByRole('article').nth(place).locator(`a[href$="${key}"]`)).toBeVisible();
   open();
   await expect(line.getByRole('alert')).toHaveText(/^Refused\. .*larger than the invoice itself/);
-  hidden = false;
 
-  // Somebody else takes it. The line says so, and offers nothing more to press.
+  // Somebody else takes it, and the list never named it again in between. The line says so, and offers nothing more to press.
   const other = await (await browser.newContext({ baseURL })).newPage();
   await other.goto(`/factor?key=${key}`);
   await testKey(other);

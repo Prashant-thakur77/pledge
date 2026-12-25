@@ -274,7 +274,7 @@ function Take({ s, wallet, row, stay, usdc, minLevel, named, reload, done }: {
         <AmountHint text={text} decimals={7} />
       </FieldRow>
       {advance && owed && advance <= owed && (
-        <p className="text-[0.95rem]">You pay <strong className="figure">{atMost(advance)} USDC</strong>, and the buyer owes you <strong className="figure">{atMost(owed)} USDC</strong>
+        <p className="text-[0.95rem]">You pay <strong className="figure">{atMost(advance)} USDC</strong>, and the buyer owes you <strong className="figure">{amount(owed)} USDC</strong>
           {days > 0 && row.due ? <> on {day(row.due)}: {percentOver(owed, advance)} more, in {days} {days === 1 ? 'day' : 'days'}</> : `: ${percentOver(owed, advance)} more`}. A real lender would give most of that difference back to the seller, <Link className="link" href="/twice">as this example app does</Link>.</p>
       )}
       <details>
