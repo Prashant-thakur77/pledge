@@ -55,7 +55,8 @@ const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b));
 const invoice = (key: string) => bytes(Buffer.from(key, 'hex'));
 
 // 1. The code on the ledger.
-const deployed: { name: string; contract: string; on_chain: string }[] = json('eval/results/wasm_match.json').contracts;
+const deployed: { name: string; contract: string; on_chain: string; same: boolean }[] = json('eval/results/wasm_match.json').contracts;
+const waiting = deployed.filter((c) => !c.same).map((c) => c.name);
 // Once its waiting period is over, anyone can carry out an announced change of the register's code.
 const next: { wasm_hash: string; ready_at: string } | undefined = d.upgrades?.at(-1);
 const announced = next && Date.now() >= Date.parse(next.ready_at) ? next.wasm_hash : undefined;
@@ -64,7 +65,8 @@ const codes = await each(deployed, async (c) => {
   return code === c.on_chain || (c.contract === d.registry && code === announced);
 });
 say(codes.every(Boolean), 'Every contract runs the code whose hash is recorded here',
-  `${codes.filter(Boolean).length} of ${codes.length} contracts match eval/results/wasm_match.json${announced ? ', or the change of the register that was announced' : ''}`);
+  `${codes.filter(Boolean).length} of ${codes.length} contracts match eval/results/wasm_match.json${announced ? ', or the change of the register that was announced' : ''}`
+  + (waiting.length ? `. The source here builds ${deployed.length - waiting.length} of them. Of the other (${waiting.join(', ')}) it holds the next version` : ', and the source here builds all of them'));
 
 // 2. The signature check, on the invoice that India's portal publishes as a sample.
 const sample = text('fixtures/in/nic_published_sample.jwt').trim();
