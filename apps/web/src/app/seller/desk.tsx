@@ -119,7 +119,7 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
     try {
       if (kind === 'IN') {
         const i = parseIndiaQr(text);
-        return { id: i.sellerGstin, buyer: i.buyerGstin, face: i.face, key: i.key, facts: [['Seller', i.sellerGstin], ['Buyer', i.buyerGstin], ['Number', i.documentNumber], ['Issued', day(i.issued)], ['Amount', money(i.face, 'INR')], ['Signed by', i.issuer === 'TEST' ? 'TEST key, not a government' : i.issuer]] };
+        return { id: i.sellerGstin, buyer: i.buyerGstin, face: i.face, key: i.key, test: i.issuer === 'TEST', facts: [['Seller', i.sellerGstin], ['Buyer', i.buyerGstin], ['Number', i.documentNumber], ['Issued', day(i.issued)], ['Amount', money(i.face, 'INR')], ['Signed by', i.issuer === 'TEST' ? 'TEST key, not a government' : i.issuer]] };
       }
       if (kind === 'BR') {
         const c = parseChave(text);
@@ -196,7 +196,7 @@ function RegisterForm({ kind, s, wallet, done }: { kind: 'IN' | 'BR' | 'NONE'; s
         {preview && 'error' in preview && <p className="text-red">{preview.error}</p>}
         {good && (
           <>
-            <LevelChip level={{ IN: 3, BR: 2, NONE: 0 }[kind]} />
+            <LevelChip level={{ IN: 3, BR: 2, NONE: 0 }[kind]} name={'test' in good && good.test ? 'TEST signature' : undefined} />
             <dl className="mt-4 grid grid-cols-[6.75rem_1fr] gap-y-1.5">
               {good.facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-ink-2">{k}</dt><dd className="break-all font-medium">{v}{hide && PRIVATE.has(k!) && <span className="font-normal text-ok"> stays in this browser</span>}</dd></div>)}
               {good.key && <div className="contents"><dt className="text-ink-2">Register key</dt><dd className="mono self-center">{short(toHex(good.key), 12)}</dd></div>}

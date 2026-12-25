@@ -25,14 +25,14 @@ export function Verdict({ ok, children }: { ok: boolean; children: ReactNode }) 
   );
 }
 
-/** A TEST signature passes the same check, but no government made it. */
-export function LevelChip({ level, test = false }: { level: number; test?: boolean }) {
+/** A TEST signature passes the same check, but no government made it. `name` is for an invoice that the contract has not checked yet. */
+export function LevelChip({ level, test = false, name }: { level: number; test?: boolean; name?: string }) {
   return (
     <span className={`chip ${level >= 2 ? 'border-ok/30 bg-ok-wash text-ok' : 'border-ink/25 bg-sheet'}`} title={test ? 'The contract checked the signature. It was made with a TEST key.' : LEVELS[level]?.plain}>
       <span aria-hidden="true" className="flex gap-px">
         {[1, 2, 3].map((n) => <i key={n} className={`block h-3 w-1 ${n <= level ? 'bg-current' : 'bg-rule'}`} />)}
       </span>
-      L{level} {test ? 'Signature checked' : LEVELS[level]?.name}
+      L{level} {name ?? (test ? 'Signature checked' : LEVELS[level]?.name)}
     </span>
   );
 }

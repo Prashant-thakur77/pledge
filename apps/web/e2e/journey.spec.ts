@@ -38,6 +38,7 @@ test.describe.serial('one invoice', () => {
     await expect(page.getByText('Passkey account', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Make a test invoice' }).click();
     await expect(page.getByText('TEST key, not a government')).toBeVisible();
+    await expect(page.getByText('L3 TEST signature')).toBeVisible();
     await page.getByRole('button', { name: 'Register invoice' }).click();
     await expect(page.getByText('Registered. The invoice is in your list below')).toBeVisible();
     const line = page.getByRole('article').first();
