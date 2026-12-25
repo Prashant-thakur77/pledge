@@ -12,7 +12,7 @@ export default function Page() {
   return (
     <>
       <PageHead title="Check a pile of invoices">
-        <p>Drop in the Indian e-invoices that sellers sent you. Your browser checks the tax authority&rsquo;s signature on each one, finds copies, and asks the register who already holds them. The files stay on your computer.</p>
+        <p>For lenders. It works today on real Indian e-invoices from the two government portals. Drop them in, as PDFs or photos: your browser checks each signature, finds changed amounts and copies, and asks the register who holds them. Nothing to install, and the files stay with you.</p>
       </PageHead>
       <Desk sample={sample} />
       <section className="wrap mt-20 grid gap-10 md:grid-cols-2" aria-label="What it does with your files, and its limits">

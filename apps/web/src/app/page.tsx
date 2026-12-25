@@ -28,8 +28,9 @@ export default function Home() {
           <p className="tag">Invoice register &middot; Stellar testnet</p>
           <h1 className="display mt-5">One invoice. One financier.</h1>
           <p className="lead mt-7 max-w-[40ch]">
-            For funds that buy invoices and pay in USDC, starting with India, where the tax authority signs them. PLEDGE checks that
-            signature, sends your USDC to the seller and locks the invoice to you in one transaction. The next lender is refused.
+            Two lenders can pay for the same invoice when neither sees what the other bought. PLEDGE is one register for both: the first
+            takes the invoice, and the second is refused before its money moves. Made first for lenders abroad who finance exporters in
+            India, where the tax authority signs the invoice.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link className="btn" href="/twice">Cheat two lenders yourself</Link>
@@ -45,15 +46,13 @@ export default function Home() {
         <div className="wrap grid gap-12 lg:grid-cols-[1fr_1.15fr]">
           <div>
             <p className="tag">The problem</p>
-            <h2 id="problem" className="mt-5 max-w-[13ch]">Thirty days to sell it twice</h2>
+            <h2 id="problem" className="mt-5 max-w-[13ch]">Sold twice before anyone hears</h2>
           </div>
           <div className="grid content-start gap-5 text-lg leading-relaxed">
             <p>A lender who is handed an invoice has two questions, and can answer neither alone: is it real, and has someone already bought it?</p>
-            <p>In India every factor must file what it buys in a central registry. A committee of the country&rsquo;s central bank found in 2019 that filing took {src('https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924', 'about 30 days')}, and that one invoice could be financed twice in that time. Since 2022 the licensed platforms have {src('https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0', 'ten days')}.</p>
-            <p>Those platforms also compare their invoices with each other. A fund from abroad is not one of them. It has its own list, and what the others have filed by then.</p>
-            <p>PLEDGE has no days in between. The check and the payment are one transaction, and the tax authority&rsquo;s signature fixes the amount.</p>
-            <p>It happens in other countries too. US prosecutors describe one invoice for $8,976.24 that First Brands sold to a factor as $17,826.26, and three days later to another as {src('https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands', '$463,734.92')}. These are allegations. No government signs invoices in the US, so there the buyer&rsquo;s own confirmation would have to stop it.</p>
-            <p><Link className="link font-semibold" href="/fraud">What the register catches, and what it does not</Link></p>
+            <p>In India every factor must file what it buys in a central registry, after the sale. A committee of the country&rsquo;s central bank found in 2019 that this took {src('https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924', 'about 30 days')}, and that one invoice could be financed twice in that time. Since 2022 the licensed platforms have {src('https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0', 'ten days')}. Private services compare invoices too, for the lenders who sign up to them.</p>
+            <p>PLEDGE answers before the money moves. In USDC, taking the invoice and paying the seller are one transaction. A lender who pays by bank takes the invoice first, and pays after that. The tax authority&rsquo;s signature fixes the amount.</p>
+            <p className="flex flex-wrap gap-x-8 gap-y-2"><Link className="link font-semibold" href="/market">Who needs this, in the regulator&rsquo;s numbers</Link><Link className="link font-semibold" href="/fraud">What it catches, and what it does not</Link></p>
           </div>
         </div>
       </section>
@@ -144,14 +143,14 @@ export default function Home() {
         <div className="mt-10 grid gap-10 text-lg md:grid-cols-2">
           <div className="rise">
             <h3>India</h3>
-            <p className="mt-2 max-w-[48ch]">Since June 2026, platforms that auction trade receivables must file each assignment with a {src('https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026', 'central registry')}. {src('https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf', 'Every factor')} has to register what it buys there, and {src('https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php', 'anyone may search it')} for a fee.</p>
+            <p className="mt-2 max-w-[48ch]">Since January 2022 the platforms that auction trade receivables file each sale in a central registry, {src('https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0', 'within ten days')}. {src('https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf', 'Every factor')} has to register what it buys, and {src('https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php', 'anyone may search it')} for a fee.</p>
           </div>
           <div className="rise">
             <h3>Brazil</h3>
             <p className="mt-2 max-w-[48ch]">Registered electronic invoices become mandatory for credit {src('https://www.infomoney.com.br/business/duplicata-escritural-promete-destravar-r-11-trilhoes-em-credito-empresarial/', 'in phases from mid-2027')}, starting with large companies.</p>
           </div>
         </div>
-        <p className="lead mt-10 max-w-[60ch] text-ink-2">Those registers are written after the sale. This one is written by the payment itself, and a fund abroad can use it. The signature check works for the first fund that does, before any other lender joins. <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/market.md">Who needs this, and why they would join first</a>. If you finance invoices, <a className="link text-ink" href="#your-own">check an Indian e-invoice of your own</a> above or <Link className="link text-ink" href="/check">a whole pile at once</Link>, and <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">tell us how you check one today</a>.</p>
+        <p className="lead mt-10 max-w-[60ch] text-ink-2">Those registers are written after the sale. This one is written before the money moves, and a lender abroad can use it. The signature check works for the first lender that does, before any other joins. <Link className="link text-ink" href="/market">Who needs this, and why they would join first</Link>. If you finance invoices, <a className="link text-ink" href="#your-own">check an Indian e-invoice of your own</a> above or <Link className="link text-ink" href="/check">a whole pile at once</Link>, and <a className="link text-ink" href="https://github.com/Prashant-thakur77/pledge/issues/new?template=i-finance-invoices.yml">tell us how you check one today</a>.</p>
       </Reveal>
 
       <nav aria-label="Read on" className="wrap mt-28 grid border-t-2 border-ink md:grid-cols-2 xl:grid-cols-4">
@@ -178,7 +177,8 @@ let me = env.current_contract_address();
 
 // Fails if the invoice is taken, unknown, disputed,
 // too weakly proven or worth less than the advance.
-// 3 asks for a government signature.
+// 3 asks for a signed invoice. On testnet a TEST key
+// counts as well: the guide shows how to refuse it.
 register.lock(&me, &key, &owner, &advance, &usdc, &3);
 
 token.transfer(&owner, &seller_on_record, &advance);`;

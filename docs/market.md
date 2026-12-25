@@ -9,13 +9,12 @@ other factors know.
 - **The world.** Factors bought €4,039 billion of invoices in 2025, 3.7% more than in 2024, according to the industry
   body's figures as [reported in September 2026](https://www.abfjournal.com/factorings-quiet-resurgence/).
 - **India.** Financing through the regulated receivables platforms grew from Rs 0.8 lakh crore in FY23 to Rs 3.5 lakh
-  crore in FY26, and one advisory firm expects Rs 8-10 lakh crore a year by FY30
-  ([November 2026](https://investmentguruindia.com/newsdetail/annual-treds-financing-expected-to-reach-rs-8-10-lakh-crore-by-fy30-careedge-advisory799292)).
-  The FY30 figure is a projection.
+  crore in FY26 ([November 2026](https://investmentguruindia.com/newsdetail/annual-treds-financing-expected-to-reach-rs-8-10-lakh-crore-by-fy30-careedge-advisory799292)).
+  Those platforms already compare their invoices with each other, so this shows how fast the trade grows and is not our market.
+- **Our first market** is much smaller: [20.57 million US dollars in one quarter](#the-first-user).
 
-Each of these invoices could be sold twice by a seller who wanted to. The regulator sees it the same way: India's central bank
-orders factors to tell banks which debts they have bought, so that nobody [finances one twice](https://www.rbi.org.in/scripts/BS_ViewMasDirections.aspx?id=12931)
-(paragraph 52).
+The regulator sees the risk the same way: India's central bank orders factors to tell banks which debts they have bought, so that nobody
+[finances one twice](https://www.rbi.org.in/scripts/BS_ViewMasDirections.aspx?id=12931) (paragraph 52).
 
 ## What happens without a shared answer
 
@@ -32,26 +31,30 @@ No government signs invoices in the United States, so there the buyer's own sign
 factors would have asked for an invoice that the buyer confirmed. The buyer confirms one invoice number at one amount, and
 the register takes it once. It would not have helped a factor who bought without asking.
 
-## Registers are becoming law
+## Shared lists exist, and they answer after the sale
 
-- **India.** The licensed platforms, three at the time, have [checked each other's invoices since 2018](https://www.gtreview.com/news/fintech/blockchain-solution-to-prevent-trade-finance-fraud-goes-live-in-india/),
-  so that one invoice is not financed on two of them. A private company runs that check and now sells it to other lenders too. [Every factor](https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf)
-  has to register what it buys with a central registry, and since June 2026
-  [platforms that auction trade receivables](https://www.corplawupdates.in/updates/rbi-master-direction-trade-receivables-discounting-system-treds-2026)
-  must file each assignment there. [Anyone may search it](https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php) for a fee.
+- **India.** [Every factor](https://prsindia.org/files/bills_acts/bills_parliament/2020/The%20Factoring%20Regulation%20%28Amendment%29%20Act,%202021.pdf)
+  has to register what it buys with a central registry. Since January 2022 the licensed platforms file there for the factors, within
+  [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0) of the sale.
+  [Anyone may search it](https://www.advocatekhoj.com/library/bareacts/factoring2011/20.php) for a fee.
+- **Private checks.** The licensed platforms, three at the time, have
+  [compared their invoices since 2018](https://www.gtreview.com/news/fintech/blockchain-solution-to-prevent-trade-finance-fraud-goes-live-in-india/).
+  The company that runs that check sells it to other lenders too; a state-owned lender
+  [started using it in 2026](https://thepaypers.com/fintech/news/sidbi-deploys-monetagos-secure-financing-for-msme-loans).
+  It helps the lenders who sign up to it.
 - **Brazil.** Registered electronic invoices become mandatory for credit
   [in phases from mid-2027](https://www.infomoney.com.br/business/duplicata-escritural-promete-destravar-r-11-trilhoes-em-credito-empresarial/),
   starting with large companies.
 
 So the idea of a shared list is not new, and the people who know this trade best already use one. A lender in India should search the
-central registry too, because that is where the other factors file. What is different here is when the answer comes.
+central registry too, because that is where the other factors file. What is different here is when the answer comes, and who may use it.
 
 **A filing is made after the sale, and the days in between are the gap.** A committee of India's central bank wrote in 2019 that filing an invoice took
-[about 30 days](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924) (paragraph 7.6.2), and that it could be financed twice in that time.
-Since 2022 the platforms have [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0). A filing shows who bought an invoice, and does not
-stop a second lender from paying for it meanwhile. In this register the check and the payment are one transaction, so the gap is gone.
-None of the registers above works that way, as far as we found, and we found no way for a smart contract to ask them. If you know
-of one, [please tell us](https://github.com/Prashant-thakur77/pledge/issues).
+[about 30 days](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924) (section 7.6), and that it could be financed twice in that time.
+The ten days of 2022 made the gap smaller. A filing shows who bought an invoice, and does not stop a second lender from paying for it meanwhile.
+In this register the second lender is refused before its money moves. A lender who pays in USDC checks and pays in one transaction. A lender who pays
+by bank takes the invoice first, and pays after that. None of the registers above works that way, as far as we found, and we found no way for a smart contract
+to ask them. If you know of one, [please tell us](https://github.com/Prashant-thakur77/pledge/issues).
 
 **A shared list has to keep customers private.** The same platforms shared a list in 2018 only after it could not show one of them
 [the customers of another](https://www.gtreview.com/news/digital-trade/blockchain-solution-to-prevent-trade-finance-fraud-goes-live-in-india/),
@@ -60,34 +63,60 @@ also takes [a proof in place of the invoice](privacy.md).
 
 ## The first user
 
-**A fund that buys invoices of Indian companies and pays them in USDC.** India's licensed platforms check each other,
-and a foreign fund that pays in stablecoins is not one of them. It can search the central registry for a fee, and learns what others have
-filed by then. Yet a company with more than Rs 5 crore of yearly sales
-must already get a government signature on
-[every business and export invoice](https://tallysolutions.com/accounting/e-invoicing-rules-in-india/). So this fund can
-use the strongest check from the first day, without asking anyone else to join.
+**Lenders abroad who finance exporters in India.** GIFT City, India's international financial centre, has four licensed platforms where
+lenders from other countries finance trade invoices. The regulator publishes how much
+([bulletin for July to September 2026](https://ifsca.gov.in/Document/IFSCA_Bulletin.pdf), tables 62 to 64):
+
+<!-- numbers:gift_city -->
+| Where the lender is from | Active lenders | Deals | Financed, million US dollars |
+| --- | --- | --- | --- |
+| Singapore | 4 | 468 | 11.23 |
+| Netherlands | 1 | 24 | 6.18 |
+| United States | 1 | 18 | 1.50 |
+| India | 4 | 15 | 1.40 |
+| Hong Kong | 1 | 1 | 0.26 |
+| **Together** | **11** | **526** | **20.57** |
+<!-- /numbers -->
+
+Seven of the eleven are from abroad, and 93% of the money was theirs. The platforms count 228 exporters and 187 importers. Everything financed there
+since the start grew from 73.91 to 147.49 million US dollars in a year. That is a small market. It is a good first one for four reasons:
+
+- The lenders sit in five countries, and each has only its own books.
+- They are few enough to talk to one by one.
+- India's tax authority signs [the business and export invoices](https://tallysolutions.com/accounting/e-invoicing-rules-in-india/) of most companies with more than
+  Rs 5 crore of yearly sales, so the first lender can check a signature without asking anyone else to join.
+- They pay by bank, in a currency such as the dollar. The register works with that: the lender
+  [takes the invoice here first](https://pledge.prashantthakur.dev/factor), then pays. The money never passes through PLEDGE.
 
 Nobody outside this project uses PLEDGE yet. It runs on testnet, and no lender has tested it for us.
 
-### Is such a fund allowed to buy these invoices?
+### What does not fit yet
 
-There is a described way, as far as we can read it without a lawyer. Platforms in GIFT City, India's international financial centre, may take on
-financiers that are not Indian factors. The [rules](https://ifsca.gov.in/Document/Legal/itfs-circular-23-12-202424122024120306.pdf) (clause 12) ask for
-a company that does factoring and has at least 5 million US dollars of capital. Deals are settled in a listed foreign currency such as the dollar, and the list
-we read has no stablecoin. Such a fund can use the register today by its second route: it takes the invoice here, and pays by bank.
-Whether it may also buy directly from an Indian exporter, without a platform or an Indian factor, we could not find in writing.
+- **The signature does not name a buyer outside India.** The tax portal writes the same three letters for every buyer without an Indian tax number. So for an
+  export the signature proves the seller, the date, the document and the amount in rupees, and not who has to pay. The lender still asks the buyer, and
+  PLEDGE prints [a letter for that](https://pledge.prashantthakur.dev/notice).
+- **We do not know what each platform checks by itself.** Their [rules](https://ifsca.gov.in/Document/Legal/itfs_revised_framework_updated_as_on_april_11_202511042025065019.pdf)
+  (version of April 2025) do not mention a check for invoices that are financed twice. A platform may do one all the same.
+- **A platform may have to connect us.** A lender on such a platform sees the invoice there. Taking it in the register as well is one step more, until a platform does it.
 
-### Can the seller receive USDC?
+### Who may lend there
 
-We do not know, and it has to be settled before the first real invoice. We found no rule that lets an Indian company take an
-advance in a stablecoin, and we have not asked a lawyer. The careful way is that the fund pays USDC to a licensed payment company,
-which pays the seller in rupees. The register allows it: the account that sells can belong to such a company, and the
+As far as we can read it without a lawyer: a company that does factoring, with at least 5 million US dollars of capital and at least 5 million in loans or
+managed assets, may join a platform (clause 12 of the rules above). A factor registered in GIFT City may also
+[deal with the seller directly](https://ifsca.gov.in/Document/Legal/consolidated-ifsca-registration-of-factors-and-registration-of-assignement-of-receivables-13032025103225.pdf)
+(regulation 5). Deals are settled in a listed foreign currency, and the list we read has no stablecoin.
+
+### And lenders who pay in USDC
+
+They get the most: the check and the payment are one transaction, so nobody fits in between. For a seller in India one question is open. We found no rule
+that lets an Indian company take an advance in a stablecoin, and we have not asked a lawyer. The careful way is that the lender pays USDC to a licensed
+payment company outside India, and the seller gets ordinary money. One payment company
+[announced a pilot](https://www.tribuneindia.com/news/business/xflow-becomes-the-first-cross-border-payments-platform-to-bring-compliant-stablecoin-acceptance-to-indian-businesses-2-2/)
+of that kind in May 2026; this is its own press release. The register allows it: the account that sells can belong to such a company, and the
 [withdraw page](https://pledge.prashantthakur.dev/withdraw) shows the step from USDC to a bank with a test anchor.
 
-There is also a way in which the seller never touches a stablecoin. It names the fund in the offer, the fund takes the invoice in the
-register, and the money goes by bank. The [financier desk](https://pledge.prashantthakur.dev/factor) has this route, and on testnet it
-works today. The register then knows that the invoice is taken, and not whether the fund paid, so the seller has to
-[trust the fund it names](threat-model.md#what-remains).
+A lender who pays by bank has to know one thing. The register then says that the invoice is taken, and not whether the lender paid, so the seller has to
+[trust the lender it names](threat-model.md#what-remains).
 
 After that:
 
@@ -106,14 +135,31 @@ A register is worth most when every lender uses it, which is a hard start. PLEDG
 2. **A claim protects the lender who makes it.** The buyer's payment goes through the contract to the owner on record.
 3. **The exposure total** shows how much a seller already owes on weakly proven invoices that were financed here.
 
+## Why not a database?
+
+A database can say that an invoice is free. It cannot stop you from paying for one that was sold a second ago. Here the payment itself takes the invoice:
+in our [races](https://pledge.prashantthakur.dev/twice#race) 20 lenders paid for one invoice at once, one was accepted, and the other 19 kept their money.
+Lenders who compete can all write to it, and none of them runs it. On testnet this project still holds every governing key, and each change waits two days in public.
+A lender who pays by bank gets one part of this: one invoice, one lender. The register does not see that money.
+
 ## Who pays
 
-Checks are the product. A single lookup is free, so that a seller or a small lender can always ask. A program that wants
-proof level, size and exposure pays for each answer. The contract itself takes no fee and holds no money.
+Nobody yet. A single lookup is free, so that a seller or a small lender can always ask, and the contract takes no fee and holds no money. On testnet a program
+can pay for a fuller answer: proof level, size and exposure. That price tests the payment, and is not a business. What a lender would pay for one refused
+invoice is a question for the first lender.
 
 <!-- numbers:market_cost -->
 On testnet, registering a signed Indian invoice cost 0.059 XLM in network fees and claiming it for a financier 0.007 XLM. A paid check costs 0.001 USDC; the agent that bought 25 of them spent 0 XLM, because the payment service paid the network fee.
 <!-- /numbers -->
+
+## What would stop it
+
+- **One lender is not enough.** A register with one lender refuses nobody else's invoice. The signature check and the lender's own duplicates have to be worth
+  the first step.
+- **A record here is not a legal filing.** Which one counts, if a record here and a filing in the central registry name different lenders, is a question for a
+  lawyer. A lender should file there as well.
+- **A private check may get there first.** It already covers India's platforms. This register is open to any lender and any contract, and in USDC the refusal
+  stops the payment itself.
 
 ## How a lender can start
 

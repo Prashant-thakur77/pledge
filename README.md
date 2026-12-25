@@ -1,16 +1,21 @@
 # PLEDGE
 
-**Stops the same invoice from being financed twice.** For funds that buy invoices and pay in USDC, starting with India.
+**Stops the same invoice from being financed twice.** Made first for lenders abroad who finance exporters in India.
 
 [![CI](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml/badge.svg)](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml)
 [![Live on testnet](https://img.shields.io/badge/live-pledge.prashantthakur.dev-8e3a5c)](https://pledge.prashantthakur.dev)
 [![License: MIT](https://img.shields.io/badge/license-MIT-62584d)](LICENSE)
 
-A lender can check its own list of invoices. What other lenders have bought, it learns days later or not at all. PLEDGE is a
-shared invoice register, written as a smart contract on Stellar, and it answers in the transaction that pays. India's tax authority
-signs the business invoices of every company above Rs 5 crore of yearly sales. The contract checks that signature, then lets one
-financier take the invoice and pay the seller in the same transaction. After that it refuses everyone else who offers money for
-the same document.
+A lender in Singapore finances an invoice from an exporter in India. The next day the exporter can offer the same invoice to a
+lender in New York. India's public registry hears of a sale after it happens, and the rule for its licensed platforms allows
+[ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0).
+
+PLEDGE is a shared invoice register, written as a smart contract on Stellar. One lender can take an invoice, once. Every later lender
+who asks is refused. India's tax authority signs the invoices of most companies with more than Rs 5 crore of yearly sales. The contract
+checks that signature itself, so it refuses a forged invoice or a raised amount too. A lender who pays in USDC takes the invoice and pays
+the seller in one transaction. A lender who pays by bank takes the invoice first, and then pays.
+
+It runs on testnet. No lender uses it yet.
 
 **[Cheat two lenders yourself](https://pledge.prashantthakur.dev/twice)** (about a minute on testnet, no wallet) ·
 **[Check a pile of invoices](https://pledge.prashantthakur.dev/check)** · **[Watch the film](https://youtu.be/7NRyAEa7Tw8)** (4:56) · [The site](https://pledge.prashantthakur.dev) ·
@@ -21,8 +26,8 @@ the same document.
 <!-- numbers:with_without -->
 | Two copies of one lending app | App A | App B | Paid for one invoice |
 | --- | --- | --- | --- |
-| Checks the signature, keeps its own list | paid 3.663 USDC ([31a0c506](https://stellar.expert/explorer/testnet/tx/31a0c5061a4f05598f4bb49b32c3bcff323d9d89328e12c23cdd2f15d71f9e58)) | paid 3.663 USDC ([b8115632](https://stellar.expert/explorer/testnet/tx/b8115632125bd26b218c19f32592bc6e26ae28879a3db3166a8a973a29c98379)) | **7.326 USDC** |
-| Also takes the invoice in the register | paid 3.663 USDC ([b8365d0c](https://stellar.expert/explorer/testnet/tx/b8365d0c4a1b48fb6f8623e0a21d717712e7dc788b31c5a005e757f77f781add)) | refused, `AlreadyPledged` ([19664baf](https://stellar.expert/explorer/testnet/tx/19664baf744353be085ebc3cc4e4e184c7fdece70577b2697640f391c78b195e)) | **3.663 USDC** |
+| Checks the signature, keeps its own list | [paid 3.663 USDC](https://stellar.expert/explorer/testnet/tx/31a0c5061a4f05598f4bb49b32c3bcff323d9d89328e12c23cdd2f15d71f9e58) | [paid 3.663 USDC](https://stellar.expert/explorer/testnet/tx/b8115632125bd26b218c19f32592bc6e26ae28879a3db3166a8a973a29c98379) | **7.326 USDC** |
+| Also takes the invoice in the register | [paid 3.663 USDC](https://stellar.expert/explorer/testnet/tx/b8365d0c4a1b48fb6f8623e0a21d717712e7dc788b31c5a005e757f77f781add) | [refused, `AlreadyPledged`](https://stellar.expert/explorer/testnet/tx/19664baf744353be085ebc3cc4e4e184c7fdece70577b2697640f391c78b195e) | **3.663 USDC** |
 <!-- /numbers -->
 
 The apps are EXAMPLES, written for this project, and all four run the same code. All four read from the register that the
@@ -51,8 +56,8 @@ pay.
 | Question | Where to look | What is missing |
 |---|---|---|
 | Does it work? | Play [/twice](https://pledge.prashantthakur.dev/twice): your own sales and your own refusal are transactions that you can open. `pnpm verify` compares testnet with this repository | It runs on testnet, with [these parts simulated](#what-is-simulated) |
-| What is new? | The contract checks a government's RSA-2048 signature itself ([`rs256.rs`](contracts/crypto/src/rs256.rs)), and the payment is what takes the invoice ([`lib.rs`](contracts/registry/src/lib.rs)) | A shared list is not new. [India's platforms have one](docs/market.md#registers-are-becoming-law) |
-| Who needs it? | A lender can [check its own pile](https://pledge.prashantthakur.dev/check) today, before anyone else joins. [The first user](docs/market.md#the-first-user) | Nobody outside this project uses it yet. Whether an Indian seller may take USDC [is not settled](docs/market.md#can-the-seller-receive-usdc), so a lender can also pay by bank |
+| What is new? | The contract checks a government's RSA-2048 signature itself ([`rs256.rs`](contracts/crypto/src/rs256.rs)), and the payment is what takes the invoice ([`lib.rs`](contracts/registry/src/lib.rs)) | A shared list is not new. [India's platforms have one](docs/market.md#shared-lists-exist-and-they-answer-after-the-sale) |
+| Who needs it? | [Lenders abroad who finance exporters in India](https://pledge.prashantthakur.dev/market): seven were active from July to September 2026, by the regulator's count. One of them can [check its own pile](https://pledge.prashantthakur.dev/check) today, alone | Nobody outside this project uses it yet. A signed export invoice [does not name the buyer](docs/market.md#what-does-not-fit-yet), and a register needs [a second lender](docs/market.md#what-would-stop-it) |
 | Is the code sound? | [Tests and what they found](#check-our-claims), [invariants](docs/invariants.md), [threat model](docs/threat-model.md) | No audit. This project holds every governing key on testnet |
 
 ## How to run
@@ -65,6 +70,8 @@ asks the register from any computer with Node, here about the invoice in the tab
 npx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:7bce6427a983934931bb2dd5b5c5f49c28889dda76d732db014527b3aa801c11 --allow-test
 ```
 <!-- /numbers -->
+
+The answer says who may still lend on it: nobody, so the command ends with 1. It also says that a TEST key signed the invoice.
 
 For the repository you need Node 22.18 or later and pnpm 12.
 
@@ -80,7 +87,7 @@ pnpm start      # the site on http://localhost:3000, against the testnet contrac
 | `pnpm replay` | The [three offers](#one-invoice-offered-three-times) below, with new transactions on testnet | |
 | `pnpm agent` | A program that buys checks and decides on loans. It makes its own test key and stops at its budget | |
 | `pnpm demo` | Everything on a Stellar network of your own. The first start downloads about 1.6 GB | Docker |
-| `pnpm typecheck && pnpm test` | Tests of the packages and services | |
+| `pnpm lint && pnpm typecheck && pnpm test` | Lint, types, and the tests of the packages and services | |
 | `pnpm test:e2e` | The whole journey in a browser | Docker, and once `pnpm -C apps/web exec playwright install chromium` |
 | `cargo test --workspace` | Contract tests | Rust |
 | `eval/fraud/run.sh --smoke` | The fraud test on 1,000 invoices | Rust, stellar-cli, Python 3 |
@@ -110,20 +117,18 @@ Each row is a transaction on testnet. The invoice is synthetic and signed with a
 
 A lender who is handed an invoice has to know two things before paying: is it real, and has someone already bought it?
 
-In India every factor must file what it buys in a central registry, and [anyone may search it for a fee](docs/market.md#registers-are-becoming-law).
-But a filing comes after the sale. In 2019 a committee of the country's central bank found that it took
-[about 30 days](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924), in which an invoice could be financed twice.
-Since 2022 the licensed platforms have [ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0). Those platforms also
-compare their invoices with each other. A fund from abroad is not one of them: it has its own list, and what the others have filed by then.
-We built this [for that fund first](docs/market.md#the-first-user). Here there is no gap, because the check and the payment are one transaction. Brazil makes
-registered invoices mandatory for credit in phases from mid-2027.
+In India every factor must file what it buys in a central registry, and
+[anyone may search it for a fee](docs/market.md#shared-lists-exist-and-they-answer-after-the-sale). But a filing comes after the sale. In 2019 a
+committee of the country's central bank found that it took [about 30 days](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=924),
+in which an invoice could be financed twice. Since 2022 the licensed platforms have
+[ten days](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12223&Mode=0). Private services compare invoices too, for the lenders who sign
+up to them. Brazil makes registered invoices mandatory for credit in phases from mid-2027.
 
-It happens elsewhere too. US prosecutors describe one invoice for $8,976.24 that First Brands sold as $17,826.26 and then again as
-[$463,734.92](https://www.truckpartsandservice.com/business/finance/article/15820570/prosecutors-reveal-details-of-multibillion-dollar-fraud-at-first-brands).
-These are allegations. No government signs invoices in the US, so there the buyer's own confirmation would have to stop it.
+[The first users](docs/market.md#the-first-user) we have in mind are lenders abroad. On the platforms of GIFT City, India's international financial centre,
+seven of them put in 93% of the money from July to September 2026. They sit in four countries, and each keeps its own books.
 
 It has to be a shared ledger for two reasons. Lenders who compete with each other can all write to it, and nobody can
-quietly change an entry. And the check moves the money: locking the invoice and paying the seller are one transaction, so no
+quietly change an entry. And in USDC the check moves the money: taking the invoice and paying the seller are one transaction, so no
 second lender fits in between.
 
 ## Try it in one minute
@@ -158,13 +163,13 @@ with one call before it pays. The call fails if the invoice is taken, unknown, d
 register.lock(&me, &key, &owner, &advance, &usdc, &3);
 ```
 
-[A complete contract that does it](docs/integrate.md#from-a-soroban-contract) is about 50 lines long.
+[A complete contract that does it](docs/integrate.md#from-a-soroban-contract) is about 60 lines long.
 
 Not every country signs its invoices, so each record says how much the contract could prove:
 
 | Level | Proof | Example |
 |---|---|---|
-| 3, government signed | The tax authority's RSA-2048 signature over seller, buyer, date and amount | Indian e-invoice |
+| 3, government signed | The tax authority's RSA-2048 signature over seller, buyer, date and amount. An export invoice does not name the buyer abroad | Indian e-invoice |
 | 2, valid document number | The number's structure and check digit, and that its issuer is this seller | Brazilian NF-e |
 | 1, buyer confirmed | The buyer signs for the debt | Any country |
 | 0, unverified | The seller's word. It counts towards the seller's public total | Last resort |
@@ -265,21 +270,24 @@ Testnet runs version 2. The source code here is version 3. It is proposed ([ad62
 | BN254 host functions | Check the zero-knowledge proof inside the contract | [`contracts/registry`](contracts/registry), [`circuits`](circuits/private-invoice) |
 | Passkey accounts and sponsored fees | A seller signs with a fingerprint and needs no XLM | [`packages/wallet`](packages/wallet), [`relay.ts`](services/api/src/relay.ts) |
 
-[What else runs around the register](docs/extras.md): exchange rates, checks that programs pay for, and the way to a bank account.
+[What else runs around the register](docs/extras.md): a vault, invoice tokens, a buyer's payment record, an insurance pool, exchange rates, and checks that programs pay for.
 
 ## Check our claims
 
 `pnpm verify` needs no key and no Rust. It reads testnet and compares it with what this repository says: that the deployed
 contracts are the code here, that the real government signature is accepted and changed ones are not, that every recorded
-transaction exists with the outcome we wrote down, and that every number in these documents comes from a result file.
+transaction exists with the outcome we wrote down, and that every number in these documents comes from a result file. A block explorer
+shows only that a refused transaction failed. The contract's reason is saved [here](eval/results/refusals.json) for each one, `verify` compares it
+with the network's own record, and then it sends the second lender's call once more to see it refused again.
 
 <!-- numbers:claims -->
 | Claim | Measured | Repeat it |
 | --- | --- | --- |
-| An invoice never gets a second financier | 1,000 full cycles on testnet and 10,000 random sequences of calls: 0 broken rules | `node eval/soak.ts local 100 10` |
+| An invoice never gets a second financier | 1,000 full cycles on testnet (version 1 of the contract) and 10,000 random sequences of calls: 0 broken rules | `node eval/soak.ts local 100 10` |
 | 20 lenders pay for one invoice within 7 seconds | 5 races: 5 payments accepted, 95 refused, and no refused lender lost its money | `node eval/race.ts local` |
 | Honest sellers are not refused | 0 of 60,724 honest requests stopped | `eval/fraud/run.sh` |
-| Testnet decides like the test | 2,000 of 2,000 decisions the same | `node eval/testnet_sample.ts local 200` |
+| Testnet decides like the test | 2,000 of 2,000 decisions the same (version 1 of the contract) | `node eval/testnet_sample.ts local 200` |
+| A refusal has the contract's own reason | 106 of 112 saved from the network, which keeps it for about a week | `pnpm verify` |
 | The signature check alone fits in one transaction | 8.26% of its instruction limit | `node eval/bench_rs256.ts testnet` |
 | So does a zero-knowledge proof | 28.6% of the limit | `node eval/private_check.ts testnet` |
 | The contracts on testnet are the code here | 13 of 14, and the register once its waiting upgrade has run | `node scripts/verify-wasm.ts` |
@@ -306,10 +314,10 @@ Every page runs against the contracts on testnet. The desks open an account for 
 | [Cheat two lenders](https://pledge.prashantthakur.dev/twice) | What the register changes | Sell one invoice to two lending apps, first without the register and then with it |
 | [Hide your customer](https://pledge.prashantthakur.dev/hide) | A public register without your customer list | Register an invoice by a zero-knowledge proof made in your browser, search the ledger for the customer, and be refused when you register it again openly |
 | [One invoice, start to finish](https://pledge.prashantthakur.dev/try) | The life of one invoice, in about a minute | Play the seller, two financiers and the buyer with one button each, and see the second sale refused |
-| [Check a pile](https://pledge.prashantthakur.dev/check) | For a lender with many Indian e-invoices | Drop in PDFs or photos. Your browser checks each signature, finds copies and altered amounts, asks the register who holds them, and gives you a spreadsheet. The files stay on your computer |
+| [Check a pile](https://pledge.prashantthakur.dev/check) | For a lender, today, with real Indian e-invoices | Drop in PDFs or photos. Your browser checks each signature, finds copies and altered amounts, asks the register who holds them, and gives you a spreadsheet. The files stay on your computer |
 | [How it works](https://pledge.prashantthakur.dev/how) | The life of one record | Follow the steps from a signed document to money, and the four levels of proof |
 | [Fraud](https://pledge.prashantthakur.dev/fraud) | What the register catches, and what it cannot | Read the fraud test per kind of fraud, against four other checks, with the honest requests that were stopped and the misses |
-| [Market](https://pledge.prashantthakur.dev/market) | What a financed invoice can become | Put test USDC in the vault, see who got what when an invoice was split, and [work out a cover premium](https://pledge.prashantthakur.dev/market#price) |
+| [Who needs it](https://pledge.prashantthakur.dev/market) | The first lenders, and what is built on the register | See who finances India's exporters, how a lender starts and what would stop it. Then put test USDC in the vault, see who got what when an invoice was split, and [work out a cover premium](https://pledge.prashantthakur.dev/market#price) |
 | [Build](https://pledge.prashantthakur.dev/build) | For developers | Copy the one call that another contract makes before it pays, the client library and the paid check |
 | [Seller](https://pledge.prashantthakur.dev/seller) | Get paid for an invoice | Paste a signed QR code or make a test invoice, register it, and offer it to financiers or to the vault |
 | [Financier](https://pledge.prashantthakur.dev/factor) | Check, take and pay once | Take an invoice, with USDC or by paying the seller through a bank, be refused one that is held, print a letter that tells the buyer who to pay, split an invoice into notes, insure one and claim |
@@ -329,7 +337,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 </tr>
 <tr>
 <td><a href="https://pledge.prashantthakur.dev/fraud"><img src="docs/images/pages/fraud.jpg" alt="Fraud: the second sale is refused"></a><br><b>Fraud</b></td>
-<td><a href="https://pledge.prashantthakur.dev/market"><img src="docs/images/pages/market.jpg" alt="Market: an invoice you can pass on"></a><br><b>Market</b></td>
+<td><a href="https://pledge.prashantthakur.dev/market"><img src="docs/images/pages/market.jpg" alt="Who needs it: lenders with no list in common"></a><br><b>Who needs it</b></td>
 <td><a href="https://pledge.prashantthakur.dev/build"><img src="docs/images/pages/build.jpg" alt="Build: ask the register before you pay"></a><br><b>Build</b></td>
 </tr>
 <tr>
@@ -379,7 +387,7 @@ The signature check is not simulated, and neither are the [government's keys](#h
 - On testnet, this project holds every key that governs the contract. A real register would
   [share them out](docs/mainnet.md).
 - Passkeys were tested with simulated devices, not yet with a range of real phones.
-- The contracts and the circuit are not audited.
+- The contracts and the circuit are not audited. The library that checks the zero-knowledge proof is a beta release.
 
 ## Contracts on testnet
 
@@ -394,12 +402,6 @@ The signature check is not simulated, and neither are the [government's keys](#h
 <!-- /numbers -->
 
 [All contracts](docs/contracts.md), with a comparison of the code on the ledger and the code here.
-
-## What is built around it
-
-Once an invoice can be taken only once, it can be passed on, pooled and insured. A vault finances invoices under fixed rules,
-notes split one into tokens, a passport keeps each buyer's payment record, and a cover pool insures an invoice at a price
-set by that record. They are separate contracts that call the register. [All of them, and where to try them](docs/extras.md)
 
 ## More
 

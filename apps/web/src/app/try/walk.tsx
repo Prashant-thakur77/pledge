@@ -10,7 +10,7 @@ import { Seal } from '@/components/seal';
 import { type Step, StepList, useSteps } from '@/components/steps';
 import { LevelChip, Mock, Notice, RecordLink, RefusalProof, StatusChip, Verdict } from '@/components/ui';
 import type { InvoiceRecord, Receipt } from '@/lib/contract';
-import { amount, money } from '@/lib/format';
+import { amount, atMost, money } from '@/lib/format';
 import { type Refusal, type Rehearsal, callRegister, earlier, inTwoMonths, linkSeller, onceMore, pause, player, refuseInPublic, saleTo, testInvoice } from '@/lib/play';
 import { type Session, act, balanceOf, createTestKey, registryCall, useSession } from '@/lib/session';
 
@@ -114,7 +114,7 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
     rehearsal.current ??= await simulate(s.net, registryCall(s, 'pledge', args), undefined, a.address).catch(() => undefined);
     const { value, hash } = await onceMore(2, () => saleTo(s, id, a.address), () => callRegister<Receipt>(s, a, 'pledge', args, [20, 21]));
     receipt.current = value;
-    sent('finance', `${amount(value.advance)} USDC went to the seller, and the record now names Financier A`, hash);
+    sent('finance', `${atMost(value.advance)} USDC went to the seller, and the record now names Financier A`, hash);
     await reread(id, Status.Pledged);
   });
 
@@ -183,7 +183,7 @@ function Steps({ session, recordedRefusal }: { session?: Session; recordedRefusa
           <section className="mt-8 scroll-mt-28 scroll-mb-6 border-l-4 border-ok bg-ok-wash px-5 py-5" aria-labelledby="after">
             <h2 id="after" tabIndex={-1} className="font-sans! text-[1.25rem]! leading-snug! font-semibold!">That was the whole register</h2>
             <p className="mt-2 max-w-[60ch]">
-              {steps.transactions} transactions and one refusal in {Math.round(steps.seconds)} seconds. Financier A paid {amount(receipt.current!.advance)} USDC and got {amount(receipt.current!.owed)} USDC back. Financier B lost nothing.
+              {steps.transactions} transactions and one refusal in {Math.round(steps.seconds)} seconds. Financier A paid {atMost(receipt.current!.advance)} USDC and got {amount(receipt.current!.owed)} USDC back. Financier B lost nothing.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <RecordLink id={key!} />

@@ -6,7 +6,7 @@ import { simulate } from '@pledge/wallet';
 import type { xdr } from '@stellar/stellar-sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type InvoiceRecord, type Receipt, native } from '@/lib/contract';
-import { amount, money } from '@/lib/format';
+import { amount, atMost, money } from '@/lib/format';
 import { replay } from '@/lib/results';
 import { type Session, explain, refusedBy, registryCall, useSession } from '@/lib/session';
 import { Lock, Spinner, Verdict } from './ui';
@@ -49,7 +49,7 @@ async function answer(s: Session, row: number): Promise<Answer> {
     case 2: {
       const quote = await ask<bigint>(s, 'quote_max_advance', { key: free, token });
       const r = await pledge(show.factor_a, free, quote);
-      return { ok: true, title: 'Locked and advanced', detail: `${amount(r.advance)} USDC to the seller, in the same transaction` };
+      return { ok: true, title: 'Locked and advanced', detail: `${atMost(r.advance)} USDC to the seller, in the same transaction` };
     }
     case 3: {
       const r = await ask<InvoiceRecord>(s, 'record', { key: taken });

@@ -40,7 +40,7 @@ export function Counterfoil({ id, face, advance, pledged, refused }: {
   const torn = stage !== 'whole';
   return (
     <figure className="relative pr-4 sm:pr-8" aria-labelledby="counterfoil-caption">
-      <p className="tag mb-4 text-ink!">Try it &middot; drag the slip off its stub</p>
+      <p className="tag mb-4 text-ink!">A recorded run &middot; drag the slip off its stub</p>
       <div className="relative grid grid-cols-[minmax(0,0.42fr)_6px_minmax(0,1fr)] items-stretch">
         {/* The stub */}
         <div className="relative z-0 border border-r-0 border-rule bg-sheet px-3 pt-2 pb-4 sm:px-6 sm:pb-7">
@@ -89,7 +89,7 @@ export function Counterfoil({ id, face, advance, pledged, refused }: {
 
       <figcaption id="counterfoil-caption" className="mt-10 grid gap-3" aria-live="polite">
         {stage === 'whole' && <>
-          <p className="max-w-[46ch] text-ink-2">This test invoice comes from a recorded run on testnet. Financing it tears the slip off; the stub stays in the register.</p>
+          <p className="max-w-[46ch] text-ink-2">This is a test invoice on testnet. Financing it tears the slip off; the stub stays in the register.</p>
           <div><button type="button" className="btn" onClick={() => setStage('torn')}>Financier A finances it</button></div>
         </>}
         {stage === 'torn' && <>

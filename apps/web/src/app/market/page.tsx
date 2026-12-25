@@ -8,12 +8,24 @@ import { PremiumMath } from '@/components/premium-math';
 import { VaultDesk } from '@/components/vault-desk';
 import { exact } from '@/lib/cover-math';
 import { financier } from '@/lib/format';
-import { cover as cv, notesVault as nv } from '@/lib/results';
+import { cover as cv, giftCity as gc, notesVault as nv, race } from '@/lib/results';
 
-export const metadata: Metadata = { title: 'Market', description: 'Financed invoices split into notes that holders redeem pro rata, a vault anyone can fund that finances only invoices meeting its rules, and cover priced from each buyer\'s payment record.' };
+export const metadata: Metadata = { title: 'Who needs it', description: 'Lenders abroad who finance exporters in India: how many there are, what changes for them, what would stop it, and what is already built on the register.' };
 
 const explorer = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 const pct = (bps: number) => `${bps / 100}%`;
+const src = (href: string, text: string) => <a className="link" href={href}>{text}</a>;
+
+const abroad = gc.lenders.filter((l) => l.from !== 'India');
+const fromAbroad = { lenders: abroad.reduce((n, l) => n + l.active, 0), share: Math.round(100 * abroad.reduce((n, l) => n + l.usd_million, 0) / gc.total.usd_million) };
+const most = Math.max(...gc.lenders.map((l) => l.usd_million));
+
+/** What a lender can do with it, in the order in which it gets more from it. */
+const STEPS = [
+  ['Alone, today', <>Drop a month of Indian e-invoices into <Link className="link" href="/check">the pile check</Link>. It shows which signatures are genuine, which amounts were changed, and which invoices came in twice.</>, 'Works on real invoices from the two government portals'],
+  ['With one other lender', <>Both <Link className="link" href="/factor">take each invoice in the register</Link>, then pay by bank as they do now. Whoever takes it second is refused. The money never passes through PLEDGE.</>, 'Works on testnet, where records are worth nothing'],
+  ['In USDC', <>Taking the invoice and paying the seller become <Link className="link" href="/twice">one transaction</Link>, so nobody fits in between. For a seller in India it is open whether that is allowed.</>, 'Works on testnet, with test money'],
+] as const;
 
 export default function Market() {
   const split = nv.steps.findIndex((s) => s.outcome === 'PLEDGED');
@@ -22,11 +34,83 @@ export default function Market() {
   const points = [['Before', v.before], ['After the deposit', v.after_deposit], ['After financing', v.after_finance], ['After the buyer paid', v.after_payment]] as const;
   return (
     <>
-      <StoryHead tag="Market" title="An invoice you can pass on" seal="/market" ink="text-taken">
-        <p>Once one financier holds an invoice, the claim can be split into notes and handed on, a pool that anyone funds can take it, or its holder can insure it against the buyer not paying. Each is a separate contract that calls the register, and each ran on testnet.</p>
+      <StoryHead tag="Who needs it" title="Lenders with no list in common" seal="/market" ink="text-taken">
+        <p>Made first for lenders abroad who finance exporters in India. They sit in different countries and keep their own books. India&rsquo;s tax authority signs the invoices of most larger companies, so the first lender can check one without asking anybody to join.</p>
       </StoryHead>
 
-      <Reveal as="section" className="wrap grid gap-12 lg:grid-cols-[0.85fr_1.15fr]" aria-labelledby="notes">
+      <Reveal as="section" className="wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="first">
+        <div>
+          <SectionHead tag="The first users" id="first" className="max-w-[16ch]">{fromAbroad.lenders} lenders from abroad, in one quarter</SectionHead>
+          <p className="lead mt-5 max-w-[42ch] text-ink-2">
+            GIFT City is India&rsquo;s international financial centre. On its {gc.platforms} licensed platforms {gc.total.active} lenders financed {gc.total.deals} deals from {gc.issue}.
+            Those from abroad put in {fromAbroad.share}% of the money.
+          </p>
+          <p className="mt-5 max-w-[48ch] text-ink-2">
+            It is a small market. The total financed there since the start doubled in a year, from {gc.since_the_start_usd_million.september_2025} to {gc.since_the_start_usd_million.september_2026} million US dollars.
+            Its lenders are few enough to talk to one by one. None of them uses PLEDGE yet.
+          </p>
+        </div>
+        <div>
+          <div className="sheet scrolls overflow-x-auto" tabIndex={0} role="region" aria-label="Lenders by country">
+            <table className="w-full text-left">
+              <thead><tr>{['Lender from', 'Lenders', 'Deals', 'Million US dollars'].map((h) => <th key={h} scope="col" className="head border-b border-rule px-4 py-3">{h}</th>)}</tr></thead>
+              <tbody className="rows">
+                {gc.lenders.map((l) => (
+                  <tr key={l.from}>
+                    <th scope="row" className="px-4 py-3 font-semibold">{l.from}</th>
+                    <td className="figure px-4 py-3">{l.active}</td>
+                    <td className="figure px-4 py-3">{l.deals}</td>
+                    <td className="px-4 py-3">
+                      <span className="flex items-center gap-3">
+                        <span className="figure w-12 shrink-0">{l.usd_million.toFixed(2)}</span>
+                        <span aria-hidden="true" className="hidden h-3 flex-1 sm:block"><span className={`block h-full ${l.from === 'India' ? 'bg-ink-2' : 'bg-taken'}`} style={{ width: `${(100 * l.usd_million) / most}%` }} /></span>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-4 text-[0.95rem] text-ink-2">Published by {src(gc.source, 'the regulator')}, issue of {gc.issue}, {gc.where}. Not measured by us.</p>
+        </div>
+      </Reveal>
+
+      <Reveal as="section" className="wrap pt-28" aria-labelledby="start">
+        <SectionHead tag="How a lender starts" id="start" className="max-w-[18ch]">Useful to the first one, better with a second</SectionHead>
+        <ol className="mt-10 border-t-2 border-ink">
+          {STEPS.map(([when, what, state], i) => (
+            <li key={when} className="rise grid gap-x-10 gap-y-1 border-b border-rule py-6 md:grid-cols-[3rem_15rem_1fr_15rem] md:items-baseline">
+              <span className="figure text-3xl font-semibold [font-stretch:115%]">{i + 1}</span>
+              <h3>{when}</h3>
+              <p className="max-w-[56ch]">{what}</p>
+              <p className="text-[0.95rem] text-ink-2">{state}</p>
+            </li>
+          ))}
+        </ol>
+      </Reveal>
+
+      <Reveal as="section" className="wrap grid gap-x-12 gap-y-12 pt-28 md:grid-cols-3" aria-label="The hard questions">
+        <div className="rise border-t-2 border-ink pt-5">
+          <h2 className="text-[1.7rem]!">Why not a database?</h2>
+          <p className="mt-3 text-ink-2">A database can say that an invoice is free. It cannot stop you from paying for one that was sold a second ago. Here the payment itself takes the invoice: {race.lenders} lenders <Link className="link text-ink" href="/twice#race">paid at once</Link>, one was accepted, and the others kept their money. Lenders who compete can all write to it, and none of them runs it.</p>
+        </div>
+        <div className="rise border-t-2 border-ink pt-5">
+          <h2 className="text-[1.7rem]!">Who pays for it?</h2>
+          <p className="mt-3 text-ink-2">Nobody yet. A lookup is free, and the contract takes no fee and holds no money. On testnet a program can <Link className="link text-ink" href="/build#http">buy a fuller answer</Link>, which tests the payment and is not a business. What one refused invoice is worth is a question for the first lender.</p>
+        </div>
+        <div className="rise border-t-2 border-ink pt-5">
+          <h2 className="text-[1.7rem]!">What would stop it?</h2>
+          <p className="mt-3 text-ink-2">A register with one lender refuses nobody else&rsquo;s invoice. A record here is not a legal filing, so a lender files in the central registry as well. And private services already compare invoices for the lenders who sign up to them.</p>
+        </div>
+      </Reveal>
+      <p className="wrap mt-8"><a className="link" href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/market.md">The whole market study, with its sources and what does not fit yet</a></p>
+
+      <Reveal as="section" className="wrap pt-28" aria-labelledby="built">
+        <SectionHead tag="Built on the register" id="built" className="max-w-[16ch]">An invoice you can pass on</SectionHead>
+        <p className="lead mt-5 max-w-[58ch] text-ink-2">Once one financier holds an invoice, the claim can be split into notes and handed on, a pool that anyone funds can take it, or its holder can insure it against the buyer not paying. Each is a separate contract that calls the register, and each ran on testnet.</p>
+      </Reveal>
+
+      <Reveal as="section" className="wrap grid gap-12 pt-20 lg:grid-cols-[0.85fr_1.15fr]" aria-labelledby="notes">
         <div>
           <SectionHead tag="Receivable notes" id="notes" className="max-w-[12ch]">One invoice, many holders</SectionHead>
           <p className="lead mt-5 max-w-[42ch] text-ink-2">

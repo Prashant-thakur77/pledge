@@ -5,7 +5,7 @@ import { Reveal, SectionHead } from '@/components/reveal';
 import { Run } from '@/components/run';
 import { StoryHead } from '@/components/story';
 import { count, short } from '@/lib/format';
-import { accountsTestnet as at, cover, indexer, twoLenders, x402 } from '@/lib/results';
+import { cover, indexer, twoLenders, x402 } from '@/lib/results';
 
 export const metadata: Metadata = { title: 'Build', description: 'Call the register from your own contract, from JavaScript, or over HTTP with a paid check.' };
 
@@ -34,7 +34,6 @@ const Code = ({ children, label }: { children: string; label: string }) => (
 );
 
 export default function Build() {
-  const paid = x402.applications.filter((a) => a.payment).length;
   return (
     <>
       <StoryHead tag="Build" title="Ask the register before you pay" seal="/build" ink="text-hundi">
@@ -46,7 +45,7 @@ export default function Build() {
           <SectionHead tag="From a Soroban contract" id="soroban" className="max-w-[12ch]">One call before the transfer</SectionHead>
           <p className="lead mt-5 max-w-[40ch] text-ink-2">This is a whole contract that buys invoices with its own money, and our tests run it as printed. It declares the two functions it calls and needs none of our code. <code className="mono">lock</code> stops the whole transaction if the invoice is taken, unknown, disputed or weaker than you asked for.</p>
           <ol className="mt-8 grid gap-3 text-[0.98rem]">
-            {['The seller must name your contract in its offer.', 'Pay the seller in the record, never an address a caller gives you.', 'The owner you set receives the buyer’s payment.', 'If the buyer pays some other way, call release.', 'To try yours, offer it an invoice on the seller desk.'].map((t, i) => (
+            {['The seller must name your contract in its offer.', 'Pay the seller in the record, never an address a caller gives you.', 'The owner you set receives the buyer’s payment.', 'If the buyer pays some other way, call release.', 'With real money, refuse an invoice signed with a TEST key.', 'To try yours, offer it an invoice on the seller desk.'].map((t, i) => (
               <li key={t} className="rise grid grid-cols-[2rem_1fr] border-t border-rule pt-3"><span className="figure text-ink-2">{i + 1}</span>{t}</li>
             ))}
           </ol>
@@ -105,34 +104,7 @@ export default function Build() {
             <div key={req} className="grid gap-x-8 gap-y-1 px-5 py-4 md:grid-cols-[16rem_1fr_14rem]"><span className="mono">{req}</span><span>{what}</span><span className="figure text-ink-2">{price}</span></div>
           ))}
         </div>
-        <dl className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            [`${x402.confirmed_on_ledger} of ${x402.payments}`, 'paid checks by an underwriting program, confirmed on the ledger'],
-            [`${x402.seconds.p50} s`, 'for half of the paid checks, payment included'],
-            [`${x402.agent_xlm_spent} XLM`, 'spent by the program on fees: the facilitator paid them'],
-            [`${paid} of ${x402.applications.length}`, 'applications decided after a paid check'],
-          ].map(([v, l]) => (
-            <div key={l} className="rise border-t-2 border-ink pt-4"><dt className="sr-only">{l}</dt><dd><span className="figure block text-[2.2rem] leading-none font-semibold [font-stretch:112%]">{v}</span><span className="mt-3 block text-ink-2">{l}</span></dd></div>
-          ))}
-        </dl>
-      </Reveal>
-
-      <Reveal as="section" className="wrap pt-28" aria-labelledby="accounts">
-        <SectionHead tag="Contract accounts" id="accounts" className="max-w-[18ch]">Accounts with rules of their own can use it too</SectionHead>
-        <div className="mt-10 grid gap-10 text-lg md:grid-cols-2">
-          <div className="rise">
-            <h3>An agent that cannot overspend</h3>
-            <p className="mt-2 max-w-[48ch] text-ink-2">Its key can only send USDC to listed payees, up to {at.agent_account_policy.daily_limit_usdc} USDC a day. Anything else needs the owner&rsquo;s key. On testnet it paid for a check from that account.</p>
-          </div>
-          <div className="rise">
-            <h3>A buyer who signs with ML-DSA-44</h3>
-            <p className="mt-2 max-w-[48ch] text-ink-2">A buyer&rsquo;s account checked a post-quantum signature and confirmed an invoice in the register. The same confirmation signed by another key was refused.</p>
-          </div>
-        </div>
-        <p className="mt-8 flex flex-wrap gap-x-8 gap-y-2">
-          <Link className="link" href="/evidence#accounts">Both runs on testnet</Link>
-          <a className="link" href={ACCOUNTS_DOC}>How the two accounts work, and what they do not protect against</a>
-        </p>
+        <p className="mt-6 max-w-[62ch] text-ink-2">On testnet a program that underwrites loans bought {x402.payments} checks, and the ledger has {x402.confirmed_on_ledger} of its payments. Half of them took {x402.seconds.p50} seconds or less. It can pay from <a className="link text-ink" href={ACCOUNTS_DOC}>an account that cannot overspend</a>.</p>
       </Reveal>
 
       <Reveal as="section" className="wrap pt-28" aria-labelledby="index">

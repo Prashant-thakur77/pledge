@@ -24,5 +24,7 @@ import accountsTestnet from '../../../../eval/results/accounts_testnet.json';
 import cover from '../../../../eval/results/cover.json';
 import privateRegister from '../../../../eval/results/private_register.json';
 import priceGuard from '../../../../eval/results/price_guard.json';
+// Published by a regulator, not measured here.
+import giftCity from '../../../../eval/sources/gift_city.json';
 
-export { accessKeys, accountsLocal, accountsTestnet, cover, localPay, noteMarket, notesVault, costs, dataset, fraud, indexer, latency, passkey, priceGuard, privateRegister, race, replay, rs256, sample, signedBuild, soak, twoLenders, wasmMatch, withdrawal, x402 };
+export { accessKeys, accountsLocal, accountsTestnet, cover, localPay, noteMarket, notesVault, costs, dataset, fraud, giftCity, indexer, latency, passkey, priceGuard, privateRegister, race, replay, rs256, sample, signedBuild, soak, twoLenders, wasmMatch, withdrawal, x402 };

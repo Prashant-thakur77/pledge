@@ -2,7 +2,7 @@
 import { Status } from '@pledge/sdk';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { COUNTRIES, amount, day, money, short } from '@/lib/format';
+import { COUNTRIES, amount, atMost, day, money, short } from '@/lib/format';
 import { isHidden } from '@/lib/private';
 import type { Row } from '@/lib/records';
 import { byBank, useSession } from '@/lib/session';
@@ -28,7 +28,7 @@ export function InvoiceLine({ row: r, named, children }: { row: Row; named?: boo
       </div>
       <p className="mt-1.5 text-[0.95rem] text-ink-2">
         {COUNTRIES[r.jurisdiction]}. {r.due ? `${late ? 'Was due' : 'Due'} ${day(r.due)}.` : 'No due date stated.'}
-        {r.owner && ` Advance ${amount(r.advance)} ${symbol}${bank ? ', which the register did not see paid' : ''}. Owed ${amount(r.owed)}, paid ${amount(r.paid)}.`}
+        {r.owner && ` Advance ${atMost(r.advance)} ${symbol}${bank ? ', which the register did not see paid' : ''}. Owed ${amount(r.owed)}, paid ${amount(r.paid)}.`}
       </p>
       {children && <div className="mt-3">{children}</div>}
     </article>

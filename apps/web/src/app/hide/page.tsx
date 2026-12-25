@@ -66,7 +66,7 @@ export default function Page() {
           <li>Your account is the same on all your invoices, so they can be counted.</li>
           <li>A hidden customer cannot dispute the invoice in the register, and builds no payment record there.</li>
           <li>Making a proof took about {count(browser.one_thread.renderer_peak_mb)} MB of memory in a desktop browser. We have not measured a phone.</li>
-          <li>Neither the circuit nor the verifier has had an outside audit.</li>
+          <li>Neither the circuit nor the verifier has had an outside audit, and the verifier library is a beta release.</li>
         </ul>
       </Reveal>
 

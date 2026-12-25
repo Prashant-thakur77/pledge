@@ -1,0 +1,19 @@
+{
+  "what": "Trade finance on the licensed platforms in GIFT City, by where the lender is from. Published by India's regulator for the centre, not measured by this project.",
+  "source": "https://ifsca.gov.in/Document/IFSCA_Bulletin.pdf",
+  "issue": "July to September 2026",
+  "where": "page 62, tables 62 to 64",
+  "note": "The address always serves the newest issue.",
+  "platforms": 4,
+  "exporters": 228,
+  "importers": 187,
+  "lenders": [
+    { "from": "Singapore", "active": 4, "deals": 468, "usd_million": 11.23 },
+    { "from": "Netherlands", "active": 1, "deals": 24, "usd_million": 6.18 },
+    { "from": "United States", "active": 1, "deals": 18, "usd_million": 1.5 },
+    { "from": "India", "active": 4, "deals": 15, "usd_million": 1.4 },
+    { "from": "Hong Kong", "active": 1, "deals": 1, "usd_million": 0.26 }
+  ],
+  "total": { "active": 11, "deals": 526, "usd_million": 20.57 },
+  "since_the_start_usd_million": { "september_2025": 73.91, "september_2026": 147.49 }
+}

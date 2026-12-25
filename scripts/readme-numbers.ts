@@ -16,6 +16,8 @@ const wasm = load('wasm_match');
 const built = load('signed_build');
 const mutants = load('mutants');
 const race = load('race');
+const refusals = load('refusals');
+const giftCity = JSON.parse(readFileSync(`${root}eval/sources/gift_city.json`, 'utf8'));
 /** The slowest race took this many seconds to send. */
 const within = Math.ceil(Math.max(...race.runs.map((r: { sent_within_ms: number }) => r.sent_within_ms)) / 1000);
 /** Whether the code on the ledger is this repository's build; tokens and oracles are other people's contracts. */
@@ -43,6 +45,8 @@ const upgrades: Upgrade[] = d.upgrades;
 /** The network a result came from, and on testnet the registry version that was running then. */
 const ranOn = (r: { generated_at: string; network?: string }) => r.network !== 'testnet' ? 'a local network'
   : `testnet, version ${1 + upgrades.filter((u) => u.executed_at && r.generated_at >= u.executed_at).length}`;
+/** Says which version a testnet result was measured on, when a later one runs now. */
+const measuredOn = (r: { generated_at: string; network?: string }) => ranOn(r) === `testnet, version ${1 + upgrades.filter((u) => u.executed_at).length}` ? '' : ` (${ranOn(r).replace('testnet, ', '')} of the contract)`;
 /** How the running code came about, and what is waiting to replace it. */
 const history = () => upgrades.map((u, i) => u.execute_tx
   ? `Version ${i + 2} replaced \`${u.replaces.slice(0, 8)}…\` through the contract's own governance: two of three keys proposed it (${tx(u.propose_tx)}; on testnet this project holds all three), and it was carried out after two days in public (${tx(u.execute_tx)}).\n\n`
@@ -173,12 +177,16 @@ const blocks: Record<string, () => string> = {
       + `\n\nThe test had ${KINDS.length} kinds of fraud, ${n(fraud.frauds_per_kind)} of each. PLEDGE stopped every case of ${KINDS.filter(([k]) => signed.by_kind[k].percent === 100).length} kinds and none of the other ${KINDS.filter(([k]) => signed.by_kind[k].percent === 0).length}: `
       + 'a sale that never happened, and a second genuine invoice for one sale.';
   },
+  private_route: () => latest.execute_tx
+    ? '- **It can hide the customer.** A zero-knowledge proof made in the browser takes the place of the invoice. The buyer and the invoice number stay off the ledger, and a second sale is still refused: https://pledge.prashantthakur.dev/hide.'
+    : `Waiting for its two days in public, until ${minute(latest.ready_at)}: a zero-knowledge proof made in the browser that hides the buyer and still blocks a second sale. https://pledge.prashantthakur.dev/hide.`,
   version: () => waits(latest, `Testnet runs version ${1 + upgrades.length}`, `Testnet runs version ${upgrades.length}. The source code here is version ${1 + upgrades.length}.`),
   claims: () => table(['Claim', 'Measured', 'Repeat it'], [
-    ['An invoice never gets a second financier', `${n(soak.cycles)} full cycles on testnet and ${n(checks.random_sequences)} random sequences of calls: ${n(soak.violations + checks.random_sequence_violations)} broken rules`, '`node eval/soak.ts local 100 10`'],
-    [`${race.lenders} lenders pay for one invoice within ${within} seconds`, `${race.races} races: ${race.paid} payments accepted, ${race.refused} refused, and no refused lender lost its money`, '`node eval/race.ts local`'],
+    ['An invoice never gets a second financier', `${n(soak.cycles)} full cycles on testnet${measuredOn(soak)} and ${n(checks.random_sequences)} random sequences of calls: ${n(soak.violations + checks.random_sequence_violations)} broken rules`, '`node eval/soak.ts local 100 10`'],
+    [`${race.lenders} lenders pay for one invoice within ${within} seconds`, `${race.races} races: ${race.paid} payments accepted, ${race.refused} refused, and no refused lender lost its money${measuredOn(race)}`, '`node eval/race.ts local`'],
     ['Honest sellers are not refused', `${n(signed.false_blocks)} of ${n(feb.honest)} honest requests stopped`, '`eval/fraud/run.sh`'],
-    ['Testnet decides like the test', `${n(sample.same_decision)} of ${n(sample.requests)} decisions the same`, '`node eval/testnet_sample.ts local 200`'],
+    ['Testnet decides like the test', `${n(sample.same_decision)} of ${n(sample.requests)} decisions the same${measuredOn(sample)}`, '`node eval/testnet_sample.ts local 200`'],
+    ['A refusal has the contract\'s own reason', `${refusals.refusals.length} of ${refusals.refusals.length + refusals.not_kept} saved from the network, which keeps it for about a week`, '`pnpm verify`'],
     ['The signature check alone fits in one transaction', `${rs256.networks.testnet.cost.verify.percent_of_limit}% of its instruction limit`, '`node eval/bench_rs256.ts testnet`'],
     ['So does a zero-knowledge proof', `${hidden.cost.by_proof_percent_of_limit}% of the limit`, '`node eval/private_check.ts testnet`'],
     ['The contracts on testnet are the code here', `${wasm.same} of ${wasm.total}${wasm.contracts.some((c: { proposed?: boolean }) => c.proposed) ? ', and the register once its waiting upgrade has run' : ''}`, '`node scripts/verify-wasm.ts`'],
@@ -243,12 +251,17 @@ const blocks: Record<string, () => string> = {
   bugs_line: () => `We put ${n(mutants.bugs)} small bugs into the contracts, one at a time, and the tests noticed ${mutants.noticed === mutants.bugs ? 'every one' : n(mutants.noticed)}. Another ${n(mutants.same)} changes made no difference to what the code does.`,
   with_without: () => {
     const [a, b] = ['without', 'with'].map((part) => lend.steps.filter((s: { part: string }) => s.part === part)) as { outcome: string; hash: string }[][];
-    const paid = (s: { hash: string }) => `paid ${lend.with.paid_usdc.toFixed(3)} USDC (${tx(s.hash)})`;
+    const linked = (what: string, s: { hash: string }) => `[${what}](${explorer('tx', s.hash)})`;
+    const paid = (s: { hash: string }) => linked(`paid ${lend.with.paid_usdc.toFixed(3)} USDC`, s);
     return table(['Two copies of one lending app', 'App A', 'App B', 'Paid for one invoice'], [
       ['Checks the signature, keeps its own list', paid(a![0]!), paid(a![1]!), `**${lend.without.paid_usdc.toFixed(3)} USDC**`],
-      ['Also takes the invoice in the register', paid(b![0]!), `refused, \`${b![1]!.outcome}\` (${tx(b![1]!.hash)})`, `**${lend.with.paid_usdc.toFixed(3)} USDC**`],
+      ['Also takes the invoice in the register', paid(b![0]!), linked(`refused, \`${b![1]!.outcome}\``, b![1]!), `**${lend.with.paid_usdc.toFixed(3)} USDC**`],
     ]);
   },
+  gift_city: () => table(['Where the lender is from', 'Active lenders', 'Deals', 'Financed, million US dollars'], [
+    ...giftCity.lenders.map((l: { from: string; active: number; deals: number; usd_million: number }) => [l.from, l.active, l.deals, l.usd_million.toFixed(2)]),
+    ['**Together**', `**${giftCity.total.active}**`, `**${giftCity.total.deals}**`, `**${giftCity.total.usd_million}**`],
+  ]),
   ask: () => `\`\`\`bash\nnpx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:${lend.invoices.with} --allow-test\n\`\`\``,
   guide_rust: () => `\`\`\`rust\n${readFileSync(`${root}examples/financier.rs`, 'utf8').trim()}\n\`\`\``,
   guide_js: () => `\`\`\`js\n${readFileSync(`${root}examples/ask.mjs`, 'utf8').trim()}\n\`\`\``,

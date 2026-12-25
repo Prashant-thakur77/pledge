@@ -33,8 +33,7 @@ const DESKS = [
 const MORE = [
   ['/fraud', 'Fraud', 'What it catches, and what it does not'],
   ['/explorer', 'Explorer', 'Look up any invoice'],
-  ['/market', 'Market', 'A vault, notes and cover built on the register'],
-  ['/withdraw', 'Withdraw', 'Out to a bank through a test anchor'],
+  ['/market', 'Who needs it', 'The first lenders, and what is built on the register'],
 ] as const;
 
 function Group({ title, items, here, done }: { title: string; items: readonly (readonly [string, string, string])[]; here: string; done: () => void }) {
