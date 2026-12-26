@@ -241,20 +241,15 @@ stateDiagram-v2
 The product is one contract, the register. Everything else is built around it.
 
 ```mermaid
-flowchart LR
-    P[Seller, financier or buyer] --> S[Site and passkey wallet]
-    S -->|signed call, or a proof made in the browser| F[Service: pays the fee]
-    F --> R
+flowchart TB
+    P[Seller, financier, buyer] --> S[Site and passkey wallet]
+    A[Program with a budget] -->|pays for one check| F
+    S -->|signed call| F[Service: fees, index, checks]
+    F --> R[(Invoice register)]
     L[Lending app or any contract] -->|lock, then pay| R
-    subgraph Stellar
-        R[(Invoice register)]
-        R -->|advance and payment| U[USDC and EURC]
-        O[Exchange rates] --> R
-        X[Vault, notes, cover, passport] --> R
-    end
-    R -->|events| I[Service: index and checks]
-    I --> S
-    A[A program with a budget] -->|pays for one check| I
+    X[Vault, notes, cover] --> R
+    R -->|asks for exchange rates| O[Price feeds]
+    R -->|advance and payment| U[USDC and EURC]
 ```
 
 | Layer | Built with | Folder |
