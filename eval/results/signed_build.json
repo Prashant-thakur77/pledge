@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-24T19:10:27.443Z",
-  "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
+  "generated_at": "2026-12-26T11:30:58.555Z",
+  "commit": "6a29be5bfb08a152debe1ac68d0eaf828e46e729",
   "uncommitted_changes": false,
   "network": "testnet",
   "repository": "Prashant-thakur77/pledge",
@@ -9,100 +9,102 @@
     {
       "name": "Register",
       "contract": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
-      "signed": false
+      "signed": true,
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Payment passport",
       "contract": "CCZZACC6ACMAKU5YJDFQKEMNC3T4YHMAXVOJVOYWGT5GXEQYBMOQSEPM",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Cover pool",
       "contract": "CB35DAY5HXGNEVDEMCOLKNOMMV6FF4MKTE5GUOOBMFN3EXQQEKLOJTZX",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Invoice vault",
       "contract": "CCIEYCZYQXCNVVL25KQETCU2IQXNVQVC25W7GHCHEYPKQU6PGQVIZEDM",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Receivable notes, factory",
       "contract": "CDHHNE5V4Q4XYAI7EIFRL5OYFQ7UMFTC6DOXKZBZAUAU44MBAH3COBN2",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Local-currency payment",
       "contract": "CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Price guard",
       "contract": "CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Lending app A, its own list only (EXAMPLE)",
       "contract": "CC2QGYJHWFG65LC5PNHFOBQCFELNR3SOALNJXH2HUYMJ3JIRQH73U2YS",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Lending app B, its own list only (EXAMPLE)",
       "contract": "CDCDYMFGLGGO3K7FEMROLWXAO3EP76VSF2CNMIZ4D5AX4GPZNMPYOTKG",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Lending app A, with the register (EXAMPLE)",
       "contract": "CDXL5CRZKVZEOEPUOT6KDOMN53BCB6XBPKWDO7HUXQ4JOASK2JY73JAM",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Lending app B, with the register (EXAMPLE)",
       "contract": "CDXM52W7QPKV25KWSQRO5JRMHA6BCQXJBMAYYT2GS42VHF4JPTNZYIFR",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Rupee rate (MOCK)",
       "contract": "CDIPJBDJZSN3YQUSQWKEL4ABEDG6NMLSGM2EG7EQE3SZL54SRV6WHX6B",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Agent account",
-      "contract": "CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM",
+      "contract": "CBKMO52YOPUD5QPBRTZADU2BIN3CTNMGXER2U5X3N36DRRIIUVUS33W4",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     },
     {
       "name": "Post-quantum account",
-      "contract": "CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG",
+      "contract": "CANXUNY6GRAVCU5G4IA6I6AUU2XF3ZCIXA4BO2DQPXIGNFLVVIBTQPWV",
       "signed": true,
-      "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51647815284/attempts/1"
+      "commit": "18b1f8533114cf3437f3d1b468854f1aa2076d1f",
+      "run": "https://github.com/Prashant-thakur77/pledge/actions/runs/51937867254/attempts/1"
     }
   ],
-  "signed": 13,
+  "signed": 14,
   "total": 14
 }
