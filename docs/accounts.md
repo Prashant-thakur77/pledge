@@ -53,7 +53,7 @@ ordinary account, so a standard signer can sign for it.
 - If the owner key grants an allowance with `approve`, the spender's `transfer_from` does not pass through the
   account's check, so it is not limited.
 - Network fees are paid by whoever submits the transaction. They are not counted.
-- The account's data lives about 30 days after its last use. After that it must be restored before it can be used.
+- The account's data lives about 30 days after its last use. After that the next transaction that uses it also pays to bring it back.
   Nothing is lost.
 
 ### Can it pay the paid check over x402?
