@@ -19,7 +19,6 @@ import { Rpc } from './rpc.ts';
 import { openSqlite } from './sqlite.ts';
 import { tidy } from './tidy.ts';
 
-if (existsSync(`${root}.env`)) process.loadEnvFile(`${root}.env`);
 const name = networkArg();
 const deployment = loadDeployment(name);
 const keys = loadKeys(name);

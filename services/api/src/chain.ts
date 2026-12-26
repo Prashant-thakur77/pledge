@@ -47,8 +47,9 @@ export class Chain {
   readonly server: rpc.Server;
   readonly passphrase: string;
 
-  constructor(url: string, passphrase: string) {
-    this.server = new rpc.Server(url, { allowHttp: url.startsWith('http://') });
+  constructor(url: string, passphrase: string, patience = 20_000) {
+    // Without a limit, a server that never answers would hold a visitor's request open for good.
+    this.server = new rpc.Server(url, { allowHttp: url.startsWith('http://'), timeout: patience });
     this.passphrase = passphrase;
   }
 

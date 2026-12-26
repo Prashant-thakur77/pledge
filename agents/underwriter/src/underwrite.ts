@@ -88,7 +88,10 @@ export class Underwriter {
   private constructor(o: Options, config: Config) {
     this.#o = o;
     this.#config = config;
-    this.#net = { server: o.server ?? new rpc.Server(config.rpc_url), passphrase: config.passphrase };
+    this.#net = {
+      server: o.server ?? new rpc.Server(config.rpc_url, { timeout: 60_000 }),
+      passphrase: config.passphrase,
+    };
     this.#fetch = o.fetch ?? fetch;
     this.#registry = connect({
       contractId: config.registry,
@@ -148,7 +151,9 @@ export class Underwriter {
         .setTimeout(60)
         .build();
       tx.sign(this.#o.key);
-      await server.pollTransaction((await server.sendTransaction(tx)).hash, { attempts: 30 });
+      const sent = await server.sendTransaction(tx);
+      const done = sent.status === 'PENDING' && (await server.pollTransaction(sent.hash, { attempts: 30 }));
+      if (!done || done.status !== 'SUCCESS') throw new Error('The network did not let the account hold USDC.');
     }
     if (balance) return;
     const gift = (await (

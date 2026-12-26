@@ -32,7 +32,9 @@ export function demo(app: Hono, { make, visitor, limited }: Service) {
     if (typeof account !== 'string' || !StrKey.isValidEd25519PublicKey(account)) return c.json(NO_ACCOUNT, 400);
     const { friendbot } = make(c);
     for (let attempt = 1; attempt <= 3; attempt++) {
-      const r = await fetch(`${friendbot}?addr=${account}`).catch(() => undefined);
+      const r = await fetch(`${friendbot}?addr=${account}`, { signal: AbortSignal.timeout(20_000) }).catch(
+        () => undefined,
+      );
       if (r?.ok || (r && /AlreadyExist/i.test(await r.text()))) return c.json({ ok: true });
       if (attempt < 3) await new Promise((done) => setTimeout(done, 300 * attempt));
     }

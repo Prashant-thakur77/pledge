@@ -65,7 +65,7 @@ export class Net {
   constructor(name: NetworkName) {
     this.name = name;
     this.passphrase = networks[name].passphrase;
-    this.server = new rpc.Server(networks[name].rpcUrl, { allowHttp: name === 'local' });
+    this.server = new rpc.Server(networks[name].rpcUrl, { allowHttp: name === 'local', timeout: 60_000 });
   }
 
   async fund(key: Keypair): Promise<Keypair> {
@@ -103,10 +103,14 @@ export class Net {
     }
   }
 
-  async #outcome(hash: string) {
+  /** Sends a signed transaction and waits for the ledger. One that the network turns away is not waited for. */
+  async #send(tx: Parameters<rpc.Server['sendTransaction']>[0]) {
+    const { status, hash, errorResult } = await this.server.sendTransaction(tx);
+    if (status !== 'PENDING' && status !== 'DUPLICATE')
+      throw new Error(`rejected: ${JSON.stringify(errorResult ?? status)}`);
     const done = await this.server.pollTransaction(hash, { attempts: 60 });
     if (done.status !== 'NOT_FOUND') this.#last = Math.max(this.#last, done.ledger);
-    return done;
+    return { ...done, hash };
   }
 
   /** Sends one contract call, or any number of classic operations. */
@@ -115,11 +119,9 @@ export class Net {
     let tx = await this.#build(keys[0]!.publicKey(), ops);
     if (tx.operations.some((o) => o.type === 'invokeHostFunction')) tx = await this.server.prepareTransaction(tx);
     keys.forEach((k) => tx.sign(k));
-    const sent = await this.server.sendTransaction(tx);
-    if (sent.status !== 'PENDING') throw new Error(`rejected: ${JSON.stringify(sent.errorResult ?? sent.status)}`);
-    const done = await this.#outcome(sent.hash);
-    if (done.status !== 'SUCCESS') throw new Error(`${done.status}: ${sent.hash}`);
-    return { ...done, hash: sent.hash };
+    const done = await this.#send(tx);
+    if (done.status !== 'SUCCESS') throw new Error(`${done.status}: ${done.hash}`);
+    return done;
   }
 
   /**
@@ -136,13 +138,11 @@ export class Net {
     if (func?.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a contract call');
     const tx = await refusedCallBy(this, signer.publicKey(), func, similar);
     tx.sign(signer);
-    const sent = await this.server.sendTransaction(tx);
-    if (sent.status !== 'PENDING') throw new Error(`rejected: ${JSON.stringify(sent.errorResult ?? sent.status)}`);
-    const done = await this.#outcome(sent.hash);
-    if (done.status !== 'FAILED') throw new Error(`expected a refusal, got ${done.status}: ${sent.hash}`);
+    const done = await this.#send(tx);
+    if (done.status !== 'FAILED') throw new Error(`expected a refusal, got ${done.status}: ${done.hash}`);
     const said = codeOf(done)?.code;
-    if (said !== code) throw new Error(`refused with ${said ?? 'no code'}, not ${code}: ${sent.hash}`);
-    return { hash: sent.hash };
+    if (said !== code) throw new Error(`refused with ${said ?? 'no code'}, not ${code}: ${done.hash}`);
+    return { hash: done.hash };
   }
 
   callOp = (registry: Registry, fn: string, args: object): xdr.Operation =>
@@ -210,9 +210,8 @@ export class Net {
       .build();
     const prepared = await this.server.prepareTransaction(tx);
     prepared.sign(signer);
-    const { hash } = await this.server.sendTransaction(prepared);
-    const done = await this.#outcome(hash);
-    if (done.status !== 'SUCCESS') throw new Error(`rent: ${done.status} ${hash}`);
+    const done = await this.#send(prepared);
+    if (done.status !== 'SUCCESS') throw new Error(`rent: ${done.status} ${done.hash}`);
   }
 
   /** The entry of a contract and the entry of the code that it runs. */

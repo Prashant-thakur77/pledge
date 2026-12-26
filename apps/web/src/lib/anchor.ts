@@ -53,13 +53,15 @@ export const endedBadly = (t?: { status: string }): string | undefined =>
     too_large: 'The amount is too large for the test anchor.',
   })[t?.status ?? ''];
 
+const ask = (path: string, init?: RequestInit) => fetch(BASE + path, { ...init, signal: AbortSignal.timeout(30_000) });
+
 async function json<T>(response: Response): Promise<T> {
   const body = (await response.json().catch(() => ({}))) as T & { error?: string };
   if (!response.ok) throw new Error(`The test anchor answered: ${body.error ?? response.status}`);
   return body;
 }
 const post = (path: string, body: object, token?: string) =>
-  fetch(`${BASE}${path}`, {
+  ask(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) },
     body: JSON.stringify(body),
@@ -69,7 +71,7 @@ const post = (path: string, body: object, token?: string) =>
 export async function signIn(net: Network, wallet: Wallet): Promise<string> {
   const account = `account=${wallet.address}&home_domain=${ANCHOR}`;
   if (wallet.address.startsWith('C')) {
-    const challenge = await json<{ authorization_entries: string }>(await fetch(`${BASE}/sep45/auth?${account}`));
+    const challenge = await json<{ authorization_entries: string }>(await ask(`/sep45/auth?${account}`));
     const entries = xdr.decodeArray(xdr.SorobanAuthorizationEntry, challenge.authorization_entries, 'base64');
     entries.forEach((e) => checkEntry(e, wallet.address));
     const signed = await Promise.all(entries.map((e) => (signerOf(e) === wallet.address ? wallet.approve(e) : e)));
@@ -79,7 +81,7 @@ export async function signIn(net: Network, wallet: Wallet): Promise<string> {
     return (await json<{ token: string }>(answer)).token;
   }
   if (!wallet.signTx) throw new Error('This wallet cannot sign in to the test anchor.');
-  const { transaction } = await json<{ transaction: string }>(await fetch(`${BASE}/auth?${account}`));
+  const { transaction } = await json<{ transaction: string }>(await ask(`/auth?${account}`));
   // Throws unless this is a harmless challenge that the anchor itself signed.
   WebAuth.readChallengeTx(transaction, SIGNING_KEY, net.passphrase, ANCHOR, ANCHOR);
   return (await json<{ token: string }>(await post('/auth', { transaction: await wallet.signTx(transaction) }))).token;
@@ -109,7 +111,7 @@ export async function startWithdrawal(token: string, account: string, amount: st
 }
 
 export async function withdrawal(token: string, id: string): Promise<AnchorTransaction> {
-  const r = await fetch(`${BASE}/sep24/transaction?id=${id}`, { headers: { authorization: `Bearer ${token}` } });
+  const r = await ask(`/sep24/transaction?id=${id}`, { headers: { authorization: `Bearer ${token}` } });
   return (await json<{ transaction: AnchorTransaction }>(r)).transaction;
 }
 
