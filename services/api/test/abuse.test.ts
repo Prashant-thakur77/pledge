@@ -189,6 +189,14 @@ describe('gifts of test money', () => {
     expect((await post(app, '/api/demo/fund', { account: anyone() }, '2001:db8:1:3::9')).status).toBe(200);
   });
 
+  it('have no limit for one visitor on a machine of their own, where all the browser tests share one address', async () => {
+    const app = serve(context({ chain: chain() }));
+    const answers = await Promise.all(
+      Array.from({ length: GIFTS_PER_VISITOR + 5 }, () => post(app, '/api/demo/fund', { account: anyone() })),
+    );
+    expect(answers.map((r) => r.status)).toEqual(Array(GIFTS_PER_VISITOR + 5).fill(200));
+  });
+
   it('keep to their limits when many requests come at the same moment', async () => {
     const plain = openSqlite();
     // A real database answers after a while, and other requests get in between.

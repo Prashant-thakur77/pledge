@@ -65,9 +65,11 @@ test('the app still hands the seller the rest when somebody else pays the invoic
   // The invoice stands among the test invoices that anyone may pay. The money goes to App A, and nobody is told.
   const mine = async () => {
     const list = await page.request.get(`/api/records?owner=${lenders.shared[0]}&limit=1&status=1`);
-    return ((await list.json()) as { records: { key: string; owed: string; advance: string }[] }).records[0]!;
+    return ((await list.json()) as { records: { key: string; owed: string; advance: string }[] }).records[0];
   };
-  const { key, owed, advance } = await mine();
+  // The list can be a few seconds behind the ledger.
+  await expect.poll(mine, { timeout: 30_000 }).toBeTruthy();
+  const { key, owed, advance } = (await mine())!;
   const other = await (await browser.newContext()).newPage();
   await other.goto(`/buyer?key=${key}`);
   await other.getByRole('button', { name: 'Use a throwaway test key' }).click();

@@ -22,6 +22,12 @@ export async function testKey(page: Page): Promise<string> {
   return (await page.getByText('Test key in this browser').locator('..').locator('.mono').getAttribute('title'))!;
 }
 
+/** Tells which requests go to the ledger: to Stellar's server on testnet, or to one on this machine. */
+export async function toLedger(page: Page) {
+  const { rpc_url } = (await (await page.request.get('/api/config')).json()) as { rpc_url: string };
+  return (url: URL) => url.href.startsWith(rpc_url);
+}
+
 /** Lets the next call of `fn` through to the ledger and drops the answer. */
 export async function loseAnswer(page: Page, fn: string) {
   let lost = false;

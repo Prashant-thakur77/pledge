@@ -1,5 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 import { Keypair } from '@stellar/stellar-sdk';
+import { toLedger } from './devices';
 
 /** Fails the test if a page logs an error. */
 function watch(page: Page): string[] {
@@ -31,7 +32,7 @@ test('a depositor whose answer was lost sees where the money is', async ({ page 
   const panel = page.locator('section[aria-labelledby=try-vault]');
   const shares = panel.locator('p', { hasText: 'Your shares' }).locator('xpath=following-sibling::p[1]');
   // Not knowing is not the same as having none.
-  const silent = /stellar\.org/;
+  const silent = await toLedger(page);
   await panel.getByRole('button', { name: 'Use a throwaway test key' }).click();
   await expect(panel.getByText('25.00 USDC')).toBeVisible();
   await page.route(silent, (r) => r.abort());

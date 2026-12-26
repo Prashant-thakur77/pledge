@@ -186,6 +186,9 @@ export async function demoOffer(
   }
 }
 
+/** The visitor of a service that runs on the reader's own machine. The limits for one visitor do not hold there. */
+export const OWN_MACHINE = 'local';
+
 /** What a visitor is called in the day's counts: not by address, and by another name each day. */
 const nameToday = (visitor: string, day: string) => createHash('sha256').update(`${day} ${visitor}`).digest('hex');
 
@@ -198,6 +201,10 @@ const countOne = async (db: Db, what: string, day: string, most: number): Promis
     day,
     most,
   )) !== undefined;
+
+/** Counts one more of `what` for this visitor today, unless that would be more than `most`. */
+const countFor = async (db: Db, visitor: string, what: string, day: string, most: number): Promise<boolean> =>
+  visitor === OWN_MACHINE || countOne(db, nameToday(`${what}${visitor}`, day), day, most);
 
 /**
  * Notes a gift before it is paid, so that two requests at once cannot both be. Says why not, or answers how to end the
@@ -213,7 +220,6 @@ async function noteGift(
   const now = Date.now();
   const at = new Date(now).toISOString();
   const day = at.slice(0, 10);
-  const who = nameToday(visitor, day);
   const noted = await first(
     db,
     `INSERT INTO faucet SELECT ?, ?, '' WHERE (SELECT count(*) FROM faucet WHERE at > ?) < ?
@@ -242,12 +248,13 @@ async function noteGift(
     if (!mine) return { refused: 'Each account gets test money once. Use another account to go on.' };
   }
   const forget: Statement = ['DELETE FROM faucet WHERE account = ?', account];
-  if (!(await countOne(db, who, day, GIFTS_PER_VISITOR))) {
+  if (!(await countFor(db, visitor, '', day, GIFTS_PER_VISITOR))) {
     await db.batch([forget]);
     return { refused: 'Your network address has had its share of test money for today. Try again tomorrow.' };
   }
   return {
-    undo: () => db.batch([forget, ['UPDATE gifts SET n = n - 1 WHERE visitor = ? AND day = ?', who, day]]),
+    undo: () =>
+      db.batch([forget, ['UPDATE gifts SET n = n - 1 WHERE visitor = ? AND day = ?', nameToday(visitor, day), day]]),
     paid: (tx) =>
       db.batch([
         ['UPDATE faucet SET tx = ? WHERE account = ?', tx, account],
@@ -260,7 +267,7 @@ async function noteGift(
 export async function offersOver(db: Db, visitor: string): Promise<string | undefined> {
   const day = new Date().toISOString().slice(0, 10);
   try {
-    if (!(await countOne(db, nameToday(`offers ${visitor}`, day), day, OFFERS_PER_VISITOR)))
+    if (!(await countFor(db, visitor, 'offers ', day, OFFERS_PER_VISITOR)))
       return 'Your network address has had its share of demo offers for today. Register an invoice at the seller desk instead.';
     if (!(await countOne(db, 'offers', day, OFFERS_PER_DAY)))
       return 'The demo seller has made enough offers for today. Register an invoice at the seller desk instead.';
@@ -273,11 +280,11 @@ export async function offersOver(db: Db, visitor: string): Promise<string | unde
 /** Whether this visitor has asked buyers for enough today. Nobody signs a request, so it must not be cheap to fill a buyer's list. */
 export const requestsOver = async (db: Db, visitor: string): Promise<boolean> => {
   const day = new Date().toISOString().slice(0, 10);
-  return !(await countOne(db, nameToday(`requests ${visitor}`, day), day, REQUESTS_PER_VISITOR));
+  return !(await countFor(db, visitor, 'requests ', day, REQUESTS_PER_VISITOR));
 };
 
 /** Gives an account test money, once. */
-export async function demoFund(ctx: Context, account: string, visitor = 'local'): Promise<RelayResult> {
+export async function demoFund(ctx: Context, account: string, visitor = OWN_MACHINE): Promise<RelayResult> {
   const { db, demo, chain, deployment } = ctx;
   if (!demo) return no('The demo treasury is not available.');
   const {

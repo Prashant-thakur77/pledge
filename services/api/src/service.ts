@@ -3,6 +3,7 @@ import type { Context as HttpContext } from 'hono';
 import { bytes, describeError, invoke } from './chain.ts';
 import type { Context } from './context.ts';
 import { first, getMeta } from './db.ts';
+import { OWN_MACHINE } from './demo.ts';
 import { afterwards, network } from './http.ts';
 import { type DetailedRow, type Late, markLoadTests, readLate, sync } from './indexer.ts';
 
@@ -17,7 +18,7 @@ export type Service = ReturnType<typeof service>;
 export type Fresh = Context & { late: Late; changed: string | undefined };
 
 export function service(make: Make) {
-  const visitor = (c: HttpContext) => network(c.req.header('cf-connecting-ip') ?? 'local');
+  const visitor = (c: HttpContext) => network(c.req.header('cf-connecting-ip') ?? OWN_MACHINE);
   /** With `apart`, the calls are counted by themselves, so they do not use up what the visitor needs for others. */
   const limited =
     (kind: 'relay' | 'demo' | 'read', apart = '') =>

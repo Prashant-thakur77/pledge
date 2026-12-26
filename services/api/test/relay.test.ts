@@ -225,7 +225,11 @@ describe('a gift that the hosted relayer sent without saying so', () => {
     const app = createApp(() => ctx);
     const ask = async () =>
       (await (
-        await app.request('/api/demo/fund', { method: 'POST', body: JSON.stringify({ account: someone }) })
+        await app.request('/api/demo/fund', {
+          method: 'POST',
+          headers: { 'cf-connecting-ip': '1.2.3.4' },
+          body: JSON.stringify({ account: someone }),
+        })
       ).json()) as object;
     return { ctx, ask };
   };

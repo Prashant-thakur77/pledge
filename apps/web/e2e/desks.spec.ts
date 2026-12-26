@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { addPasskeyDevice, testKey } from './devices';
 
 test('a passkey made at one desk opens at another, and stays open there', async ({ page }) => {
@@ -45,14 +45,9 @@ test('a second tab takes the test account that the first one opened', async ({ c
     return page;
   };
   const [first, second] = [await open(), await open()];
-  const address = async (page: Page) => {
-    await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
-    const link = page.getByRole('link', { name: /^G/ }).first();
-    await expect(link).toBeVisible({ timeout: 60_000 });
-    return link.getAttribute('href');
-  };
-  const opened = await address(first);
-  expect(await address(second)).toBe(opened);
+  const opened = await testKey(first);
+  expect(opened).toMatch(/^G/);
+  expect(await testKey(second)).toBe(opened);
 });
 
 test('an amount that a customer is typing stays when somebody else pays a part', async ({ page }) => {
