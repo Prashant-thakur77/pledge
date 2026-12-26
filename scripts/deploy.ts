@@ -126,7 +126,7 @@ const { spec } = new Client({
 });
 const registry = await net.deploy(deployer, code, spec.funcArgsToScVals('__constructor', { config, keys: govKeys }));
 // Keeps the code and the instance live for about 60 days without visitors.
-await net.extend(deployer, registry, code, 60 * 17_280);
+await net.rent(deployer, await net.entriesOf(registry), 60);
 
 // Passkey accounts run shared, published contracts, which testnet already
 // has. A local network gets a copy of the same code.

@@ -27,8 +27,13 @@ export { root };
 // Node gives up on an address after 250 ms, which a busy machine exceeds.
 setDefaultAutoSelectFamilyAttemptTimeout(5_000);
 
+/** At five seconds each. */
+const LEDGERS_A_DAY = 17_280;
+
 export const read = (path: string) => readFileSync(root + path);
 export const wasm = (name: string) => read(`target/wasm32v1-none/release/${name}.wasm`);
+export const codeKey = (hash: Uint8Array) =>
+  xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash) }));
 export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 export type NetworkName = 'local' | 'testnet';
@@ -166,27 +171,57 @@ export class Net {
     return Address.fromScVal(done.returnValue!).toString();
   }
 
-  /** Pays the rent of a contract's code and instance for the next `ledgers`. */
-  async extend(signer: Keypair, id: string, code: Buffer, ledgers: number) {
-    const footprint = new SorobanDataBuilder()
-      .setReadOnly([
-        new Contract(id).getFootprint(),
-        xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: createHash('sha256').update(code).digest() })),
-      ])
-      .build();
+  /** Pays the rent of ledger entries for the next `days`, and first restores those whose rent ran out. */
+  async rent(signer: Keypair, keys: xdr.LedgerKey[], days: number) {
+    const left = await this.daysLeft(keys);
+    const archived = keys.filter((_, i) => left[i] !== undefined && left[i]! < 0);
+    if (archived.length > 0) {
+      await this.#maintain(
+        signer,
+        Operation.restoreFootprint({}),
+        new SorobanDataBuilder().setReadWrite(archived).build(),
+      );
+    }
+    await this.#maintain(
+      signer,
+      Operation.extendFootprintTtl({ extendTo: days * LEDGERS_A_DAY }),
+      new SorobanDataBuilder().setReadOnly(keys).build(),
+    );
+  }
+
+  /** For how many days each entry stays live: below zero if it is archived, undefined if it does not exist. */
+  async daysLeft(keys: xdr.LedgerKey[]): Promise<(number | undefined)[]> {
+    const { entries, latestLedger } = await this.server.getLedgerEntries(...keys);
+    const until = new Map(entries.map((e) => [e.key.toXDR('base64'), e.liveUntilLedgerSeq ?? 0]));
+    return keys.map((k) => {
+      const ledger = until.get(k.toXDR('base64'));
+      return ledger === undefined ? undefined : (ledger - latestLedger) / LEDGERS_A_DAY;
+    });
+  }
+
+  async #maintain(signer: Keypair, op: xdr.Operation, footprint: xdr.SorobanTransactionData) {
     const tx = new TransactionBuilder(await this.server.getAccount(signer.publicKey()), {
       fee: BASE_FEE,
       networkPassphrase: this.passphrase,
     })
-      .addOperation(Operation.extendFootprintTtl({ extendTo: ledgers }))
+      .addOperation(op)
       .setSorobanData(footprint)
       .setTimeout(120)
       .build();
     const prepared = await this.server.prepareTransaction(tx);
     prepared.sign(signer);
     const { hash } = await this.server.sendTransaction(prepared);
-    const done = await this.server.pollTransaction(hash, { attempts: 60 });
+    const done = await this.#outcome(hash);
     if (done.status !== 'SUCCESS') throw new Error(`rent: ${done.status} ${hash}`);
+  }
+
+  /** The entry of a contract and the entry of the code that it runs. */
+  async entriesOf(id: string): Promise<[instance: xdr.LedgerKey, code: xdr.LedgerKey]> {
+    const { key, val } = await this.server.getContractData(id, xdr.ScVal.scvLedgerKeyContractInstance());
+    const data = val.type === 'contractData' ? val.contractData.val : undefined;
+    const exe = data?.type === 'scvContractInstance' ? data.instance.executable : undefined;
+    if (exe?.type !== 'contractExecutableWasm') throw new Error(`${id} runs no code of its own`);
+    return [key, codeKey(exe.wasmHash.value)];
   }
 
   /** Deploys the contract of a classic asset, unless someone already did. */

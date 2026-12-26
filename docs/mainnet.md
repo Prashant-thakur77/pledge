@@ -77,6 +77,9 @@ Measured on testnet, at testnet prices:
 The largest item is storage. A record that outlives its rent is archived, not lost. The next call that needs it pays to
 bring it back, and until then nobody can finance the invoice again.
 
+The contracts and the government keys are stored the same way. [`scripts/rent.ts`](../scripts/rent.ts) lists for how many days
+each of them stays live, and with `--pay` it pays the rent of those that run out soon. Anyone may do that.
+
 ## 6. The law
 
 A record here shows who claimed an invoice first. Whether a court accepts it as notice of the assignment differs from

@@ -17,7 +17,7 @@ const code = wasm('price_guard');
 let guard = d.price_guard;
 if (!guard) {
   guard = await net.deploy(deployer, code, [guardRules(EUR_SOURCES)]);
-  await net.extend(deployer, guard, code, 60 * 17_280);
+  await net.rent(deployer, await net.entriesOf(guard), 60);
   saveDeployment({ ...loadDeployment(net.name), price_guard: guard });
 }
 
