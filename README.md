@@ -1,10 +1,24 @@
-# PLEDGE
+<p align="center">
+  <a href="https://pledge.prashantthakur.dev"><img src="docs/images/banner.png" alt="PLEDGE. One invoice, one financier. Lender A is paid, and lender B is refused the same invoice" width="100%"></a>
+</p>
 
-**Stops the same invoice from being financed twice.** Made first for lenders abroad who finance exporters in India.
+<h1 align="center">PLEDGE</h1>
 
-[![CI](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml/badge.svg)](https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml)
-[![Live on testnet](https://img.shields.io/badge/live-pledge.prashantthakur.dev-8e3a5c)](https://pledge.prashantthakur.dev)
-[![License: MIT](https://img.shields.io/badge/license-MIT-62584d)](LICENSE)
+<p align="center"><b>Stops the same invoice from being financed twice.</b><br>Made first for lenders abroad who finance exporters in India.</p>
+
+<p align="center">
+  <a href="https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml"><img src="https://github.com/Prashant-thakur77/pledge/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://pledge.prashantthakur.dev"><img src="https://img.shields.io/badge/live-pledge.prashantthakur.dev-8e3a5c" alt="Live on testnet"></a>
+  <a href="https://stellar.expert/explorer/testnet/contract/CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ"><img src="https://img.shields.io/badge/Stellar-testnet-211a16" alt="The register on Stellar testnet"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-62584d" alt="License: MIT"></a>
+</p>
+
+<p align="center">
+  <a href="https://pledge.prashantthakur.dev/twice"><b>Cheat two lenders yourself</b></a> ·
+  <a href="https://youtu.be/cHXeju0BGuc"><b>Watch the film</b></a> (4:59) ·
+  <a href="https://pledge.prashantthakur.dev/check"><b>Check a pile of invoices</b></a><br>
+  <a href="#how-to-run">How to run</a> · <a href="#architecture">Architecture</a> · <a href="#check-our-claims">Check our claims</a> · <a href="#limits">Limits</a> · <a href="docs/integrate.md">Use it in your contract</a>
+</p>
 
 A lender in Singapore finances an invoice from an exporter in India. The next day the exporter can offer the same invoice to a
 lender in New York. India's public registry hears of a sale after it happens, and the rule for its licensed platforms allows
@@ -17,9 +31,8 @@ the seller in one transaction. A lender who pays by bank takes the invoice first
 
 It runs on testnet. No lender uses it yet.
 
-**[Cheat two lenders yourself](https://pledge.prashantthakur.dev/twice)** (about a minute on testnet, no wallet) ·
-**[Check a pile of invoices](https://pledge.prashantthakur.dev/check)** · **[Watch the film](https://youtu.be/cHXeju0BGuc)** (4:59) · [The site](https://pledge.prashantthakur.dev) ·
-[Check our claims](#check-our-claims) · [Use it in your contract](docs/integrate.md)
+**Try it now:** at [/twice](https://pledge.prashantthakur.dev/twice) you sell one invoice to two lending apps, first without the register and then
+with it. It takes about a minute on testnet and needs no wallet.
 
 [![One seller, one invoice, two lending apps. Without the register both apps pay. With it the second app is refused and keeps its money](docs/images/twice.png)](https://pledge.prashantthakur.dev/twice)
 
@@ -51,6 +64,19 @@ The test had 9 kinds of fraud, 2,000 of each. PLEDGE stopped every case of 7 kin
 The government signs what the seller reports. Its signature does not show that the buyer agreed, so ask the buyer before you
 pay.
 
+## What you can do with it
+
+<table>
+<tr>
+<td width="50%"><a href="https://youtu.be/cHXeju0BGuc"><img src="docs/images/film.jpg" alt="The film: one invoice, sold twice, then refused"></a><br><b>Watch it happen.</b> The film shows one invoice sold twice, then refused.</td>
+<td width="50%"><a href="https://pledge.prashantthakur.dev/#tamper"><img src="docs/images/tampered.jpg" alt="One character of a signed e-invoice was changed, and the contract refuses it"></a><br><b>Change one character</b> of the e-invoice that India's tax portal publishes as a sample. The contract refuses it.</td>
+</tr>
+<tr>
+<td><a href="https://pledge.prashantthakur.dev/check"><img src="docs/images/pile.jpg" alt="Seven sample invoices checked: altered, already financed, twice in the pile"></a><br><b>Check a pile.</b> Your browser finds altered, financed and repeated invoices. The files stay with you.</td>
+<td><a href="https://pledge.prashantthakur.dev/hide"><img src="docs/images/hidden.jpg" alt="The same invoice on paper and on the public ledger, where the customer and the number are hidden"></a><br><b>Hide your customer.</b> A zero-knowledge proof takes the place of the invoice, and it still cannot be sold twice.</td>
+</tr>
+</table>
+
 ## Where to look
 
 | Question | Where to look | What is missing |
@@ -58,7 +84,7 @@ pay.
 | Does it work? | Play [/twice](https://pledge.prashantthakur.dev/twice): your own sales and your own refusal are transactions that you can open. `pnpm verify` compares testnet with this repository | It runs on testnet, with [these parts simulated](#what-is-simulated) |
 | What is new? | The contract checks a government's RSA-2048 signature itself ([`rs256.rs`](contracts/crypto/src/rs256.rs)), and the payment is what takes the invoice ([`lib.rs`](contracts/registry/src/lib.rs)) | A shared list is not new. [India's platforms have one](docs/market.md#shared-lists-exist) |
 | Who needs it? | [Lenders abroad who finance exporters in India](https://pledge.prashantthakur.dev/market): seven were active from July to September 2026, by the regulator's count. One of them can [check its own pile](https://pledge.prashantthakur.dev/check) today, alone | Nobody outside this project uses it yet. A signed export invoice [does not name the buyer](docs/market.md#what-does-not-fit-yet), and a register needs [a second lender](docs/market.md#what-would-stop-it) |
-| Is the code sound? | The product is one contract, [`contracts/registry`](contracts/registry/src/lib.rs); every other contract here only calls it. [Tests and what they found](#check-our-claims), [invariants](docs/invariants.md), [threat model](docs/threat-model.md) | No audit. This project holds every governing key on testnet |
+| Is the code sound? | The product is one contract, [`contracts/registry`](contracts/registry/src/lib.rs); the other contracts are built around it. [Tests and what they found](#check-our-claims), [invariants](docs/invariants.md), [threat model](docs/threat-model.md) | No audit. This project holds every governing key on testnet |
 
 ## How to run
 
@@ -150,7 +176,7 @@ There is no wallet to install, and the fees are paid for you. To play one part a
 
 ## How it works
 
-![A seller registers an invoice, one financier locks it and pays, the buyer pays the owner](docs/images/how-it-works.svg)
+![A seller registers an invoice, one financier locks it and pays, the buyer pays the owner](docs/images/how-it-works.png)
 
 1. **Register.** The contract checks the document and stores its hash, amount and level of proof.
 2. **Finance.** The seller offers the invoice. A financier takes it, and the advance reaches the seller in the same
@@ -209,6 +235,39 @@ stateDiagram-v2
 ```
 
 </details>
+
+## Architecture
+
+The product is one contract, the register. Everything else is built around it.
+
+```mermaid
+flowchart LR
+    P[Seller, financier or buyer] --> S[Site and passkey wallet]
+    S -->|signed call, or a proof made in the browser| F[Service: pays the fee]
+    F --> R
+    L[Lending app or any contract] -->|lock, then pay| R
+    subgraph Stellar
+        R[(Invoice register)]
+        R -->|advance and payment| U[USDC and EURC]
+        O[Exchange rates] --> R
+        X[Vault, notes, cover, passport] --> R
+    end
+    R -->|events| I[Service: index and checks]
+    I --> S
+    A[A program with a budget] -->|pays for one check| I
+```
+
+| Layer | Built with | Folder |
+|---|---|---|
+| Contracts | Rust, Soroban SDK | [`contracts`](contracts) |
+| Zero-knowledge proof | Noir, UltraHonk, checked with Stellar's BN254 functions | [`circuits`](circuits/private-invoice), [`packages/prover`](packages/prover) |
+| Client library and wallet | TypeScript, Stellar SDK, passkeys | [`packages/sdk`](packages/sdk), [`packages/wallet`](packages/wallet) |
+| Index, checks and fees | Hono on Cloudflare Workers, or Node on one machine | [`services/api`](services/api) |
+| Site | Next.js and React, exported as static files | [`apps/web`](apps/web) |
+| A program that buys checks | x402 payments, fixed rules | [`agents/underwriter`](agents/underwriter) |
+| Measurements | One script for each result file | [`eval`](eval) |
+
+[AGENTS.md](AGENTS.md) lists every folder, the commands and the rules for a change.
 
 ## What it catches, and what it misses
 
