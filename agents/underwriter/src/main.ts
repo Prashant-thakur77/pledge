@@ -9,6 +9,7 @@ import { memo } from './memo.ts';
 import { type Outcome, Underwriter } from './underwrite.ts';
 
 const root = new URL('../../../', import.meta.url).pathname;
+if (existsSync(`${root}.env`)) process.loadEnvFile(`${root}.env`);
 const { values: o } = parseArgs({
   // pnpm passes its own separator on.
   args: process.argv.slice(2).filter((a) => a !== '--'),
