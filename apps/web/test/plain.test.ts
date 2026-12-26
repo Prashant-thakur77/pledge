@@ -76,6 +76,11 @@ describe('asking whether an invoice is registered', () => {
     answers(200, '<h1>Sign in to this network</h1>');
     await expect(get('/api/stats')).rejects.toThrow('not answering');
   });
+  it('asks again when only half of an answer came', async () => {
+    const bodies = ['{"records":4', '{"records":4}'];
+    vi.stubGlobal('fetch', async () => new Response(bodies.shift(), { status: 200 }));
+    expect(await get('/api/stats')).toEqual({ records: 4 });
+  });
 });
 
 describe('what the browser remembers', () => {

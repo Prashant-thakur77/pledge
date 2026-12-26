@@ -77,7 +77,11 @@ async function read<T>(path: string): Promise<T> {
   // An error page is not JSON.
   const body = (await r.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
   if (!r.ok || !body)
-    throw new ServiceError(body?.error ?? 'The service is not answering. Try again in a minute.', r.status);
+    // Half an answer counts as a broken gateway, so that it is asked for again.
+    throw new ServiceError(
+      body?.error ?? 'The service is not answering. Try again in a minute.',
+      r.ok ? 502 : r.status,
+    );
   return body;
 }
 

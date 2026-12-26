@@ -67,7 +67,13 @@ const READ_LIMIT = 20_000;
 /** Makes a server's reads survive a connection that drops or hangs. A transaction is sent to it once: a lost answer does not say whether it went through. */
 export function steady(server: rpc.Server): rpc.Server {
   const http = server.httpClient;
-  const post = http.post.bind(http);
+  const ask = http.post.bind(http);
+  /** A connection that drops in the middle of an answer leaves a success without its body, on which the library stumbles. */
+  const post = (async (url, data, config) => {
+    const answer = await ask(url, data, config);
+    if (typeof answer.data !== 'object' || answer.data === null) throw new Error('Network Error: half an answer came');
+    return answer;
+  }) as typeof http.post;
   http.post = ((url: string, data?: { method?: string }, config?: object) =>
     data?.method === 'sendTransaction'
       ? post(url, data, config)

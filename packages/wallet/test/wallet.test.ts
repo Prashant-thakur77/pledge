@@ -368,6 +368,19 @@ describe('a connection that drops', () => {
     // A read that hangs is given up. Nobody can say that a transaction was not sent, so that one has no limit here.
     expect(limits).toEqual([20_000, 20_000, undefined]);
   });
+
+  it('asks again when a connection drops in the middle of an answer', async () => {
+    // What the library is left with then: a success without its body, or with half of one.
+    const answers: unknown[] = [undefined, '{"result":{"status":"hea', { result: { latestLedger: 5 } }, undefined];
+    const plain = new rpc.Server('https://rpc.example');
+    plain.httpClient.post = (async () => ({ status: 200, data: answers.shift() })) as never;
+    const flaky = steady(plain);
+    expect(await flaky.getHealth()).toMatchObject({ latestLedger: 5 });
+    await expect(flaky.httpClient.post('https://rpc.example', { method: 'sendTransaction' })).rejects.toThrow(
+      'Network Error',
+    );
+    expect(answers).toEqual([]);
+  });
 });
 
 describe('passkey approvals', () => {
