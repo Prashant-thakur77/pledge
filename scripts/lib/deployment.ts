@@ -79,7 +79,7 @@ export interface Deployment {
     factor_a: string;
     factor_b: string;
   };
-  /** Sellers of eval/soak.ts and eval/testnet_sample.ts, so that readers can tell them from visitors. */
+  /** Sellers of our own scripts. The lists for visitors leave their invoices out. */
   load_test_sellers?: string[];
   /** Changes of code: the first brought version 2, the next version 3. Written by scripts/upgrade.ts. */
   upgrades?: Upgrade[];
@@ -100,4 +100,10 @@ export function loadDeployment(network: NetworkName): Deployment {
 export function saveDeployment(d: Deployment) {
   mkdirSync(`${root}.local`, { recursive: true });
   writeFileSync(path(d.network), JSON.stringify(d, null, 2) + '\n');
+}
+
+/** Keeps the invoices of a script's seller off the lists for visitors, who could pay them, once the service is deployed again. */
+export function notForVisitors(network: NetworkName, seller: string) {
+  const d = loadDeployment(network);
+  saveDeployment({ ...d, load_test_sellers: [...(d.load_test_sellers ?? []), seller] });
 }

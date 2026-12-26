@@ -7,6 +7,7 @@
 import { Keypair, scValToNative } from '@stellar/stellar-sdk';
 import { explorerLink, registryError, toHex, utf8 } from '@pledge/sdk';
 import { address, bytes, i128 } from '../scripts/lib/contract.ts';
+import { notForVisitors } from '../scripts/lib/deployment.ts';
 import { fill, lenders, lenderTerms } from '../scripts/lib/lenders.ts';
 import { call, networkArg, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
@@ -107,6 +108,8 @@ const back = await net.submit(seller, call(c, 'buy_back', bytes(fourth)));
 if ((await desk.owner_of({ key: fourth })).result !== me) throw new Error('the seller did not get the invoice back');
 log(`The seller returns the advance with the fee for one day and holds the invoice again`, 'BOUGHT BACK', back.hash);
 
+// The refused invoice stays unpaid, so that anybody can repeat the refusal.
+if (s.hasKeys) notForVisitors(net.name, me);
 const units = (n: bigint) => Number(n) / 1e7;
 writeResult(net.name === 'testnet' ? 'two_lenders' : 'two_lenders_local', {
   network: net.name,

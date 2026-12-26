@@ -6,6 +6,7 @@
 import { Keypair, type rpc } from '@stellar/stellar-sdk';
 import { type Evidence, Level, explorerLink, hiddenBuyerRef, parseIndiaQr, toHex, utf8 } from '@pledge/sdk';
 import { newBlind, proveIndiaQr } from '../packages/prover/dist/index.js';
+import { notForVisitors } from '../scripts/lib/deployment.ts';
 import { TEST_KID, testGstin } from '../scripts/lib/invoices.ts';
 import { networkArg, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
@@ -79,6 +80,7 @@ log(
 const refusal = await net.submitRefused(second, net.callOp(b, 'pledge', take(second)), similar, 2);
 log('Financier B tries the same invoice', 'AlreadyPledged', refusal.hash);
 
+notForVisitors(net.name, me);
 writeResult(net.name === 'testnet' ? 'hidden_sale' : 'hidden_sale_local', {
   network: net.name,
   registry: d.registry,
