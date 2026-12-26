@@ -240,17 +240,7 @@ stateDiagram-v2
 
 The product is one contract, the register. Everything else is built around it.
 
-```mermaid
-flowchart TB
-    P[Seller, financier, buyer] --> S[Site and passkey wallet]
-    A[Program with a budget] -->|pays for one check| F
-    S -->|signed call| F[Service: fees, index, checks]
-    F --> R[(Invoice register)]
-    L[Lending app or any contract] -->|lock, then pay| R
-    X[Vault, notes, cover] --> R
-    R -->|asks for exchange rates| O[Price feeds]
-    R -->|advance and payment| U[USDC and EURC]
-```
+![The site sends signed calls through a service that pays the fee. Lending apps, the vault, notes and cover call the register directly. The register asks price feeds for rates and moves USDC and EURC](docs/images/architecture.png)
 
 | Layer | Built with | Folder |
 |---|---|---|
