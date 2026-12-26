@@ -1,7 +1,7 @@
 import { CallError } from '@pledge/wallet';
 import { xdr } from '@stellar/stellar-sdk';
 import { afterEach, expect, it, vi } from 'vitest';
-import { earlier, onceMore } from '../src/lib/play';
+import { earlier, onceMore, paymentBy } from '../src/lib/play';
 import type { Session } from '../src/lib/session';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -43,4 +43,27 @@ it('finds the call of an earlier try in the history of the invoice, even if the 
   expect(await earlier(s, new Uint8Array(32).fill(7), 'paid')).toEqual({ hash: 'cc', value: 9 });
   expect(getTransaction.mock.calls).toEqual([['cc']]);
   expect(asked).toBe(2);
+});
+
+it("tells a payer's own payment from one that somebody else made meanwhile", async () => {
+  const paid = (tx: string, payer: string, amount: number, total: number) => ({
+    type: 'paid',
+    tx,
+    data: { payer, amount: String(amount), total_paid: String(total) },
+  });
+  const old = paid('aa', 'ME', 5, 5);
+  const other = paid('bb', 'OTHER', 3, 8);
+  const own = paid('cc', 'ME', 2, 10);
+  let events = [old, other, own];
+  vi.stubGlobal('fetch', async () => Response.json({ events }));
+  expect(await paymentBy('07', 'ME', 5n, 10n)).toEqual({ hash: 'cc', value: 2n });
+  events = [old, other];
+  expect(await paymentBy('07', 'ME', 5n, 8n)).toBeUndefined();
+
+  // The ledger shows more than the history does. The missing payment may be the visitor's.
+  vi.useFakeTimers();
+  const unknown = expect(paymentBy('07', 'ME', 5n, 10n)).rejects.toThrow('has not said who yet');
+  await vi.runAllTimersAsync();
+  await unknown;
+  vi.useRealTimers();
 });

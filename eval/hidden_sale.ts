@@ -10,7 +10,7 @@ import { TEST_KID, testGstin } from '../scripts/lib/invoices.ts';
 import { networkArg, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
 
-const s = new Session(networkArg('testnet'));
+const s = Session.withKeys(networkArg('testnet'));
 const { net, d } = s;
 const token = d.tokens.USDC;
 const seller = await s.fund(Keypair.random(), USDC);

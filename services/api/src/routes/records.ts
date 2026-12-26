@@ -123,7 +123,8 @@ export function records(app: Hono, { limited, fresh, remember, remembered, orKep
         if (visitors) match('load = 0');
         if (seller) match('seller = ?', seller);
         if (owner) match('owner = ?', owner);
-        if (offered) match(`${only}offered = 1`);
+        // A dispute stops the sale but keeps the offer, which counts again if the buyer turns out to be wrong.
+        if (offered) match(`${only}offered = 1 AND +status = ${Status.Registered}`);
         if (before) match('(registered_at, key) < (?, ?)', before.time, before.key);
         // A buyer is named by a tax identifier linked to the account, or by the account itself.
         const buyers = buyer
@@ -155,7 +156,7 @@ export function records(app: Hono, { limited, fresh, remember, remembered, orKep
           (!seller || r.seller === seller) &&
           (!owner || r.owner === owner) &&
           (!statuses.length || statuses.includes(r.status)) &&
-          (!offered || r.offered === 1) &&
+          (!offered || (r.offered === 1 && r.status === Status.Registered)) &&
           !(visitors && deployment.load_test_sellers?.includes(r.seller)) &&
           (!before || after(before, { time: r.registered_at, key: r.key })) &&
           (!buyers || buyers.includes(r.buyer_ref ?? undefined));

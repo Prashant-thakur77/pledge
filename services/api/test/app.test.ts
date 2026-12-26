@@ -1,5 +1,5 @@
 import { Keypair, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
-import { Jurisdiction, Status, fromHex, identifierHash, parseChave, parseIndiaQr } from '@pledge/sdk';
+import { Jurisdiction, Status, ackKey, fromHex, identifierHash, parseChave, parseIndiaQr, toHex } from '@pledge/sdk';
 import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
@@ -558,6 +558,8 @@ describe('reading', () => {
     await add('a', 'LOAD', 1, 0);
     await add('b', 'S', 0, 1);
     await add('c', 'S', 1, 0);
+    // Disputed while it was on offer. The contract keeps the offer, but nobody can buy.
+    await add('d', 'S', Status.Disputed, 1);
     await markLoadTests(ctx.db, ['LOAD']);
     const keys = async (query: string) =>
       ((await (await app.request(`/api/records?${query}`)).json()) as { records: { key: string }[] }).records
@@ -565,10 +567,13 @@ describe('reading', () => {
         .sort()
         .join('');
     for (const off of ['0', 'false', 'no', '']) {
-      expect(await keys(`offered=${off}`), off).toBe('abc');
-      expect(await keys(`visitors=${off}`), off).toBe('abc');
+      expect(await keys(`offered=${off}`), off).toBe('abcd');
+      expect(await keys(`visitors=${off}`), off).toBe('abcd');
     }
-    for (const on of ['1', 'true', 'yes']) expect(await keys(`offered=${on}&visitors=${on}`), on).toBe('b');
+    for (const on of ['1', 'true', 'yes']) {
+      expect(await keys(`offered=${on}&visitors=${on}`), on).toBe('b');
+      expect(await keys(`offered=${on}`), on).toBe('b');
+    }
     // A comma too many does not ask for free invoices, which have the state 0.
     expect([
       await keys('status=1,'),
@@ -834,7 +839,7 @@ describe('reading', () => {
     const add = (key: string) =>
       all(
         `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event)
-       VALUES (?, 'S', 3, 0, '1', 'INR', 1, 1, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '') RETURNING key`,
+       VALUES (?, 'S', 3, 0, '1', 'INR', 1, 0, 1, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '') RETURNING key`,
         key,
       );
     const stats = async (on = app) =>
@@ -908,8 +913,8 @@ describe('reading', () => {
       ['c', 'other_proof'],
     ]);
   });
-  it("keeps a seller's request for the buyer it names", async () => {
-    const { app, post } = setup();
+  it("keeps a seller's request for the buyer it names, until the buyer confirms that very debt", async () => {
+    const { app, ctx, post } = setup();
     const claim = {
       buyer: someone,
       seller: REGISTRY,
@@ -923,10 +928,25 @@ describe('reading', () => {
     for (const odd of [{ invoice_ref: [claim.invoice_ref] }, { currency: ['USD'] }, { face: ['1000'] }])
       expect((await post('/api/ack-requests', { ...claim, ...odd })).status).toBe(400);
     expect((await post('/api/ack-requests', claim)).status).toBe(200);
-    const { requests } = (await (await app.request(`/api/ack-requests?buyer=${someone}`)).json()) as {
-      requests: object[];
-    };
-    expect(requests).toMatchObject([{ seller: REGISTRY, claim: { face: '1000', currency: 'USD' } }]);
+    const waiting = async () =>
+      (
+        (await (await app.request(`/api/ack-requests?buyer=${someone}`)).json()) as {
+          requests: { seller: string; claim: typeof claim }[];
+        }
+      ).requests;
+    expect(await waiting()).toMatchObject([{ seller: REGISTRY, claim: { face: '1000', currency: 'USD' } }]);
+
+    // A second invoice may have the same seller, amount and date. Only its reference tells it from the first.
+    const second = { ...claim, invoice_ref: 'cd'.repeat(32) };
+    expect((await post('/api/ack-requests', second)).status).toBe(200);
+    expect(await waiting()).toHaveLength(2);
+    await ctx.db.all(
+      `INSERT INTO records (key, seller, level, jurisdiction, face, currency, test_key, status, offered, advance, owed, paid, external, registered_at, last_event)
+       VALUES (?, ?, 2, 0, '1000', 'USD', 0, 0, 0, '0', '0', '0', 0, '2026-12-17T00:00:00Z', '') RETURNING key`,
+      toHex(ackKey(someone, fromHex(claim.invoice_ref))),
+      REGISTRY,
+    );
+    expect((await waiting()).map((r) => r.claim.invoice_ref)).toEqual([second.invoice_ref]);
   });
 });
 

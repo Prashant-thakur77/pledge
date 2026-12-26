@@ -70,21 +70,31 @@ export class Session {
     await this.send(call, undefined, [account]);
   }
 
-  /** A synthetic invoice in rupees that `seller` may register, signed with the TEST key of the deployment. */
+  /**
+   * A synthetic invoice in rupees that `seller` may register, signed with the TEST key of the deployment. Without that
+   * key the live demo makes one up, with a number and a buyer of its own.
+   */
   async testInvoice(
     seller: Keypair,
     total: number,
     number = `TEST-${Date.now()}`,
-    buyerGstin = testGstin(),
+    buyerGstin?: string,
   ): Promise<string> {
     let sellerGstin = testGstin(),
       document: string;
     if (this.hasKeys) {
       document = testQr(
-        { sellerGstin, buyerGstin, number, total, issued: new Date(Date.now() - 3 * 86_400_000) },
+        {
+          sellerGstin,
+          buyerGstin: buyerGstin ?? testGstin(),
+          number,
+          total,
+          issued: new Date(Date.now() - 3 * 86_400_000),
+        },
         this.keys.testInvoiceKey,
       );
     } else {
+      if (buyerGstin) throw new Error('Only the holder of the TEST key can name the buyer. Use Session.withKeys.');
       const r = await fetch(`${DEMO}/api/demo/invoice`, {
         method: 'POST',
         body: JSON.stringify({ country: 'IN', total }),

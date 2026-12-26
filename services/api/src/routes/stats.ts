@@ -19,7 +19,7 @@ export function stats(app: Hono, { make, limited, fresh, remember, orKept }: Ser
     return c.json({ ...deployment, rpc_url: rpcUrl, friendbot, demo: demo !== undefined });
   });
 
-  app.get('/api/health', async (c) => {
+  app.get('/api/health', limited('read'), async (c) => {
     const rows = await make(c).db.all<{ k: string; v: string }>(
       "SELECT k, v FROM meta WHERE k IN ('cursor', 'synced_at', 'gap')",
     );

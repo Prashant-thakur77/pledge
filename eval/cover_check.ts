@@ -16,7 +16,7 @@ import { coverRules, market, plain } from '../scripts/lib/market.ts';
 import { call, networkArg, sleep, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
 
-const s = new Session(networkArg());
+const s = Session.withKeys(networkArg());
 const { net, d } = s;
 const token = d.tokens.USDC;
 const steps: { step: string; outcome: string; hash?: string; link?: string }[] = [];

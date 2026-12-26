@@ -79,6 +79,7 @@ const LENDER: Record<number, string> = {
   106: 'The app holds no open deal on this invoice.',
   107: 'The buyer has not paid this app in full.',
   108: 'The invoice is already due.',
+  109: 'The app would pay less than you accept.',
 };
 
 const meaning =

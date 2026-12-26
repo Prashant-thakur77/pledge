@@ -56,4 +56,11 @@ describe('newer', () => {
     const third = row(2, 'GA', '30');
     expect(newer(second, third)).toBe(third);
   });
+  it('does not guess how the financier pays, which only the index knows', () => {
+    const read = { ...row(2, 'GA', '20'), external: null };
+    const listed = { ...row(1, 'GA'), external: 1 };
+    expect(newer(read, listed)).toEqual({ ...read, external: 1 });
+    // Said of the financier before.
+    expect(newer(read, { ...listed, owner: 'GB' }).external).toBeNull();
+  });
 });

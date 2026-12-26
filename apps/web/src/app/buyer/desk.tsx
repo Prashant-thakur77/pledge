@@ -18,7 +18,7 @@ import {
   useTask,
 } from '@/components/ui';
 import { amount, day, money, parseAmount } from '@/lib/format';
-import { earlier, pause } from '@/lib/play';
+import { pause, paymentBy } from '@/lib/play';
 import { useNamed, useRecent } from '@/lib/recent';
 import { type Row, isHeld, useApi } from '@/lib/records';
 import { cover } from '@/lib/results';
@@ -113,9 +113,11 @@ function Asked({ s }: { s: Session }) {
       <p className="mt-4 max-w-[68ch]">
         {!held
           ? 'There is nothing to pay here.'
-          : bank
-            ? 'Its holder pays the seller outside the register, and may ask you to pay by bank too. This page cannot confirm bank details, so call the seller on a number you already have before you pay.'
-            : 'Compare the holder with the one in your letter. To pay here, open an account below: the contract sends the money to whoever holds the invoice.'}
+          : row.external === null
+            ? 'The service has not said yet whether its holder pays by bank. If you are asked to pay by bank, call the seller first, on a number you already have.'
+            : bank
+              ? 'Its holder pays the seller outside the register, and may ask you to pay by bank too. This page cannot confirm bank details, so call the seller on a number you already have before you pay.'
+              : 'Compare the holder with the one in your letter. To pay here, open an account below: the contract sends the money to whoever holds the invoice.'}
       </p>
     </section>
   );
@@ -145,10 +147,9 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
       ?.filter((r) => isHeld(r) && r.test_key === 1 && !known.has(r.key) && r.key !== s.config.showcase?.taken.key),
   );
   const payable = test?.filter((r) => !(last?.closed && r.key === last.key));
-  const confirmed = new Set(mine.data?.records.map((r) => `${r.seller}${r.face}${r.due}`));
-  const waiting = requests.data?.requests.filter(
-    (r) => !confirmed.has(`${r.claim.seller}${r.claim.face}${r.claim.due}`),
-  );
+  /** Confirmed in this tab. The service leaves them out as soon as its index has them. */
+  const [confirmed, setConfirmed] = useState<string[]>([]);
+  const waiting = requests.data?.requests.filter((r) => !confirmed.includes(r.id));
   return (
     <>
       {last && (
@@ -178,6 +179,7 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
               wallet={wallet}
               request={r}
               done={(hash) => {
+                setConfirmed((before) => [...before, r.id]);
                 reload({ text: 'Confirmed. The seller can now offer this invoice to financiers.', hash });
                 void requests.reload();
               }}
@@ -306,32 +308,34 @@ function Settle({
       for (let i = 0; i < tries; i++) {
         if (i) await pause(2_000);
         const now = await record();
-        if (now.paid > last.paid) return now;
+        if (now.paid > last.paid) {
+          const own = await paymentBy(row.key, wallet.address, last.paid, now.paid);
+          return own && { ...own, closed: now.paid >= now.owed };
+        }
       }
       return undefined;
     };
     const same = last.units === units;
     const wait = () =>
       new Error('Your last payment may still go through. Nothing new was sent. Press again in a minute.');
-    let now = await arrived(same ? 1 : 3);
+    let own = await arrived(same ? 1 : 3);
     let sent = false;
-    if (!now && same) {
+    if (!own && same) {
       const answer = await relay(last.signed);
-      if (answer.success || answer.earlier) {
-        now = await arrived(8);
-        sent = answer.success;
-      }
+      const through = answer.success || answer.earlier;
+      if (through) own = await arrived(8);
+      sent = answer.success;
       // Only a refusal ends it. Anything else may have reached the ledger all the same.
-      if (!now && !answer.refused && answer.code === undefined) throw wait();
-    } else if (!now && Date.now() < last.at + 130_000) throw wait();
+      if (!own && (through || (!answer.refused && answer.code === undefined))) throw wait();
+    } else if (!own && Date.now() < last.at + 130_000) throw wait();
     unsure.current = undefined;
-    if (!now) return undefined;
-    const paid = `${amount(now.paid - last.paid)} USDC to the owner of the invoice.`;
+    if (!own) return undefined;
+    const paid = `${amount(own.value)} USDC to the owner of the invoice.`;
     return {
       text: sent ? `Paid ${paid}` : `Your last payment had gone through: ${paid} Nothing more was sent now.`,
-      hash: (await earlier(s, fromHex(row.key), 'paid'))?.hash,
+      hash: own.hash,
       key: row.key,
-      closed: now.paid >= now.owed,
+      closed: own.closed,
     };
   };
   const pay = async () => {

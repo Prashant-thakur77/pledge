@@ -1,6 +1,6 @@
 // What visitors tell the service: calls that the contract refused them, and requests from sellers to buyers.
 import { createHash } from 'node:crypto';
-import type { ErrorCode } from '@pledge/sdk';
+import { type ErrorCode, ackKey, fromHex, toHex } from '@pledge/sdk';
 import type { Hono } from 'hono';
 import { describeError, invoiceOf, readCall } from '../chain.ts';
 import { requestsOver } from '../demo.ts';
@@ -63,11 +63,23 @@ export function notices(app: Hono, { make, visitor, limited, fresh }: Service) {
   });
 
   app.get('/api/ack-requests', limited('read'), async (c) => {
-    const rows = await make(c).db.all<{ id: string; at: string; seller: string; claim: string }>(
+    const { db } = make(c);
+    const buyer = c.req.query('buyer') ?? '';
+    const rows = await db.all<{ id: string; at: string; seller: string; claim: string }>(
       'SELECT id, at, seller, claim FROM ack_requests WHERE buyer = ? ORDER BY at DESC LIMIT 200',
-      c.req.query('buyer') ?? '',
+      buyer,
     );
-    return c.json({ requests: rows.map((r) => ({ ...r, claim: JSON.parse(r.claim) })) });
+    // Once the buyer has confirmed a debt, the register holds it under a key made from the account and the seller's reference.
+    const asked = rows.map((r) => {
+      const claim = JSON.parse(r.claim) as { invoice_ref: string };
+      return { ...r, claim, key: toHex(ackKey(buyer, fromHex(claim.invoice_ref))) };
+    });
+    const confirmed = await db.all<{ key: string }>(
+      'SELECT key FROM records WHERE key IN (SELECT value FROM json_each(?))',
+      JSON.stringify(asked.map((r) => r.key)),
+    );
+    const keys = new Set(confirmed.map((r) => r.key));
+    return c.json({ requests: asked.filter((r) => !keys.has(r.key)) });
   });
 
   app.post('/api/ack-requests', limited('demo'), async (c) => {

@@ -34,6 +34,7 @@ import { type ReactNode, createContext, use, useCallback, useEffect, useMemo, us
 import { kept, remembers } from './keep';
 import { plain } from './plain';
 import { post } from './post';
+import type { Row } from './records';
 
 export interface SiteConfig {
   network: string;
@@ -71,7 +72,7 @@ export type Desk = (typeof DESKS)[number];
 export const isAddress = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
 
 /** Taken by a financier who said that it pays the seller by bank. The vault and the example apps also pay by themselves, but their code does it in the same transaction. */
-export const byBank = (config: SiteConfig, row: { external: number; owner: string | null }) =>
+export const byBank = (config: SiteConfig, row: Pick<Row, 'external' | 'owner'>) =>
   row.external === 1 && !!row.owner && ![config.vault, ...(config.lenders?.shared ?? [])].includes(row.owner);
 
 interface Session {
@@ -221,6 +222,12 @@ export async function openPasskey(s: Session, desk: Desk): Promise<Wallet | unde
   return wallet;
 }
 
+/** Waits for a transaction. Anything but success stops the visitor here, not at a later step that needs its result. */
+async function succeeded({ net }: Session, hash: string, otherwise: string) {
+  const { status } = await net.server.pollTransaction(hash, { attempts: 30 });
+  if (status !== 'SUCCESS') throw new Error(otherwise);
+}
+
 /** A classic account needs a starting balance and a trustline to hold USDC. */
 async function prepareClassic(s: Session, { address, signTx }: Wallet) {
   const { net, config } = s;
@@ -257,7 +264,7 @@ async function prepareClassic(s: Session, { address, signTx }: Wallet) {
     .setTimeout(120)
     .build();
   const sent = await net.server.sendTransaction(TransactionBuilder.fromXDR(await signTx!(tx.toXDR()), net.passphrase));
-  await net.server.pollTransaction(sent.hash, { attempts: 30 });
+  await succeeded(s, sent.hash, 'The test network did not let the account hold USDC. Try again in a minute.');
 }
 
 /** A key that lives only in this browser. With a desk, the browser remembers it for that page. */
@@ -272,7 +279,7 @@ export async function createTestKey(s: Session, desk?: Desk): Promise<Wallet> {
 /** Test USDC from the demo treasury, once for each account. */
 export async function giveTestMoney(s: Session, address: string): Promise<void> {
   const { hash } = await post<{ hash?: string }>('/api/demo/fund', { account: address });
-  if (hash) await s.net.server.pollTransaction(hash, { attempts: 30 });
+  if (hash) await succeeded(s, hash, 'The test USDC did not arrive. Try again in a minute.');
 }
 
 export async function connectBrowserWallet(s: Session): Promise<Wallet> {

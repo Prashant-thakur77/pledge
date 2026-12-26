@@ -20,7 +20,8 @@ export interface Row {
   advance: string;
   owed: string;
   paid: string;
-  external: number;
+  /** 1 if the financier pays the seller outside the register. The contract only says so in an event, so it is `null` until the index has it. */
+  external: number | null;
   registered_at: string;
   buyer_ref: string | null;
   issued: number | null;

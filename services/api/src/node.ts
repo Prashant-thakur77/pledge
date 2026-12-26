@@ -1,6 +1,6 @@
 // Runs the API on one machine, with SQLite and a local fee sponsor.
 // Usage: node src/node.ts local|testnet [port]
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { loadDeployment } from '../../../scripts/lib/deployment.ts';
@@ -65,7 +65,8 @@ if (existsSync(site)) {
   const page = (path: string) =>
     path === '/' ? '/index.html' : /\.\w+$/.test(path) ? path : `${path.replace(/\/$/, '')}.html`;
   app.get('*', serveStatic({ root: site, rewriteRequestPath: page }));
-  app.get('*', serveStatic({ root: site, rewriteRequestPath: () => '/404.html' }));
+  const missing = readFileSync(`${site}/404.html`, 'utf8');
+  app.get('*', (c) => c.html(missing, 404));
 }
 const port = Number(process.argv[3] ?? 8787);
 serve({ fetch: app.fetch, port }, () => console.log(`Running against ${name} on http://localhost:${port}`));

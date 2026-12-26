@@ -97,6 +97,31 @@ export async function earlier<T>(s: Session, key: Uint8Array, event: string): Pr
   return undefined;
 }
 
+/**
+ * The payment that `payer` made on an invoice after `before` had been paid, or `undefined` if others paid all of it, up
+ * to the `total` that the ledger shows now. Throws if the history does not reach that far yet: nobody can tell then.
+ */
+export async function paymentBy(
+  key: string,
+  payer: string,
+  before: bigint,
+  total: bigint,
+): Promise<Sent<bigint> | undefined> {
+  for (let tries = 0; tries < 8; tries++) {
+    if (tries) await pause(1000);
+    const { events = [] } = await get<{ events?: TimelineEvent[] }>(`/api/records/${key}`).catch(() => ({
+      events: [],
+    }));
+    const since = events.filter((e) => e.type === 'paid' && BigInt(String(e.data.total_paid)) > before);
+    const own = since.findLast((e) => e.data.payer === payer);
+    if (own) return { hash: own.tx, value: BigInt(String(own.data.amount)) };
+    if (since.some((e) => BigInt(String(e.data.total_paid)) >= total)) return undefined;
+  }
+  throw new Error(
+    'Someone paid on this invoice just now, and the service has not said who yet. Press again in a minute.',
+  );
+}
+
 /** A refusal the visitor met. The page then sends the refused call anyway, so that it fails on the ledger: `hash` once it did, `over` if it could not. */
 export interface Refusal {
   message: string;

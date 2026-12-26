@@ -26,7 +26,7 @@ export async function fromContract(s: Session, key: string): Promise<Row | undef
     advance: String(r.advance),
     owed: String(r.owed),
     paid: String(r.paid),
-    external: 0,
+    external: null,
     registered_at: '',
     buyer_ref: toHex(r.buyer_ref),
     issued: Number(r.issued),
@@ -38,7 +38,9 @@ export async function fromContract(s: Session, key: string): Promise<Row | undef
 export function newer(read: Row, listed: Row | undefined): Row {
   if (!listed) return read;
   const same = listed.status === read.status && !!listed.owner && listed.owner === read.owner;
-  return listed.status > read.status || (same && BigInt(listed.paid) >= BigInt(read.paid)) ? listed : read;
+  if (listed.status > read.status || (same && BigInt(listed.paid) >= BigInt(read.paid))) return listed;
+  // The contract does not say how the financier pays, and the index does.
+  return read.external === null && listed.owner === read.owner ? { ...read, external: listed.external } : read;
 }
 
 /**
