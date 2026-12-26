@@ -26,8 +26,8 @@ It runs on testnet. No lender uses it yet.
 <!-- numbers:with_without -->
 | Two copies of one lending app | App A | App B | Paid for one invoice |
 | --- | --- | --- | --- |
-| Checks the signature, keeps its own list | [paid 3.663 USDC](https://stellar.expert/explorer/testnet/tx/31a0c5061a4f05598f4bb49b32c3bcff323d9d89328e12c23cdd2f15d71f9e58) | [paid 3.663 USDC](https://stellar.expert/explorer/testnet/tx/b8115632125bd26b218c19f32592bc6e26ae28879a3db3166a8a973a29c98379) | **7.326 USDC** |
-| Also takes the invoice in the register | [paid 3.663 USDC](https://stellar.expert/explorer/testnet/tx/b8365d0c4a1b48fb6f8623e0a21d717712e7dc788b31c5a005e757f77f781add) | [refused, `AlreadyPledged`](https://stellar.expert/explorer/testnet/tx/19664baf744353be085ebc3cc4e4e184c7fdece70577b2697640f391c78b195e) | **3.663 USDC** |
+| Checks the signature, keeps its own list | [paid 3.663 USDC](https://stellar.expert/explorer/testnet/tx/87d3584d765f88939a1feb00df4f55dd1115e6baf90c7b6e41cb74222611b856) | [paid 3.663 USDC](https://stellar.expert/explorer/testnet/tx/5d9a291e98471023edff9006b0febb5f648b434068e90acd3c4cc0b20b6b2482) | **7.326 USDC** |
+| Also takes the invoice in the register | [paid 3.663 USDC](https://stellar.expert/explorer/testnet/tx/10408b266384526b9e7587a8257ae54e4c2930dc833b6f0cfbe061c4ee5721c4) | [refused, `AlreadyPledged`](https://stellar.expert/explorer/testnet/tx/4d5bb3607fb20f173381b1cad8edbc580ef3cfd75f1b68b253b3f3bfeb8510eb) | **3.663 USDC** |
 <!-- /numbers -->
 
 The apps are EXAMPLES, written for this project, and all four run the same code. All four read from the register that the
@@ -67,7 +67,7 @@ asks the register from any computer with Node, here about the invoice in the tab
 
 <!-- numbers:ask -->
 ```bash
-npx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:7bce6427a983934931bb2dd5b5c5f49c28889dda76d732db014527b3aa801c11 --allow-test
+npx https://pledge.prashantthakur.dev/pledge-sdk.tgz key:46bcaafdebfca0d5d3434091b8b2ff5199cf95a8d40cefce6e0d97d745a4338b --allow-test
 ```
 <!-- /numbers -->
 
@@ -253,13 +253,23 @@ Indian e-invoice and signed it with our TEST key, because nobody publishes a dat
 ## What becomes public
 
 Registering an Indian invoice with its QR code publishes all of it: both tax numbers, the invoice number, the date and the
-amount. So use test invoices. Version 3 of the contract also takes a zero-knowledge proof, made in the seller's browser,
-that hides the buyer and the invoice number and still blocks a second sale. The amount stays public.
+amount. So use test invoices. The contract also takes a zero-knowledge proof, made in the seller's browser, that hides the
+buyer and the invoice number and still blocks a second sale. The amount stays public. One hidden invoice, on testnet:
+
+<!-- numbers:hidden_sale -->
+| Step | Result | Transaction |
+| --- | --- | --- |
+| The seller registers the invoice by its proof | `REGISTERED` | [ab6de55a](https://stellar.expert/explorer/testnet/tx/ab6de55a39e5b141f78cba76993739b5e81a895c1d45011cceda066b9d816637) |
+| The seller brings the same invoice again, this time with its QR code | `AlreadyRegistered` | [6846a197](https://stellar.expert/explorer/testnet/tx/6846a197113878c39c9738d6b6f50c08cc8ea96ec5fdc240bed373fd6e7ea730) |
+| Financier A takes it and pays 4.89 USDC, without knowing the buyer from the ledger | `PAID` | [1076e59a](https://stellar.expert/explorer/testnet/tx/1076e59a1b53a8561298ceb703730b7b058d7575daacd9cfc4b7b3671c02c872) |
+| Financier B tries the same invoice | `AlreadyPledged` | [67df746f](https://stellar.expert/explorer/testnet/tx/67df746ff07190da3728b3d1c1faf9b95e4864580cba262d5cc1eeb33559ff4c) |
+<!-- /numbers -->
+
 [Try it, and search the ledger for the buyer yourself](https://pledge.prashantthakur.dev/hide), or read
 [how it works, what it costs, and what it does not hide](docs/privacy.md).
 
 <!-- numbers:version -->
-Testnet runs version 2. The source code here is version 3. It is proposed ([ad62d527](https://stellar.expert/explorer/testnet/tx/ad62d52750adc7f5745fb92889401bbb91fbbe27afa7de5f4e43304fbedf3ef8)), waits two days in public like every change, and can run from 2026-12-26 09:52 UTC.
+Testnet runs version 3 ([95040e6b](https://stellar.expert/explorer/testnet/tx/95040e6bb27ada5575121febeb9876f6e1a5e260ca0160f9b22b8de5a8b043dc)), after two days in public.
 <!-- /numbers -->
 
 ## What it uses on Stellar
@@ -284,14 +294,14 @@ with the network's own record, and then it simulates the second lender's call to
 <!-- numbers:claims -->
 | Claim | Measured | Repeat it |
 | --- | --- | --- |
-| An invoice never gets a second financier | 1,000 full cycles on testnet (version 3 of the contract) and 10,000 random sequences of calls: 0 broken rules | `node eval/soak.ts local 100 10` |
-| 20 lenders pay for one invoice within 7 seconds | 5 races: 5 payments accepted, 95 refused, and no refused lender lost its money | `node eval/race.ts local` |
+| An invoice never gets a second financier | 1,000 full cycles on testnet and 10,000 random sequences of calls: 0 broken rules | `node eval/soak.ts local 100 10` |
+| 20 lenders pay for one invoice within 7 seconds | 5 races: 5 payments accepted, 95 refused, and no refused lender lost its money (version 2 of the contract) | `node eval/race.ts local` |
 | Honest sellers are not refused | 0 of 60,724 honest requests stopped | `eval/fraud/run.sh` |
-| Testnet decides like the test | 2,000 of 2,000 decisions the same (version 3 of the contract) | `node eval/testnet_sample.ts local 200` |
-| A refusal has the contract's own reason | 106 of 112 saved from the network, which keeps it for about a week | `pnpm verify` |
+| Testnet decides like the test | 2,000 of 2,000 decisions the same | `node eval/testnet_sample.ts local 200` |
+| A refusal has the contract's own reason | 117 of 121 saved from the network, which keeps it for about a week | `pnpm verify` |
 | The signature check alone fits in one transaction | 8.26% of its instruction limit | `node eval/bench_rs256.ts testnet` |
 | So does a zero-knowledge proof | 28.6% of the limit | `node eval/private_check.ts testnet` |
-| The contracts on testnet are the code here | 13 of 14, and the register once its waiting upgrade has run | `node scripts/verify-wasm.ts` |
+| The contracts on testnet are the code here | 14 of 14 | `node scripts/verify-wasm.ts` |
 | GitHub built that code from this repository | 13 of 14 run a file that GitHub signed | `node scripts/signed-build.ts` |
 <!-- /numbers -->
 

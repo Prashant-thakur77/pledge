@@ -101,12 +101,12 @@ The rate comes from a pool that we seeded ourselves, at the register's own testn
 <!-- numbers:local_pay -->
 | Step | Result | Fee (XLM) | Transaction |
 | --- | --- | --- | --- |
-| Financier B finances an invoice of 90 rupees and pays the seller 0.80 USDC | `PLEDGED` | 0.0021 | [39d008bc](https://stellar.expert/explorer/testnet/tx/39d008bc2654e207e0ba7e61de989fcd94048ddd870712c7321bd0596b835d06) |
-| Financier B opens a Soroswap pair of INRTMOCK and USDC with 1351.35 INRTMOCK and 15.00 USDC | `POOL OPENED` | 0.1242 | [c5340a92](https://stellar.expert/explorer/testnet/tx/c5340a926cbb0621cffd0b07c5eba0a75c3882f7b4230f6cc40e3c18be1e79ef) |
-| The payer allows 96.7118197 INRTMOCK, one smallest unit less than the swap needs | `MaxInExceeded` | 0.0022 | [7723d646](https://stellar.expert/explorer/testnet/tx/7723d646c668c4a741f0105c46f5b5a984a8e7e73faa1e44863f1994b5d18bdb) |
-| The payer tries to pay an invoice that nobody financed; the register refuses | `NothingOwed` | 0.0022 | [c497ca8e](https://stellar.expert/explorer/testnet/tx/c497ca8e7b4b88c72d9a5217d49b8e05fd8455059f935ef87cb58caffe58d973) |
-| The payer spends 96.7118198 INRTMOCK; in the same transaction Financier B receives 1.00 USDC | `PAID` | 0.0124 | [7d7dbe77](https://stellar.expert/explorer/testnet/tx/7d7dbe77db74796bc39afc2ce4111d7ef9eacf54981cba8c41f8f5a0166d8459) |
-| Financier B withdraws the pool: 1448.06 INRTMOCK and 14.00 USDC | `POOL CLOSED` | 0.0022 | [36f89ef6](https://stellar.expert/explorer/testnet/tx/36f89ef67aa26ffca308e8ab033d60590cc6b403d6231e3f4aba23176d8c7542) |
+| Financier B finances an invoice of 90 rupees and pays the seller 0.80 USDC | `PLEDGED` | 0.0021 | [e7e283a5](https://stellar.expert/explorer/testnet/tx/e7e283a554d458160b7d9880a50a2e1c183391c7417486ae5c8ae70fd0a5c936) |
+| Financier B opens a Soroswap pair of INRTMOCK and USDC with 1351.35 INRTMOCK and 15.00 USDC | `POOL OPENED` | 0.1245 | [b15e0798](https://stellar.expert/explorer/testnet/tx/b15e0798583cde0648be1d48eb037d8cf301b0b0b10d5f5dd00a58db2c71e6a8) |
+| The payer allows 96.7118197 INRTMOCK, one smallest unit less than the swap needs | `MaxInExceeded` | 0.0022 | [14358acf](https://stellar.expert/explorer/testnet/tx/14358acf31ca335f526febe43e5b002c5dfc424200d9671a24423ea1bcca50c0) |
+| The payer tries to pay an invoice that nobody financed; the register refuses | `NothingOwed` | 0.0022 | [dd61e69a](https://stellar.expert/explorer/testnet/tx/dd61e69a1cb79393d1e8ae6be6f85d9ceda92be2bd4bd94b86b82f472c86740a) |
+| The payer spends 96.7118198 INRTMOCK; in the same transaction Financier B receives 1.00 USDC | `PAID` | 0.0131 | [7bd55ef3](https://stellar.expert/explorer/testnet/tx/7bd55ef3176b93c801a785d44179692b7e26d1a534ff4c7ddd5dd11f7be0772b) |
+| Financier B withdraws the pool: 1448.06 INRTMOCK and 14.00 USDC | `POOL CLOSED` | 0.0022 | [dd36eb0a](https://stellar.expert/explorer/testnet/tx/dd36eb0a875697f79f1216e28828b2beb5acf64aa412db6bf231321c7ae44bc0) |
 
 The invoice was for 90 rupees, 1.00 USDC at the register's rate of 90.0901 rupees to the dollar. The payer spent 96.7118198 INRTMOCK, 96.8086 to the dollar: 7.458% above the pool's starting rate. 0.9671181 of the 97.6789379 the payer allowed came back in the same transaction. Neither refusal moved any money.
 <!-- /numbers -->
@@ -125,8 +125,8 @@ touch before and after each one and stops if anything changed. The details are i
 | Note of the traded invoice | [`CBFFTVCEM3KTRDFTMVYR6XNY3QJGW5Z34LQ4DM4246MPPVXUZHWFI6XW`](https://stellar.expert/explorer/testnet/contract/CBFFTVCEM3KTRDFTMVYR6XNY3QJGW5Z34LQ4DM4246MPPVXUZHWFI6XW) |
 | Note/USDC pair | [`CC56ZW5D4QR6J2ASY4XQDHBRZ3BUBY43M53LNXDYQRQND6OCWLBWVV5X`](https://stellar.expert/explorer/testnet/contract/CC56ZW5D4QR6J2ASY4XQDHBRZ3BUBY43M53LNXDYQRQND6OCWLBWVV5X) |
 | Local-currency payment (local-pay) | [`CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT`](https://stellar.expert/explorer/testnet/contract/CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT) |
-| INRTMOCK (MOCK rupee token) | [`CBRIFWVPS2HW2AENBBEHVA5SIXROMKF2W2NSSGDS3YCIS24CDBCSRV6K`](https://stellar.expert/explorer/testnet/contract/CBRIFWVPS2HW2AENBBEHVA5SIXROMKF2W2NSSGDS3YCIS24CDBCSRV6K) |
-| INRTMOCK/USDC pair | [`CDFAXFSSLJN7NXHEMIFQU2ZYNVD4HN6ULWEDN27G722CWZOVEZMQPO47`](https://stellar.expert/explorer/testnet/contract/CDFAXFSSLJN7NXHEMIFQU2ZYNVD4HN6ULWEDN27G722CWZOVEZMQPO47) |
+| INRTMOCK (MOCK rupee token) | [`CDQS23ISBNIKQR5P7TCLQXCYM2BS32CXADIS7MUQT2LG7FQVOIYO22SF`](https://stellar.expert/explorer/testnet/contract/CDQS23ISBNIKQR5P7TCLQXCYM2BS32CXADIS7MUQT2LG7FQVOIYO22SF) |
+| INRTMOCK/USDC pair | [`CAV2ABEN4SXZVEYC2PPBVWNFUEZ27XO6O3KQBPJHY7YADNXSBEVCKJFZ`](https://stellar.expert/explorer/testnet/contract/CAV2ABEN4SXZVEYC2PPBVWNFUEZ27XO6O3KQBPJHY7YADNXSBEVCKJFZ) |
 <!-- /numbers -->
 
 The Soroswap router and factory are the ones Soroswap lists for testnet in

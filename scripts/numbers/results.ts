@@ -34,4 +34,5 @@ export const built = load('signed_build');
 export const mutants = load('mutants');
 export const race = load('race');
 export const refusals = load('refusals');
+export const hiddenSale = load('hidden_sale');
 export const giftCity = JSON.parse(readFileSync(`${root}eval/sources/gift_city.json`, 'utf8'));

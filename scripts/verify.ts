@@ -242,20 +242,25 @@ say(
   `A refusal has the contract's own reason. ${taken} of the ${refusals.length} saved ones are AlreadyPledged: another financier has the invoice`,
   `${same} are the same on the RPC server${gone ? `, which no longer keeps the other ${gone}` : ''}`,
 );
-const second = json('eval/results/two_lenders.json').steps.find(
-  (s: { outcome: string }) => s.outcome === 'AlreadyPledged',
-).hash;
-const envelope = TransactionBuilder.fromXDR((await lookup(second))!.envelope_xdr, PASSPHRASE) as Transaction;
-const call = envelope.operations[0] as Operation.InvokeHostFunction;
-// Without the old signatures, which the ledger accepts once.
-const again = await simulate(Operation.invokeHostFunction({ func: call.func, auth: [] }), envelope.source);
-say(
-  again.error !== undefined,
-  'The second lender of the comparison would be refused again now: its call, simulated',
-  again.error === undefined
-    ? 'the call would go through'
-    : `error ${again.error}, ${nameOf[again.error]}${nameOf[again.error] === 'Closed' ? ': the buyer has paid the invoice since' : ''}`,
-);
+for (const [file, what] of [
+  ['two_lenders', 'The second lender of the comparison'],
+  ['hidden_sale', 'The second financier of the hidden invoice'],
+]) {
+  const { hash } = json(`eval/results/${file}.json`).steps.find(
+    (s: { outcome: string }) => s.outcome === 'AlreadyPledged',
+  );
+  const envelope = TransactionBuilder.fromXDR((await lookup(hash))!.envelope_xdr, PASSPHRASE) as Transaction;
+  const call = envelope.operations[0] as Operation.InvokeHostFunction;
+  // Without the old signatures, which the ledger accepts once.
+  const { error } = await simulate(Operation.invokeHostFunction({ func: call.func, auth: [] }), envelope.source);
+  say(
+    error !== undefined && ['AlreadyPledged', 'Closed'].includes(nameOf[error]!),
+    `${what} would be refused again now: its call, simulated`,
+    error === undefined
+      ? 'the call would go through'
+      : `error ${error}, ${nameOf[error]}${nameOf[error] === 'Closed' ? ': somebody has paid the invoice since' : ''}`,
+  );
+}
 const soak = await each(sampled, lookup);
 say(
   soak.every((tx) => tx?.successful),

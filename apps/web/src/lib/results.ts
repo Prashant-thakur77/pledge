@@ -22,6 +22,7 @@ import notesVault from '../../../../eval/results/notes_vault.json';
 import accountsLocal from '../../../../eval/results/accounts.json';
 import accountsTestnet from '../../../../eval/results/accounts_testnet.json';
 import cover from '../../../../eval/results/cover.json';
+import hiddenSale from '../../../../eval/results/hidden_sale.json';
 import privateRegister from '../../../../eval/results/private_register.json';
 import priceGuard from '../../../../eval/results/price_guard.json';
 // Published by a regulator, not measured here.
@@ -39,6 +40,7 @@ export {
   dataset,
   fraud,
   giftCity,
+  hiddenSale,
   indexer,
   latency,
   passkey,

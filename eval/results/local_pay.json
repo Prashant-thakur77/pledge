@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-12-24T10:58:09.752Z",
-  "commit": "c76fd3d6fddfea81065ec7eb61945cd082f21e59",
-  "uncommitted_changes": false,
+  "generated_at": "2026-12-26T10:13:11.382Z",
+  "commit": "c506733aad072b0709773f4069572487a1daeb7a",
+  "uncommitted_changes": true,
   "network": "testnet",
   "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
   "soroswap": {
     "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
     "factory": "CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY",
-    "pairs_at_start": 1350,
+    "pairs_at_start": 1427,
     "protocol_fees_enabled": false
   },
   "contracts": {
     "local_pay": "CAK5YZK5UTJG3RHL2BLXZTHXUTJCEVKIMAIUTQP2M2QNSW3DA3BFFMFT",
-    "local_token": "CBRIFWVPS2HW2AENBBEHVA5SIXROMKF2W2NSSGDS3YCIS24CDBCSRV6K",
-    "local_token_issuer": "GDMCKM5S7QAHJV45SC7BRCFXAMT4VJEV5ODT5XIVVEITAVKQ3QJAET47",
-    "pair": "CDFAXFSSLJN7NXHEMIFQU2ZYNVD4HN6ULWEDN27G722CWZOVEZMQPO47",
+    "local_token": "CDQS23ISBNIKQR5P7TCLQXCYM2BS32CXADIS7MUQT2LG7FQVOIYO22SF",
+    "local_token_issuer": "GBYA7WZBEUE6NUY47Q5RBUWIFRZOFH4L43BIRR6J7O4ODLFWEEPBZPFD",
+    "pair": "CAV2ABEN4SXZVEYC2PPBVWNFUEZ27XO6O3KQBPJHY7YADNXSBEVCKJFZ",
     "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
   },
   "local_token": {
@@ -23,15 +23,15 @@
     "what": "MOCK rupee token issued by us on testnet. Not money, not backed, not redeemable."
   },
   "invoice": {
-    "key": "da752f30bd59f7a4252fcd6a3a3aba9e739473689cea56733ba6a63cdf86c089",
+    "key": "11ee0c510b079f92cbc80f06e9841a4f993068ec0161383a0fa711aac4c517d8",
     "rupees": 90,
     "owed_usdc": "1.00",
     "advance_usdc": "0.80",
     "register_rupees_per_usdc": 90.0901
   },
-  "unfinanced_invoice": "6a710fad6e477240583310a328d4ff5a6ac9cff3c2185b793606532e024e2fd9",
+  "unfinanced_invoice": "a686034d49042e6071d0acf0ce2eac934f624f88746d5c4a0a18127d2b008559",
   "pool_seed": {
-    "by": "Factor B",
+    "by": "Financier B",
     "usdc": "15.00",
     "local": "1351.35",
     "local_per_usdc": 90.0901,
@@ -63,7 +63,7 @@
       "code": 4,
       "name": "MaxInExceeded",
       "by": "local-pay",
-      "hash": "7723d646c668c4a741f0105c46f5b5a984a8e7e73faa1e44863f1994b5d18bdb",
+      "hash": "14358acf31ca335f526febe43e5b002c5dfc424200d9671a24423ea1bcca50c0",
       "balances_unchanged": true
     },
     {
@@ -71,7 +71,7 @@
       "code": 17,
       "name": "NothingOwed",
       "by": "the register",
-      "hash": "c497ca8e7b4b88c72d9a5217d49b8e05fd8455059f935ef87cb58caffe58d973",
+      "hash": "dd61e69a1cb79393d1e8ae6be6f85d9ceda92be2bd4bd94b86b82f472c86740a",
       "balances_unchanged": true
     }
   ],
@@ -80,58 +80,58 @@
   "usdc_returned_from_throwaway_accounts": "0.80",
   "steps": [
     {
-      "step": "Factor B finances an invoice of 90 rupees and pays the seller 0.80 USDC",
+      "step": "Financier B finances an invoice of 90 rupees and pays the seller 0.80 USDC",
       "outcome": "PLEDGED",
-      "hash": "39d008bc2654e207e0ba7e61de989fcd94048ddd870712c7321bd0596b835d06",
-      "ledger": 6417232,
-      "fee_stroops": 20759,
-      "instructions": 2204532,
-      "link": "https://stellar.expert/explorer/testnet/tx/39d008bc2654e207e0ba7e61de989fcd94048ddd870712c7321bd0596b835d06"
+      "hash": "e7e283a554d458160b7d9880a50a2e1c183391c7417486ae5c8ae70fd0a5c936",
+      "ledger": 6451252,
+      "fee_stroops": 20799,
+      "instructions": 2337670,
+      "link": "https://stellar.expert/explorer/testnet/tx/e7e283a554d458160b7d9880a50a2e1c183391c7417486ae5c8ae70fd0a5c936"
     },
     {
-      "step": "Factor B opens a Soroswap pair of INRTMOCK and USDC with 1351.35 INRTMOCK and 15.00 USDC",
+      "step": "Financier B opens a Soroswap pair of INRTMOCK and USDC with 1351.35 INRTMOCK and 15.00 USDC",
       "outcome": "POOL OPENED",
-      "hash": "c5340a926cbb0621cffd0b07c5eba0a75c3882f7b4230f6cc40e3c18be1e79ef",
-      "ledger": 6417237,
-      "fee_stroops": 1242019,
-      "instructions": 5544325,
-      "link": "https://stellar.expert/explorer/testnet/tx/c5340a926cbb0621cffd0b07c5eba0a75c3882f7b4230f6cc40e3c18be1e79ef"
+      "hash": "b15e0798583cde0648be1d48eb037d8cf301b0b0b10d5f5dd00a58db2c71e6a8",
+      "ledger": 6451257,
+      "fee_stroops": 1245257,
+      "instructions": 5550075,
+      "link": "https://stellar.expert/explorer/testnet/tx/b15e0798583cde0648be1d48eb037d8cf301b0b0b10d5f5dd00a58db2c71e6a8"
     },
     {
       "step": "The payer allows 96.7118197 INRTMOCK, one smallest unit less than the swap needs",
       "outcome": "MaxInExceeded",
-      "hash": "7723d646c668c4a741f0105c46f5b5a984a8e7e73faa1e44863f1994b5d18bdb",
-      "ledger": 6417239,
-      "fee_stroops": 21990,
-      "instructions": 6867844,
-      "link": "https://stellar.expert/explorer/testnet/tx/7723d646c668c4a741f0105c46f5b5a984a8e7e73faa1e44863f1994b5d18bdb"
+      "hash": "14358acf31ca335f526febe43e5b002c5dfc424200d9671a24423ea1bcca50c0",
+      "ledger": 6451259,
+      "fee_stroops": 22060,
+      "instructions": 7100170,
+      "link": "https://stellar.expert/explorer/testnet/tx/14358acf31ca335f526febe43e5b002c5dfc424200d9671a24423ea1bcca50c0"
     },
     {
       "step": "The payer tries to pay an invoice that nobody financed; the register refuses",
       "outcome": "NothingOwed",
-      "hash": "c497ca8e7b4b88c72d9a5217d49b8e05fd8455059f935ef87cb58caffe58d973",
-      "ledger": 6417241,
-      "fee_stroops": 22234,
-      "instructions": 6867844,
-      "link": "https://stellar.expert/explorer/testnet/tx/c497ca8e7b4b88c72d9a5217d49b8e05fd8455059f935ef87cb58caffe58d973"
+      "hash": "dd61e69a1cb79393d1e8ae6be6f85d9ceda92be2bd4bd94b86b82f472c86740a",
+      "ledger": 6451261,
+      "fee_stroops": 22304,
+      "instructions": 7100170,
+      "link": "https://stellar.expert/explorer/testnet/tx/dd61e69a1cb79393d1e8ae6be6f85d9ceda92be2bd4bd94b86b82f472c86740a"
     },
     {
-      "step": "The payer spends 96.7118198 INRTMOCK; in the same transaction Factor B receives 1.00 USDC",
+      "step": "The payer spends 96.7118198 INRTMOCK; in the same transaction Financier B receives 1.00 USDC",
       "outcome": "PAID",
-      "hash": "7d7dbe77db74796bc39afc2ce4111d7ef9eacf54981cba8c41f8f5a0166d8459",
-      "ledger": 6417243,
-      "fee_stroops": 123984,
-      "instructions": 6867844,
-      "link": "https://stellar.expert/explorer/testnet/tx/7d7dbe77db74796bc39afc2ce4111d7ef9eacf54981cba8c41f8f5a0166d8459"
+      "hash": "7bd55ef3176b93c801a785d44179692b7e26d1a534ff4c7ddd5dd11f7be0772b",
+      "ledger": 6451263,
+      "fee_stroops": 131455,
+      "instructions": 7100170,
+      "link": "https://stellar.expert/explorer/testnet/tx/7bd55ef3176b93c801a785d44179692b7e26d1a534ff4c7ddd5dd11f7be0772b"
     },
     {
-      "step": "Factor B withdraws the pool: 1448.06 INRTMOCK and 14.00 USDC",
+      "step": "Financier B withdraws the pool: 1448.06 INRTMOCK and 14.00 USDC",
       "outcome": "POOL CLOSED",
-      "hash": "36f89ef67aa26ffca308e8ab033d60590cc6b403d6231e3f4aba23176d8c7542",
-      "ledger": 6417245,
-      "fee_stroops": 21776,
-      "instructions": 3906615,
-      "link": "https://stellar.expert/explorer/testnet/tx/36f89ef67aa26ffca308e8ab033d60590cc6b403d6231e3f4aba23176d8c7542"
+      "hash": "dd36eb0a875697f79f1216e28828b2beb5acf64aa412db6bf231321c7ae44bc0",
+      "ledger": 6451265,
+      "fee_stroops": 21777,
+      "instructions": 3909361,
+      "link": "https://stellar.expert/explorer/testnet/tx/dd36eb0a875697f79f1216e28828b2beb5acf64aa412db6bf231321c7ae44bc0"
     }
   ],
   "caveats": [
@@ -141,7 +141,7 @@
     "A thin pool can be moved by anyone with a few test tokens. max_in is the payer's only protection: the payment fails if the swap would cost more.",
     "The invoice is signed with a TEST key and its rupees convert to USDC at the register's testnet rate.",
     "The unfinanced invoice is registered but never offered. In an earlier attempt an invoice offered to anyone was financed by an account that is not ours within seconds, so the refusal could not be shown on it.",
-    "The throwaway seller sends its USDC back to Factor B at the end; usdc_returned_from_throwaway_accounts says how much.",
+    "The throwaway seller sends its USDC back to Financier B at the end; usdc_returned_from_throwaway_accounts says how much.",
     "instructions is what each transaction declared from simulation, not a separate measurement. Simulation stops at a refusal, so the two refused transactions declare the resources of the successful payment."
   ]
 }

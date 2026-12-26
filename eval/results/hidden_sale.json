@@ -1,0 +1,36 @@
+{
+  "generated_at": "2026-12-26T09:58:41.185Z",
+  "commit": "c506733aad072b0709773f4069572487a1daeb7a",
+  "uncommitted_changes": true,
+  "network": "testnet",
+  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "version": 3,
+  "invoice": "f46d96e52ccca7801c675ed1b2199e9b99f8d4ae6c9cd0ab36e783c9f7367729",
+  "advance_usdc": 4.8943008,
+  "steps": [
+    {
+      "step": "The seller registers the invoice by its proof",
+      "outcome": "REGISTERED",
+      "hash": "ab6de55a39e5b141f78cba76993739b5e81a895c1d45011cceda066b9d816637",
+      "link": "https://stellar.expert/explorer/testnet/tx/ab6de55a39e5b141f78cba76993739b5e81a895c1d45011cceda066b9d816637"
+    },
+    {
+      "step": "The seller brings the same invoice again, this time with its QR code",
+      "outcome": "AlreadyRegistered",
+      "hash": "6846a197113878c39c9738d6b6f50c08cc8ea96ec5fdc240bed373fd6e7ea730",
+      "link": "https://stellar.expert/explorer/testnet/tx/6846a197113878c39c9738d6b6f50c08cc8ea96ec5fdc240bed373fd6e7ea730"
+    },
+    {
+      "step": "Financier A takes it and pays 4.89 USDC, without knowing the buyer from the ledger",
+      "outcome": "PAID",
+      "hash": "1076e59a1b53a8561298ceb703730b7b058d7575daacd9cfc4b7b3671c02c872",
+      "link": "https://stellar.expert/explorer/testnet/tx/1076e59a1b53a8561298ceb703730b7b058d7575daacd9cfc4b7b3671c02c872"
+    },
+    {
+      "step": "Financier B tries the same invoice",
+      "outcome": "AlreadyPledged",
+      "hash": "67df746ff07190da3728b3d1c1faf9b95e4864580cba262d5cc1eeb33559ff4c",
+      "link": "https://stellar.expert/explorer/testnet/tx/67df746ff07190da3728b3d1c1faf9b95e4864580cba262d5cc1eeb33559ff4c"
+    }
+  ]
+}

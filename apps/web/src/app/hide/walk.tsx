@@ -187,11 +187,7 @@ function Steps({
         />
         {waits && (
           <div className="mt-6">
-            <Notice>
-              The register on this network does not take proofs yet. Version 3 of its contract does. Every change to the
-              contract waits two days in public first, and this one is waiting. The run below was recorded on a register
-              of its own with the same code.
-            </Notice>
+            <Notice>The register on this network does not take proofs yet. Version 3 of its contract does.</Notice>
           </div>
         )}
         {!now && (

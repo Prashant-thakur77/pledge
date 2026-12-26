@@ -1,5 +1,18 @@
 // What the tests, the races and the long runs found.
-import { checks, clerk, hidden, latency, lenders, mutants, passkey, race, replay, soak, x402 } from './results.ts';
+import {
+  checks,
+  clerk,
+  hidden,
+  hiddenSale,
+  latency,
+  lenders,
+  mutants,
+  passkey,
+  race,
+  replay,
+  soak,
+  x402,
+} from './results.ts';
 import { type Blocks, explorer, n, pct, table, tx } from './write.ts';
 
 /** The slowest race took this many seconds to send. */
@@ -90,6 +103,15 @@ export const testBlocks: Blocks = {
     table(
       ['Step', 'Result', 'Transaction'],
       lenders.steps.map((s: { step: string; outcome: string; hash: string }) => [
+        s.step,
+        `\`${s.outcome}\``,
+        tx(s.hash),
+      ]),
+    ),
+  hidden_sale: () =>
+    table(
+      ['Step', 'Result', 'Transaction'],
+      hiddenSale.steps.map((s: { step: string; outcome: string; hash: string }) => [
         s.step,
         `\`${s.outcome}\``,
         tx(s.hash),

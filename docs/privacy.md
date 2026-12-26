@@ -5,7 +5,16 @@ number, the date and the amount. A company may not want its customers listed the
 **zero-knowledge proof** instead: the government signed this invoice, here is its key and its amount, and the rest stays
 with the seller.
 
-The [README](../README.md#contracts-on-testnet) says which version testnet runs now. This page describes version 3.
+This sale is on testnet. The invoice stays unpaid, so anybody who asks for it gets the same refusal:
+
+<!-- numbers:hidden_sale -->
+| Step | Result | Transaction |
+| --- | --- | --- |
+| The seller registers the invoice by its proof | `REGISTERED` | [ab6de55a](https://stellar.expert/explorer/testnet/tx/ab6de55a39e5b141f78cba76993739b5e81a895c1d45011cceda066b9d816637) |
+| The seller brings the same invoice again, this time with its QR code | `AlreadyRegistered` | [6846a197](https://stellar.expert/explorer/testnet/tx/6846a197113878c39c9738d6b6f50c08cc8ea96ec5fdc240bed373fd6e7ea730) |
+| Financier A takes it and pays 4.89 USDC, without knowing the buyer from the ledger | `PAID` | [1076e59a](https://stellar.expert/explorer/testnet/tx/1076e59a1b53a8561298ceb703730b7b058d7575daacd9cfc4b7b3671c02c872) |
+| Financier B tries the same invoice | `AlreadyPledged` | [67df746f](https://stellar.expert/explorer/testnet/tx/67df746ff07190da3728b3d1c1faf9b95e4864580cba262d5cc1eeb33559ff4c) |
+<!-- /numbers -->
 
 ## What the proof says
 
@@ -60,8 +69,8 @@ other private document: whoever has it knows the buyer.
 The browser times are from 13th Gen Intel(R) Core(TM) i7-13650HX, on one thread. We have not measured a phone.
 <!-- /numbers -->
 
-The run on testnet used a register of its own, with the same code, because version 3 has to wait two days in public before
-the main register may run it. `node eval/private_check.ts testnet` repeats it.
+These numbers come from a register of its own, with the same code, whose keys were thrown away after the run.
+`node eval/private_check.ts testnet` repeats it.
 
 <!-- numbers:private_steps -->
 | Step | Result | Transaction |

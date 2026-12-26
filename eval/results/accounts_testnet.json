@@ -1,104 +1,106 @@
 {
-  "generated_at": "2026-12-17T15:57:01.550Z",
+  "generated_at": "2026-12-26T10:03:11.972Z",
+  "commit": "c506733aad072b0709773f4069572487a1daeb7a",
+  "uncommitted_changes": true,
   "network": "testnet",
   "protocol_version": 30,
   "rpc_version": "30.0.1-6b6ec60c8bde5a93984b6290065d3882d384b25d",
   "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
   "contracts": {
-    "pq_account": "CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG",
-    "agent_account": "CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM"
+    "pq_account": "CANXUNY6GRAVCU5G4IA6I6AUU2XF3ZCIXA4BO2DQPXIGNFLVVIBTQPWV",
+    "agent_account": "CBKMO52YOPUD5QPBRTZADU2BIN3CTNMGXER2U5X3N36DRRIIUVUS33W4"
   },
   "agent_account_policy": {
     "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
     "daily_limit_usdc": 2,
     "day": "UTC calendar day",
     "payees": [
-      "GD4AOGJT4HWR7ASOCENKGDFCLNRMKKDP52QZLUB47WLXXZ2TIWXTO2L6",
+      "GDMHLAWWVMGZFYHX6LE5BN4FYOOK7CWT4BVYUIZ2RW4MOOQ227MZ6XIG",
       "GDFYZGWSDJANB57CCLV2FFNMV4WBMQUZK37CUJUIUJP52PXGNTT6EXCY"
     ]
   },
-  "invoice_key": "f76b7f4a651cdd13079020066508568364b5157f7eed61a52f4653791f4dde05",
+  "invoice_key": "17190c464de74f7f49e871533686f43bab1ff51ab4fe558671307e708e95443a",
   "steps": [
     {
-      "step": "Deploy pq_account: CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG",
+      "step": "Deploy pq_account: CANXUNY6GRAVCU5G4IA6I6AUU2XF3ZCIXA4BO2DQPXIGNFLVVIBTQPWV",
       "outcome": "DEPLOYED",
-      "hash": "65023160a0d20a402e1f7b4a7ceab25eb66a982d6df1f41c5e92109ed003c1d3",
-      "ledger": 6299852,
-      "fee_stroops": 3387961,
+      "hash": "ec7d03d0ec3359c9c219a02c03414832a973f1daa2785c58677494e8fb1c49b1",
+      "ledger": 6451126,
+      "fee_stroops": 619431,
       "instructions": 781571,
-      "link": "https://stellar.expert/explorer/testnet/tx/65023160a0d20a402e1f7b4a7ceab25eb66a982d6df1f41c5e92109ed003c1d3"
+      "link": "https://stellar.expert/explorer/testnet/tx/ec7d03d0ec3359c9c219a02c03414832a973f1daa2785c58677494e8fb1c49b1"
     },
     {
-      "step": "The post-quantum buyer confirms a 1.50 USD invoice (key f76b7f4a651cdd13079020066508568364b5157f7eed61a52f4653791f4dde05)",
+      "step": "The post-quantum buyer confirms a 1.50 USD invoice (key 17190c464de74f7f49e871533686f43bab1ff51ab4fe558671307e708e95443a)",
       "outcome": "ACKNOWLEDGED",
-      "hash": "4d0ad0b770f83aa96282f253f38ae9ade1b52905da8baa52bd471a6e03eed505",
-      "ledger": 6299853,
-      "fee_stroops": 421755,
-      "instructions": 3122163,
-      "link": "https://stellar.expert/explorer/testnet/tx/4d0ad0b770f83aa96282f253f38ae9ade1b52905da8baa52bd471a6e03eed505"
+      "hash": "222488b153231f66a64d6634cdcf00d2e95a380e377e7c9b8b5121e818440ec8",
+      "ledger": 6451127,
+      "fee_stroops": 88973,
+      "instructions": 3257001,
+      "link": "https://stellar.expert/explorer/testnet/tx/222488b153231f66a64d6634cdcf00d2e95a380e377e7c9b8b5121e818440ec8"
     },
     {
       "step": "The same kind of confirmation, signed by another ML-DSA-44 key",
       "outcome": "REFUSED on the ledger",
-      "hash": "c7564458aa8a092295895097b9317716950109f5cb500f09878d7bff624235a3",
-      "ledger": 6299855,
-      "fee_stroops": 12418,
-      "error": "simulation: HostError: Error(Auth, InvalidAction) (reason expected); ledger events: \"error\":{\"crypto\":\"invalid_input\"}, \"error\":{\"auth\":\"invalid_action\"}",
-      "link": "https://stellar.expert/explorer/testnet/tx/c7564458aa8a092295895097b9317716950109f5cb500f09878d7bff624235a3"
+      "hash": "19c459e969455d7e143b9773100901ddfcc7ac2d75df057f3ddc64679c3f754f",
+      "ledger": 6451128,
+      "fee_stroops": 12459,
+      "error": "simulation: HostError: Error(Auth, InvalidAction); ledger events: \"error\":{\"crypto\":\"invalid_input\"}, \"error\":{\"auth\":\"invalid_action\"}",
+      "link": "https://stellar.expert/explorer/testnet/tx/19c459e969455d7e143b9773100901ddfcc7ac2d75df057f3ddc64679c3f754f"
     },
     {
-      "step": "Deploy agent_account: CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM",
+      "step": "Deploy agent_account: CBKMO52YOPUD5QPBRTZADU2BIN3CTNMGXER2U5X3N36DRRIIUVUS33W4",
       "outcome": "DEPLOYED",
-      "hash": "0b93dbf76dc492e8971e97a2506509be7fab2bef01ea78f3e5e4635838f36257",
-      "ledger": 6299864,
-      "fee_stroops": 1033023,
+      "hash": "b40ed8e183f66eb6f8c7b34b9b0ff9e83e189f5a45413929e4b0753320b16fd3",
+      "ledger": 6451137,
+      "fee_stroops": 191087,
       "instructions": 1044529,
-      "link": "https://stellar.expert/explorer/testnet/tx/0b93dbf76dc492e8971e97a2506509be7fab2bef01ea78f3e5e4635838f36257"
+      "link": "https://stellar.expert/explorer/testnet/tx/b40ed8e183f66eb6f8c7b34b9b0ff9e83e189f5a45413929e4b0753320b16fd3"
     },
     {
       "step": "Put 3.00 USDC in the account",
       "outcome": "FUNDED",
-      "hash": "d134a75284019e9014b695aa147c18bce1b73ca8d7a07116d3d555016cd8703d",
-      "ledger": 6299865,
-      "fee_stroops": 526801,
+      "hash": "02cfa3d1fc9a776fd66c816f90bb8c9b3a0c11ad8beb632e4ff7005fae3a27c5",
+      "ledger": 6451138,
+      "fee_stroops": 102040,
       "instructions": 289658,
-      "link": "https://stellar.expert/explorer/testnet/tx/d134a75284019e9014b695aa147c18bce1b73ca8d7a07116d3d555016cd8703d"
+      "link": "https://stellar.expert/explorer/testnet/tx/02cfa3d1fc9a776fd66c816f90bb8c9b3a0c11ad8beb632e4ff7005fae3a27c5"
     },
     {
       "step": "The agent key pays the payee 1.00 USDC",
       "outcome": "PAID",
-      "hash": "28f0728496277540d9d1efff44675791ac3738b6851db935b2c8a922beea1f1a",
-      "ledger": 6299866,
-      "fee_stroops": 335740,
+      "hash": "2961926bd1f8342bc3e3be494730c86181b000bbe2a3df05c73f1cb1bddb632d",
+      "ledger": 6451139,
+      "fee_stroops": 70171,
       "instructions": 1751508,
-      "link": "https://stellar.expert/explorer/testnet/tx/28f0728496277540d9d1efff44675791ac3738b6851db935b2c8a922beea1f1a"
+      "link": "https://stellar.expert/explorer/testnet/tx/2961926bd1f8342bc3e3be494730c86181b000bbe2a3df05c73f1cb1bddb632d"
     },
     {
       "step": "The agent key pays 1.50 USDC with 1.00 USDC left today",
       "outcome": "REFUSED on the ledger",
-      "hash": "1d91b4267a1a3172f60da080ddca010848433c56f158e94b41ae23a60363f74b",
-      "ledger": 6299867,
+      "hash": "88e96936cff7bb2f281d9931c934c0021473112426c715737298fb0b68e1630f",
+      "ledger": 6451141,
       "fee_stroops": 9945,
-      "error": "simulation: HostError: Error(Auth, InvalidAction) (reason not shown in the simulation log); ledger events: \"error\":{\"contract\":7}, \"error\":{\"auth\":\"invalid_action\"}",
-      "link": "https://stellar.expert/explorer/testnet/tx/1d91b4267a1a3172f60da080ddca010848433c56f158e94b41ae23a60363f74b"
+      "error": "simulation: HostError: Error(Auth, InvalidAction); ledger events: \"error\":{\"contract\":7}, \"error\":{\"auth\":\"invalid_action\"}",
+      "link": "https://stellar.expert/explorer/testnet/tx/88e96936cff7bb2f281d9931c934c0021473112426c715737298fb0b68e1630f"
     },
     {
       "step": "The agent key approves a spender",
       "outcome": "REFUSED on the ledger",
-      "hash": "9c8b188c3b63290dc480eb476250af113712b028dbcbe23a14b04ed66edb9a78",
-      "ledger": 6299869,
+      "hash": "79b9cc78b58cc14ee7b558186bd1bdddf663fa16bc14700e2cce1b529e361319",
+      "ledger": 6451143,
       "fee_stroops": 6367,
-      "error": "simulation: HostError: Error(Auth, InvalidAction) (reason not shown in the simulation log); ledger events: \"error\":{\"contract\":4}, \"error\":{\"auth\":\"invalid_action\"}",
-      "link": "https://stellar.expert/explorer/testnet/tx/9c8b188c3b63290dc480eb476250af113712b028dbcbe23a14b04ed66edb9a78"
+      "error": "simulation: HostError: Error(Auth, InvalidAction); ledger events: \"error\":{\"contract\":4}, \"error\":{\"auth\":\"invalid_action\"}",
+      "link": "https://stellar.expert/explorer/testnet/tx/79b9cc78b58cc14ee7b558186bd1bdddf663fa16bc14700e2cce1b529e361319"
     },
     {
       "step": "The owner key adds 1 payee to the policy",
       "outcome": "POLICY CHANGED",
-      "hash": "b66089f4e6aea4788bab4073d42cb2c27fde9a804cc1b98944d67a9835e1ed9c",
-      "ledger": 6299870,
-      "fee_stroops": 109721,
+      "hash": "abac3d8f76533a4c51bc103891e4600deff9470caca9379ca03689bd72a33bba",
+      "ledger": 6451144,
+      "fee_stroops": 26192,
       "instructions": 2008086,
-      "link": "https://stellar.expert/explorer/testnet/tx/b66089f4e6aea4788bab4073d42cb2c27fde9a804cc1b98944d67a9835e1ed9c"
+      "link": "https://stellar.expert/explorer/testnet/tx/abac3d8f76533a4c51bc103891e4600deff9470caca9379ca03689bd72a33bba"
     },
     {
       "step": "The agent key tries to raise its own limit",
@@ -108,12 +110,12 @@
     {
       "step": "The account buys one paid check over x402 for 0.001 USDC",
       "outcome": "PAID OVER x402",
-      "hash": "67010fbab3ad0c0fc144ebe45f96a7fdff5a5c897954240429eb8ca1d31087ae",
-      "ledger": 6299873,
-      "fee_stroops": 12058,
+      "hash": "941e3f2596a76e9375a16d2f8c0171e4e7ec7cc22566a4c16edb7406ca1e49d8",
+      "ledger": 6451146,
+      "fee_stroops": 11963,
       "instructions": 1778318,
-      "detail": "transfer from CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM to GDFYZGWSDJANB57CCLV2FFNMV4WBMQUZK37CUJUIUJP52PXGNTT6EXCY, 10000 units; fee paid by the facilitator, in a fee bump",
-      "link": "https://stellar.expert/explorer/testnet/tx/67010fbab3ad0c0fc144ebe45f96a7fdff5a5c897954240429eb8ca1d31087ae"
+      "detail": "transfer from CBKMO52YOPUD5QPBRTZADU2BIN3CTNMGXER2U5X3N36DRRIIUVUS33W4 to GDFYZGWSDJANB57CCLV2FFNMV4WBMQUZK37CUJUIUJP52PXGNTT6EXCY, 10000 units; fee paid by the facilitator, in a fee bump",
+      "link": "https://stellar.expert/explorer/testnet/tx/941e3f2596a76e9375a16d2f8c0171e4e7ec7cc22566a4c16edb7406ca1e49d8"
     }
   ],
   "x402": {
@@ -123,12 +125,12 @@
     "pay_to": "GDFYZGWSDJANB57CCLV2FFNMV4WBMQUZK37CUJUIUJP52PXGNTT6EXCY",
     "settled": {
       "success": true,
-      "payer": "CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM",
-      "transaction": "67010fbab3ad0c0fc144ebe45f96a7fdff5a5c897954240429eb8ca1d31087ae",
+      "payer": "CBKMO52YOPUD5QPBRTZADU2BIN3CTNMGXER2U5X3N36DRRIIUVUS33W4",
+      "transaction": "941e3f2596a76e9375a16d2f8c0171e4e7ec7cc22566a4c16edb7406ca1e49d8",
       "network": "stellar:testnet"
     },
     "answer": {
-      "key": "f76b7f4a651cdd13079020066508568364b5157f7eed61a52f4653791f4dde05",
+      "key": "17190c464de74f7f49e871533686f43bab1ff51ab4fe558671307e708e95443a",
       "registered": true,
       "free": true,
       "status": "Registered",
@@ -138,8 +140,8 @@
       "currency": "USD",
       "face_bucket": "1-2",
       "exposure_bucket": "0",
-      "due": 1802706915,
-      "ledger": 6299871
+      "due": 1803463290,
+      "ledger": 6451145
     },
     "spent_today_before": 10000000,
     "spent_today_after": 10010000

@@ -1,17 +1,16 @@
 {
-  "generated_at": "2026-12-24T18:54:41.135Z",
-  "commit": "966d9d5d2a9abcf993c6da058b9380d490ed3d6b",
-  "uncommitted_changes": false,
+  "generated_at": "2026-12-26T10:13:24.910Z",
+  "commit": "c506733aad072b0709773f4069572487a1daeb7a",
+  "uncommitted_changes": true,
   "network": "testnet",
   "contracts": [
     {
       "name": "Register",
       "contract": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
       "wasm": "pledge_registry.wasm",
-      "on_chain": "2fdfb9528b310a5a4ac709147ad1ee7742544ae706d18a799b01fdd294eb2d71",
+      "on_chain": "197681abda3d802db51cd55aa61a39597c2cdb778615ce273b2fc1d45f61041e",
       "built_here": "197681abda3d802db51cd55aa61a39597c2cdb778615ce273b2fc1d45f61041e",
-      "same": false,
-      "proposed": true
+      "same": true
     },
     {
       "name": "Payment passport",
@@ -103,7 +102,7 @@
     },
     {
       "name": "Agent account",
-      "contract": "CDD3XJJG7ZPKEF54KKWO7FJAHPOLJ626MDS5ECRVEVX3CDAOBK6QNRRM",
+      "contract": "CBKMO52YOPUD5QPBRTZADU2BIN3CTNMGXER2U5X3N36DRRIIUVUS33W4",
       "wasm": "agent_account.wasm",
       "on_chain": "2f1a432f1fadf06acb94c9c120e2366058b9055c8297d8b4c46d253d9916353a",
       "built_here": "2f1a432f1fadf06acb94c9c120e2366058b9055c8297d8b4c46d253d9916353a",
@@ -111,13 +110,13 @@
     },
     {
       "name": "Post-quantum account",
-      "contract": "CBOIWBM66WDVLKZGRSCZWHPRQEVFHHT5KUWWZWDFCJXGIWXH5XYJVCKG",
+      "contract": "CANXUNY6GRAVCU5G4IA6I6AUU2XF3ZCIXA4BO2DQPXIGNFLVVIBTQPWV",
       "wasm": "pq_account.wasm",
       "on_chain": "80c0c3d27e55c9ce33ab416736cc2b33fe66c3181a015fe338c4f33f912d5e78",
       "built_here": "80c0c3d27e55c9ce33ab416736cc2b33fe66c3181a015fe338c4f33f912d5e78",
       "same": true
     }
   ],
-  "same": 13,
+  "same": 14,
   "total": 14
 }

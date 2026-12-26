@@ -4,7 +4,7 @@ import { Reveal, SectionHead } from '@/components/reveal';
 import { Run } from '@/components/run';
 import { PageHead } from '@/components/ui';
 import { count } from '@/lib/format';
-import { privateRegister } from '@/lib/results';
+import { hiddenSale, privateRegister } from '@/lib/results';
 import { Walk } from './walk';
 
 export const metadata: Metadata = {
@@ -123,7 +123,14 @@ export default function Page() {
         <SectionHead tag="Recorded" id="recorded" className="max-w-[18ch]">
           The same, run by a script
         </SectionHead>
-        <dl className="mt-9 grid gap-8 md:grid-cols-3">
+        <p className="lead mt-5 max-w-[58ch] text-ink-2">
+          One hidden invoice went through the register that this site uses. It was refused when the seller brought it
+          back with its QR code, and again when a second financier wanted it. Nobody has paid it, so the register still
+          gives the same answer.
+        </p>
+        <Run name="The hidden sale" steps={hiddenSale.steps} open />
+        <h3 className="mt-14">Measured on a register of its own</h3>
+        <dl className="mt-6 grid gap-8 md:grid-cols-3">
           {FIGURES.map(([n, what]) => (
             <div key={what} className="border-t-2 border-ink pt-4">
               <dt className="sr-only">Measured</dt>
@@ -135,10 +142,10 @@ export default function Page() {
           ))}
         </dl>
         <p className="mt-8 max-w-[62ch]">
-          The script also raised the amount shown beside the proof, and the contract refused it. After that the invoice
-          was offered, financed and paid like any other, and a second financier was refused.
+          That run also raised the amount shown beside the proof, and the contract refused it. In the end the buyer paid
+          the invoice like any other.
         </p>
-        <Run name="The recorded run" steps={privateRegister.steps} />
+        <Run name="The measured run" steps={privateRegister.steps} />
         <p className="mt-6">
           <Link className="link" href="/twice">
             See what a second sale costs without a register

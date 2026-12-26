@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-25T18:04:26.849Z",
+ "generated_at": "2026-12-26T10:26:23.981Z",
  "network": "testnet",
  "what": "The answer of the contract in each refused transaction, read from the diagnostic events of a public RPC server. `event` is the event as the server returned it.",
- "not_kept": 6,
+ "not_kept": 4,
  "refusals": [
   {
    "hash": "726f34243d0fe24d8cb1853ea13ca0a1d876b7af1f46d13e3cf323e898711610",
@@ -851,6 +851,94 @@
    "outcome": "AlreadyPledged",
    "from": "two_lenders.json",
    "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "4d5bb3607fb20f173381b1cad8edbc580ef3cfd75f1b68b253b3f3bfeb8510eb",
+   "ledger": 6451065,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "two_lenders.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "6846a197113878c39c9738d6b6f50c08cc8ea96ec5fdc240bed373fd6e7ea730",
+   "ledger": 6451088,
+   "code": 1,
+   "outcome": "AlreadyRegistered",
+   "from": "hidden_sale.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAABAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "67df746ff07190da3728b3d1c1faf9b95e4864580cba262d5cc1eeb33559ff4c",
+   "ledger": 6451092,
+   "code": 2,
+   "outcome": "AlreadyPledged",
+   "from": "hidden_sale.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAACAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "e3ac1068dd3f9a4f505d9e888a54b6b7b982dcbe055571ec139828641c8a675b",
+   "ledger": 6451107,
+   "code": 4,
+   "outcome": "NotOpen",
+   "from": "notes_vault.json",
+   "event": "AAAAAAAAAAAAAAABkEwLOIXE2tV66qBJippELtrCotdt8xxHJh6oU880KowAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAEAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "4af3773523b5c2404b1023a500b522642c6a72e5968e7fe3cafa28baa928067b",
+   "ledger": 6451118,
+   "code": 4,
+   "outcome": "AlreadyIssued",
+   "from": "notes_vault.json",
+   "event": "AAAAAAAAAAAAAAABznaTteQ5fAEfIgsV9dgsP0YWYvDddWQ5BQFOcYEB9icAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAEAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "88e96936cff7bb2f281d9931c934c0021473112426c715737298fb0b68e1630f",
+   "ledger": 6451141,
+   "code": 7,
+   "outcome": "REFUSED on the ledger",
+   "from": "accounts_testnet.json",
+   "event": "AAAAAAAAAAAAAAABVMd3WHPoPsHhjPIB00FDdim1hrkjqnb7bvw4xQilaS0AAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAHAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "79b9cc78b58cc14ee7b558186bd1bdddf663fa16bc14700e2cce1b529e361319",
+   "ledger": 6451143,
+   "code": 4,
+   "outcome": "REFUSED on the ledger",
+   "from": "accounts_testnet.json",
+   "event": "AAAAAAAAAAAAAAABVMd3WHPoPsHhjPIB00FDdim1hrkjqnb7bvw4xQilaS0AAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAEAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "fb451c4b388e59c2a84dcc75547fc02062990f6464e0765192d8b4d667b6b098",
+   "ledger": 6451177,
+   "code": 9,
+   "outcome": "AlreadyCovered",
+   "from": "cover.json",
+   "event": "AAAAAAAAAAAAAAABd9GDHT3M0lRkYJy1NcxlfFLxipk6ajnBYVuyXhAiluQAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAJAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "14358acf31ca335f526febe43e5b002c5dfc424200d9671a24423ea1bcca50c0",
+   "ledger": 6451259,
+   "code": 4,
+   "outcome": "error 4",
+   "from": "local_pay.json",
+   "event": "AAAAAAAAAAAAAAABFdxlXaTSbcTr0Fd8zPek0iJVSGARScH6ZqDZW2MGwlIAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAEAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "dd61e69a1cb79393d1e8ae6be6f85d9ceda92be2bd4bd94b86b82f472c86740a",
+   "ledger": 6451261,
+   "code": 17,
+   "outcome": "error 17",
+   "from": "local_pay.json",
+   "event": "AAAAAAAAAAAAAAABY5f8eCkhN7mvfRTWv5hvQ/FgADreOI0kHMr8JFbYDdwAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAARAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
+  },
+  {
+   "hash": "2d9d87bc508e251b294e834d4678881ed7c9cb362b1879bc28ddf59545c39d4b",
+   "ledger": 6451343,
+   "code": 9,
+   "outcome": "AlreadyCovered",
+   "from": "cover.json",
+   "event": "AAAAAAAAAAAAAAABd9GDHT3M0lRkYJy1NcxlfFLxipk6ajnBYVuyXhAiluQAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAJAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA=="
   }
  ]
 }

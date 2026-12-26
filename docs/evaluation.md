@@ -214,11 +214,11 @@ the `local` command shown.
 | Real Brazilian access keys through the contract’s parser | 124,759 keys, 0 wrong answers | the contract’s parser, on this machine | `pnpm test:keys` |
 | Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.6 s | testnet, version 2 | `node eval/x402_check.ts` |
 | Explorer index against the chain | 506 random operations, 0 differences | a local network | `node eval/indexer_check.ts local 500` |
-| One invoice sold to two copies of a lending app | without the register they paid 7.326 USDC, with it 3.663 USDC; the refused sale moved 0 USDC | testnet, version 2 | `node eval/two_lenders.ts testnet` |
+| One invoice sold to two copies of a lending app | without the register they paid 7.326 USDC, with it 3.663 USDC; the refused sale moved 0 USDC | testnet, version 3 | `node eval/two_lenders.ts testnet` |
 | 20 lenders send money for one invoice within 7 seconds | 5 races: 5 payments accepted, 95 refused; 0 balances were wrong | testnet, version 2 | `node eval/race.ts testnet` |
-| Notes and the vault on testnet | 13 steps, 0 refusals that moved money; one vault share went from 1.0000 to 1.0444 USDC | testnet, version 2 | `node eval/notes_vault_check.ts testnet` |
-| A buyer confirms an invoice with an ML-DSA-44 signature on testnet | 3,122,163 instructions, 0.8% of the limit | testnet, version 1 | `node eval/accounts_check.ts testnet` |
-| An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | testnet, version 1 | `node eval/accounts_check.ts testnet` |
+| Notes and the vault on testnet | 13 steps, 0 refusals that moved money; one vault share went from 1.0126 to 1.0132 USDC | testnet, version 3 | `node eval/notes_vault_check.ts testnet` |
+| A buyer confirms an invoice with an ML-DSA-44 signature on testnet | 3,257,001 instructions, 0.8% of the limit | testnet, version 3 | `node eval/accounts_check.ts testnet` |
+| An agent account with a daily limit pays for a check over x402 | HTTP 200; 3 calls outside its rules refused | testnet, version 3 | `node eval/accounts_check.ts testnet` |
 | Register an invoice by a zero-knowledge proof | 28.6% of the limit, 0.016 XLM; 10.6 s to make the first proof in a browser | testnet, a register of its own | `node eval/private_check.ts testnet` |
 | Euro price that several oracles agree on | 3 sources, 0.08% apart; with a MOCK source at twice the price: no price | testnet | `node eval/price_guard_check.ts testnet` |
 | The tests notice when a contract is wrong | 1,668 of 1,668 small bugs, put in one at a time | this machine | `node eval/mutants.ts` |
