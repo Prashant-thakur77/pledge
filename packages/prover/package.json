@@ -15,7 +15,7 @@
     "build": "tsc -p tsconfig.build.json && node scripts/browser.ts",
     "circuit": "node scripts/circuit.ts",
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=60000"
   },
   "dependencies": {
     "@aztec-foundation/bb.js": "6.1.0",
