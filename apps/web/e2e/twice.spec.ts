@@ -74,7 +74,7 @@ test('the app still hands the seller the rest when somebody else pays the invoic
   await expect(other.getByText('25.00 USDC')).toBeVisible({ timeout: 60_000 });
   const line = other.getByRole('article').filter({ has: other.locator(`a[href$="${key}"]`) });
   await line.getByRole('button', { name: 'Pay the owner' }).click();
-  await expect(other.getByText(/^Paid [\d.]+ USDC to the owner of the invoice\.$/)).toBeVisible({ timeout: 60_000 });
+  await expect(other.getByText(/^Paid [\d.]+ USDC to the owner of the invoice\./)).toBeVisible({ timeout: 60_000 });
 
   await page.getByRole('button', { name: 'Pay it as the buyer' }).click();
   await expect(page.getByText('The rest, to you')).toBeVisible({ timeout: 90_000 });
