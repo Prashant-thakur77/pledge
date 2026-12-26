@@ -126,7 +126,9 @@
     "to": "CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV",
     "proposal": 1,
     "ready_at": "2026-12-26T08:33:14.000Z",
-    "propose_tx": "d9847e53e9a105d3d6f3cb660879f92f21b3fab67c5eff3f021db2f26e48dd00"
+    "propose_tx": "d9847e53e9a105d3d6f3cb660879f92f21b3fab67c5eff3f021db2f26e48dd00",
+    "execute_tx": "55e2b1770841b3f5de9702ba37bc376ad93a88c173954d8981de2ecdce984587",
+    "executed_at": "2026-12-26T08:34:30.000Z"
   },
   "replaced": [
     {

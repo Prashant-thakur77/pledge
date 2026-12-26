@@ -38,5 +38,5 @@ refuses to finance, which is a pause and not a loss. Its rules were fixed when i
 
 Read on testnet on 2026-12-24 08:36 UTC. The sources were 0.08% apart, and the guard answered 1.0678. A second guard had one more source, a MOCK set by hand to twice the price: it gave no price. Reading the guard took 4,192,638 instructions. The guard is [`CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV`](https://stellar.expert/explorer/testnet/contract/CDRACADGYO57U7CMQCIAXMXUUFGWFJGFRYTDTFOETNECL2FTXNO2DWJV).
 
-The register on testnet still reads one oracle for euros, and will read the guard. It is proposed ([d9847e53](https://stellar.expert/explorer/testnet/tx/d9847e53e9a105d3d6f3cb660879f92f21b3fab67c5eff3f021db2f26e48dd00)), waits two days in public like every change, and can run from 2026-12-26 08:33 UTC.
+The register on testnet reads the guard for euros ([55e2b177](https://stellar.expert/explorer/testnet/tx/55e2b1770841b3f5de9702ba37bc376ad93a88c173954d8981de2ecdce984587)), after two days in public.
 <!-- /numbers -->
