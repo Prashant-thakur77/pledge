@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { AmountHint, FieldRow, Mock, Notice, TaskButton, TaskError, useTask } from '@/components/ui';
 import { amount, atMost, cost, day, moment, parseAmount, short } from '@/lib/format';
-import { pause } from '@/lib/play';
+import { pause } from '@/lib/recover';
 import { askForOffer } from '@/lib/post';
 import type { Row } from '@/lib/records';
 import { type Session, explain, refusedBy } from '@/lib/session';

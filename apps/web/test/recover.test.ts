@@ -1,7 +1,8 @@
 import { CallError } from '@pledge/wallet';
 import { xdr } from '@stellar/stellar-sdk';
-import { afterEach, expect, it, vi } from 'vitest';
-import { earlier, onceMore, paymentBy } from '../src/lib/play';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { InvoiceRecord } from '../src/lib/contract';
+import { earlier, lookFirst, onceMore, paymentBy, seenThrough } from '../src/lib/recover';
 import type { Session } from '../src/lib/session';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -66,4 +67,64 @@ it("tells a payer's own payment from one that somebody else made meanwhile", asy
   await vi.runAllTimersAsync();
   await unknown;
   vi.useRealTimers();
+});
+
+describe('a step after which the invoice leaves its list', () => {
+  const KEY = '07'.repeat(32);
+  const step = { shown: (r: InvoiceRecord) => r.owner === 'NEW', event: 'transferred' };
+  const lost = () => Promise.reject(new TypeError('Failed to fetch'));
+  let owner = 'ME';
+  const record = vi.fn(async () => ({ result: { owner } }));
+  const s = {
+    registry: { record },
+    net: { server: { getTransaction: async () => ({ status: 'SUCCESS', returnValue: xdr.ScVal.scvVoid() }) } },
+  } as unknown as Session;
+  beforeEach(() => {
+    owner = 'ME';
+    record.mockClear();
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', async () => Response.json({ events: [{ type: 'transferred', tx: 'ab' }] }));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('is done once the register shows it, although no answer came', async () => {
+    // The transaction reaches the ledger while the page looks for it.
+    setTimeout(() => (owner = 'NEW'), 5_000);
+    const done = expect(seenThrough(s, KEY, step, lost)).resolves.toEqual({ hash: 'ab', value: null });
+    await vi.runAllTimersAsync();
+    await done;
+    expect(record.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('is done when a second press is refused because the first one went through', async () => {
+    const refused = () => Promise.reject(new CallError('Only the invoice owner can do this.', 10));
+    owner = 'NEW';
+    expect(await seenThrough(s, KEY, step, refused)).toEqual({ hash: 'ab', value: null });
+    // Somebody else owns it for another reason: the refusal stands, and nobody waits for it.
+    owner = 'OTHER';
+    record.mockClear();
+    await expect(seenThrough(s, KEY, step, refused)).rejects.toThrow('Only the invoice owner');
+    expect(record).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not done when it never left, or when the visitor said no', async () => {
+    const never = expect(seenThrough(s, KEY, step, lost)).rejects.toThrow('Failed to fetch');
+    await vi.runAllTimersAsync();
+    await never;
+    record.mockClear();
+    const no = () => Promise.reject(new Error('The user rejected the request'));
+    await expect(seenThrough(s, KEY, step, no)).rejects.toThrow('rejected');
+    expect(record).not.toHaveBeenCalled();
+  });
+});
+
+it('asks a visitor to look first when money may have gone without an answer', async () => {
+  await expect(lookFirst(Promise.reject(new TypeError('Failed to fetch')))).rejects.toThrow('Look at your balance');
+  await expect(
+    lookFirst(Promise.reject(new CallError('The network has not confirmed this call yet. It may still go through.'))),
+  ).rejects.toThrow('Look at your balance');
+  await expect(
+    lookFirst(Promise.reject(new CallError('Enter an amount above zero.', undefined, true))),
+  ).rejects.toThrow('Enter an amount');
+  expect(await lookFirst(Promise.resolve(7))).toBe(7);
 });

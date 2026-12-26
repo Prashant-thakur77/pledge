@@ -1,20 +1,10 @@
 'use client';
-// What the guided pages share: throwaway accounts for each part, a made-up invoice, and patience with a network server that is a ledger behind.
-import { type ErrorCode, Jurisdiction, fromHex, identifierHash, toHex } from '@pledge/sdk';
-import {
-  CallError,
-  type Sent,
-  type Submit,
-  type Wallet,
-  postTo,
-  refuseOnLedger,
-  send,
-  type simulate,
-} from '@pledge/wallet';
-import { scValToNative, type xdr } from '@stellar/stellar-sdk';
-import type { Receipt } from './contract';
+// What the guided pages share: throwaway accounts for each part, a made-up invoice, and refusals sent on purpose.
+import { type ErrorCode, Jurisdiction, fromHex, identifierHash } from '@pledge/sdk';
+import { type Sent, type Submit, type Wallet, postTo, refuseOnLedger, send, type simulate } from '@pledge/wallet';
+import type { xdr } from '@stellar/stellar-sdk';
 import { post } from './post';
-import { type TimelineEvent, get } from './records';
+import { patiently } from './recover';
 import {
   type Desk,
   type Session,
@@ -27,22 +17,8 @@ import {
   relay,
 } from './session';
 
-export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
 /** The most a buyer can owe on an invoice made on these pages, with room for the exchange rate. */
 const ENOUGH = 14_0000000n;
-
-/** Does the work again while the answer is one of `late`: refusals that only mean that one server has not seen the last step yet. */
-export async function patiently<T>(late: ErrorCode[], work: () => Promise<T>): Promise<T> {
-  for (let tries = 0; ; tries++) {
-    try {
-      return await work();
-    } catch (e) {
-      if (tries === 5 || !(e instanceof CallError && late.includes(e.code as ErrorCode))) throw e;
-      await pause(1200);
-    }
-  }
-}
 
 /** A throwaway account for one part, with test money if it needs some. A desk's own passkey or wallet is left alone. */
 export async function player(s: Session, desk: Desk, needsMoney: boolean): Promise<Wallet> {
@@ -77,64 +53,6 @@ export const callRegister = <T>(
   submit: Submit = relay,
 ): Promise<Sent<T>> => patiently(late, () => send<T>(s.net, wallet, registryCall(s, fn, args), submit));
 
-/** Sends a call that an earlier try may have got through without an answer. The `refusal` it then meets is no failure if `through` finds its work on the ledger. */
-export async function onceMore<T, D extends { value: T }>(
-  refusal: number,
-  through: () => Promise<D | undefined>,
-  work: () => Promise<Sent<T>>,
-): Promise<D | Sent<T>> {
-  try {
-    return await work();
-  } catch (e) {
-    const done = e instanceof CallError && e.code === refusal ? await through() : undefined;
-    if (!done) throw e;
-    return done;
-  }
-}
-
-/** The call behind the last `event` in an invoice's history, with what the contract gave back. */
-export async function earlier<T>(s: Session, key: Uint8Array, event: string): Promise<Sent<T> | undefined> {
-  for (let tries = 0; tries < 8; tries++) {
-    // The history can be a few seconds behind the ledger.
-    if (tries) await pause(1000);
-    try {
-      const { events = [] } = await get<{ events?: TimelineEvent[] }>(`/api/records/${toHex(key)}`);
-      const hash = events.filter((e) => e.type === event).at(-1)?.tx;
-      const done = hash && (await s.net.server.getTransaction(hash));
-      if (done && done.status === 'SUCCESS' && done.returnValue)
-        return { hash, value: scValToNative(done.returnValue) as T };
-    } catch {
-      /* No answer yet. */
-    }
-  }
-  return undefined;
-}
-
-/**
- * The payment that `payer` made on an invoice after `before` had been paid, or `undefined` if others paid all of it, up
- * to the `total` that the ledger shows now. Throws if the history does not reach that far yet: nobody can tell then.
- */
-export async function paymentBy(
-  key: string,
-  payer: string,
-  before: bigint,
-  total: bigint,
-): Promise<Sent<bigint> | undefined> {
-  for (let tries = 0; tries < 8; tries++) {
-    if (tries) await pause(1000);
-    const { events = [] } = await get<{ events?: TimelineEvent[] }>(`/api/records/${key}`).catch(() => ({
-      events: [],
-    }));
-    const since = events.filter((e) => e.type === 'paid' && BigInt(String(e.data.total_paid)) > before);
-    const own = since.findLast((e) => e.data.payer === payer);
-    if (own) return { hash: own.tx, value: BigInt(String(own.data.amount)) };
-    if (since.some((e) => BigInt(String(e.data.total_paid)) >= total)) return undefined;
-  }
-  throw new Error(
-    'Someone paid on this invoice just now, and the service has not said who yet. Press again in a minute.',
-  );
-}
-
 /**
  * A refusal the visitor met. The page then sends the refused call anyway, so that it fails on the ledger: `hash` once
  * it did, `sent` if nobody could tell whether it did, `over` if the call was never sent.
@@ -158,12 +76,6 @@ export const refuseInPublic = async (
   if (!done) return { over: true };
   return done.refused ? { hash: done.hash } : { sent: done.hash };
 };
-
-/** The sale of this invoice to `owner`, if an earlier try got through without an answer. */
-export async function saleTo(s: Session, key: Uint8Array, owner: string): Promise<Sent<Receipt> | undefined> {
-  const sale = await earlier<Receipt>(s, key, 'pledged');
-  return sale?.value.owner === owner ? sale : undefined;
-}
 
 /** An Indian invoice signed with the TEST key, and a second one from the same seller. */
 export function testInvoice(total: number): Promise<{ document: string; twin: string; identifier: string }> {

@@ -11,17 +11,14 @@ import {
   type Refusal,
   type Rehearsal,
   callRegister,
-  earlier,
   inTwoMonths,
   linkSeller,
-  onceMore,
-  pause,
   player,
   refuseInPublic,
-  saleTo,
   testInvoice,
 } from '@/lib/play';
 import { quoteOf } from '@/lib/quote';
+import { earlier, onceMore, pause, saleTo } from '@/lib/recover';
 import { type Session, act, balanceOf, createTestKey, ready, registryCall } from '@/lib/session';
 
 export type Part = 'register' | 'finance' | 'again' | 'pay';

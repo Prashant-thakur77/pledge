@@ -272,8 +272,11 @@ async function prepareClassic(s: Session, { address, signTx }: Wallet) {
     .addOperation(Operation.changeTrust({ asset }))
     .setTimeout(120)
     .build();
+  const no = 'The test network did not let the account hold USDC. Try again in a minute.';
   const sent = await net.server.sendTransaction(TransactionBuilder.fromXDR(await signTx!(tx.toXDR()), net.passphrase));
-  await succeeded(s, sent.hash, 'The test network did not let the account hold USDC. Try again in a minute.');
+  // One that was turned away never reaches the ledger, so waiting for it is no use.
+  if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new Error(no);
+  await succeeded(s, sent.hash, no);
 }
 
 /** The test account that this browser keeps for a desk. Another tab may have opened it after this one had looked. */
@@ -367,19 +370,6 @@ export async function act<T>(
 
 /** True if a contract said no, and not if nobody answered. */
 export const refusedBy = (e: unknown): boolean => (e instanceof CallError ? e.refused : registryError(e) !== undefined);
-
-/** For money that could be sent twice. If no answer came, the reader should look before sending it again. */
-export async function onceOnly<T>(work: Promise<T>): Promise<T> {
-  try {
-    return await work;
-  } catch (e) {
-    if (e instanceof CallError || !/^(No answer|The service is not)/.test(plain(e))) throw e;
-    throw new Error(
-      'We got no reply, and the money may have gone all the same. Look at your balance before you press again.',
-      { cause: e },
-    );
-  }
-}
 
 /** Turns anything that was thrown into one sentence for the reader. */
 export function explain(e: unknown): string {

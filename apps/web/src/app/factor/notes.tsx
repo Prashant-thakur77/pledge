@@ -10,8 +10,8 @@ import { kept } from '@/lib/keep';
 import { noteAddress } from '@/lib/note-address';
 import { fromContract } from '@/lib/recent';
 import { type Row, useApi } from '@/lib/records';
-import { pause } from '@/lib/play';
-import { type Session, explain, isAddress, onceOnly } from '@/lib/session';
+import { lookFirst, pause } from '@/lib/recover';
+import { type Session, explain, isAddress } from '@/lib/session';
 import { address, call, explainNote, i128, read } from '@/lib/market';
 
 interface Held {
@@ -206,7 +206,9 @@ function NoteActions({
           className="btn btn-line"
           disabled={!units || !isAddress(to.trim())}
           onRun={async () => {
-            await onceOnly(call(s, wallet, held.note, 'transfer', [me, address(to.trim()), i128(units!)], explainNote));
+            await lookFirst(
+              call(s, wallet, held.note, 'transfer', [me, address(to.trim()), i128(units!)], explainNote),
+            );
             // An empty number means all of them, so the address goes too.
             setTo('');
             setText('');

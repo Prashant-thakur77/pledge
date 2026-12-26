@@ -8,6 +8,7 @@ import { amount, atMost } from '@/lib/format';
 import { bytes32, call, explainVault } from '@/lib/market';
 import { quoteOf, useQuote } from '@/lib/quote';
 import type { Row } from '@/lib/records';
+import { seenThrough } from '@/lib/recover';
 import { type Session, act, isAddress } from '@/lib/session';
 
 /** How long an offer stays open. */
@@ -82,7 +83,9 @@ export function Offer({
     await done();
   };
   const finance = async () => {
-    const { value } = await call<bigint>(s, wallet, vault!, 'finance', [bytes32(row.key)], explainVault);
+    const { value } = await seenThrough(s, row.key, { shown: (r) => r.owner === vault, event: 'pledged' }, () =>
+      call<bigint>(s, wallet, vault!, 'finance', [bytes32(row.key)], explainVault),
+    );
     financed(amount(value));
     await done();
   };

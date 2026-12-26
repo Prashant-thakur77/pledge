@@ -2,7 +2,7 @@
 import { fromHex } from '@pledge/sdk';
 import { CallError, type Submit, type Wallet } from '@pledge/wallet';
 import { amount } from './format';
-import { pause, paymentBy } from './play';
+import { pause, paymentBy } from './recover';
 import { type Session, act, refusedBy, relay } from './session';
 
 export interface Paid {

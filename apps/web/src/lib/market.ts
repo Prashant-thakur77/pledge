@@ -2,7 +2,8 @@
 import { Address, nativeToScVal, scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { fromHex, meaningOf } from '@pledge/sdk';
 import { type Meaning, type Sent, type Wallet, hostCall, send, simulate } from '@pledge/wallet';
-import { type Session, onceOnly, relay } from './session';
+import { lookFirst } from './recover';
+import { type Session, relay } from './session';
 
 export const address = (a: string) => Address.fromString(a).toScVal();
 export const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
@@ -130,8 +131,9 @@ const nearly = (n: bigint) => n - n / 100n;
 export async function putIn(s: Session, wallet: Wallet, pool: string, assets: bigint, known: Meaning): Promise<bigint> {
   const me = address(wallet.address);
   const shares = await read<bigint>(s, pool, 'preview_deposit', [i128(assets)], known);
-  return (await onceOnly(call<bigint>(s, wallet, pool, 'deposit', [me, i128(assets), me, i128(nearly(shares))], known)))
-    .value;
+  return (
+    await lookFirst(call<bigint>(s, wallet, pool, 'deposit', [me, i128(assets), me, i128(nearly(shares))], known))
+  ).value;
 }
 
 /** Gives `shares` back to their pool, and returns what it paid. */

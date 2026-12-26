@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Status } from '@pledge/sdk';
 import { askAgain } from '@pledge/wallet';
 import { plain } from './plain';
@@ -107,26 +107,67 @@ export const isRegistered = (key: string): Promise<boolean> =>
     },
   );
 
+/** After this many milliseconds a question without an answer no longer holds up the next one. */
+const HUNG = 15_000;
+
+/** Asks the same question again and again. Only the answer to the last one counts: one that a later question has overtaken is old. */
+export function asker<T>(ask: () => Promise<T>, tell: (answer: { data: T } | { error: unknown }) => void) {
+  let last = 0;
+  /** When the question was asked that is still open. */
+  let open: number | undefined;
+  let over = false;
+  /** Asks at once, for whoever has just changed something. */
+  const now = async (): Promise<void> => {
+    if (over) return;
+    const mine = ++last;
+    open = Date.now();
+    const answer = await ask().then(
+      (data) => ({ data }),
+      (error: unknown) => ({ error }),
+    );
+    if (over || mine !== last) return;
+    open = undefined;
+    tell(answer);
+  };
+  return {
+    now,
+    /** Asks unless a question is still open, so that they do not pile up at a slow service. */
+    again: () => {
+      if (open === undefined || Date.now() - open > HUNG) void now();
+    },
+    /** Whatever is still on its way comes too late. */
+    stop: () => {
+      over = true;
+    },
+  };
+}
+
 /** Loads from the API and again every `seconds`, or when asked to. */
 export function useApi<T>(path: string | undefined, seconds = 10) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<string>();
-  const load = useCallback(async () => {
-    if (!path) return;
-    try {
-      setData(await get<T>(path));
-      setError(undefined);
-    } catch (e) {
-      setError(plain(e));
-    }
-  }, [path]);
+  const asking = useRef<ReturnType<typeof asker>>(undefined);
   useEffect(() => {
     setData(undefined);
-    void load();
+    setError(undefined);
+    if (!path) return;
+    const { now, again, stop } = asker(
+      () => get<T>(path),
+      (answer) => {
+        if ('data' in answer) setData(answer.data);
+        setError('error' in answer ? plain(answer.error) : undefined);
+      },
+    );
+    asking.current = { now, again, stop };
+    void now();
     const timer = setInterval(() => {
-      if (!document.hidden) void load();
+      if (!document.hidden) again();
     }, seconds * 1000);
-    return () => clearInterval(timer);
-  }, [load, seconds]);
-  return { data, error, reload: load };
+    return () => {
+      clearInterval(timer);
+      stop();
+    };
+  }, [path, seconds]);
+  const reload = useCallback(async () => asking.current?.now(), []);
+  return { data, error, reload };
 }

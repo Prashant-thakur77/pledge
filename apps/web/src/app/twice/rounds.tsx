@@ -7,7 +7,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useFollow, useTop } from '@/components/steps';
 import { Failed, Id, Mock, Notice, RecordLink, Spinner, TaskButton, Verdict, useTask } from '@/components/ui';
 import { amount, thousandths } from '@/lib/format';
-import { pause } from '@/lib/play';
+import { pause } from '@/lib/recover';
 import { type Session, useSession } from '@/lib/session';
 import { AppBox } from './app-box';
 import { Purse } from './purse';

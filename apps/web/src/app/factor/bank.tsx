@@ -5,7 +5,7 @@ import type { Wallet } from '@pledge/wallet';
 import { Id, Mock, TaskButton, TaskError, type useTask } from '@/components/ui';
 import type { Receipt } from '@/lib/contract';
 import { atMost } from '@/lib/format';
-import { onceMore, saleTo } from '@/lib/play';
+import { onceMore, saleTo } from '@/lib/recover';
 import { askForOffer } from '@/lib/post';
 import type { Row } from '@/lib/records';
 import { type Session, act } from '@/lib/session';

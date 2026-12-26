@@ -203,3 +203,54 @@ test('a customer confirms and disputes a debt, and both answers get lost', async
   );
   await expect(owed.getByRole('button')).toHaveCount(0);
 });
+
+test('an invoice that leaves its list: the page finds out by itself what became of the step', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.goto('/buyer');
+  const heir = await testKey(page);
+  await page.goto('/factor');
+  await testKey(page);
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+  page.on('dialog', (d) => d.accept());
+  const queue = page.locator('section[aria-labelledby=queue]');
+  const held = page.locator('section[aria-labelledby=held]').getByRole('article').first();
+  const none = page.getByText('You hold no invoice at the moment.');
+  /** Takes an invoice, does one step with it whose answer gets lost, and presses nothing after that. */
+  const step = async (name: string, fn: string, after: RegExp, left: Locator) => {
+    const take = queue.getByRole('button', { name: 'Take it and pay' }).first();
+    const ask = queue.getByRole('button', { name: 'Ask the demo seller for one' });
+    await expect(take.or(ask).first()).toBeVisible();
+    if (await ask.isVisible()) await ask.click();
+    await take.click();
+    await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeVisible();
+    await held.getByText('Sell, split or close this position').click();
+    if (fn === 'transfer_pledge') await held.getByLabel('New owner’s account').fill(heir);
+    await loseAnswer(page, fn);
+    await held.getByRole('button', { name }).click();
+    await expect(page.getByText(after)).toBeVisible({ timeout: 90_000 });
+    await expect(left).toBeVisible();
+    await expect(held.getByText('Sell, split or close this position')).toHaveCount(0);
+    await page.unroute('**/api/relay');
+    await page.reload();
+    await expect(left).toBeVisible();
+  };
+  await step('Transfer it', 'transfer_pledge', /^Handed over to /, none);
+  await step('Split it into notes', 'issue', /^Split into notes, one for each USDC still owed\./, none);
+  await step(
+    'Close as settled elsewhere',
+    'release',
+    /^Closed\. Nobody can finance or pay this invoice/,
+    held.getByText('Closed by financier'),
+  );
+
+  await page.goto('/seller');
+  await testKey(page);
+  await button(page, 'Make a test invoice').click();
+  await button(page, 'Register invoice').click();
+  const line = page.getByRole('article').first();
+  await line.getByRole('button', { name: 'Offer it to the vault' }).click();
+  await expect(line.getByText('On offer to the vault only.')).toBeVisible();
+  await loseAnswer(page, 'finance');
+  await line.getByRole('button', { name: 'Have the vault finance it' }).click();
+  await expect(page.getByText(/^The vault paid you [\d.,]+ USDC for invoice/)).toBeVisible({ timeout: 90_000 });
+});

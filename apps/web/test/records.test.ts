@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { inOrder, isLate, type Row, type TimelineEvent } from '../src/lib/records';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { asker, inOrder, isLate, type Row, type TimelineEvent } from '../src/lib/records';
 import { newer } from '../src/lib/recent';
 
 const event = (id: string, type: string, tx: string): TimelineEvent => ({
@@ -62,5 +62,62 @@ describe('newer', () => {
     expect(newer(read, listed)).toEqual({ ...read, external: 1 });
     // Said of the financier before.
     expect(newer(read, { ...listed, owner: 'GB' }).external).toBeNull();
+  });
+});
+
+describe('a list that is asked for again and again', () => {
+  afterEach(() => vi.useRealTimers());
+  /** A service that answers when it is told to. */
+  const slow = () => {
+    const open: ((answer: string | Error) => void)[] = [];
+    const told: string[] = [];
+    const list = asker(
+      () =>
+        new Promise<string>((yes, no) => {
+          open.push((a) => (a instanceof Error ? no(a) : yes(a)));
+        }),
+      (a) => told.push('data' in a ? a.data : `error: ${(a.error as Error).message}`),
+    );
+    const answer = async (question: number, text: string | Error) => {
+      open[question]!(text);
+      await new Promise(process.nextTick);
+    };
+    return { list, open, told, answer };
+  };
+
+  it('never puts back what a later question has already changed', async () => {
+    const { list, told, answer } = slow();
+    void list.now();
+    // The visitor hands the invoice over, and the page asks again.
+    void list.now();
+    await answer(1, 'without it');
+    await answer(0, 'with it');
+    expect(told).toEqual(['without it']);
+  });
+
+  it('asks one question at a time, and goes on after an error or a question that hangs', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { list, open, told, answer } = slow();
+    list.again();
+    list.again();
+    expect(open).toHaveLength(1);
+    await answer(0, new Error('offline'));
+    list.again();
+    expect(open).toHaveLength(2);
+    vi.setSystemTime(Date.now() + 16_000);
+    list.again();
+    expect(open).toHaveLength(3);
+    await answer(2, 'here');
+    expect(told).toEqual(['error: offline', 'here']);
+  });
+
+  it('says nothing more once the page has gone on', async () => {
+    const { list, open, told, answer } = slow();
+    void list.now();
+    list.stop();
+    await answer(0, 'too late');
+    void list.now();
+    expect(told).toEqual([]);
+    expect(open).toHaveLength(1);
   });
 });

@@ -8,16 +8,13 @@ import {
   type Refusal,
   type Rehearsal,
   callRegister,
-  earlier,
   inTwoMonths,
   linkSeller,
-  onceMore,
-  patiently,
-  pause,
   player,
   refuseInPublic,
   testInvoice,
 } from '@/lib/play';
+import { earlier, onceMore, patiently, pause } from '@/lib/recover';
 import { type Session, balanceOf } from '@/lib/session';
 
 export type Round = 'alone' | 'shared';

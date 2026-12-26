@@ -2,7 +2,7 @@
 import { type Evidence, concat, fromHex, hiddenBuyerRef, namesBuyer, parseIndiaQr, toHex, utf8 } from '@pledge/sdk';
 import { StrKey } from '@stellar/stellar-sdk';
 import { kept } from './keep';
-import { pause } from './play';
+import { pause } from './recover';
 import type { Session } from './session';
 
 type Prove = (

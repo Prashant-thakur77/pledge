@@ -15,8 +15,9 @@ import { Address } from '@stellar/stellar-sdk';
 import { useRef, useState } from 'react';
 import { useSteps } from '@/components/steps';
 import { moment, money, short } from '@/lib/format';
-import { callRegister, earlier, inTwoMonths, linkSeller, onceMore, player, testInvoice } from '@/lib/play';
+import { callRegister, inTwoMonths, linkSeller, player, testInvoice } from '@/lib/play';
 import { holds, keepBuyer, provePrivately, readBack } from '@/lib/private';
+import { earlier, onceMore } from '@/lib/recover';
 import { type Session, ready } from '@/lib/session';
 
 export type Part = 'paper' | 'prove' | 'look' | 'open';

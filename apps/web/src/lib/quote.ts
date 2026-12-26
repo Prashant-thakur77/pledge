@@ -2,7 +2,7 @@
 import { meaningOf } from '@pledge/sdk';
 import { useEffect, useState } from 'react';
 import { address, bytes32, read } from './market';
-import { patiently } from './play';
+import { patiently } from './recover';
 import { type Session, explain } from './session';
 
 /** The largest advance the register allows on an invoice now, in USDC. A server that has not seen the invoice yet is asked again. */

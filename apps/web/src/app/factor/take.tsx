@@ -9,7 +9,7 @@ import { amount, atMost, day, money, parseAmount, tidy } from '@/lib/format';
 import type { Terms } from '@/lib/offers';
 import { useQuote } from '@/lib/quote';
 import { type Row, type Similar, get, isHeld, isLate } from '@/lib/records';
-import { onceMore, saleTo } from '@/lib/play';
+import { onceMore, saleTo } from '@/lib/recover';
 import { type Stay, useStaying } from '@/lib/stay';
 import { type Session, act } from '@/lib/session';
 import type { Receipt } from '@/lib/contract';

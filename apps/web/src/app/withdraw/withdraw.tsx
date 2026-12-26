@@ -14,7 +14,9 @@ import {
 } from '@/lib/anchor';
 import { amount, atMost, moment, parseAmount } from '@/lib/format';
 import { kept } from '@/lib/keep';
-import { type Session, onceOnly, refusedBy, relay } from '@/lib/session';
+import { asker } from '@/lib/records';
+import { lookFirst } from '@/lib/recover';
+import { type Session, refusedBy, relay } from '@/lib/session';
 
 const STEPS = ['Sign in to the anchor', 'Fill in its form', 'Send the USDC', 'Paid out'];
 
@@ -82,24 +84,18 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc?:
   const { token, id, paid } = open ?? {};
   useEffect(() => {
     if (!token || !id || over) return;
-    let here = true;
-    const ask = () =>
-      void withdrawal(token, id).then(
-        (t) => {
-          if (here) {
-            setState(t);
-            setSilent(false);
-          }
-        },
-        () => {
-          if (here) setSilent(true);
-        },
-      );
-    ask();
-    const timer = setInterval(ask, 3000);
+    const { now, again, stop } = asker(
+      () => withdrawal(token, id),
+      (answer) => {
+        if ('data' in answer) setState(answer.data);
+        setSilent('error' in answer);
+      },
+    );
+    void now();
+    const timer = setInterval(again, 3000);
     return () => {
-      here = false;
       clearInterval(timer);
+      stop();
     };
   }, [token, id, over]);
 
@@ -137,7 +133,7 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc?:
       return answer;
     };
     try {
-      const { hash } = await onceOnly(payAnchor(s.net, s.config.tokens.USDC, wallet, state, submit));
+      const { hash } = await lookFirst(payAnchor(s.net, s.config.tokens.USDC, wallet, state, submit));
       keep({ ...sent, paid: hash });
     } catch (e) {
       // This one did not go. An earlier one, whose answer was lost, still may have.

@@ -1,12 +1,14 @@
 'use client';
-import { fromHex } from '@pledge/sdk';
+import { Status, fromHex } from '@pledge/sdk';
 import type { Wallet } from '@pledge/wallet';
 import { useState } from 'react';
 import { AddressHint, TaskButton, TaskError, useTask } from '@/components/ui';
 import { short } from '@/lib/format';
-import type { Row } from '@/lib/records';
-import { type Session, act, byBank, canHold, isAddress } from '@/lib/session';
 import { address, bytes32, call, explainNotes } from '@/lib/market';
+import { noteAddress } from '@/lib/note-address';
+import type { Row } from '@/lib/records';
+import { seenThrough } from '@/lib/recover';
+import { type Session, act, byBank, canHold, isAddress } from '@/lib/session';
 import { CoverActions, type Covered } from './cover';
 
 type Handed = (text: string, hash: string, /** True if it was split into notes. */ notes?: boolean) => void;
@@ -88,11 +90,17 @@ function Holding({
             const owner = to.trim();
             if (row.token && !(await canHold(s, row.token, owner)))
               throw new Error('That account cannot receive USDC, so the buyer could never pay it. Nothing was sent.');
-            const { hash } = await act(s, wallet, 'transfer_pledge', {
-              owner: wallet.address,
-              key: fromHex(row.key),
-              new_owner: owner,
-            });
+            const { hash } = await seenThrough(
+              s,
+              row.key,
+              { shown: (r) => r.owner === owner, event: 'transferred' },
+              () =>
+                act(s, wallet, 'transfer_pledge', {
+                  owner: wallet.address,
+                  key: fromHex(row.key),
+                  new_owner: owner,
+                }),
+            );
             done(`Handed over to ${short(owner)}. The buyer’s payment now goes there.`, hash);
           }}
         >
@@ -105,13 +113,13 @@ function Holding({
             busyText="Making the notes…"
             className="btn btn-line"
             onRun={async () => {
-              const { hash } = await call(
+              const factory = s.config.notes!;
+              const notes = noteAddress(factory, row.key, s.net.passphrase);
+              const { hash } = await seenThrough(
                 s,
-                wallet,
-                s.config.notes!,
-                'issue',
-                [address(wallet.address), bytes32(row.key)],
-                explainNotes,
+                row.key,
+                { shown: (r) => r.owner === notes, event: 'transferred' },
+                () => call(s, wallet, factory, 'issue', [address(wallet.address), bytes32(row.key)], explainNotes),
               );
               done(
                 'Split into notes, one for each USDC still owed. They are in the list “Your notes” below.',
@@ -130,7 +138,12 @@ function Holding({
           className="btn btn-line"
           onRun={async () => {
             if (!confirm('Close this position? The invoice can never be financed or paid here again.')) return;
-            const { hash } = await act(s, wallet, 'release', { owner: wallet.address, key: fromHex(row.key) });
+            const { hash } = await seenThrough(
+              s,
+              row.key,
+              { shown: (r) => r.status === Status.Released, event: 'closed' },
+              () => act(s, wallet, 'release', { owner: wallet.address, key: fromHex(row.key) }),
+            );
             done('Closed. Nobody can finance or pay this invoice here again.', hash);
           }}
         >
