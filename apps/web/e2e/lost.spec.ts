@@ -175,15 +175,31 @@ test('a customer confirms and disputes a debt, and both answers get lost', async
 
   await page.goto('/buyer');
   page.on('dialog', (d) => d.accept());
-  const twice = async (name: string, fn: string, lines: Locator, after: RegExp) => {
+  /** `known` waits until the list has heard of the step that got no answer. The button must still be there then. */
+  const twice = async (name: string, fn: string, lines: Locator, known: () => Promise<unknown>, after: RegExp) => {
     await loseAnswer(page, fn);
     await lines.getByRole('button', { name }).click();
     await expect(lines.getByRole('alert')).toContainText('No answer came back', { timeout: 180_000 });
     await page.unroute('**/api/relay');
+    await known();
     await lines.getByRole('button', { name }).click();
     await expect(page.getByText(after)).toBeVisible({ timeout: 60_000 });
   };
   const line = (part: string) => page.locator(`section[aria-labelledby=${part}]`).getByRole('article');
-  await twice('I owe this', 'ack', line('requests'), /^Confirmed\. The seller can now offer this invoice/);
-  await twice('Dispute', 'dispute', line('owed'), /^Disputed\. Nobody can finance or collect this invoice/);
+  const owed = line('owed');
+  await twice(
+    'I owe this',
+    'ack',
+    line('requests'),
+    () => expect(owed).toHaveCount(1, { timeout: 90_000 }),
+    /^Confirmed\. The seller can now offer this invoice/,
+  );
+  await twice(
+    'Dispute',
+    'dispute',
+    owed,
+    () => expect(owed.getByText('Disputed', { exact: true })).toBeVisible({ timeout: 90_000 }),
+    /^Disputed\. Nobody can finance or collect this invoice/,
+  );
+  await expect(owed.getByRole('button')).toHaveCount(0);
 });

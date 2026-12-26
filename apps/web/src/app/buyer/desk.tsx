@@ -1,7 +1,7 @@
 'use client';
 import { Status, accountRef, ackKey, fromHex, toHex } from '@pledge/sdk';
 import type { Wallet } from '@pledge/wallet';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
 import { OwnRecord } from '@/components/standing';
@@ -151,7 +151,15 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
   const payable = test?.filter((r) => !(last?.closed && r.key === last.key));
   /** Confirmed in this tab. The service leaves them out as soon as its index has them. */
   const [confirmed, setConfirmed] = useState<string[]>([]);
-  const waiting = requests.data?.requests.filter((r) => !confirmed.includes(r.id));
+  /** Being confirmed, or confirmed without an answer. Their lines stay until the buyer knows, although the service no longer lists them. */
+  const [unsure, setUnsure] = useState<Request[]>([]);
+  const hold = useCallback((request: Request, on: boolean) => {
+    setUnsure((before) => [...before.filter((r) => r.id !== request.id), ...(on ? [request] : [])]);
+  }, []);
+  const asked = requests.data?.requests;
+  const waiting =
+    asked &&
+    [...asked, ...unsure.filter((u) => !asked.some((r) => r.id === u.id))].filter((r) => !confirmed.includes(r.id));
   return (
     <>
       {last && (
@@ -180,6 +188,7 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
               s={s}
               wallet={wallet}
               request={r}
+              hold={hold}
               done={(hash) => {
                 setConfirmed((before) => [...before, r.id]);
                 reload({ text: 'Confirmed. The seller can now offer this invoice to financiers.', hash });
@@ -223,15 +232,20 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
 function Confirm({
   s,
   wallet,
-  request: { claim, seller },
+  request,
+  hold,
   done,
 }: {
   s: Session;
   wallet: Wallet;
   request: Request;
+  hold: (request: Request, on: boolean) => void;
   done: (hash: string) => void;
 }) {
+  const { claim, seller } = request;
   const task = useTask();
+  const unsure = !!(task.busy || task.error);
+  useEffect(() => hold(request, unsure), [hold, request, unsure]);
   return (
     <article className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
       <h3 className="figure text-xl">{money(claim.face, claim.currency)}</h3>
@@ -309,9 +323,11 @@ function Settle({
   }, [left]);
   /** The amount just paid must not stand there for a second press. Until the line shows less than was left `before`, the box is empty. */
   const clear = (before: bigint) => setText(latest.current < before ? written(latest.current) : '');
-  useStaying(stay, row.key, !!(task.busy || task.error));
-  // After an error the button stays: the next press finds out whether the last payment went through.
-  const open = isHeld(row) || (row.status === Status.Paid && !!(task.busy || task.error));
+  // After an error the buttons stay: the next press finds out whether the last payment or dispute went through.
+  const unsure = !!(task.busy || task.error);
+  useStaying(stay, row.key, unsure);
+  const open = isHeld(row) || (row.status === Status.Paid && unsure);
+  const disputable = open || row.status === Status.Registered || (row.status === Status.Disputed && unsure);
   const units = parseAmount(text, 7);
   const [payments] = useState(() => new Payments(s, wallet, row.key));
   const pay = async () => {
@@ -347,7 +363,7 @@ function Settle({
             <AmountHint text={text} decimals={7} />
           </>
         )}
-        {named && (open || row.status === Status.Registered) && (
+        {named && disputable && (
           <TaskButton
             task={task}
             name="dispute"
