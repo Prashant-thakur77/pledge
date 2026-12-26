@@ -43,8 +43,6 @@
     "**/out/**",
     "**/.next/**",
     "**/generated/**",
-    "target/**",
-    "submission/**",
-    "hackathon/**"
+    "target/**"
   ]
 }

@@ -8,6 +8,8 @@ calls it.
 | `contracts/crypto` | RS256, JWS and strict JSON, without allocation |
 | `contracts/registry` | The register. `src/lib.rs` is the interface, `src/adapters` has one file per kind of proof |
 | `contracts/example-lender` | EXAMPLE of a lending app. The same code runs with the register and without it |
+| `contracts/kit` | What the note, vault and cover contracts share: shares, token rules and calls to the register |
+| `contracts/rs256-bench` | A contract that only measures what one signature check costs |
 | `examples` | The two programs that the integration guide prints. A test runs the contract |
 | `contracts/mock-oracle` | MOCK exchange rate for the rupee |
 | `contracts/vault`, `note`, `notes` | People fund invoices together, or split one into tokens |
@@ -22,6 +24,10 @@ calls it.
 | `apps/web` | The site, exported as static files |
 | `agents/underwriter` | A program that pays for checks and decides by fixed rules |
 | `eval` | Measurements. Each script writes one file in `eval/results` |
+| `scripts` | Deployment, upgrades, `pnpm verify` and `pnpm demo`; `scripts/lib` is what they and `eval` share |
+| `deployments` | Addresses and transactions of the contracts on testnet |
+| `fixtures` | Test documents that the contract tests and the packages both read |
+| `fuzz` | Random input for the parsers and for whole sequences of calls, with `cargo fuzz` |
 
 ## Commands
 
