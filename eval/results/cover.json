@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T10:41:34.570Z",
-  "commit": "6aa92d621c394ed13af415c05e276cd00a9cce7e",
-  "uncommitted_changes": false,
+  "generated_at": "2026-12-26T10:24:51.712Z",
+  "commit": "c506733aad072b0709773f4069572487a1daeb7a",
+  "uncommitted_changes": true,
   "network": "testnet",
   "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
   "contracts": {
@@ -27,7 +27,7 @@
     "unnamed_parties": 2,
     "min_cover": 10000000
   },
-  "buyer_ref": "b8cc6bba5867fff3313797f8f6d4beedcf9b26a8744b7791f8ceac34f575cb60",
+  "buyer_ref": "9e007fee7fff21041281956270f3c09d9ed9b1d3197acd0c009ed93e8bee8b05",
   "history": {
     "before": {
       "closed_elsewhere": 0,
@@ -46,8 +46,8 @@
       "closed_elsewhere": 0,
       "disputed": 0,
       "financed": 1,
-      "first": 1798108519,
-      "last": 1798108519,
+      "first": 1798280320,
+      "last": 1798280320,
       "late_now": 0,
       "overdue": 0,
       "paid_by_due": 1,
@@ -58,15 +58,15 @@
     "after": {
       "closed_elsewhere": 0,
       "disputed": 0,
-      "financed": 2,
-      "first": 1798108519,
-      "last": 1798108879,
+      "financed": 3,
+      "first": 1798280320,
+      "last": 1798280675,
       "late_now": 0,
       "overdue": 1,
       "paid_by_due": 1,
       "paid_late": 1,
       "paid_time_unknown": 0,
-      "test_keys": 2
+      "test_keys": 3
     }
   },
   "cover": {
@@ -79,34 +79,38 @@
     "paid_out_usdc": "7.19",
     "recovered_usdc": "9.99"
   },
+  "pool": {
+    "on_hand_usdc": "4071.24",
+    "owed_by_buyers_usdc": "60.07"
+  },
   "underwriter": {
     "deposit_usdc": "100.00",
-    "redeemed_usdc": "102.98"
+    "redeemed_usdc": "98.59"
   },
   "steps": [
     {
       "step": "An underwriter puts 100.00 USDC into the cover pool",
       "outcome": "DEPOSITED",
-      "hash": "de9c37b149d00ae1e2bb819fe007547916fb9ae6c368a95683b626e554a19ae5",
-      "link": "https://stellar.expert/explorer/testnet/tx/de9c37b149d00ae1e2bb819fe007547916fb9ae6c368a95683b626e554a19ae5"
+      "hash": "2c85ee1073a3f35c1054314fe481317bb9b2b10db1f41def27dc994a6ea5318b",
+      "link": "https://stellar.expert/explorer/testnet/tx/2c85ee1073a3f35c1054314fe481317bb9b2b10db1f41def27dc994a6ea5318b"
     },
     {
       "step": "A financier takes the buyer's first invoice for 3.55 USDC",
       "outcome": "PLEDGED",
-      "hash": "49a7076712e7ce112cbc8b67f0db1e1eae58c79508a2db095c7a1e2aec0b8b61",
-      "link": "https://stellar.expert/explorer/testnet/tx/49a7076712e7ce112cbc8b67f0db1e1eae58c79508a2db095c7a1e2aec0b8b61"
+      "hash": "bdb87eb27a8e43cdde4024b355bd44341fe566abf93664ab829af13745a2fcda",
+      "link": "https://stellar.expert/explorer/testnet/tx/bdb87eb27a8e43cdde4024b355bd44341fe566abf93664ab829af13745a2fcda"
     },
     {
       "step": "The buyer pays 4.44 USDC, 30 days before the due date",
       "outcome": "PAID",
-      "hash": "009a6586640ad7f666a92248818f9c71f79a744143d055cd54bfc0c4243ed796",
-      "link": "https://stellar.expert/explorer/testnet/tx/009a6586640ad7f666a92248818f9c71f79a744143d055cd54bfc0c4243ed796"
+      "hash": "a0c21669f0e243c19ea11e4a8284e9da0c63a5fcc653e38eb5621425772e3d6c",
+      "link": "https://stellar.expert/explorer/testnet/tx/a0c21669f0e243c19ea11e4a8284e9da0c63a5fcc653e38eb5621425772e3d6c"
     },
     {
       "step": "Anyone shows the passport the paid invoice; it records \"paid by the due date\"",
       "outcome": "OBSERVED",
-      "hash": "e6c595d25e59e4c2326a39375b0215c2082534729c020d82118dc3939f5d09d5",
-      "link": "https://stellar.expert/explorer/testnet/tx/e6c595d25e59e4c2326a39375b0215c2082534729c020d82118dc3939f5d09d5"
+      "hash": "9551c37f005509df1707b4da86621b5bd3b8524396b7c5bcd68dde9460ea855e",
+      "link": "https://stellar.expert/explorer/testnet/tx/9551c37f005509df1707b4da86621b5bd3b8524396b7c5bcd68dde9460ea855e"
     },
     {
       "step": "The seller invents an invoice to the same buyer, has it financed and paid, and shows the passport",
@@ -115,40 +119,30 @@
     {
       "step": "The same financier takes the buyer's next invoice, due in 240 seconds, for 7.99 USDC",
       "outcome": "PLEDGED",
-      "hash": "1872e976e798e321ada61d3200f923d7c66e5e554400d173a03d96f4e83edbd4",
-      "link": "https://stellar.expert/explorer/testnet/tx/1872e976e798e321ada61d3200f923d7c66e5e554400d173a03d96f4e83edbd4"
+      "hash": "85648b46dd4932adfbd208acfc83ff886fa04f1c36bf4fa953be6f59f3711b40",
+      "link": "https://stellar.expert/explorer/testnet/tx/85648b46dd4932adfbd208acfc83ff886fa04f1c36bf4fa953be6f59f3711b40"
     },
     {
       "step": "The financier buys cover on 7.19 USDC for 0.18 USDC: 2.5%, 0.5 points under a new buyer's rate",
       "outcome": "COVERED",
-      "hash": "7c00de4bdaeabefe0a303db8ce82d2eb32f791e2847c7cc3d326f96d9f29e936",
-      "link": "https://stellar.expert/explorer/testnet/tx/7c00de4bdaeabefe0a303db8ce82d2eb32f791e2847c7cc3d326f96d9f29e936"
+      "hash": "41456e7bb1db99bc7c29164ac5b6782c3ac79884053a4adc12fffe698d40bb45",
+      "link": "https://stellar.expert/explorer/testnet/tx/41456e7bb1db99bc7c29164ac5b6782c3ac79884053a4adc12fffe698d40bb45"
     },
     {
       "step": "The financier tries to buy cover on the same invoice again",
       "outcome": "AlreadyCovered",
-      "hash": "12c97088749a441c396deaf2d9e691fb44ac2586be30eee5eafa1b89fece55cd",
-      "link": "https://stellar.expert/explorer/testnet/tx/12c97088749a441c396deaf2d9e691fb44ac2586be30eee5eafa1b89fece55cd"
-    },
-    {
-      "step": "The financier asks for 15.18 USDC of cover on a third invoice to the same buyer: with the second, more than 10% of the pool",
-      "outcome": "PartyLimit"
+      "hash": "2d9d87bc508e251b294e834d4678881ed7c9cb362b1879bc28ddf59545c39d4b",
+      "link": "https://stellar.expert/explorer/testnet/tx/2d9d87bc508e251b294e834d4678881ed7c9cb362b1879bc28ddf59545c39d4b"
     },
     {
       "step": "The financier tries to claim before the due date and the wait have passed",
       "outcome": "TooEarly"
     },
     {
-      "step": "The underwriter tries to take out everything, including the money set aside for the cover",
-      "outcome": "NotEnoughFree",
-      "hash": "2db7f778bf01c5880c619e1860fc8a466b90012e0e9680dde125c69d76f542a4",
-      "link": "https://stellar.expert/explorer/testnet/tx/2db7f778bf01c5880c619e1860fc8a466b90012e0e9680dde125c69d76f542a4"
-    },
-    {
       "step": "Anyone shows the passport the unpaid invoice after its due date; it records \"overdue\"",
       "outcome": "OBSERVED",
-      "hash": "a7ca0593a6d3dd70df34438cb99ef206d912003d60a8dd94f135b2b6ab7f101e",
-      "link": "https://stellar.expert/explorer/testnet/tx/a7ca0593a6d3dd70df34438cb99ef206d912003d60a8dd94f135b2b6ab7f101e"
+      "hash": "a280e14bdf36d11f13bf921fda35f558d119b125d93fd418cd9fbb61caaed105",
+      "link": "https://stellar.expert/explorer/testnet/tx/a280e14bdf36d11f13bf921fda35f558d119b125d93fd418cd9fbb61caaed105"
     },
     {
       "step": "The financier asks for cover on the buyer's third invoice, due in a month, while the second is unpaid",
@@ -157,80 +151,80 @@
     {
       "step": "The financier claims: the pool pays 7.19 USDC and takes the invoice over in the register",
       "outcome": "CLAIMED",
-      "hash": "ad0513de4b84eb4d8c4e904fdd925e6d8fbe787520664a7ba1aaaa886842b101",
-      "link": "https://stellar.expert/explorer/testnet/tx/ad0513de4b84eb4d8c4e904fdd925e6d8fbe787520664a7ba1aaaa886842b101"
+      "hash": "6c320c2feb5e93e495e2033feb4b07fa2b565ef2c964e2b14c45ac3801376528",
+      "link": "https://stellar.expert/explorer/testnet/tx/6c320c2feb5e93e495e2033feb4b07fa2b565ef2c964e2b14c45ac3801376528"
     },
     {
       "step": "The buyer pays the 9.99 USDC late; the register sends it to the pool",
       "outcome": "PAID",
-      "hash": "b30f8a06f0a7c4d2a2c0c4580827a2c4794cbcbbfccc95c70a2c23861c692d4b",
-      "link": "https://stellar.expert/explorer/testnet/tx/b30f8a06f0a7c4d2a2c0c4580827a2c4794cbcbbfccc95c70a2c23861c692d4b"
+      "hash": "ad8a0af73038eeb355dcce171d27339286f8d85be7f7703276655ae9ab606d40",
+      "link": "https://stellar.expert/explorer/testnet/tx/ad8a0af73038eeb355dcce171d27339286f8d85be7f7703276655ae9ab606d40"
     },
     {
       "step": "Anyone shows the passport the late payment; it records \"paid late\"",
       "outcome": "OBSERVED",
-      "hash": "9b73b0748d665e97ae68e8043a85cf1d0b7284473656b53d844157d486b714f6",
-      "link": "https://stellar.expert/explorer/testnet/tx/9b73b0748d665e97ae68e8043a85cf1d0b7284473656b53d844157d486b714f6"
+      "hash": "07a9382c8229d7e958803731bdb9eb67d4a3b6924ea513a6507c74195be0a44f",
+      "link": "https://stellar.expert/explorer/testnet/tx/07a9382c8229d7e958803731bdb9eb67d4a3b6924ea513a6507c74195be0a44f"
     },
     {
       "step": "Anyone tells the pool it was paid back; the claim no longer counts against the buyer and the seller",
       "outcome": "RECOVERED",
-      "hash": "c7eb8762c8ba2aed1407919b61f9eed850f01ae42d9c0cbd8c4f662e994d5fd0",
-      "link": "https://stellar.expert/explorer/testnet/tx/c7eb8762c8ba2aed1407919b61f9eed850f01ae42d9c0cbd8c4f662e994d5fd0"
+      "hash": "c36dac45e8eeb6b35ee695a6b1507b87cbe6be51811d3367fb1da888aa06440f",
+      "link": "https://stellar.expert/explorer/testnet/tx/c36dac45e8eeb6b35ee695a6b1507b87cbe6be51811d3367fb1da888aa06440f"
     },
     {
-      "step": "The underwriter takes out 102.98 USDC for the 100.00 put in",
+      "step": "The underwriter takes out 98.59 USDC for the 100.00 put in",
       "outcome": "REDEEMED",
-      "hash": "6f5da0e8e295190998aaae5cda378a8d20b8872b4c1d269b347667b7856afb99",
-      "link": "https://stellar.expert/explorer/testnet/tx/6f5da0e8e295190998aaae5cda378a8d20b8872b4c1d269b347667b7856afb99"
+      "hash": "fcc5d9de64f5d49e9feddf7711348d01905d81901b310f401622d76e60eb9941",
+      "link": "https://stellar.expert/explorer/testnet/tx/fcc5d9de64f5d49e9feddf7711348d01905d81901b310f401622d76e60eb9941"
     }
   ],
   "costs": {
     "cover.deposit": {
-      "instructions": 1225574,
-      "fee_xlm": 8.8364067,
-      "tx": "de9c37b149d00ae1e2bb819fe007547916fb9ae6c368a95683b626e554a19ae5"
+      "instructions": 1351302,
+      "fee_xlm": 0.0074898,
+      "tx": "2c85ee1073a3f35c1054314fe481317bb9b2b10db1f41def27dc994a6ea5318b"
     },
     "passport.observe (paid by the due date)": {
-      "instructions": 1690747,
-      "fee_xlm": 13.2209025,
-      "tx": "e6c595d25e59e4c2326a39375b0215c2082534729c020d82118dc3939f5d09d5"
+      "instructions": 1817431,
+      "fee_xlm": 0.1945897,
+      "tx": "9551c37f005509df1707b4da86621b5bd3b8524396b7c5bcd68dde9460ea855e"
     },
     "cover.buy": {
-      "instructions": 5360706,
-      "fee_xlm": 0.2028764,
-      "tx": "7c00de4bdaeabefe0a303db8ce82d2eb32f791e2847c7cc3d326f96d9f29e936"
+      "instructions": 5741561,
+      "fee_xlm": 0.2228697,
+      "tx": "41456e7bb1db99bc7c29164ac5b6782c3ac79884053a4adc12fffe698d40bb45"
     },
     "passport.observe (overdue)": {
-      "instructions": 1835970,
-      "fee_xlm": 0.0008754,
-      "tx": "a7ca0593a6d3dd70df34438cb99ef206d912003d60a8dd94f135b2b6ab7f101e"
+      "instructions": 1964964,
+      "fee_xlm": 0.0008793,
+      "tx": "a280e14bdf36d11f13bf921fda35f558d119b125d93fd418cd9fbb61caaed105"
     },
     "cover.claim": {
-      "instructions": 3090755,
-      "fee_xlm": 0.0017708,
-      "tx": "ad0513de4b84eb4d8c4e904fdd925e6d8fbe787520664a7ba1aaaa886842b101"
+      "instructions": 3475949,
+      "fee_xlm": 0.0018096,
+      "tx": "6c320c2feb5e93e495e2033feb4b07fa2b565ef2c964e2b14c45ac3801376528"
     },
     "passport.observe (paid late)": {
-      "instructions": 1835812,
-      "fee_xlm": 0.0008754,
-      "tx": "9b73b0748d665e97ae68e8043a85cf1d0b7284473656b53d844157d486b714f6"
+      "instructions": 1964806,
+      "fee_xlm": 0.0008793,
+      "tx": "07a9382c8229d7e958803731bdb9eb67d4a3b6924ea513a6507c74195be0a44f"
     },
     "cover.end": {
-      "instructions": 2021657,
-      "fee_xlm": 0.0009618,
-      "tx": "c7eb8762c8ba2aed1407919b61f9eed850f01ae42d9c0cbd8c4f662e994d5fd0"
+      "instructions": 2253978,
+      "fee_xlm": 0.0009961,
+      "tx": "c36dac45e8eeb6b35ee695a6b1507b87cbe6be51811d3367fb1da888aa06440f"
     },
     "cover.redeem": {
-      "instructions": 1314362,
-      "fee_xlm": 0.0011318,
-      "tx": "6f5da0e8e295190998aaae5cda378a8d20b8872b4c1d269b347667b7856afb99"
+      "instructions": 1475459,
+      "fee_xlm": 0.0011639,
+      "tx": "fcc5d9de64f5d49e9feddf7711348d01905d81901b310f401622d76e60eb9941"
     }
   },
   "caveats": [
     "The testnet pool sells cover until 60 seconds before the due date, waits 60 seconds after it before a claim, and gives the holder 1 day to make it. A real pool would close weeks before, wait about 30 days, and leave well over 30 days, since a dispute can last that long.",
     "The buyer's history here comes from invoices this run created. Anyone may pay an invoice, so a company can build a buyer's record with signed invoices of its own. It can finance one from a second account and claim when its buyer does not pay. That costs the pool at most 10% of its money or 500.00 USDC in all, whichever is less, because an unpaid claim counts against the company for good.",
     "Every invoice is signed with a TEST key, and the passport counts them as such.",
-    "The first call that touches a new contract pays its first rent, which is why cover.deposit and passport.observe (paid by the due date) charged 8.8 to 13 XLM. The other calls charged 0.00088 to 0.2 XLM."
+    "The contracts already existed, so no call paid a new contract's first rent. The calls charged 0.00088 to 0.22 XLM."
   ]
 }

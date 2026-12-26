@@ -260,6 +260,9 @@ const dearer = (await view(cover, 'quote', bytes(third.key))) as { rate_bps: num
 if (Number(dearer.rate_bps) !== Number(quote.rate_bps) + rules.late_charge_bps)
   throw new Error(`the late payment should add ${rules.late_charge_bps} to the rate, which is now ${dearer.rate_bps}`);
 
+// What buyers of claimed invoices still owe the pool. Whoever arrives pays for a share of it, and whoever leaves does not get it.
+const onHand: bigint = await view(cover, 'total_assets');
+const owedToPool = BigInt(await view(cover, 'assets_if_all_paid')) - onHand;
 const redeemable: bigint = await view(cover, 'max_redeem', address(underwriter.publicKey()));
 const redeemed = await run(
   'cover.redeem',
@@ -293,6 +296,7 @@ writeResult(net.name === 'testnet' ? 'cover' : 'cover_local', {
     paid_out_usdc: usdc(payout),
     recovered_usdc: usdc(latePaid.amount),
   },
+  pool: { on_hand_usdc: usdc(onHand), owed_by_buyers_usdc: usdc(owedToPool) },
   underwriter: { deposit_usdc: usdc(deposit), redeemed_usdc: usdc(back) },
   steps,
   costs,

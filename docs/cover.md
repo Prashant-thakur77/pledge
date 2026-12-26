@@ -91,26 +91,24 @@ claim:
 <!-- numbers:cover -->
 | Step | Result | Transaction |
 | --- | --- | --- |
-| An underwriter puts 100.00 USDC into the cover pool | `DEPOSITED` | [de9c37b1](https://stellar.expert/explorer/testnet/tx/de9c37b149d00ae1e2bb819fe007547916fb9ae6c368a95683b626e554a19ae5) |
-| A financier takes the buyer's first invoice for 3.55 USDC | `PLEDGED` | [49a70767](https://stellar.expert/explorer/testnet/tx/49a7076712e7ce112cbc8b67f0db1e1eae58c79508a2db095c7a1e2aec0b8b61) |
-| The buyer pays 4.44 USDC, 30 days before the due date | `PAID` | [009a6586](https://stellar.expert/explorer/testnet/tx/009a6586640ad7f666a92248818f9c71f79a744143d055cd54bfc0c4243ed796) |
-| Anyone shows the passport the paid invoice; it records "paid by the due date" | `OBSERVED` | [e6c595d2](https://stellar.expert/explorer/testnet/tx/e6c595d25e59e4c2326a39375b0215c2082534729c020d82118dc3939f5d09d5) |
+| An underwriter puts 100.00 USDC into the cover pool | `DEPOSITED` | [2c85ee10](https://stellar.expert/explorer/testnet/tx/2c85ee1073a3f35c1054314fe481317bb9b2b10db1f41def27dc994a6ea5318b) |
+| A financier takes the buyer's first invoice for 3.55 USDC | `PLEDGED` | [bdb87eb2](https://stellar.expert/explorer/testnet/tx/bdb87eb27a8e43cdde4024b355bd44341fe566abf93664ab829af13745a2fcda) |
+| The buyer pays 4.44 USDC, 30 days before the due date | `PAID` | [a0c21669](https://stellar.expert/explorer/testnet/tx/a0c21669f0e243c19ea11e4a8284e9da0c63a5fcc653e38eb5621425772e3d6c) |
+| Anyone shows the passport the paid invoice; it records "paid by the due date" | `OBSERVED` | [9551c37f](https://stellar.expert/explorer/testnet/tx/9551c37f005509df1707b4da86621b5bd3b8524396b7c5bcd68dde9460ea855e) |
 | The seller invents an invoice to the same buyer, has it financed and paid, and shows the passport | `NotProven` | None. Refused in simulation, not sent |
-| The same financier takes the buyer's next invoice, due in 240 seconds, for 7.99 USDC | `PLEDGED` | [1872e976](https://stellar.expert/explorer/testnet/tx/1872e976e798e321ada61d3200f923d7c66e5e554400d173a03d96f4e83edbd4) |
-| The financier buys cover on 7.19 USDC for 0.18 USDC: 2.5%, 0.5 points under a new buyer's rate | `COVERED` | [7c00de4b](https://stellar.expert/explorer/testnet/tx/7c00de4bdaeabefe0a303db8ce82d2eb32f791e2847c7cc3d326f96d9f29e936) |
-| The financier tries to buy cover on the same invoice again | `AlreadyCovered` | [12c97088](https://stellar.expert/explorer/testnet/tx/12c97088749a441c396deaf2d9e691fb44ac2586be30eee5eafa1b89fece55cd) |
-| The financier asks for 15.18 USDC of cover on a third invoice to the same buyer: with the second, more than 10% of the pool | `PartyLimit` | None. Refused in simulation, not sent |
+| The same financier takes the buyer's next invoice, due in 240 seconds, for 7.99 USDC | `PLEDGED` | [85648b46](https://stellar.expert/explorer/testnet/tx/85648b46dd4932adfbd208acfc83ff886fa04f1c36bf4fa953be6f59f3711b40) |
+| The financier buys cover on 7.19 USDC for 0.18 USDC: 2.5%, 0.5 points under a new buyer's rate | `COVERED` | [41456e7b](https://stellar.expert/explorer/testnet/tx/41456e7bb1db99bc7c29164ac5b6782c3ac79884053a4adc12fffe698d40bb45) |
+| The financier tries to buy cover on the same invoice again | `AlreadyCovered` | [2d9d87bc](https://stellar.expert/explorer/testnet/tx/2d9d87bc508e251b294e834d4678881ed7c9cb362b1879bc28ddf59545c39d4b) |
 | The financier tries to claim before the due date and the wait have passed | `TooEarly` | None. Refused in simulation, not sent |
-| The underwriter tries to take out everything, including the money set aside for the cover | `NotEnoughFree` | [2db7f778](https://stellar.expert/explorer/testnet/tx/2db7f778bf01c5880c619e1860fc8a466b90012e0e9680dde125c69d76f542a4) |
-| Anyone shows the passport the unpaid invoice after its due date; it records "overdue" | `OBSERVED` | [a7ca0593](https://stellar.expert/explorer/testnet/tx/a7ca0593a6d3dd70df34438cb99ef206d912003d60a8dd94f135b2b6ab7f101e) |
+| Anyone shows the passport the unpaid invoice after its due date; it records "overdue" | `OBSERVED` | [a280e14b](https://stellar.expert/explorer/testnet/tx/a280e14bdf36d11f13bf921fda35f558d119b125d93fd418cd9fbb61caaed105) |
 | The financier asks for cover on the buyer's third invoice, due in a month, while the second is unpaid | `BuyerLate` | None. Refused in simulation, not sent |
-| The financier claims: the pool pays 7.19 USDC and takes the invoice over in the register | `CLAIMED` | [ad0513de](https://stellar.expert/explorer/testnet/tx/ad0513de4b84eb4d8c4e904fdd925e6d8fbe787520664a7ba1aaaa886842b101) |
-| The buyer pays the 9.99 USDC late; the register sends it to the pool | `PAID` | [b30f8a06](https://stellar.expert/explorer/testnet/tx/b30f8a06f0a7c4d2a2c0c4580827a2c4794cbcbbfccc95c70a2c23861c692d4b) |
-| Anyone shows the passport the late payment; it records "paid late" | `OBSERVED` | [9b73b074](https://stellar.expert/explorer/testnet/tx/9b73b0748d665e97ae68e8043a85cf1d0b7284473656b53d844157d486b714f6) |
-| Anyone tells the pool it was paid back; the claim no longer counts against the buyer and the seller | `RECOVERED` | [c7eb8762](https://stellar.expert/explorer/testnet/tx/c7eb8762c8ba2aed1407919b61f9eed850f01ae42d9c0cbd8c4f662e994d5fd0) |
-| The underwriter takes out 102.98 USDC for the 100.00 put in | `REDEEMED` | [6f5da0e8](https://stellar.expert/explorer/testnet/tx/6f5da0e8e295190998aaae5cda378a8d20b8872b4c1d269b347667b7856afb99) |
+| The financier claims: the pool pays 7.19 USDC and takes the invoice over in the register | `CLAIMED` | [6c320c2f](https://stellar.expert/explorer/testnet/tx/6c320c2feb5e93e495e2033feb4b07fa2b565ef2c964e2b14c45ac3801376528) |
+| The buyer pays the 9.99 USDC late; the register sends it to the pool | `PAID` | [ad8a0af7](https://stellar.expert/explorer/testnet/tx/ad8a0af73038eeb355dcce171d27339286f8d85be7f7703276655ae9ab606d40) |
+| Anyone shows the passport the late payment; it records "paid late" | `OBSERVED` | [07a9382c](https://stellar.expert/explorer/testnet/tx/07a9382c8229d7e958803731bdb9eb67d4a3b6924ea513a6507c74195be0a44f) |
+| Anyone tells the pool it was paid back; the claim no longer counts against the buyer and the seller | `RECOVERED` | [c36dac45](https://stellar.expert/explorer/testnet/tx/c36dac45e8eeb6b35ee695a6b1507b87cbe6be51811d3367fb1da888aa06440f) |
+| The underwriter takes out 98.59 USDC for the 100.00 put in | `REDEEMED` | [fcc5d9de](https://stellar.expert/explorer/testnet/tx/fcc5d9de64f5d49e9feddf7711348d01905d81901b310f401622d76e60eb9941) |
 
-The buyer's first invoice, paid by its due date, set the rate for the second at 2.5% of the cover, against 3% for a buyer with no record. The claim paid 7.19 USDC; the buyer's late payment of 9.99 USDC then reached the pool, and the underwriter took out 102.98 USDC for the 100.00 put in. Ran on testnet, version 2.
+The buyer's first invoice, paid by its due date, set the rate for the second at 2.5% of the cover, against 3% for a buyer with no record. The claim paid 7.19 USDC; the buyer's late payment of 9.99 USDC then reached the pool, and the underwriter took out 98.59 USDC for the 100.00 put in. Buyers from earlier claims still owed the pool 60.07 USDC, next to 4071.24 on hand. Whoever arrives pays for a share of that debt, and whoever leaves before it is paid does not get it. Ran on testnet, version 3.
 <!-- /numbers -->
 
 <!-- numbers:cover_contracts -->

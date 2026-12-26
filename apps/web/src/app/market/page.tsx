@@ -432,7 +432,10 @@ export default function Market() {
               ['Claim', `${cv.cover.paid_out_usdc} USDC to the financier, same transaction as the takeover`],
               ['Late payment', `${cv.cover.recovered_usdc} USDC to the pool`],
               ['Next cover', `none while the buyer was late, then at ${pct(cv.cover.rate_after_late_bps)}`],
-              ['Underwriter', `${cv.underwriter.deposit_usdc} USDC in, ${cv.underwriter.redeemed_usdc} out`],
+              [
+                'Underwriter',
+                `${cv.underwriter.deposit_usdc} USDC in, ${cv.underwriter.redeemed_usdc} out: other buyers still owe the pool ${cv.pool.owed_by_buyers_usdc}, and who leaves early gives up a share of that`,
+              ],
             ].map(([k, val]) => (
               <div key={k} className="grid grid-cols-[8rem_1fr] items-baseline gap-6 border-b border-rule py-4">
                 <dt className="text-ink-2">{k}</dt>

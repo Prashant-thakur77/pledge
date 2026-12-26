@@ -22,7 +22,9 @@ export const marketBlocks: Blocks = {
     `\n\nThe buyer's first invoice, paid by its due date, set the rate for the second at ${coverPool.cover.rate_bps / 100}% of the cover, ` +
     `against ${coverPool.cover.new_buyer_rate_bps / 100}% for a buyer with no record. The claim paid ${coverPool.cover.paid_out_usdc} USDC; ` +
     `the buyer's late payment of ${coverPool.cover.recovered_usdc} USDC then reached the pool, and the underwriter took out ` +
-    `${coverPool.underwriter.redeemed_usdc} USDC for the ${coverPool.underwriter.deposit_usdc} put in. Ran on ${ranOn(coverPool)}.`,
+    `${coverPool.underwriter.redeemed_usdc} USDC for the ${coverPool.underwriter.deposit_usdc} put in. ` +
+    `Buyers from earlier claims still owed the pool ${coverPool.pool.owed_by_buyers_usdc} USDC, next to ${coverPool.pool.on_hand_usdc} on hand. ` +
+    `Whoever arrives pays for a share of that debt, and whoever leaves before it is paid does not get it. Ran on ${ranOn(coverPool)}.`,
   local_pay: () =>
     swapSteps(localPay.steps) +
     `\n\nThe invoice was for ${localPay.invoice.rupees} rupees, ${localPay.invoice.owed_usdc} USDC at the register's rate of ` +
