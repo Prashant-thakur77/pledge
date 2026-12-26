@@ -1,0 +1,37 @@
+// Every saved result that a document quotes.
+import { readFileSync } from 'node:fs';
+import { root } from '../lib/root.ts';
+
+const load = (name: string) => JSON.parse(readFileSync(`${root}eval/results/${name}.json`, 'utf8'));
+export const deployment = JSON.parse(readFileSync(`${root}deployments/testnet.json`, 'utf8'));
+export const fraud = load('fraud');
+export const soak = load('soak');
+export const latency = load('latency');
+export const sample = load('testnet_sample');
+export const costs = load('costs');
+export const rs256 = load('rs256_cost');
+export const replay = load('replay');
+export const x402 = load('x402');
+export const passkey = load('passkey');
+export const lenders = load('two_lenders');
+export const indexer = load('indexer');
+export const dataset = load('dataset');
+export const keys = load('access_keys');
+export const checks = load('checks');
+export const site = load('lighthouse');
+export const clerk = load('clerk');
+export const notesVault = load('notes_vault');
+export const accounts = load('accounts_testnet');
+export const accountsLocal = load('accounts');
+export const noteMarket = load('note_market');
+export const localPay = load('local_pay');
+export const coverPool = load('cover');
+export const calls = load('contract_costs');
+export const hidden = load('private_register');
+export const guard = load('price_guard');
+export const wasm = load('wasm_match');
+export const built = load('signed_build');
+export const mutants = load('mutants');
+export const race = load('race');
+export const refusals = load('refusals');
+export const giftCity = JSON.parse(readFileSync(`${root}eval/sources/gift_city.json`, 'utf8'));
