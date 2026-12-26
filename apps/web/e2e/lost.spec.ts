@@ -154,7 +154,8 @@ test('the desks: a lost answer at a purchase and at a part payment, which must n
   await expect(page.getByText('Paid 2.00 USDC to the owner of the invoice.')).toBeVisible();
   await expect(rest).toHaveValue((before - 2).toFixed(7));
 
-  // The rest closes the invoice, so the list drops it. The line stays until its payer knows.
+  // The rest closes the invoice, so the list drops it. The line stays until its payer knows, also long after the payment before.
+  await page.waitForTimeout(8_000);
   await loseAnswer(page, 'pay');
   await debt.getByRole('button', { name: 'Pay the owner' }).click();
   await expect(debt.getByRole('alert')).toContainText('No answer came back', { timeout: 180_000 });

@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fromContract } from './recent';
+import { fromContract, withMeans } from './recent';
 import type { Row } from './records';
 import type { Session } from './session';
 
@@ -41,7 +41,7 @@ export function useStay(s: Session, rows: Row[] | undefined): { rows: Row[] | un
       for (const key of unlisted.split(',')) {
         fromContract(s, key).then(
           (row) => {
-            if (row) setKept((old) => old.map((k) => (k.row.key === key ? { ...k, row } : k)));
+            if (row) setKept((old) => old.map((k) => (k.row.key === key ? { ...k, row: withMeans(row, k.row) } : k)));
           },
           () => undefined,
         );

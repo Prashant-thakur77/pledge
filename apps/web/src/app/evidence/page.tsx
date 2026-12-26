@@ -468,7 +468,8 @@ export default function Evidence() {
             <Out href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/evaluation.md">
               all three are published
             </Out>
-            .
+            . The sample and this run used <Out href={explorerLink('contract', soak.registry)}>a second register</Out>{' '}
+            with the code of version 3, so that a thousand test invoices do not bury what visitors do on the public one.
           </p>
         </Folded>
         <Folded id="real-data" title="Real invoices" command="pnpm test:keys">

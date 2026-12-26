@@ -281,9 +281,16 @@ function source() {
   }
 }
 
+/** On a register other than the public one, a result says which, and which code that one runs. */
+function elsewhere() {
+  if (!process.env.PLEDGE_DEPLOYMENT) return {};
+  const { registry, wasm_hash } = JSON.parse(readFileSync(process.env.PLEDGE_DEPLOYMENT, 'utf8'));
+  return { registry, wasm_hash };
+}
+
 export function writeResult(name: string, data: object) {
   mkdirSync(`${root}eval/results`, { recursive: true });
-  const body = { generated_at: new Date().toISOString(), ...source(), ...data };
+  const body = { generated_at: new Date().toISOString(), ...source(), ...elsewhere(), ...data };
   writeFileSync(`${root}eval/results/${name}.json`, JSON.stringify(body, null, 2) + '\n');
   return body;
 }

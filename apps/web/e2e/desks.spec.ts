@@ -89,6 +89,34 @@ test('an account that had its test money is not offered it again', async ({ page
   await expect(page.getByText('Each account gets test money once.')).toHaveCount(0);
 });
 
+test('test money that came without an answer is seen all the same', async ({ page }) => {
+  await page.route('**/api/demo/fund', async (r) => {
+    expect((await r.fetch()).ok()).toBe(true);
+    await page.waitForTimeout(8_000);
+    await r.fulfill({ status: 429, json: { success: false, error: 'The demo treasury is empty for today.' } });
+  });
+  await page.goto('/buyer');
+  await testKey(page);
+  await expect(page.getByText('The demo treasury is empty for today.')).toBeVisible();
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+});
+
+test('an offer that ends while the page is open says so, and has nothing left to press', async ({ page, request }) => {
+  const { key } = await (await request.post('/api/demo/offer', { data: {} })).json();
+  await page.clock.install();
+  await page.goto('/factor');
+  await testKey(page);
+  const line = page
+    .getByRole('region', { name: 'On offer' })
+    .getByRole('article')
+    .filter({ has: page.locator(`a[href$="${key}"]`) });
+  await expect(line.getByRole('button', { name: 'Take it and pay' })).toBeVisible();
+  // The demo seller's offers stand for a month.
+  await page.clock.setSystemTime(Date.now() + 40 * 86_400_000);
+  await expect(line).toContainText('The time for this offer is over.', { timeout: 30_000 });
+  await expect(line.getByRole('button', { name: 'Take it and pay' })).toHaveCount(0);
+});
+
 test('a withdrawal says what is wrong with an amount, survives a reload, and can be begun again', async ({ page }) => {
   // The anchor is played here: 30 USDC were typed into its form, and the account has none.
   const asked: string[] = [];

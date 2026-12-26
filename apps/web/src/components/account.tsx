@@ -77,8 +77,15 @@ export function WithAccount({
     );
 
   const fund = (address: string) => async () => {
-    await giveTestMoney(session, address);
-    setUsdc(await balanceOf(session, session.config.tokens.USDC, address));
+    const balance = () => balanceOf(session, session.config.tokens.USDC, address);
+    try {
+      await giveTestMoney(session, address);
+    } catch (e) {
+      // The money may have come all the same, for example when only the answer was lost.
+      await balance().then(setUsdc, () => undefined);
+      throw e;
+    }
+    setUsdc(await balance());
   };
   if (!wallet) {
     const open =

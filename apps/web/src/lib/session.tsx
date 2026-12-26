@@ -228,9 +228,12 @@ export async function openPasskey(s: Session, desk: Desk): Promise<Wallet | unde
   return wallet;
 }
 
-/** Waits for a transaction. Anything but success stops the visitor here, not at a later step that needs its result. */
+/**
+ * Waits for a transaction. Anything but success stops the visitor here, not at a later step that needs its result. It may still go through
+ * for two minutes, so nothing is called missing before that.
+ */
 async function succeeded({ net }: Session, hash: string, otherwise: string) {
-  const { status } = await net.server.pollTransaction(hash, { attempts: 30 });
+  const { status } = await net.server.pollTransaction(hash, { attempts: 125 });
   if (status !== 'SUCCESS') throw new Error(otherwise);
 }
 

@@ -80,7 +80,7 @@ function Desk({
   const listed = lines?.filter((r) => r.key !== won?.row.key);
   const open = useOpenOffers(s, listed, all ? 50 : FIRST, wallet.address);
   useOlder(queue, open, FIRST);
-  const { rows: offers, named: forMe, more, closed } = open;
+  const { rows: offers, named: forMe, until, more, closed } = open;
   const others = taken.data?.records.filter((r) => r.owner !== wallet.address);
   // Whoever was sent here for an invoice that is no longer on offer should not have to look for it in vain.
   const sent = known?.find(
@@ -177,6 +177,7 @@ function Desk({
                 usdc={usdc}
                 minLevel={level}
                 named={forMe.has(r.key)}
+                until={until[r.key]}
                 reload={queue.reload}
                 done={(text, hash, advance) => {
                   setWon({ row: { ...r, advance, token: s.config.tokens.USDC }, text, hash });

@@ -39,10 +39,10 @@ export function TryCover({
   reload: () => void;
 }) {
   const task = useTask();
-  const [made, setMade] = useState<string>();
+  const [made, setMade] = useState<{ key: string; due: number }>();
   // For good: after the next purchase it is still not on offer.
   useEffect(() => {
-    if (taken) setMade((key) => (key === taken ? undefined : key));
+    if (taken) setMade((last) => (last?.key === taken ? undefined : last));
   }, [taken]);
   return (
     <div className="mt-4 max-w-[62ch]">
@@ -63,9 +63,9 @@ export function TryCover({
             className="btn btn-line"
             onRun={async () => {
               setMade(undefined);
-              const { key } = await askForOffer({ soon: true });
+              const { key, due } = await askForOffer({ soon: true });
               reload();
-              setMade(key);
+              if (key && due) setMade({ key, due });
             }}
           >
             Get an invoice due in 3 minutes, to try a claim
@@ -73,13 +73,15 @@ export function TryCover({
           <Mock />
         </div>
       )}
-      {made && made !== taken && (
+      {made && made.key !== taken && (
         <p className="mt-2" role="status">
           Invoice{' '}
-          <Link className="link mono" href={`/explorer?key=${made}`}>
-            {short(made, 8)}
+          <Link className="link mono" href={`/explorer?key=${made.key}`}>
+            {short(made.key, 8)}
           </Link>{' '}
-          is on offer above. Take it, insure it here, and claim once it is overdue.
+          {made.due * 1000 > Date.now()
+            ? 'is on offer above. Take it, insure it here, and claim once it is overdue.'
+            : 'fell due before you took it, so its offer is over. Get another one to try a claim.'}
         </p>
       )}
       <TaskError task={task} className="mt-2" />

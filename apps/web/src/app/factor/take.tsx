@@ -36,6 +36,7 @@ export function Take({
   usdc,
   minLevel,
   named,
+  until,
   reload,
   done,
 }: {
@@ -47,6 +48,8 @@ export function Take({
   usdc: bigint | undefined;
   minLevel: number;
   named: boolean;
+  /** When the offer ends, in milliseconds. */
+  until?: number;
   reload: () => Promise<void>;
   done: (text: string, hash: string, advance: string) => void;
 }) {
@@ -107,12 +110,17 @@ export function Take({
       String(value.advance),
     );
   };
-  if (row.status !== Status.Registered && row.owner !== wallet.address && !task.busy && !bank.busy)
+  const over = until !== undefined && until <= Date.now();
+  if ((over || row.status !== Status.Registered) && row.owner !== wallet.address && !task.busy && !bank.busy)
     return (
       <div className="grid gap-1">
         <TaskError task={failed} />
         <p className="text-[0.95rem]">
-          {isHeld(row) ? 'Another financier holds this invoice now.' : 'This invoice is no longer on offer.'}
+          {isHeld(row)
+            ? 'Another financier holds this invoice now.'
+            : row.status === Status.Registered
+              ? 'The time for this offer is over. The seller can offer the invoice again.'
+              : 'This invoice is no longer on offer.'}
         </p>
       </div>
     );

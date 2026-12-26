@@ -349,4 +349,4 @@ its lenders to change how they pay. `lock` takes the invoice without moving mone
 the seller named in the offer may use it, and the record says that the register did not see the advance paid.
 
 **86. Long runs use a register of their own.** A thousand test invoices on the public register would bury what visitors do there. `PLEDGE_DEPLOYMENT`
-points a script at another register with the same code, and the result file names the address and the hash it ran on.
+points a script at another register, and the result file names the address and the hash of the code it ran on.

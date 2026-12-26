@@ -15,8 +15,8 @@ export async function post<T>(path: string, body: object): Promise<T> {
 }
 
 /** Has the demo seller offer an invoice, and waits until the list can show it. */
-export async function askForOffer(wish: { soon?: true; only?: string } = {}): Promise<{ key?: string }> {
-  const offer = await post<{ key?: string }>('/api/demo/offer', wish);
+export async function askForOffer(wish: { soon?: true; only?: string } = {}): Promise<{ key?: string; due?: number }> {
+  const offer = await post<{ key?: string; due?: number }>('/api/demo/offer', wish);
   await new Promise((done) => setTimeout(done, 6_000));
   return offer;
 }
