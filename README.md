@@ -231,19 +231,19 @@ Indian e-invoice and signed it with our TEST key, because nobody publishes a dat
 <!-- numbers:fraud -->
 78,724 requests: 60,724 honest ones from February 2024 and 2,000 of each fraud.
 
-|  | Company lien search | Shared list: seller and number | Fingerprint: similar invoices | PLEDGE, document number | PLEDGE, signed |
+|  | Company lien search | Fingerprint of similar invoices | Shared list of sellers and numbers | PLEDGE, document number | PLEDGE, signed |
 | --- | --- | --- | --- | --- | --- |
-| **Honest requests stopped** | **79.8%** | **0%** | **15.1%** | **0%** | **0%** |
-| **All fraud caught** | **97.3%** | **33.3%** | **62.2%** | **43.4%** | **77.8%** |
+| **Honest requests stopped** | **79.8%** | **15.1%** | **0%** | **0%** | **0%** |
+| **All fraud caught** | **97.3%** | **62.2%** | **33.3%** | **43.4%** | **77.8%** |
 | Same invoice sold twice | 100% | 100% | 100% | 100% | 100% |
 | Sold again after a part payment | 100% | 100% | 100% | 100% | 100% |
 | Resold with a higher amount | 100% | 100% | 100% | 100% | 100% |
-| Amount raised before the first sale | 81.2% | 0% | 6.3% | 0% | 100% |
-| Copy with a changed number | 100% | 0% | 100% | 0% | 100% |
-| Forged, invalid number | 98.5% | 0% | 18% | 90.9% | 100% |
-| Forged, valid number | 98.6% | 0% | 16.6% | 0% | 100% |
-| Same sale, second genuine invoice | 100% | 0% | 100% | 0% | 0% |
-| Fake sale, genuine papers | 97.8% | 0% | 18.6% | 0% | 0% |
+| Amount raised before the first sale | 81.2% | 6.3% | 0% | 0% | 100% |
+| Copy with a changed number | 100% | 100% | 0% | 0% | 100% |
+| Forged, invalid number | 98.5% | 18% | 0% | 90.9% | 100% |
+| Forged, valid number | 98.6% | 16.6% | 0% | 0% | 100% |
+| Same sale, second genuine invoice | 100% | 100% | 0% | 0% | 0% |
+| Fake sale, genuine papers | 97.8% | 18.6% | 0% | 0% | 0% |
 <!-- /numbers -->
 
 ![Share of each kind of fraud caught by each method](docs/images/charts/fraud-by-kind.svg)

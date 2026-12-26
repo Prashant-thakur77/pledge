@@ -1,0 +1,30 @@
+{
+  "frauds": {
+    "sold_twice": "Same invoice sold twice",
+    "sold_after_part_payment": "Sold again after a part payment",
+    "raised_and_resold": "Resold with a higher amount",
+    "raised_before_sale": "Amount raised before the first sale",
+    "renumbered": "Copy with a changed number",
+    "invented": "Forged, invalid number",
+    "invented_valid_key": "Forged, valid number",
+    "reissued": "Same sale, second genuine invoice",
+    "collusion": "Fake sale, genuine papers"
+  },
+  "systems": {
+    "pledge_signed": "PLEDGE, signed",
+    "pledge_access_key": "PLEDGE, document number",
+    "b2_number": "Shared list of sellers and numbers",
+    "b2_similar": "Fingerprint of similar invoices",
+    "b1": "Company lien search"
+  },
+  "operations": {
+    "register_india": "Register a government-signed invoice",
+    "register_brazil": "Register a Brazilian NF-e",
+    "ack": "Buyer confirms a debt",
+    "ask": "Offer an invoice",
+    "pledge": "Finance an invoice and pay the advance",
+    "pay_part": "Pay part of an invoice",
+    "pay_rest": "Pay the rest",
+    "bump": "Pay 120 days of storage"
+  }
+}

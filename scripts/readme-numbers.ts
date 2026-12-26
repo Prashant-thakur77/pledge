@@ -1,65 +1,38 @@
 // Writes every measured number in the documents from eval/results. A document
 // marks the place with <!-- numbers:NAME --> and <!-- /numbers -->.
-// Usage: node scripts/readme-numbers.ts [--check]
+// Usage: node scripts/readme-numbers.ts [--check] [another document ...]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import labels from '../eval/labels.json' with { type: 'json' };
 import { bars, heatmap, tradeoff } from './lib/charts.ts';
 import { root } from './lib/root.ts';
 
 const load = (name: string) => JSON.parse(readFileSync(`${root}eval/results/${name}.json`, 'utf8'));
 const d = JSON.parse(readFileSync(`${root}deployments/testnet.json`, 'utf8'));
-const [
-  fraud,
-  soak,
-  latency,
-  sample,
-  costs,
-  rs256,
-  replay,
-  x402,
-  passkey,
-  lend,
-  indexer,
-  dataset,
-  keys,
-  checks,
-  site,
-  clerk,
-  nv,
-  acc,
-  accLocal,
-  nm,
-  lp,
-  cv,
-  calls,
-  hidden,
-  guard,
-] = [
-  'fraud',
-  'soak',
-  'latency',
-  'testnet_sample',
-  'costs',
-  'rs256_cost',
-  'replay',
-  'x402',
-  'passkey',
-  'two_lenders',
-  'indexer',
-  'dataset',
-  'access_keys',
-  'checks',
-  'lighthouse',
-  'clerk',
-  'notes_vault',
-  'accounts_testnet',
-  'accounts',
-  'note_market',
-  'local_pay',
-  'cover',
-  'contract_costs',
-  'private_register',
-  'price_guard',
-].map(load);
+const fraud = load('fraud');
+const soak = load('soak');
+const latency = load('latency');
+const sample = load('testnet_sample');
+const costs = load('costs');
+const rs256 = load('rs256_cost');
+const replay = load('replay');
+const x402 = load('x402');
+const passkey = load('passkey');
+const lend = load('two_lenders');
+const indexer = load('indexer');
+const dataset = load('dataset');
+const keys = load('access_keys');
+const checks = load('checks');
+const site = load('lighthouse');
+const clerk = load('clerk');
+const nv = load('notes_vault');
+const acc = load('accounts_testnet');
+const accLocal = load('accounts');
+const nm = load('note_market');
+const lp = load('local_pay');
+const cv = load('cover');
+const calls = load('contract_costs');
+const hidden = load('private_register');
+const guard = load('price_guard');
 const wasm = load('wasm_match');
 const built = load('signed_build');
 const mutants = load('mutants');
@@ -177,24 +150,8 @@ const priceTable = (g: {
     ]),
   );
 
-const KINDS: [string, string][] = [
-  ['sold_twice', 'Same invoice sold twice'],
-  ['sold_after_part_payment', 'Sold again after a part payment'],
-  ['raised_and_resold', 'Resold with a higher amount'],
-  ['raised_before_sale', 'Amount raised before the first sale'],
-  ['renumbered', 'Copy with a changed number'],
-  ['invented', 'Forged, invalid number'],
-  ['invented_valid_key', 'Forged, valid number'],
-  ['reissued', 'Same sale, second genuine invoice'],
-  ['collusion', 'Fake sale, genuine papers'],
-];
-const SYSTEMS: [string, string][] = [
-  ['b1', 'Company lien search'],
-  ['b2_number', 'Shared list: seller and number'],
-  ['b2_similar', 'Fingerprint: similar invoices'],
-  ['pledge_access_key', 'PLEDGE, document number'],
-  ['pledge_signed', 'PLEDGE, signed'],
-];
+const KINDS = Object.entries(labels.frauds);
+const SYSTEMS = Object.entries(labels.systems).reverse();
 function fraudTable(month: string, systems = SYSTEMS) {
   const s = fraud.months[month].systems;
   return table(
@@ -210,16 +167,7 @@ const feb = fraud.months['202402'];
 const signed = feb.systems.pledge_signed;
 const warned = feb.systems.pledge_signed_with_warning;
 
-const OPERATIONS: Record<string, string> = {
-  register_india: 'Register a government-signed invoice',
-  register_brazil: 'Register a Brazilian NF-e',
-  ack: 'Buyer confirms a debt',
-  ask: 'Offer an invoice',
-  pledge: 'Finance an invoice and pay the advance',
-  pay_part: 'Pay part of an invoice',
-  pay_rest: 'Pay the rest',
-  bump: 'Pay 120 days of storage',
-};
+const OPERATIONS: Record<string, string> = labels.operations;
 
 const blocks: Record<string, () => string> = {
   replay: () =>
@@ -293,124 +241,116 @@ const blocks: Record<string, () => string> = {
   measured: () =>
     table(
       ['What', 'Result', 'Ran on', 'Repeat it'],
-      (
+      [
         [
-          [
-            'Check one RSA-2048 signature on testnet',
-            `${rs256.networks.testnet.cost.verify.percent_of_limit}% of the instruction limit`,
-            '`node eval/bench_rs256.ts testnet`',
-          ],
-          [
-            'Register a signed invoice',
-            `${costs.operations.register_india.percent_of_limit}% of the limit, ${costs.operations.register_india.fee_xlm.toFixed(3)} XLM`,
-            '`node eval/costs.ts local`',
-          ],
-          [
-            'Finance an invoice',
-            `${costs.operations.pledge.percent_of_limit}% of the limit, ${costs.operations.pledge.fee_xlm.toFixed(3)} XLM`,
-            '`node eval/costs.ts local`',
-          ],
-          [
-            'From a pasted QR code to a financed invoice, for a linked seller with sponsored fees',
-            `p50 ${latency.total.p50} s, p95 ${latency.total.p95} s over ${n(latency.runs)} runs`,
-            '`node eval/latency.ts local 20`',
-          ],
-          [
-            'Full cycles on testnet',
-            `${n(soak.cycles)} cycles, ${n(soak.transactions)} transactions, ${n(soak.violations)} broken invariants`,
-            '`node eval/soak.ts local 100 10`',
-          ],
-          [
-            'Fraud decisions repeated on testnet',
-            `${n(sample.same_decision)} of ${n(sample.requests)} the same as in the local run`,
-            '`node eval/testnet_sample.ts local 200`, after the fraud test',
-          ],
-          [
-            'Real Brazilian access keys through the contract’s parser',
-            `${n(keys.keys_checked)} keys, ${n(keys.mismatches)} wrong answers`,
-            '`pnpm test:keys`',
-          ],
-          [
-            'Paid checks by a program (x402)',
-            `${x402.confirmed_on_ledger} of ${x402.payments} payments on the ledger, p50 ${x402.seconds.p50} s`,
-            '`node eval/x402_check.ts`',
-          ],
-          [
-            'Explorer index against the chain',
-            `${n(indexer.operations)} random operations, ${indexer.differences} differences`,
-            '`node eval/indexer_check.ts local 500`',
-          ],
-          [
-            'One invoice sold to two copies of a lending app',
-            `without the register they paid ${lend.without.paid_usdc.toFixed(3)} USDC, with it ${lend.with.paid_usdc.toFixed(3)} USDC; the refused sale moved ${lend.with.refused_moved_usdc} USDC`,
-            '`node eval/two_lenders.ts testnet`',
-          ],
-          [
-            `${race.lenders} lenders send money for one invoice within ${within} seconds`,
-            `${race.races} races: ${race.paid} payments accepted, ${race.refused} refused; ${race.problems} balances were wrong`,
-            '`node eval/race.ts testnet`',
-          ],
-          [
-            'Notes and the vault on testnet',
-            `${nv.steps.length} steps, ${nv.refusals_moved_money} refusals that moved money; one vault share went from ${Number(nv.vault.before.usdc_per_share).toFixed(4)} to ${Number(nv.vault.after_payment.usdc_per_share).toFixed(4)} USDC`,
-            '`node eval/notes_vault_check.ts testnet`',
-          ],
-          [
-            'A buyer confirms an invoice with an ML-DSA-44 signature on testnet',
-            `${n(pqAck.instructions)} instructions, ${pct((pqAck.instructions / accLocal.tx_instruction_limit_testnet) * 100)} of the limit`,
-            '`node eval/accounts_check.ts testnet`',
-          ],
-          [
-            'An agent account with a daily limit pays for a check over x402',
-            `HTTP ${acc.x402.status}; ${refusedSteps(acc.steps.slice(acc.steps.findIndex((s: { step: string }) => s.step.startsWith('Deploy agent_account'))))} calls outside its rules refused`,
-            '`node eval/accounts_check.ts testnet`',
-          ],
-          [
-            'Register an invoice by a zero-knowledge proof',
-            `${hidden.cost.by_proof_percent_of_limit}% of the limit, ${hidden.cost.by_proof.fee_xlm.toFixed(3)} XLM; ${(hidden.browser.one_thread.first.total_ms / 1000).toFixed(1)} s to make the first proof in a browser`,
-            '`node eval/private_check.ts testnet`',
-          ],
-          [
-            'Euro price that several oracles agree on',
-            `${guard.real.sources.length} sources, ${(guard.real.spread_bps / 100).toFixed(2)}% apart; with a MOCK source at twice the price: ${guard.with_a_lying_feed.price === null ? 'no price' : 'a price'}`,
-            '`node eval/price_guard_check.ts testnet`',
-          ],
-          [
-            'The tests notice when a contract is wrong',
-            `${n(mutants.noticed)} of ${n(mutants.bugs)} small bugs, put in one at a time`,
-            '`node eval/mutants.ts`',
-          ],
-          [
-            'Live pages, Lighthouse',
-            `accessibility ${site.lowest.accessibility}, performance ${site.lowest.performance} or better`,
-            '`node eval/lighthouse.ts <url>`',
-          ],
-        ] as string[][]
-      ).map(([what, result, repeat], i) => [
-        what!,
-        result!,
-        [
+          'Check one RSA-2048 signature on testnet',
+          `${rs256.networks.testnet.cost.verify.percent_of_limit}% of the instruction limit`,
           'testnet, a benchmark contract',
+          '`node eval/bench_rs256.ts testnet`',
+        ],
+        [
+          'Register a signed invoice',
+          `${costs.operations.register_india.percent_of_limit}% of the limit, ${costs.operations.register_india.fee_xlm.toFixed(3)} XLM`,
           ranOn(costs),
+          '`node eval/costs.ts local`',
+        ],
+        [
+          'Finance an invoice',
+          `${costs.operations.pledge.percent_of_limit}% of the limit, ${costs.operations.pledge.fee_xlm.toFixed(3)} XLM`,
           ranOn(costs),
+          '`node eval/costs.ts local`',
+        ],
+        [
+          'From a pasted QR code to a financed invoice, for a linked seller with sponsored fees',
+          `p50 ${latency.total.p50} s, p95 ${latency.total.p95} s over ${n(latency.runs)} runs`,
           ranOn(latency),
+          '`node eval/latency.ts local 20`',
+        ],
+        [
+          'Full cycles on testnet',
+          `${n(soak.cycles)} cycles, ${n(soak.transactions)} transactions, ${n(soak.violations)} broken invariants`,
           ranOn(soak),
+          '`node eval/soak.ts local 100 10`',
+        ],
+        [
+          'Fraud decisions repeated on testnet',
+          `${n(sample.same_decision)} of ${n(sample.requests)} the same as in the local run`,
           ranOn(sample),
+          '`node eval/testnet_sample.ts local 200`, after the fraud test',
+        ],
+        [
+          'Real Brazilian access keys through the contract’s parser',
+          `${n(keys.keys_checked)} keys, ${n(keys.mismatches)} wrong answers`,
           'the contract’s parser, on this machine',
+          '`pnpm test:keys`',
+        ],
+        [
+          'Paid checks by a program (x402)',
+          `${x402.confirmed_on_ledger} of ${x402.payments} payments on the ledger, p50 ${x402.seconds.p50} s`,
           ranOn(x402),
+          '`node eval/x402_check.ts`',
+        ],
+        [
+          'Explorer index against the chain',
+          `${n(indexer.operations)} random operations, ${indexer.differences} differences`,
           'a local network',
+          '`node eval/indexer_check.ts local 500`',
+        ],
+        [
+          'One invoice sold to two copies of a lending app',
+          `without the register they paid ${lend.without.paid_usdc.toFixed(3)} USDC, with it ${lend.with.paid_usdc.toFixed(3)} USDC; the refused sale moved ${lend.with.refused_moved_usdc} USDC`,
           ranOn(lend),
+          '`node eval/two_lenders.ts testnet`',
+        ],
+        [
+          `${race.lenders} lenders send money for one invoice within ${within} seconds`,
+          `${race.races} races: ${race.paid} payments accepted, ${race.refused} refused; ${race.problems} balances were wrong`,
           ranOn(race),
+          '`node eval/race.ts testnet`',
+        ],
+        [
+          'Notes and the vault on testnet',
+          `${nv.steps.length} steps, ${nv.refusals_moved_money} refusals that moved money; one vault share went from ${Number(nv.vault.before.usdc_per_share).toFixed(4)} to ${Number(nv.vault.after_payment.usdc_per_share).toFixed(4)} USDC`,
           ranOn(nv),
+          '`node eval/notes_vault_check.ts testnet`',
+        ],
+        [
+          'A buyer confirms an invoice with an ML-DSA-44 signature on testnet',
+          `${n(pqAck.instructions)} instructions, ${pct((pqAck.instructions / accLocal.tx_instruction_limit_testnet) * 100)} of the limit`,
           ranOn(acc),
+          '`node eval/accounts_check.ts testnet`',
+        ],
+        [
+          'An agent account with a daily limit pays for a check over x402',
+          `HTTP ${acc.x402.status}; ${refusedSteps(acc.steps.slice(acc.steps.findIndex((s: { step: string }) => s.step.startsWith('Deploy agent_account'))))} calls outside its rules refused`,
           ranOn(acc),
+          '`node eval/accounts_check.ts testnet`',
+        ],
+        [
+          'Register an invoice by a zero-knowledge proof',
+          `${hidden.cost.by_proof_percent_of_limit}% of the limit, ${hidden.cost.by_proof.fee_xlm.toFixed(3)} XLM; ${(hidden.browser.one_thread.first.total_ms / 1000).toFixed(1)} s to make the first proof in a browser`,
           'testnet, a register of its own',
+          '`node eval/private_check.ts testnet`',
+        ],
+        [
+          'Euro price that several oracles agree on',
+          `${guard.real.sources.length} sources, ${(guard.real.spread_bps / 100).toFixed(2)}% apart; with a MOCK source at twice the price: ${guard.with_a_lying_feed.price === null ? 'no price' : 'a price'}`,
           'testnet',
+          '`node eval/price_guard_check.ts testnet`',
+        ],
+        [
+          'The tests notice when a contract is wrong',
+          `${n(mutants.noticed)} of ${n(mutants.bugs)} small bugs, put in one at a time`,
           'this machine',
+          '`node eval/mutants.ts`',
+        ],
+        [
+          'Live pages, Lighthouse',
+          `accessibility ${site.lowest.accessibility}, performance ${site.lowest.performance} or better`,
           'the live site',
-        ][i]!,
-        repeat!,
-      ]),
+          '`node eval/lighthouse.ts <url>`',
+        ],
+      ],
     ),
   costs: () =>
     table(
@@ -807,12 +747,11 @@ const DOCUMENTS = [
   'docs/extras.md',
   'docs/contracts.md',
   'docs/threat-model.md',
-  'submission/buidl.md',
+  ...process.argv.slice(2).filter((a) => !a.startsWith('--')),
 ];
 const check = process.argv.includes('--check');
 let outdated = 0;
 for (const path of DOCUMENTS) {
-  if (!existsSync(root + path)) continue;
   const old = readFileSync(root + path, 'utf8');
   const text = old.replace(
     /(<!-- numbers:(\w+) -->\n)[\s\S]*?(<!-- \/numbers -->)/g,

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import deployment from '../../../../../deployments/testnet.json';
+import labels from '../../../../../eval/labels.json';
 import { Audit, TxLink as Tx } from '@/components/audit';
 import { explorerLink } from '@pledge/sdk';
 import { DemoStatus } from '@/components/demo-status';
@@ -223,16 +224,7 @@ const CHECKS: [string, ReactNode][] = [
   ],
 ];
 
-const OPERATIONS: Record<string, string> = {
-  register_india: 'Register a government-signed invoice',
-  register_brazil: 'Register a Brazilian NF-e',
-  ack: 'Buyer confirms a debt',
-  ask: 'Offer an invoice',
-  pledge: 'Take an invoice and pay the advance',
-  pay_part: 'Pay part of an invoice',
-  pay_rest: 'Pay the rest',
-  bump: 'Pay 120 days of storage',
-};
+const OPERATIONS: Record<string, string> = labels.operations;
 
 const INDEX = [
   ['replay', 'One invoice, three offers'],

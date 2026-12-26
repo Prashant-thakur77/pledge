@@ -8,16 +8,16 @@
 <text x="762.22" y="106" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">97.3%</text>
 <rect x="250" y="112" width="414.8" height="18" fill="#b0141f"/>
 <text x="670.8352" y="126" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">79.8%</text>
-<text x="238" y="174" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" font-weight="400" fill="#211a16">Shared list: seller and number</text>
-<rect x="250" y="150" width="173.3" height="18" fill="#2f6372"/>
-<text x="429.31600000000003" y="164" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">33.3%</text>
-<rect x="250" y="170" width="1.0" height="18" fill="#b0141f"/>
-<text x="257" y="184" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">0%</text>
-<text x="238" y="232" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" font-weight="400" fill="#211a16">Fingerprint: similar invoices</text>
-<rect x="250" y="208" width="323.2" height="18" fill="#2f6372"/>
-<text x="579.232" y="222" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">62.2%</text>
-<rect x="250" y="228" width="78.3" height="18" fill="#b0141f"/>
-<text x="334.3276" y="242" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">15.1%</text>
+<text x="238" y="174" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" font-weight="400" fill="#211a16">Fingerprint of similar invoices</text>
+<rect x="250" y="150" width="323.2" height="18" fill="#2f6372"/>
+<text x="579.232" y="164" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">62.2%</text>
+<rect x="250" y="170" width="78.3" height="18" fill="#b0141f"/>
+<text x="334.3276" y="184" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">15.1%</text>
+<text x="238" y="232" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" font-weight="400" fill="#211a16">Shared list of sellers and numbers</text>
+<rect x="250" y="208" width="173.3" height="18" fill="#2f6372"/>
+<text x="429.31600000000003" y="222" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">33.3%</text>
+<rect x="250" y="228" width="1.0" height="18" fill="#b0141f"/>
+<text x="257" y="242" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">0%</text>
 <text x="238" y="290" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" text-anchor="end" font-weight="700" fill="#8e3a5c">PLEDGE, document number</text>
 <rect x="250" y="266" width="225.8" height="18" fill="#2f6372"/>
 <text x="481.836" y="280" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#211a16">43.4%</text>
