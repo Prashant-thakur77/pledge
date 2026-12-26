@@ -107,6 +107,10 @@ Nobody outside this project uses PLEDGE yet. It runs on testnet, and no lender h
   PLEDGE prints [a letter for that](https://pledge.prashantthakur.dev/notice).
 - **We do not know what each platform checks by itself.** Their [rules](https://ifsca.gov.in/Document/Legal/itfs_revised_framework_updated_as_on_april_11_202511042025065019.pdf)
   (version of April 2025) do not mention a check for invoices that are financed twice. A platform may do one all the same.
+- **Indian banks see part of it already.** They record each export in the central bank's system, EDPMS, and close the entry when the money for it has
+  arrived ([regulations 4 and 18](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13277), in force since October 2026). So an export that
+  nobody pays for stays open there. The regulations do not mention a check for invoices that are financed twice, or a way for a lender abroad to
+  look. A bank may notice one all the same.
 - **A platform may have to connect us.** A lender on such a platform sees the invoice there. Taking it in the register as well is one step more, until a platform does it.
 
 ### Who may lend there
@@ -151,7 +155,7 @@ A register is worth most when every lender uses it, which is a hard start. PLEDG
 
 A database can say that an invoice is free. It cannot stop you from paying for one that was sold a second ago. Here the payment itself takes the invoice:
 in our [races](https://pledge.prashantthakur.dev/twice#race) 20 lenders paid for one invoice at once, one was accepted, and the other 19 kept their money.
-Lenders who compete can all write to it, and none of them runs it. On testnet this project still holds every governing key, and each change waits two days in public.
+Lenders who compete can all write to it, and none of them runs it. On testnet this project still holds every governing key, and new code, keys and settings wait two days in public. Only taking a key away is immediate.
 A lender who pays by bank gets one part of this: one invoice, one lender. The register does not see that money.
 
 ## Who pays
@@ -160,7 +164,7 @@ Nobody yet. A single lookup is free, so that a seller or a small lender can alwa
 can pay for a fuller answer: proof level, size and exposure. That price tests the payment, and is not a business.
 
 <!-- numbers:market_deal -->
-The 526 deals on the platforms of GIFT City that quarter were worth about 39,000 US dollars each. One invoice sold twice costs a lender about that much.
+The 526 deals on the platforms of GIFT City that quarter were worth about 39,000 US dollars each. One invoice sold twice costs a lender about that much. To give an example, a fee of 10 US dollars on that many deals all year would bring about 21,040. That does not pay for a company. The first market can show that the register works, and larger lending has to follow.
 <!-- /numbers -->
 
 So the lender is the one to charge, with a small fee for each invoice it takes, because that is the moment it is protected. Asking should stay free. This is

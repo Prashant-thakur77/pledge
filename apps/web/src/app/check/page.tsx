@@ -15,9 +15,9 @@ export default function Page() {
     <>
       <PageHead title="Check a pile of invoices">
         <p>
-          For lenders. It works today on real Indian e-invoices from the two government portals. Drop them in, as PDFs
-          or photos: your browser checks each signature, finds changed amounts and copies, and asks the register who
-          holds them. Nothing to install, and the files stay with you.
+          For lenders. It reads the e-invoices that India&rsquo;s two government portals sign. Drop them in, as PDFs or
+          photos: your browser checks each signature, finds changed amounts and copies, and asks the register who holds
+          them. Nothing to install, and the files stay with you.
         </p>
       </PageHead>
       <Desk sample={sample} />

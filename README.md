@@ -348,7 +348,7 @@ Every page runs against the contracts on testnet. The desks open an account for 
 </tr>
 <tr>
 <td><a href="https://pledge.prashantthakur.dev/fraud"><img src="docs/images/pages/fraud.jpg" alt="Fraud: the second sale is refused"></a><br><b>Fraud</b></td>
-<td><a href="https://pledge.prashantthakur.dev/market"><img src="docs/images/pages/market.jpg" alt="Who needs it: lenders in five countries, one register"></a><br><b>Who needs it</b></td>
+<td><a href="https://pledge.prashantthakur.dev/market"><img src="docs/images/pages/market.jpg" alt="Who needs it: for lenders in five countries"></a><br><b>Who needs it</b></td>
 <td><a href="https://pledge.prashantthakur.dev/build"><img src="docs/images/pages/build.jpg" alt="Build: ask the register before you pay"></a><br><b>Build</b></td>
 </tr>
 <tr>

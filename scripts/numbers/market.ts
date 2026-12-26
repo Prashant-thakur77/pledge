@@ -41,7 +41,11 @@ export const marketBlocks: Blocks = {
   market_deal: () => {
     const { usd_million, deals } = giftCity.total;
     const deal = Math.round((usd_million * 1_000) / deals) * 1_000;
-    return `The ${deals} deals on the platforms of GIFT City that quarter were worth about ${deal.toLocaleString('en-US')} US dollars each. One invoice sold twice costs a lender about that much.`;
+    return (
+      `The ${deals} deals on the platforms of GIFT City that quarter were worth about ${deal.toLocaleString('en-US')} US dollars each. One invoice sold twice costs a lender about that much. ` +
+      `To give an example, a fee of 10 US dollars on that many deals all year would bring about ${(deals * 4 * 10).toLocaleString('en-US')}. ` +
+      `That does not pay for a company. The first market can show that the register works, and larger lending has to follow.`
+    );
   },
   gift_city: () =>
     table(

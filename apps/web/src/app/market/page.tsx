@@ -84,7 +84,7 @@ export default function Market() {
   ] as const;
   return (
     <>
-      <StoryHead tag="Who needs it" title="Lenders in five countries, one register" seal="/market" ink="text-taken">
+      <StoryHead tag="Who needs it" title="For lenders in five countries" seal="/market" ink="text-taken">
         <p>
           Made first for lenders abroad who finance exporters in India. The rules of the platforms they use{' '}
           {src(
@@ -98,7 +98,7 @@ export default function Market() {
 
       <Reveal as="section" className="wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="first">
         <div>
-          <SectionHead tag="The first users" id="first" className="max-w-[16ch]">
+          <SectionHead tag="The first market" id="first" className="max-w-[16ch]">
             {fromAbroad.lenders} lenders from abroad, in one quarter
           </SectionHead>
           <p className="lead mt-5 max-w-[42ch] text-ink-2">

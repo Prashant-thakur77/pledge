@@ -88,7 +88,7 @@ export const Measurements = () => (
         ) : (
           <>
             Two of three keys proposed in <Tx hash={feed.propose_tx} /> that the register reads euro prices from the
-            guard. Every change waits two days in public, and anyone can put this one live from {minute(feed.ready_at)}.
+            guard. The change waits two days in public, and anyone can put this one live from {minute(feed.ready_at)}.
             Until somebody does, euro prices come from Reflector alone.
           </>
         )}

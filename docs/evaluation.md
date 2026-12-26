@@ -222,7 +222,7 @@ the `local` command shown.
 | Register an invoice by a zero-knowledge proof | 28.6% of the limit, 0.016 XLM; 10.6 s to make the first proof in a browser | testnet, a register of its own | `node eval/private_check.ts testnet` |
 | Euro price that several oracles agree on | 3 sources, 0.08% apart; with a MOCK source at twice the price: no price | testnet | `node eval/price_guard_check.ts testnet` |
 | The tests notice when a contract is wrong | 1,668 of 1,668 small bugs, put in one at a time | this machine | `node eval/mutants.ts` |
-| Live pages, Lighthouse | accessibility 100, performance 95 or better | the live site | `node eval/lighthouse.ts <url>` |
+| Live pages, Lighthouse | accessibility 100, performance 92 or better | the live site | `node eval/lighthouse.ts <url>` |
 <!-- /numbers -->
 
 ## Tests

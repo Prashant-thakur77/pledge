@@ -161,7 +161,7 @@ export const contractBlocks: Blocks = {
     ),
   private_route: () =>
     latest.execute_tx
-      ? '- **It can hide the customer.** A zero-knowledge proof made in the browser takes the place of the invoice. The buyer and the invoice number stay off the ledger, and a second sale is still refused: https://pledge.prashantthakur.dev/hide.'
+      ? '- **It can hide the customer.** A zero-knowledge proof made in the browser takes the place of the invoice, so the buyer and the invoice number stay off the ledger. A hidden and an open copy of one invoice get the same key, so hiding it does not let anyone sell it twice: https://pledge.prashantthakur.dev/hide.'
       : `Waiting for its two days in public, until ${minute(latest.ready_at)}: a zero-knowledge proof made in the browser that hides the buyer and still blocks a second sale. https://pledge.prashantthakur.dev/hide.`,
   size_line: () =>
     `- **Little room for new rules.** Version 3 of the register takes ${n(hidden.register.wasm_bytes)} of the ${n(hidden.register.wasm_limit)} bytes that the network allows for one contract.\n` +
