@@ -228,7 +228,7 @@ the `local` command shown.
 ## Tests
 
 <!-- numbers:checks -->
-298 contract tests, 415 tests of the packages and services, and 130 browser tests. 97.13% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 11,335 runs of contract operations, 14,715 of whole documents and 2,488,560 of the parsers alone. We also broke the contracts on purpose, 1,668 times, one small bug at a time. The tests noticed every bug.
+298 contract tests, 424 tests of the packages and services, and 131 browser tests. 97.13% of the contract’s lines are covered. 10,000 random operation sequences broke no invariant. The fuzzer found no crash in 11,335 runs of contract operations, 14,715 of whole documents and 2,488,560 of the parsers alone. We also broke the contracts on purpose, 1,668 times, one small bug at a time. The tests noticed every bug.
 <!-- /numbers -->
 
 Repeat it: `node eval/checks.ts`.
