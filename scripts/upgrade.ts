@@ -1,6 +1,7 @@
 // Replaces the code of a deployed registry. Two of the three steward keys
 // propose it. After the waiting period, anyone can carry it out.
-// Usage: node scripts/upgrade.ts [local|testnet] propose|execute
+// Usage: node scripts/upgrade.ts [local|testnet] propose|execute [transaction]
+// If somebody else was faster, give the transaction that carried it out.
 import { createHash } from 'node:crypto';
 import { loadDeployment, saveDeployment } from './lib/deployment.ts';
 import { networkArg, wasm } from './lib/net.ts';
@@ -39,16 +40,19 @@ if (process.argv[3] === 'propose') {
   console.log(upgrade);
 } else if (process.argv[3] === 'execute') {
   if (!waiting) throw new Error('no upgrade is waiting');
-  const anyone = await net.fund(s.keys.account('seller'));
-  const done = await net.submit(anyone, net.callOp(registry, 'execute', { id: waiting.proposal }));
+  const running = async () =>
+    createHash('sha256')
+      .update(await net.server.getContractWasmByContractId(d.registry))
+      .digest('hex');
+  const done = await s.carryOut(waiting.proposal, async () => (await running()) === waiting.wasm_hash, process.argv[4]);
   const { result: version } = await registry.version();
-  const over = { ...waiting, execute_tx: done.hash, executed_at: new Date().toISOString() };
+  const over = { ...waiting, ...done };
   saveDeployment({
     ...loadDeployment(net.name),
     wasm_hash: waiting.wasm_hash,
     upgrades: upgrades.map((u) => (u === waiting ? over : u)),
   });
-  console.log(`The registry runs version ${version}. ${done.hash}`);
+  console.log(`The registry runs version ${version}. ${done.execute_tx}`);
 } else {
   throw new Error('say propose or execute');
 }

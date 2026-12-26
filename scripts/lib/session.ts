@@ -5,7 +5,7 @@ import { hostCall, keyWallet, postTo, send as sendSponsored } from '@pledge/wall
 import { type Deployment, loadDeployment } from './deployment.ts';
 import { testGstin, testQr } from './invoices.ts';
 import { type Keys, type Role, loadKeys } from './keys.ts';
-import { Net, type NetworkName, send } from './net.ts';
+import { Net, type NetworkName, send, sleep } from './net.ts';
 
 /** Plays the binder and the issuer of TEST invoices for anyone without the keys of the deployment. MOCK. */
 const DEMO = process.env.DEMO_URL ?? 'https://pledge.prashantthakur.dev';
@@ -104,6 +104,31 @@ export class Session {
     }
     await this.bind(seller, Jurisdiction.India, sellerGstin);
     return document;
+  }
+
+  /**
+   * Carries out a proposal whose waiting period is over, and waits until `changed` sees what it did. Anyone may carry
+   * it out, so it can also have been the transaction `theirs`.
+   */
+  async carryOut(
+    proposal: number,
+    changed: () => Promise<boolean>,
+    theirs?: string,
+  ): Promise<{ execute_tx: string; executed_at: string }> {
+    const { net, keys } = this;
+    const execute = async () => {
+      const anyone = await net.fund(keys.account('seller'));
+      return (await net.submit(anyone, net.callOp(this.as('deployer'), 'execute', { id: proposal }))).hash;
+    };
+    const execute_tx = theirs ?? (await execute());
+    const done = await net.server.pollTransaction(execute_tx, { attempts: 30 });
+    if (done.status !== 'SUCCESS') throw new Error(`${execute_tx}: ${done.status}`);
+    // The server that answers may be a ledger behind.
+    for (let tries = 1; !(await changed()); tries++) {
+      if (tries === 15) throw new Error(`the register did not take the change of ${execute_tx}`);
+      await sleep(2_000);
+    }
+    return { execute_tx, executed_at: new Date(done.createdAt * 1000).toISOString() };
   }
 
   /** Creates the account if needed and gives it at least `amount` of USDC. */

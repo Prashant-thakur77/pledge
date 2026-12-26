@@ -1,6 +1,7 @@
 // Points the register's euro rate at the price guard. Two of the three steward
 // keys propose it. After the waiting period, anyone can carry it out.
-// Usage: node scripts/feed.ts testnet propose|execute
+// Usage: node scripts/feed.ts testnet propose|execute [transaction]
+// If somebody else was faster, give the transaction that carried it out.
 import type { Config } from '@pledge/sdk';
 import { loadDeployment, saveDeployment } from './lib/deployment.ts';
 import { networkArg } from './lib/net.ts';
@@ -45,16 +46,15 @@ if (process.argv[3] === 'propose') {
   saveDeployment({ ...loadDeployment(net.name), feed_change });
   console.log(feed_change);
 } else if (process.argv[3] === 'execute') {
-  if (!d.feed_change || d.feed_change.execute_tx) throw new Error('no change is waiting');
-  const anyone = await net.fund(s.keys.account('seller'));
-  const done = await net.submit(anyone, net.callOp(registry, 'execute', { id: d.feed_change.proposal }));
-  if ((await config()).feeds.get('EUR')!.oracle !== d.feed_change.to)
-    throw new Error('the register did not take the change');
-  saveDeployment({
-    ...loadDeployment(net.name),
-    feed_change: { ...d.feed_change, execute_tx: done.hash, executed_at: new Date().toISOString() },
-  });
-  console.log(`The register reads its euro rate from the guard. ${done.hash}`);
+  const change = d.feed_change;
+  if (!change || change.execute_tx) throw new Error('no change is waiting');
+  const done = await s.carryOut(
+    change.proposal,
+    async () => (await config()).feeds.get('EUR')!.oracle === change.to,
+    process.argv[4],
+  );
+  saveDeployment({ ...loadDeployment(net.name), feed_change: { ...change, ...done } });
+  console.log(`The register reads its euro rate from the guard. ${done.execute_tx}`);
 } else {
   throw new Error('say propose or execute');
 }
