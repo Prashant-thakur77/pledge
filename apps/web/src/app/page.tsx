@@ -57,7 +57,7 @@ export default function Home() {
           <p className="mt-4">
             <a
               className="link inline-flex min-h-11 items-center"
-              href="https://youtu.be/7NRyAEa7Tw8"
+              href="https://youtu.be/cHXeju0BGuc"
               target="_blank"
               rel="noreferrer"
             >

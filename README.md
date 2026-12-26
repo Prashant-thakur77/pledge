@@ -18,7 +18,7 @@ the seller in one transaction. A lender who pays by bank takes the invoice first
 It runs on testnet. No lender uses it yet.
 
 **[Cheat two lenders yourself](https://pledge.prashantthakur.dev/twice)** (about a minute on testnet, no wallet) ·
-**[Check a pile of invoices](https://pledge.prashantthakur.dev/check)** · **[Watch the film](https://youtu.be/7NRyAEa7Tw8)** (4:56) · [The site](https://pledge.prashantthakur.dev) ·
+**[Check a pile of invoices](https://pledge.prashantthakur.dev/check)** · **[Watch the film](https://youtu.be/cHXeju0BGuc)** (4:59) · [The site](https://pledge.prashantthakur.dev) ·
 [Check our claims](#check-our-claims) · [Use it in your contract](docs/integrate.md)
 
 [![One seller, one invoice, two lending apps. Without the register both apps pay. With it the second app is refused and keeps its money](docs/images/twice.png)](https://pledge.prashantthakur.dev/twice)
