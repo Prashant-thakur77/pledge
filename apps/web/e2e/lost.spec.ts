@@ -221,8 +221,10 @@ test('an invoice that leaves its list: the page finds out by itself what became 
     const ask = queue.getByRole('button', { name: 'Ask the demo seller for one' });
     await expect(take.or(ask).first()).toBeVisible();
     if (await ask.isVisible()) await ask.click();
+    // The invoices differ in size, and the account's 25 USDC would not always pay for three full advances.
+    await queue.getByLabel('Advance in USDC').first().fill('1');
     await take.click();
-    await expect(page.getByText(/^Yours\. .* USDC went to the seller/)).toBeVisible();
+    await expect(page.getByText(/^Yours\. 1(\.0+)? USDC went to the seller/)).toBeVisible();
     await held.getByText('Sell, split or close this position').click();
     if (fn === 'transfer_pledge') await held.getByLabel('New owner’s account').fill(heir);
     await loseAnswer(page, fn);
