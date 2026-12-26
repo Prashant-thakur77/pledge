@@ -55,7 +55,8 @@ export function useTrial(session?: Session) {
     const read = async (w?: Wallet | Promise<Wallet>) =>
       w ? balanceOf(s, s.config.tokens.USDC, (await w).address) : undefined;
     const [a, b, c] = await Promise.all([read(seller), read(factor), read(buyer)].map((p) => p.catch(() => undefined)));
-    setBalances({ seller: a, factor: b, buyer: c });
+    // What is known stays when one server does not answer.
+    setBalances((now) => ({ seller: a ?? now.seller, factor: b ?? now.factor, buyer: c ?? now.buyer }));
   }, [session]);
 
   /** The record as the contract has it, once it shows `status`. */
@@ -70,6 +71,8 @@ export function useTrial(session?: Session) {
       await pause(1000);
     }
     await countMoney();
+    // The server that answered may be a ledger behind.
+    void pause(6_000).then(countMoney);
   };
 
   // The other two accounts are opened while the seller registers, so that nobody waits for them later.

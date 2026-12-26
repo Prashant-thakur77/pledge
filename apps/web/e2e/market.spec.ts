@@ -26,6 +26,37 @@ test('a depositor puts test USDC into the vault and takes it out', async ({ page
   expect(problems).toEqual([]);
 });
 
+test('a depositor whose answer was lost sees where the money is', async ({ page }) => {
+  await page.goto('/market');
+  const panel = page.locator('section[aria-labelledby=try-vault]');
+  const shares = panel.locator('p', { hasText: 'Your shares' }).locator('xpath=following-sibling::p[1]');
+  // Not knowing is not the same as having none.
+  const silent = /stellar\.org/;
+  await panel.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  await expect(panel.getByText('25.00 USDC')).toBeVisible();
+  await page.route(silent, (r) => r.abort());
+  await page.reload();
+  await expect(shares).toHaveText('…');
+  await expect(
+    panel.getByText('The vault does not answer at the moment. This page keeps asking.').first(),
+  ).toBeVisible();
+  await page.unroute(silent);
+  await expect(shares).toHaveText('0.0000');
+
+  await page.route('**/api/relay', async (r) => {
+    expect(await (await r.fetch()).json()).toMatchObject({ success: true });
+    await r.abort();
+  });
+  await panel.getByLabel('USDC to put in').fill('5');
+  await panel.getByRole('button', { name: 'Deposit' }).click();
+  await expect(panel.getByText(/Look at your balance before you press again/)).toBeVisible({ timeout: 60_000 });
+  await expect(panel.getByText('20.00 USDC')).toBeVisible();
+  await expect(shares).not.toHaveText('0.0000');
+  await page.unroute('**/api/relay');
+  await panel.getByRole('button', { name: 'Take all of it out' }).click();
+  await expect(panel.getByText(/^Out\. [\d.,]+ USDC went back to your account\.$/)).toBeVisible();
+});
+
 test('a seller offers an invoice to the vault, and the vault finances it', async ({ page }) => {
   await page.goto('/seller');
   await page.getByRole('button', { name: 'Use a throwaway test key' }).click();

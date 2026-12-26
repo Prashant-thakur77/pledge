@@ -1,16 +1,17 @@
 'use client';
 import { Jurisdiction, fromHex, identifierHash, toHex } from '@pledge/sdk';
 import { CallError, type Wallet, postTo } from '@pledge/wallet';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { QrInput } from '@/components/qr-input';
 import { AmountHint, Done, LevelChip, Mock, Notice, TaskButton, useTask } from '@/components/ui';
 import { CURRENCY, type DocumentKind, evidenceOf, readDocument } from '@/lib/evidence';
 import { short } from '@/lib/format';
 import { earlier, inTwoMonths, onceMore } from '@/lib/play';
 import { post } from '@/lib/post';
-import { PROOF_VERSION, keepBuyer, keptBuyer, provePrivately } from '@/lib/private';
+import { keepBuyer, keptBuyer, provePrivately } from '@/lib/private';
 import { privateRegister } from '@/lib/results';
 import { type Session, act } from '@/lib/session';
+import { useTakesProofs } from '@/lib/version';
 
 /** What a proof keeps back of the facts shown beside the form. */
 const PRIVATE = new Set(['Buyer', 'Number']);
@@ -39,16 +40,9 @@ export function RegisterForm({
   const unsure = useRef<string>(undefined);
   /** The secret of the invoice in the form, until that invoice is registered. */
   const drawn = useRef<{ for: string; secret: Uint8Array }>(undefined);
-  const [canHide, setCanHide] = useState(false);
+  const canHide = useTakesProofs(kind === 'IN' ? s : undefined);
   const [hide, setHide] = useState(false);
   const [step, setStep] = useState<string>();
-  useEffect(() => {
-    if (kind === 'IN')
-      s.registry.version().then(
-        (t) => setCanHide(t.result >= PROOF_VERSION),
-        () => undefined,
-      );
-  }, [kind, s]);
 
   const preview = useMemo(() => {
     if (!text.trim()) return undefined;

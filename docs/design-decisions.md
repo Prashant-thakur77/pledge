@@ -354,3 +354,8 @@ points a script at another register, and the result file names the address and t
 **87. What leaves the browser is written down first.** A payment can arrive although its answer got lost, and a page that is closed in between
 never hears of it. So the page notes a payment before it sends it, sends the same request when somebody presses the button again, and asks the
 ledger what happened instead of assuming that nothing did.
+
+**88. A page says what it does not know.** An unread balance shows as "…", not as zero, and the page keeps asking. A list that the service kept from
+before says that it is old. A pile of invoices counts the ones without an answer apart from the checked ones, and its spreadsheet says when the register was
+asked, because "free" is true for one moment only. After every step, whatever came of it, the figures beside it are read again, and once more a few
+seconds later, because the server that is asked can be a ledger behind.

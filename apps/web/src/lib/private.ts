@@ -100,9 +100,11 @@ export async function readBack(s: Session, hash: string): Promise<Uint8Array> {
 export function forms(words: string): Uint8Array[] {
   const text = words.trim();
   const plain = text.replace(/\s*[A-Z]{3}$/i, '').replace(/,/g, '');
+  // An invoice may write 567.50 as 567.5. Two digits alone stand somewhere in every transaction.
+  const amounts = /^\d+(\.\d+)?$/.test(plain) ? [plain, String(Number(plain))].filter((a) => a.length > 2) : [];
   return [
     utf8(text),
-    ...(/^\d+(\.\d+)?$/.test(plain) && plain !== text ? [utf8(plain)] : []),
+    ...[...new Set(amounts)].filter((a) => a !== text).map(utf8),
     ...(/^([0-9a-f]{2}){16,}$/i.test(text) ? [fromHex(text.toLowerCase())] : []),
     ...(StrKey.isValidEd25519PublicKey(text) ? [new Uint8Array(StrKey.decodeEd25519PublicKey(text))] : []),
     ...(StrKey.isValidContract(text) ? [new Uint8Array(StrKey.decodeContract(text))] : []),

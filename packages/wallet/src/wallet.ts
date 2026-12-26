@@ -18,6 +18,7 @@ import {
   meaningOf,
   refusalOf,
   signerOf,
+  toHex,
   tokenMeaning,
   usedBefore,
 } from '@pledge/sdk';
@@ -276,8 +277,8 @@ export async function refusedCallBy(
 
 /**
  * Sends a call that its contract refuses, so that the refusal is a transaction that anyone can look up. The wallet's own
- * account pays the fee, a fraction of an XLM. Gives the hash back only if the ledger shows that a contract refused with
- * `code`.
+ * account pays the fee, a fraction of an XLM. `refused` is true only if the ledger shows that a contract refused with
+ * `code`. Gives nothing back if the call was never sent.
  */
 export async function refuseOnLedger(
   net: Network,
@@ -285,13 +286,14 @@ export async function refuseOnLedger(
   func: xdr.HostFunction,
   rehearsal: rpc.Api.SimulateTransactionSuccessResponse,
   code: number,
-): Promise<string | undefined> {
+): Promise<{ hash: string; refused: boolean } | undefined> {
   if (!wallet.signTx || func.type !== 'hostFunctionTypeInvokeContract') return undefined;
   const tx = await refusedCallBy(net, wallet.address, func, rehearsal);
-  const sent = await net.server.sendTransaction(
-    TransactionBuilder.fromXDR(await wallet.signTx(tx.toXDR()), net.passphrase),
-  );
-  if (sent.status !== 'PENDING') return undefined;
-  const done = await confirmed(net.server, sent.hash);
-  return done.status === 'FAILED' && codeOf(done)?.code === code ? sent.hash : undefined;
+  const signed = TransactionBuilder.fromXDR(await wallet.signTx(tx.toXDR()), net.passphrase);
+  // A server that took the call may still fail to say so. Then the ledger is asked.
+  const sent = await net.server.sendTransaction(signed).catch(() => undefined);
+  if (sent && sent.status !== 'PENDING') return undefined;
+  const hash = toHex(signed.hash());
+  const done = await confirmed(net.server, hash).catch(() => undefined);
+  return { hash, refused: done?.status === 'FAILED' && codeOf(done)?.code === code };
 }

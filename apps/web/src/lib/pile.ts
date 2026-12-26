@@ -12,7 +12,7 @@ import {
   toHex,
   utf8,
 } from '@pledge/sdk';
-import { money } from './format';
+import { count, money } from './format';
 import { NoReader, readQrs, signedIn } from './qr';
 
 /** One invoice of the pile, or a file in which none was found. */
@@ -29,6 +29,8 @@ export interface Row {
   record?: InvoiceRecord | null;
   /** The network did not answer. */
   silent?: boolean;
+  /** When the register was asked. */
+  asked?: Date;
 }
 
 export type Tone = 'stop' | 'look' | 'fine';
@@ -182,12 +184,18 @@ export function remembering(register: Register): Register {
 
 export async function check(row: Row, register: Register): Promise<Row> {
   if (!row.token) return row;
+  const asked = new Date();
   let checked: Checked | undefined;
   try {
     checked = await checkIndiaQr(row.token, (kid) => register.key(utf8(kid)));
-    return { ...row, checked, ...(checked.ok && { record: (await register.record(checked.invoice.key)) ?? null }) };
+    return {
+      ...row,
+      asked,
+      checked,
+      ...(checked.ok && { record: (await register.record(checked.invoice.key)) ?? null }),
+    };
   } catch {
-    return { ...row, checked, silent: true };
+    return { ...row, asked, checked, silent: true };
   }
 }
 
@@ -311,6 +319,18 @@ export function answer(row: Row, other: Others = {}): Answer | undefined {
       };
 }
 
+/** What the pile came to. A file without an invoice does not count as one, and an invoice that the register said nothing about was not checked. */
+export function headline(rows: Row[]): string {
+  const read = rows.filter((r) => r.token && !r.silent).length;
+  const silent = rows.filter((r) => r.silent).length;
+  const not = rows.filter((r) => !r.token).length;
+  return [
+    `${count(read)} ${read === 1 ? 'invoice' : 'invoices'} checked`,
+    ...(silent ? [`${count(silent)} without an answer`] : []),
+    ...(not ? [`${count(not)} not read`] : []),
+  ].join(', ');
+}
+
 /** A spreadsheet runs a cell that starts with one of these. */
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
 
@@ -331,6 +351,7 @@ export function toCsv(rows: Row[], gaps: Gap[] = []): string {
       a?.text ?? '',
       row.checked?.ok && row.checked.test ? 'TEST key' : '',
       i ? toHex(i.key) : '',
+      row.asked ? `${row.asked.toISOString().slice(0, 16).replace('T', ' ')} UTC` : '',
     ];
   });
   const missing = gaps.map((g) => [
@@ -343,6 +364,7 @@ export function toCsv(rows: Row[], gaps: Gap[] = []): string {
     'Look',
     'Pages without a code',
     `No signed code was found on ${pagesText(g.pages)}.`,
+    '',
     '',
     '',
   ]);
@@ -359,6 +381,7 @@ export function toCsv(rows: Row[], gaps: Gap[] = []): string {
       'Reason',
       'Key',
       'Fingerprint',
+      'Asked',
     ],
     ...lines,
     ...missing,

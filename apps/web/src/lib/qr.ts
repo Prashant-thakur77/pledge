@@ -47,8 +47,11 @@ function ours(): Promise<Reader> {
 
 /** The signed code of an e-invoice is three long parts with dots between them. */
 const SIGNED = /eyJ[\w-]{10,}\.[\w-]{40,}\.[\w-]{300,}/g;
-export const signedIn = (text: string): string[] =>
-  (text.match(SIGNED) ?? []).filter((token) => !isWholeInvoice(token));
+export function signedIn(text: string): string[] {
+  // An e-mail often breaks a long code into lines. A signature of the tax portals has 342 characters, so what follows it is left out.
+  const joined = () => text.replace(/\s+/g, '').match(/eyJ[\w-]{10,}\.[\w-]{40,}\.[\w-]{342}/g);
+  return (text.match(SIGNED) ?? joined() ?? []).filter((token) => !isWholeInvoice(token));
+}
 
 /** A portal's file holds two signed texts: the code, and the whole invoice with the addresses of both parties. The check needs the code. */
 function isWholeInvoice(token: string): boolean {

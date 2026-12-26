@@ -155,8 +155,10 @@ test('says when the register does not answer, and asks again', async ({ page }) 
   await page.route(down, (r) => r.abort());
   await choose(page).setInputFiles(text('pasted.txt', sample));
   await expect(lines(page)).toContainText('No answer');
+  await expect(page.getByRole('heading', { name: '0 invoices checked, 1 without an answer' })).toBeVisible();
   await page.unroute(down);
   await page.getByRole('button', { name: 'Ask again' }).click();
   await expect(lines(page)).toContainText('Signed');
   await expect(lines(page)).not.toContainText('No answer');
+  await expect(page.getByRole('heading', { name: '1 invoice checked' })).toBeVisible();
 });

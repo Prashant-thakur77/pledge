@@ -65,6 +65,9 @@ export interface Blocked {
   key: string | null;
 }
 
+/** How many invoices of one account a desk lists. */
+export const LISTED = 50;
+
 export class ServiceError extends Error {
   override name = 'ServiceError';
   readonly status: number;
@@ -73,6 +76,10 @@ export class ServiceError extends Error {
     this.status = status;
   }
 }
+
+/** Answers that the service had kept from before, because its index did not answer. */
+const old = new WeakSet<object>();
+export const isOld = (answer: unknown): boolean => typeof answer === 'object' && !!answer && old.has(answer);
 
 async function read<T>(path: string): Promise<T> {
   const r = await fetch(path, { signal: AbortSignal.timeout(30_000) });
@@ -84,6 +91,7 @@ async function read<T>(path: string): Promise<T> {
       body?.error ?? 'The service is not answering. Try again in a minute.',
       r.ok ? 502 : r.status,
     );
+  if (r.headers.get('x-kept')) old.add(body);
   return body;
 }
 

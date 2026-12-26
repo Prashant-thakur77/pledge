@@ -15,7 +15,17 @@ import { scValToNative, type xdr } from '@stellar/stellar-sdk';
 import type { Receipt } from './contract';
 import { post } from './post';
 import { type TimelineEvent, get } from './records';
-import { type Desk, type Session, balanceOf, createTestKey, giveTestMoney, registryCall, relay } from './session';
+import {
+  type Desk,
+  type Session,
+  balanceOf,
+  createTestKey,
+  giveTestMoney,
+  keptPasskey,
+  keptTestKey,
+  registryCall,
+  relay,
+} from './session';
 
 export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -37,7 +47,9 @@ export async function patiently<T>(late: ErrorCode[], work: () => Promise<T>): P
 /** A throwaway account for one part, with test money if it needs some. A desk's own passkey or wallet is left alone. */
 export async function player(s: Session, desk: Desk, needsMoney: boolean): Promise<Wallet> {
   const { USDC } = s.config.tokens;
-  const mine = s.wallets[desk];
+  const passkey = keptPasskey(s, desk);
+  const mine = s.wallets[desk] ?? (passkey ? undefined : keptTestKey(s, desk));
+  if (mine && mine !== s.wallets[desk]) s.setWallet(desk, mine);
   if (mine?.kind === 'test') {
     if (!needsMoney || (await balanceOf(s, USDC, mine.address)) >= ENOUGH) return mine;
     if (
@@ -48,8 +60,9 @@ export async function player(s: Session, desk: Desk, needsMoney: boolean): Promi
     )
       return mine;
   }
-  const wallet = await createTestKey(s, mine ? undefined : desk);
-  if (!mine) s.setWallet(desk, wallet);
+  const taken = !!mine || passkey;
+  const wallet = await createTestKey(s, taken ? undefined : desk);
+  if (!taken) s.setWallet(desk, wallet);
   if (needsMoney) await giveTestMoney(s, wallet.address);
   return wallet;
 }
@@ -122,10 +135,14 @@ export async function paymentBy(
   );
 }
 
-/** A refusal the visitor met. The page then sends the refused call anyway, so that it fails on the ledger: `hash` once it did, `over` if it could not. */
+/**
+ * A refusal the visitor met. The page then sends the refused call anyway, so that it fails on the ledger: `hash` once
+ * it did, `sent` if nobody could tell whether it did, `over` if the call was never sent.
+ */
 export interface Refusal {
   message: string;
   hash?: string;
+  sent?: string;
   over?: true;
 }
 export type Rehearsal = Awaited<ReturnType<typeof simulate>>;
@@ -137,8 +154,9 @@ export const refuseInPublic = async (
   func: xdr.HostFunction,
   rehearsal: Rehearsal | undefined,
 ): Promise<Partial<Refusal>> => {
-  const hash = rehearsal && (await refuseOnLedger(s.net, wallet, func, rehearsal, 2).catch(() => undefined));
-  return hash ? { hash } : { over: true };
+  const done = rehearsal && (await refuseOnLedger(s.net, wallet, func, rehearsal, 2).catch(() => undefined));
+  if (!done) return { over: true };
+  return done.refused ? { hash: done.hash } : { sent: done.hash };
 };
 
 /** The sale of this invoice to `owner`, if an earlier try got through without an answer. */

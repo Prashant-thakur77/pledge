@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { addPasskeyDevice, testKey } from './devices';
 
 test('a passkey made at one desk opens at another, and stays open there', async ({ page }) => {
@@ -35,6 +35,44 @@ test('closing the wallet picker is not an error in code', async ({ page }) => {
   await expect(page.getByRole('main').getByRole('alert')).toHaveText(
     'You closed the wallet or said no. Nothing was sent.',
   );
+});
+
+test('a second tab takes the test account that the first one opened', async ({ context }) => {
+  const open = async () => {
+    const page = await context.newPage();
+    await page.goto('/seller');
+    await expect(page.getByRole('button', { name: 'Use a throwaway test key' })).toBeEnabled();
+    return page;
+  };
+  const [first, second] = [await open(), await open()];
+  const address = async (page: Page) => {
+    await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+    const link = page.getByRole('link', { name: /^G/ }).first();
+    await expect(link).toBeVisible({ timeout: 60_000 });
+    return link.getAttribute('href');
+  };
+  const opened = await address(first);
+  expect(await address(second)).toBe(opened);
+});
+
+test('an amount that a customer is typing stays when somebody else pays a part', async ({ page }) => {
+  let extra = 0;
+  await page.route('**/api/records?status=1,2&limit=20&visitors=1', async (r) => {
+    const answer = await r.fetch();
+    const list = (await answer.json()) as { records: { paid: string }[] };
+    for (const row of list.records) row.paid = String(Number(row.paid) + extra);
+    await r.fulfill({ response: answer, json: list });
+  });
+  await page.goto('/buyer');
+  await page.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  const amounts = page.locator('section[aria-labelledby=test]').getByLabel('Payment in USDC');
+  await expect(amounts.nth(1)).not.toHaveValue('', { timeout: 60_000 });
+  const untouched = await amounts.nth(1).inputValue();
+  await amounts.first().fill('0.5');
+  extra = 1_000_000;
+  // The other line follows what is left. The one in use does not change under the hand.
+  await expect(amounts.nth(1)).toHaveValue((Number(untouched) - 0.1).toFixed(7), { timeout: 20_000 });
+  await expect(amounts.first()).toHaveValue('0.5');
 });
 
 test('an unknown balance is not zero, and is asked for again', async ({ page }) => {
@@ -178,11 +216,9 @@ test('a payment to the anchor that nobody answered is still remembered after a r
       },
     }),
   );
-  let sent = 0;
-  await context.route('**/api/relay', (r) => {
-    sent++;
-    return r.abort();
-  });
+  await context.route('**/api/relay', (r) =>
+    r.fulfill({ status: 429, json: { success: false, error: 'Too many requests. Wait a minute.' } }),
+  );
   await page.goto('/withdraw');
   const account = await testKey(page);
   await expect(page.getByText('25.00 USDC')).toBeVisible();
@@ -194,10 +230,20 @@ test('a payment to the anchor that nobody answered is still remembered after a r
       ),
     [account],
   );
+  const pay = (at: typeof page) => at.getByRole('button', { name: 'Send 2 USDC', exact: true });
+  // The service turned this one away, so there is nothing to remember.
+  await page.reload();
+  await pay(page).click();
+  await expect(page.getByText('Too many requests. Wait a minute.')).toBeVisible();
+  await context.unroute('**/api/relay');
+  let sent = 0;
+  await context.route('**/api/relay', (r) => {
+    sent++;
+    return r.abort();
+  });
   await page.reload();
   const other = await context.newPage();
   await other.goto('/withdraw');
-  const pay = (at: typeof page) => at.getByRole('button', { name: 'Send 2 USDC', exact: true });
   await expect(pay(other)).toBeEnabled();
   await pay(page).click();
   await expect(page.getByText('We got no reply, and the money may have gone all the same.')).toBeVisible();
@@ -239,6 +285,29 @@ test('a request to a buyer is the same request when its answer was lost', async 
   expect(asked[2]!.invoice_ref).not.toBe(asked[0]!.invoice_ref);
 });
 
+test('a debt is not confirmed because another one with the same reference is', async ({ page, request }) => {
+  await page.goto('/buyer');
+  const buyer = await testKey(page);
+  const { usdc_issuer: seller } = await (await request.get('/api/config')).json();
+  const invoice_ref = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
+  const due = Math.floor(Date.now() / 1000) + 30 * 86_400;
+  for (const face of ['1200', '90000']) {
+    const data = { buyer, seller, invoice_ref, face, currency: 'USD', due };
+    expect((await request.post('/api/ack-requests', { data })).ok()).toBe(true);
+  }
+  const line = (sum: string) => page.locator('section[aria-labelledby=requests] article', { hasText: sum });
+  await expect(line('12.00 USD')).toBeVisible();
+  await expect(line('900.00 USD')).toBeVisible();
+  // The list is a moment behind.
+  await page.route('**/api/ack-requests?**', (r) => r.abort());
+  await line('12.00 USD').getByRole('button', { name: 'I owe this' }).click();
+  await expect(page.getByText(/^Confirmed\. The seller can now offer this invoice/)).toBeVisible();
+  await line('900.00 USD').getByRole('button', { name: 'I owe this' }).click();
+  await expect(line('900.00 USD').getByRole('alert')).toContainText(
+    'You have confirmed another debt with the same reference.',
+  );
+});
+
 test('a desk that is open hears of an offer made again, says the least the seller takes, and the seller hears when it is over', async ({
   page,
   browser,
@@ -259,7 +328,7 @@ test('a desk that is open hears of an offer made again, says the least the selle
 
   const desk = await (await browser.newContext({ baseURL })).newPage();
   await desk.goto('/factor');
-  await testKey(desk);
+  const account = await testKey(desk);
   const listed = () =>
     desk.waitForResponse(async (r) => /\/api\/records\?offered=1/.test(r.url()) && (await r.text()).includes(key));
   await Promise.all([listed(), desk.getByLabel('Lowest level you accept').selectOption('0')]);
@@ -272,8 +341,16 @@ test('a desk that is open hears of an offer made again, says the least the selle
   await expect(line).toHaveCount(0);
 
   await mine.getByRole('button', { name: 'Withdraw offer' }).click();
+  await mine.getByText('Offer it to one account or contract').click();
+  await mine.getByLabel('Address of the financier, or of your own contract').fill(account);
+  await mine.getByRole('button', { name: 'Offer it to this one' }).click();
+  const alone = line.getByText(/^This seller offered the invoice to you alone/);
+  await expect(alone).toBeVisible({ timeout: 60_000 });
+
+  await mine.getByRole('button', { name: 'Withdraw offer' }).click();
   await mine.getByRole('button', { name: 'Offer it', exact: true }).click();
   await expect(mine.getByText('On offer to every financier.')).toBeVisible();
+  await expect(alone).toBeHidden({ timeout: 60_000 });
   const take = line.getByRole('button', { name: 'Take it and pay' });
   await expect(take).toBeEnabled({ timeout: 60_000 });
   await line.getByLabel('Advance in USDC').fill('1');

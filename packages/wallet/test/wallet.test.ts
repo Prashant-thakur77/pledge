@@ -263,14 +263,22 @@ describe('a refusal that is put on the ledger', () => {
         ),
       }),
     });
-  const run = async (outcome: object, auth: xdr.SorobanAuthorizationEntry[] = [], status = 'PENDING') => {
+  const run = async (
+    outcome: object,
+    auth: xdr.SorobanAuthorizationEntry[] = [],
+    status: string | Error = 'PENDING',
+  ) => {
     const sent = vi.fn(
       async (_: {
         fee: string;
         source: string;
         operations: { auth?: xdr.SorobanAuthorizationEntry[] }[];
         signatures: unknown[];
-      }) => ({ status, hash: 'cd' }),
+        hash(): Uint8Array;
+      }) => {
+        if (status instanceof Error) throw status;
+        return { status, hash: 'cd' };
+      },
     );
     const server = {
       getAccount: async (id: string) => new Account(id, '7'),
@@ -282,21 +290,21 @@ describe('a refusal that is put on the ledger', () => {
       minResourceFee: '5000',
       result: { auth, retval: xdr.ScVal.scvVoid() },
     } as unknown as rpc.Api.SimulateTransactionSuccessResponse;
-    const hash = await refuseOnLedger(
+    const done = await refuseOnLedger(
       { server, passphrase: Networks.TESTNET },
       keyWallet(me, server, Networks.TESTNET),
       func,
       rehearsal,
       2,
     );
-    return { hash, tx: sent.mock.calls[0]![0] };
+    return { done, tx: sent.mock.calls[0]![0] };
   };
 
   it('is sent and paid by the wallet itself, with the price and the approvals of the rehearsal', async () => {
-    const { hash, tx } = await run({ status: 'FAILED', diagnosticEventsXdr: [says(CONTRACT, 2)] }, [
+    const { done, tx } = await run({ status: 'FAILED', diagnosticEventsXdr: [says(CONTRACT, 2)] }, [
       approval(args, [other]),
     ]);
-    expect(hash).toBe('cd');
+    expect(done).toEqual({ hash: Buffer.from(tx.hash()).toString('hex'), refused: true });
     expect(tx).toBeInstanceOf(Object);
     expect([tx.source, tx.signatures.length]).toEqual([me.publicKey(), 1]);
     expect(Number(tx.fee)).toBeGreaterThanOrEqual(105_000);
@@ -309,12 +317,18 @@ describe('a refusal that is put on the ledger', () => {
   });
 
   it('counts only if the ledger shows this very refusal', async () => {
-    expect((await run({ status: 'FAILED', diagnosticEventsXdr: [says(CONTRACT, 12)] })).hash).toBeUndefined();
-    expect((await run({ status: 'FAILED' })).hash).toBeUndefined();
-    expect((await run({ status: 'SUCCESS', diagnosticEventsXdr: [says(CONTRACT, 2)] })).hash).toBeUndefined();
-    expect(
-      (await run({ status: 'FAILED', diagnosticEventsXdr: [says(CONTRACT, 2)] }, [], 'ERROR')).hash,
-    ).toBeUndefined();
+    const refused = async (answer: object) => (await run(answer)).done?.refused;
+    expect(await refused({ status: 'FAILED', diagnosticEventsXdr: [says(CONTRACT, 12)] })).toBe(false);
+    expect(await refused({ status: 'FAILED' })).toBe(false);
+    expect(await refused({ status: 'SUCCESS', diagnosticEventsXdr: [says(CONTRACT, 2)] })).toBe(false);
+  });
+
+  it('says that nothing was sent only if the server turned the call away', async () => {
+    const answer = { status: 'FAILED', diagnosticEventsXdr: [says(CONTRACT, 2)] };
+    expect((await run(answer, [], 'ERROR')).done).toBeUndefined();
+    // The server took the call, and its answer got lost.
+    const { done, tx } = await run(answer, [], new Error('socket hang up'));
+    expect(done).toEqual({ hash: Buffer.from(tx.hash()).toString('hex'), refused: true });
   });
 });
 

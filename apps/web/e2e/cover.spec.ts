@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addPasskeyDevice, testKey } from './devices';
+import { addPasskeyDevice, loseAnswer, testKey } from './devices';
 
 // The invoice falls due three minutes after it is made.
 test('a financier insures an invoice, the buyer is late, and the claim pays; an underwriter puts money in and takes it out', async ({
@@ -95,8 +95,28 @@ test('whoever is handed an insured invoice can end the old cover and buy their o
 
   const theirs = line(next, 'held');
   await expect(theirs.getByText(/^The holder before you insured this invoice/)).toBeVisible({ timeout: 40_000 });
+  // The answer gets lost, so the page has to find out by itself that the old cover is over.
+  await loseAnswer(next, 'end');
   await theirs.getByRole('button', { name: 'End the old cover' }).click();
-  await theirs.getByRole('button', { name: 'Insure it' }).click();
+  await theirs.getByRole('button', { name: 'Insure it' }).click({ timeout: 90_000 });
   await expect(theirs.getByText(/^Insured: the pool pays up to/)).toBeVisible();
   await next.context().close();
+});
+
+test('an underwriter whose answer was lost sees that the money went in', async ({ page, request }) => {
+  const config = await (await request.get('/api/config')).json();
+  test.skip(!config.cover, 'No cover pool on this network.');
+  await page.goto('/factor');
+  await testKey(page);
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+  const pool = page.locator('section[aria-labelledby=underwrite]');
+  await expect(pool.getByText('0.00 USDC').first()).toBeVisible();
+  await pool.getByLabel('Amount in USDC').fill('2');
+  await loseAnswer(page, 'deposit');
+  await pool.getByRole('button', { name: 'Put it in' }).click();
+  await expect(pool.getByText(/Look at your balance before you press again/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('23.00 USDC')).toBeVisible();
+  await page.unroute('**/api/relay');
+  await pool.getByRole('button', { name: 'Take out what is free' }).click();
+  await expect(pool.getByText(/^Took out .* USDC\./)).toBeVisible();
 });

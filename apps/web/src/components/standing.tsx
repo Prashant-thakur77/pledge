@@ -353,9 +353,10 @@ export function OwnRecord({ address, rules }: { address: string; rules: RateRule
   if (!data) return null;
   const mine = data.buyer.filter((b) => b.history && b.history.financed > 0);
   const sum = (k: keyof History) => mine.reduce((a, b) => a + Number(b.history![k]), 0);
-  const h = { paid_by_due: sum('paid_by_due'), overdue: sum('overdue') };
-  const lateNow = sum('late_now') > 0;
-  const rate = rateBps(rules, h);
+  // The pool knows a buyer by one reference, and never adds up two.
+  const rates = [
+    ...new Set(mine.map(({ history: h }) => (Number(h!.late_now) > 0 ? 'No cover' : bps(rateBps(rules, h!))))),
+  ];
   return (
     <section className="wrap mt-16" aria-labelledby="own-record">
       <h2 id="own-record">Your payment record</h2>
@@ -376,9 +377,9 @@ export function OwnRecord({ address, rules }: { address: string; rules: RateRule
             {(
               [
                 ['Financed', sum('financed')],
-                ['Paid by the date', h.paid_by_due],
-                ['Seen overdue', h.overdue],
-                ['Cover rate now', lateNow ? 'No cover' : bps(rate)],
+                ['Paid by the date', sum('paid_by_due')],
+                ['Seen overdue', sum('overdue')],
+                ['Cover rate now', rates.join(' or ')],
               ] as const
             ).map(([k, v]) => (
               <div key={k} className="border-b border-rule py-3 pr-4">
@@ -387,6 +388,12 @@ export function OwnRecord({ address, rules }: { address: string; rules: RateRule
               </div>
             ))}
           </dl>
+          {rates.length > 1 && (
+            <p className="mt-3 max-w-[64ch] text-ink-2">
+              Your invoices name you in {mine.length} ways, by this account and by tax number. The pool counts each on
+              its own, so the rate depends on which one an invoice names.
+            </p>
+          )}
         </div>
       )}
       <p className="mt-4">

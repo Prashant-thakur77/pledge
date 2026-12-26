@@ -13,6 +13,7 @@ import {
   check,
   codesIn,
   compare,
+  headline,
   pagesText,
   remembering,
   rowsOf,
@@ -354,13 +355,6 @@ export function Desk({ sample }: { sample: string }) {
       )}
     </section>
   );
-}
-
-/** Files without an invoice are not counted as invoices. */
-function headline(rows: Row[]): string {
-  const read = rows.filter((r) => r.token).length;
-  const not = rows.length - read;
-  return `${count(read)} ${read === 1 ? 'invoice' : 'invoices'} checked${not ? `, ${count(not)} not read` : ''}`;
 }
 
 function Line({ row, a }: { row: Row; a: Answer | undefined }) {

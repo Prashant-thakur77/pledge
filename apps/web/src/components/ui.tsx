@@ -4,7 +4,7 @@ import { Status, explorerLink } from '@pledge/sdk';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { LEVELS, STATUSES, atMost, parseAmount, short } from '@/lib/format';
 import type { Refusal } from '@/lib/play';
-import { isHeld } from '@/lib/records';
+import { LISTED, isHeld, isOld } from '@/lib/records';
 import { explain, isAddress, refusedBy, useSession } from '@/lib/session';
 
 export function Lock({ open = false, className = 'size-4' }: { open?: boolean; className?: string }) {
@@ -142,12 +142,19 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'bad' | 'g
 }
 
 /** Where a visitor's own refusal can be looked up. `recorded` is a link to one that our script put on the ledger. */
-export function RefusalProof({ of: { hash, over }, recorded }: { of: Refusal; recorded?: string }) {
+export function RefusalProof({ of: { hash, sent, over }, recorded }: { of: Refusal; recorded?: string }) {
   if (hash)
     return (
       <>
         We sent the refused call anyway. It failed on the ledger, where anyone can look it up:{' '}
         <Id value={hash} kind="tx" n={4} />.
+      </>
+    );
+  if (sent)
+    return (
+      <>
+        We sent the refused call anyway. This page could not read its result, so please look it up:{' '}
+        <Id value={sent} kind="tx" n={4} />.
       </>
     );
   if (!over)
@@ -267,11 +274,24 @@ export function AddressHint({ text }: { text: string }) {
 }
 
 /** Says that a list did not load. An empty box would read as "nothing here". */
+export const OLD =
+  'The service cannot read its index at the moment. This is what it kept from before, which can be days old. The register itself is asked before any money moves.';
+
 export const Unread = ({ of }: { of: { data?: unknown; error?: string } }) =>
   of.error && !of.data ? (
     <p role="alert" className="px-5 py-6 text-red">
       {of.error}
     </p>
+  ) : isOld(of.data) ? (
+    <p role="status" className="bg-inset px-5 py-4">
+      {OLD}
+    </p>
+  ) : null;
+
+/** Says that an account has more invoices than its desk lists. */
+export const Latest = ({ of: { data } }: { of: { data?: { records: unknown[] } } }) =>
+  data && data.records.length >= LISTED ? (
+    <p className="px-5 py-4 text-ink-2">These are the latest {LISTED}. The explorer finds any other by its key.</p>
   ) : null;
 
 export const Mock = ({ children = 'MOCK' }: { children?: ReactNode }) => (

@@ -130,15 +130,18 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc?:
     sending.current = true;
     // Written down before it goes, because a page that is closed now never hears the answer.
     const sent = { ...open, sent: Date.now() };
-    const submit: typeof relay = (call) => {
+    const submit: typeof relay = async (call) => {
       keep(sent);
-      return relay(call);
+      const answer = await relay(call);
+      if (answer.unsent) keep(open);
+      return answer;
     };
     try {
       const { hash } = await onceOnly(payAnchor(s.net, s.config.tokens.USDC, wallet, state, submit));
       keep({ ...sent, paid: hash });
     } catch (e) {
-      if (refusedBy(e)) keep({ ...open, sent: undefined });
+      // This one did not go. An earlier one, whose answer was lost, still may have.
+      if (refusedBy(e)) keep(open);
       throw e;
     } finally {
       sending.current = false;

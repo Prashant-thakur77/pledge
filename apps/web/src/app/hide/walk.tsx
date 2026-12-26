@@ -1,25 +1,20 @@
 'use client';
 // Registers an invoice without its customer, and then looks for the customer in what the ledger kept.
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ShareBuyer } from '@/components/hidden-buyer';
 import { type Step, StepList } from '@/components/steps';
 import { Mock, Notice, RecordLink, Verdict } from '@/components/ui';
 import { count } from '@/lib/format';
-import { PROOF_VERSION, forms, holds } from '@/lib/private';
+import { forms, holds } from '@/lib/private';
 import { type Session, useSession } from '@/lib/session';
+import { useTakesProofs } from '@/lib/version';
 import { type Part, type Search, useHiding } from './hiding';
 import { Slip } from './slip';
 
 export function Walk({ megabytes, seconds }: { megabytes: string; seconds: string }) {
   const { session, error } = useSession();
-  const [takesProofs, setTakesProofs] = useState<boolean>();
-  useEffect(() => {
-    session?.registry.version().then(
-      (t) => setTakesProofs(t.result >= PROOF_VERSION),
-      () => setTakesProofs(true),
-    );
-  }, [session]);
+  const takesProofs = useTakesProofs(session);
   if (error)
     return (
       <div className="wrap">
@@ -108,7 +103,7 @@ function Steps({
       result: record && (
         <p className="mt-2 max-w-[56ch] text-[0.95rem]">
           The proof took {record.proofSeconds.toFixed(1)} seconds on this computer and has {count(record.proofBytes)}{' '}
-          bytes. Your customer&rsquo;s tax number did not leave this page.
+          bytes. Your customer&rsquo;s tax number did not leave this page in this step.
         </p>
       ),
     },

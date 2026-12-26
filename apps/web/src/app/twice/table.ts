@@ -134,14 +134,23 @@ export class Table {
     const { s } = this;
     const payer = await this.openBuyer();
     const { key } = this.papers[1]!.invoice;
-    const args = [address(payer.address), bytes32(toHex(key))];
-    const { value: rest, hash } = await onceMore(
-      17,
-      () => earlier<bigint>(s, key, 'paid'),
-      () => patiently([17], () => call<bigint>(s, payer, this.app('shared-0'), 'pay', args, explainLender)),
+    const app = this.app('shared-0');
+    const id = bytes32(toHex(key));
+    /** Nothing is owed any more. An earlier try of this payer shared the money out too. Anyone else pays at the register, and then the app still has the seller's part. */
+    const paid = async () => {
+      const deal = await read<{ open: boolean } | undefined>(s, app, 'deal', [id]);
+      return deal?.open ? call<bigint>(s, payer, app, 'settle', [id], explainLender) : earlier<bigint>(s, key, 'paid');
+    };
+    const { value: rest, hash } = await onceMore(17, paid, () =>
+      patiently([17], () => call<bigint>(s, payer, app, 'pay', [address(payer.address), id], explainLender)),
     );
     const { owed } = (await s.registry.record({ key })).result!;
-    return { owed, rest, fee: owed - advance - rest, hash };
+    const fee = owed - advance - rest;
+    if (fee < 0n)
+      throw new Error(
+        'Somebody else paid this invoice. Its record shows the payment. Start again to play it yourself.',
+      );
+    return { owed, rest, fee, hash };
   }
 
   /** Another game with the same seller: new invoices and a new buyer. */

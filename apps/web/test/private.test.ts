@@ -45,13 +45,16 @@ describe('the search of a transaction', () => {
 it('finds what a visitor types, however they write it', () => {
   const account = StrKey.encodeEd25519PublicKey(secret as Buffer);
   const ledger = concat(
-    utf8('total 1897.62, number AB-1'),
+    utf8('total 1897.62, tax 567.5, freight 140, number AB-1'),
     fromHex(key),
     new Uint8Array(StrKey.decodeEd25519PublicKey(account)),
   );
   const found = (words: string) => forms(words).some((bytes) => holds(ledger, bytes));
-  for (const there of ['1897.62', '1,897.62 INR', ' 1897.62 inr ', 'AB-1', key, key.toUpperCase(), account])
+  // An invoice writes 567.50 as 567.5, and people write it out.
+  const amounts = ['1897.62', '1,897.62 INR', ' 1897.62 inr ', '567.50', '567.50 INR', '140.00'];
+  for (const there of [...amounts, 'AB-1', key, key.toUpperCase(), account])
     expect([there, found(there)]).toEqual([there, true]);
-  for (const absent of ['1897.63 INR', '00AAAAA0000A1Z5', 'cd'.repeat(32), 'number 9'])
+  // Two digits stand in every transaction by chance, so they say nothing about an amount.
+  for (const absent of ['1897.63 INR', '40.00', '00AAAAA0000A1Z5', 'cd'.repeat(32), 'number 9'])
     expect([absent, found(absent)]).toEqual([absent, false]);
 });

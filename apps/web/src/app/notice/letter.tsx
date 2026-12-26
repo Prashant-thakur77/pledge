@@ -98,15 +98,22 @@ function Write({ s, id }: { s: Session; id: string }) {
   }, [id]);
   const owner = record?.owner;
   useEffect(() => {
+    setTaken(undefined);
     if (!owner) return;
+    let here = true;
     // The letter is complete without these two.
     get<{ record?: Row; events?: TimelineEvent[] }>(`/api/records/${id}`).then(
       ({ record: row, events }) => {
+        // The index may not know the newest holder yet.
+        if (!here || row?.owner !== owner) return;
         setTaken(events?.findLast((e) => e.type === 'pledged' || e.type === 'transferred'));
-        if (row) setBank((chosen) => chosen ?? byBank(s.config, row));
+        setBank((chosen) => chosen ?? byBank(s.config, row));
       },
       () => undefined,
     );
+    return () => {
+      here = false;
+    };
   }, [s, id, owner]);
   /** What goes on paper must be true now, not when the page was opened. */
   const printNow = async () => {

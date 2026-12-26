@@ -24,3 +24,8 @@ export function useUntilAnswered(ask: () => Promise<unknown>, wait = 8_000): boo
   }, [ask, wait]);
   return failed;
 }
+
+/** Reads again after a step, whatever came of it: now, and once more a little later, because the server that is asked may be a ledger behind. */
+export function readAgain(read: () => Promise<unknown>) {
+  for (const wait of [0, 6_000]) setTimeout(() => void read().catch(() => undefined), wait);
+}

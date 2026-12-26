@@ -1,5 +1,5 @@
 'use client';
-import { Status, accountRef, fromHex, toHex } from '@pledge/sdk';
+import { Status, accountRef, ackKey, fromHex, toHex } from '@pledge/sdk';
 import { CallError, type Submit, type Wallet } from '@pledge/wallet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
@@ -10,6 +10,7 @@ import {
   Done,
   FieldRow,
   Id,
+  Latest,
   Notice,
   Spinner,
   TaskButton,
@@ -18,9 +19,9 @@ import {
   useTask,
 } from '@/components/ui';
 import { amount, day, money, parseAmount } from '@/lib/format';
-import { pause, paymentBy } from '@/lib/play';
+import { earlier, onceMore, pause, paymentBy } from '@/lib/play';
 import { useNamed, useRecent } from '@/lib/recent';
-import { type Row, isHeld, useApi } from '@/lib/records';
+import { LISTED, type Row, isHeld, useApi } from '@/lib/records';
 import { cover } from '@/lib/results';
 import { type Session, act, byBank, refusedBy, relay, useSession } from '@/lib/session';
 import { type Stay, useStay, useStaying } from '@/lib/stay';
@@ -126,7 +127,7 @@ function Asked({ s }: { s: Session }) {
 function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () => void }) {
   const ref = useMemo(() => toHex(accountRef(wallet.address)), [wallet.address]);
   const requests = useApi<{ requests: Request[] }>(`/api/ack-requests?buyer=${wallet.address}`, 8);
-  const mine = useApi<{ records: Row[] }>(`/api/records?buyer=${wallet.address}&buyer_ref=${ref}&limit=50`, 8);
+  const mine = useApi<{ records: Row[] }>(`/api/records?buyer=${wallet.address}&buyer_ref=${ref}&limit=${LISTED}`, 8);
   const open = useApi<{ records: Row[] }>('/api/records?status=1,2&limit=20&visitors=1', 10);
   const recent = useRecent(s);
   const named = useNamed(recent.refresh);
@@ -197,6 +198,7 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
               <Settle s={s} wallet={wallet} row={r} named done={reload} />
             </InvoiceLine>
           ))}
+          <Latest of={mine} />
         </div>
       </section>
       <OwnRecord address={wallet.address} rules={cover.rules} />
@@ -241,16 +243,29 @@ function Confirm({
           name="ack"
           busyText="Confirming…"
           onRun={async () => {
-            const { hash } = await act(s, wallet, 'ack', {
+            const invoice_ref = fromHex(claim.invoice_ref);
+            const args = {
               buyer: wallet.address,
               claim: {
                 seller: claim.seller,
-                invoice_ref: fromHex(claim.invoice_ref),
+                invoice_ref,
                 face: BigInt(claim.face),
                 currency: claim.currency,
                 due: BigInt(claim.due),
               },
-            });
+            };
+            /** Refused as registered already: an earlier try went through without an answer, or the seller has used the reference twice. */
+            const confirmed = async () => {
+              const key = ackKey(wallet.address, invoice_ref);
+              const { result: is } = await s.registry.record({ key });
+              const { seller, face, due } = args.claim;
+              if (is && (is.seller !== seller || is.face !== face || is.due !== due))
+                throw new Error(
+                  'You have confirmed another debt with the same reference. This one is not confirmed: ask the seller to send it again.',
+                );
+              return earlier<Uint8Array>(s, key, 'registered');
+            };
+            const { hash } = await onceMore(1, confirmed, () => act<Uint8Array>(s, wallet, 'ack', args));
             done(hash);
           }}
         >
@@ -263,6 +278,7 @@ function Confirm({
 }
 
 const ignore: Stay = () => undefined;
+const written = (units: bigint) => amount(units, 7, 7).replace(/,/g, '');
 
 function Settle({
   s,
@@ -281,13 +297,17 @@ function Settle({
 }) {
   const task = useTask();
   const left = BigInt(row.owed) - BigInt(row.paid);
+  const coin = row.token === s.config.tokens.EURC ? 'EURC' : 'USDC';
   const [text, setText] = useState('');
   const latest = useRef(left);
   useEffect(() => {
+    const before = latest.current;
     latest.current = left;
-    // Nothing is left after a payment whose answer was lost. Its payer still has to ask what became of it.
-    if (left > 0n) setText(amount(left, 7, 7).replace(/,/g, ''));
+    // An amount that somebody is typing stays. Nothing is left after a payment whose answer was lost, and its payer still has to ask what became of it.
+    if (left > 0n) setText((now) => (!now || now === written(before) ? written(left) : now));
   }, [left]);
+  /** The amount just paid must not stand there for a second press. Until the line shows less than was left `before`, the box is empty. */
+  const clear = (before: bigint) => setText(latest.current === before ? '' : written(latest.current));
   useStaying(stay, row.key, !!(task.busy || task.error));
   // After an error the button stays: the next press finds out whether the last payment went through.
   const open = isHeld(row) || (row.status === Status.Paid && !!(task.busy || task.error));
@@ -330,7 +350,7 @@ function Settle({
     } else if (!own && Date.now() < last.at + 130_000) throw wait();
     unsure.current = undefined;
     if (!own) return undefined;
-    const paid = `${amount(own.value)} USDC to the owner of the invoice.`;
+    const paid = `${amount(own.value)} ${coin} to the owner of the invoice.`;
     return {
       text: sent ? `Paid ${paid}` : `Your last payment had gone through: ${paid} Nothing more was sent now.`,
       hash: own.hash,
@@ -339,8 +359,12 @@ function Settle({
     };
   };
   const pay = async () => {
+    const last = unsure.current;
     const found = await followUp();
-    if (found) return done(found);
+    if (last && found) {
+      clear(BigInt(row.owed) - last.paid);
+      return done(found);
+    }
     const { paid } = await record();
     let signed: Parameters<Submit>[0] | undefined;
     try {
@@ -356,10 +380,9 @@ function Settle({
           return answer;
         },
       );
-      // Until the line shows what is left, a second press would pay the same part again.
-      if (latest.current === left) setText('');
+      clear(left);
       done({
-        text: `Paid ${amount(value)} USDC to the owner of the invoice.`,
+        text: `Paid ${amount(value)} ${coin} to the owner of the invoice.`,
         hash,
         key: row.key,
         closed: value === left,
@@ -369,7 +392,7 @@ function Settle({
       // Said of the invoice's owner. The payer here has just been made able to hold it.
       if (e instanceof CallError && /cannot hold the token/.test(e.message))
         throw new CallError(
-          'The invoice’s holder has an account that cannot receive USDC at the moment. Nothing was sent.',
+          `The invoice’s holder has an account that cannot receive ${coin} at the moment. Nothing was sent.`,
           undefined,
           true,
         );
@@ -390,7 +413,7 @@ function Settle({
         {open && (
           <>
             <label className="field">
-              <span>Payment in USDC</span>
+              <span>Payment in {coin}</span>
               <input
                 className="input figure w-44!"
                 inputMode="decimal"
@@ -413,17 +436,19 @@ function Settle({
             onRun={async () => {
               if (
                 !confirm(
-                  'Dispute this invoice? Financing and payment stop until the arbiter decides, and you cannot take it back.',
+                  'Dispute this invoice? Nobody can finance or pay it until the arbiter decides. After 30 days without a decision, anyone can lift the dispute. You cannot take it back.',
                 )
               )
                 return;
-              const { hash } = await act(s, wallet, 'dispute', {
-                buyer: wallet.address,
-                key: fromHex(row.key),
-                reason: 'goods',
-              });
+              const key = fromHex(row.key);
+              // Refused as disputed already, if an earlier try went through without an answer.
+              const { hash } = await onceMore(
+                16,
+                () => earlier<unknown>(s, key, 'contested'),
+                () => act<unknown>(s, wallet, 'dispute', { buyer: wallet.address, key, reason: 'goods' }),
+              );
               done({
-                text: 'Disputed. Nobody can finance or collect this invoice until the arbiter decides.',
+                text: 'Disputed. Nobody can finance or collect this invoice until the arbiter decides. After 30 days without a decision, anyone can lift the dispute.',
                 hash,
                 key: row.key,
               });

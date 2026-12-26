@@ -8,6 +8,7 @@ import {
   answer,
   check,
   compare,
+  headline,
   pagesText,
   codesIn,
   remembering,
@@ -43,6 +44,10 @@ const title = async (t: string, status?: number) => answer(await check(row(1, t)
 it('finds signed codes in any text, and nothing else', () => {
   expect(signedIn(`number,qr\n1,"${good}"\n2,${good}\nupi://pay?pa=x@y`)).toEqual([good, good]);
   expect(signedIn('eyJhbGciOiJIUzI1NiJ9.e30.abc')).toEqual([]);
+  // An e-mail breaks a long code into lines, also right behind a dot.
+  const broken = good.replace(/(.{76})/g, '$1\r\n').replace('.', '.\n');
+  expect(signedIn(`Our invoice:\n\n${broken}\n\nThank you`)).toEqual([good]);
+  expect(signedIn(`${broken}\n${broken}`)).toEqual([good, good]);
   // A portal's answer to the seller holds the signed invoice and the signed code.
   const [head, , signature] = good.split('.');
   const whole = [
@@ -104,6 +109,11 @@ it('does not take silence for a free invoice', async () => {
   expect(answer(await check(row(1, good), noKey))).toMatchObject({ tone: 'look', title: 'No answer' });
   // Nothing is said while the answer is still on its way.
   expect(answer(row(1, good))).toBeUndefined();
+  // Nor does it count as checked.
+  expect(headline([got])).toBe('0 invoices checked, 1 without an answer');
+  expect(headline([await check(row(2, good), holding()), got, row(3, undefined, { unread: 'No code.' })])).toBe(
+    '1 invoice checked, 1 without an answer, 1 not read',
+  );
 }, 15_000);
 
 it('asks for a signing key once, and again only if nobody answered', async () => {
@@ -198,7 +208,9 @@ it('says what it left out of a file', () => {
 it('writes a spreadsheet that cannot run a file name', async () => {
   const csv = toCsv([await check(row(1, good, { source: '=cmd|"x"!A1' }), holding())]);
   const [head, line] = csv.split('\r\n');
-  expect(head!.split(',').length).toBe(11);
+  expect(head!.split(',').length).toBe(12);
+  // Whether an invoice is free is true for one moment only.
+  expect(line).toMatch(/"20\d\d-\d\d-\d\d \d\d:\d\d UTC"$/);
   expect(line).toContain(`"'=cmd|""x""!A1"`);
   expect(line).toContain('"118000.50"');
   expect(line).toContain('"2026-12-01"');

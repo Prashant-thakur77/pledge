@@ -39,7 +39,6 @@ export function Take({
   stay,
   usdc,
   minLevel,
-  named,
   terms,
   reload,
   done,
@@ -51,7 +50,6 @@ export function Take({
   /** Undefined until the network has answered. */
   usdc: bigint | undefined;
   minLevel: number;
-  named: boolean;
   terms?: Terms;
   reload: () => Promise<void>;
   done: (text: string, hash: string, advance: string) => void;
@@ -261,7 +259,7 @@ export function Take({
         wallet={wallet}
         row={row}
         task={bank}
-        named={named}
+        named={!!terms?.named}
         advance={tooLittle ? undefined : advance}
         owed={owed}
         minLevel={minLevel}

@@ -72,6 +72,8 @@ function Game({
   useEffect(() => {
     void look();
   }, [look]);
+  /** The server that is asked may be a ledger behind, so it is asked twice. */
+  const lookAgain = () => [1_500, 7_000].forEach((wait) => void pause(wait).then(look));
 
   const prepare = (at: Table) => () =>
     at.prepare((done, made) => {
@@ -91,12 +93,12 @@ function Game({
           all[spot]?.refusal === refusal ? { ...all, [spot]: { refusal: { ...refusal, ...p } } } : all,
         ),
       );
-    void pause(1500).then(look);
+    lookAgain();
   };
 
   const pay = (at: Table) => async () => {
     setShare(await at.pay(sales['shared-0']!.paid!));
-    void pause(1500).then(look);
+    lookAgain();
   };
 
   const again = () => {
@@ -279,7 +281,7 @@ function Game({
                       <dd className="figure text-right font-semibold">{amount(share.owed, 7, 3)} USDC</dd>
                       <dt className="text-ink-2">App A&rsquo;s advance, back</dt>
                       <dd className="figure text-right">{amount(share.owed - share.rest - share.fee, 7, 3)} USDC</dd>
-                      <dt className="text-ink-2">App A&rsquo;s fee for one day</dt>
+                      <dt className="text-ink-2">App A&rsquo;s fee so far</dt>
                       <dd className="figure text-right">{amount(share.fee, 7, 4)} USDC</dd>
                       <dt className="text-ink-2">The rest, to you</dt>
                       <dd className="figure text-right">{amount(share.rest, 7, 3)} USDC</dd>

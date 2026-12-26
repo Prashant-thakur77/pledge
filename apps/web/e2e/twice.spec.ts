@@ -48,3 +48,43 @@ test('one visitor sells an invoice twice to apps with their own lists, and once 
   await expect(page.getByRole('button', { name: 'Get an invoice' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Get an invoice' })).toBeInViewport();
 });
+
+test('the app still hands the seller the rest when somebody else pays the invoice first', async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  const { lenders } = (await (await page.request.get('/api/config')).json()) as { lenders: { shared: [string] } };
+  await page.goto('/twice');
+  await page.getByRole('button', { name: 'Get an invoice' }).click();
+  for (const step of [1, 2]) {
+    await page.getByRole('button', { name: 'Sell it to App A' }).click({ timeout: 60_000 });
+    await page.getByRole('button', { name: 'Sell it to App B too' }).click({ timeout: 60_000 });
+    await expect(page.getByText(step === 1 ? /^You were paid twice/ : 'You were paid once.')).toBeVisible({
+      timeout: 60_000,
+    });
+  }
+
+  // The invoice stands among the test invoices that anyone may pay. The money goes to App A, and nobody is told.
+  const mine = async () => {
+    const list = await page.request.get(`/api/records?owner=${lenders.shared[0]}&limit=1&status=1`);
+    return ((await list.json()) as { records: { key: string; owed: string; advance: string }[] }).records[0]!;
+  };
+  const { key, owed, advance } = await mine();
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(`/buyer?key=${key}`);
+  await other.getByRole('button', { name: 'Use a throwaway test key' }).click();
+  await expect(other.getByText('25.00 USDC')).toBeVisible({ timeout: 60_000 });
+  const line = other.getByRole('article').filter({ has: other.locator(`a[href$="${key}"]`) });
+  await line.getByRole('button', { name: 'Pay the owner' }).click();
+  await expect(other.getByText(/^Paid [\d.]+ USDC to the owner of the invoice\.$/)).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole('button', { name: 'Pay it as the buyer' }).click();
+  await expect(page.getByText('The rest, to you')).toBeVisible({ timeout: 90_000 });
+  const figure = async (name: string) =>
+    Number(
+      /[-\d.]+/.exec(
+        await page.locator('dt', { hasText: name }).locator('xpath=following-sibling::dd[1]').innerText(),
+      )![0],
+    );
+  const rest = (Number(owed) - Number(advance)) / 1e7;
+  expect(await figure('The rest, to you')).toBeCloseTo(rest, 2);
+  expect(await figure('fee so far')).toBeGreaterThanOrEqual(0);
+});

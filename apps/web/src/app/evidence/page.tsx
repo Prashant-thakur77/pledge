@@ -220,11 +220,12 @@ const CHECKS: [string, ReactNode][] = [
     <>
       <In to="#contracts">Addresses, hashes</In> and the command that rebuilds and compares them.
       {ours.same < ours.all &&
-        ' The other is the register, whose next version is still waiting its two days in public.'}
+        ` The other is the register: its next version is public and can run from ${day(Date.parse(deployment.upgrades!.at(-1)!.ready_at) / 1000)}.`}
     </>,
   ],
 ];
 
+const minute = (iso: string) => `${day(Date.parse(iso) / 1000)}, ${iso.slice(11, 16)} UTC`;
 const OPERATIONS: Record<string, string> = labels.operations;
 
 const INDEX = [
@@ -356,7 +357,7 @@ export default function Evidence() {
         <p className="mt-4 max-w-[64ch] text-lg">
           {ours.same} of the {ours.all} contracts we put on testnet run exactly the code this repository builds.{' '}
           {ours.same < ours.all &&
-            'The other is the register: its next version is built here and waits its two days in public, as described below. '}
+            'The other is the register. Its next version is built here, and the last paragraph of this part says when it can run. '}
           <code className="mono text-[0.9em]">node scripts/verify-wasm.ts</code> compares them. The tokens, the
           Reflector rates and the Soroswap router belong to others.
         </p>
@@ -403,9 +404,9 @@ export default function Evidence() {
               </>
             ) : (
               <>
-                Version {i + 2} is on its way. Two of three keys proposed it in <Tx hash={u.propose_tx} />. The contract
-                makes every change wait two days in public, so it can take effect from{' '}
-                {day(Date.parse(u.ready_at) / 1000)}. The hash of its code:{' '}
+                Version {i + 2} was proposed by two of three keys in <Tx hash={u.propose_tx} />. The contract makes
+                every change wait two days in public. From {minute(u.ready_at)} anyone can put this one live, and the
+                check at the top of this page says which version runs now. The hash of its code:{' '}
                 <span className="mono break-all text-ink">{u.wasm_hash}</span>
               </>
             )}
@@ -507,9 +508,9 @@ export default function Evidence() {
               </>
             ) : (
               <>
-                The register does not use it yet. Two of three keys proposed the change in <Tx hash={feed.propose_tx} />
-                , and every change waits two days in public: this one until {day(Date.parse(feed.ready_at) / 1000)}.
-                Until then euro prices come from Reflector alone.
+                Two of three keys proposed in <Tx hash={feed.propose_tx} /> that the register reads euro prices from the
+                guard. Every change waits two days in public, and anyone can put this one live from{' '}
+                {minute(feed.ready_at)}. Until somebody does, euro prices come from Reflector alone.
               </>
             )}
           </p>

@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
-import { Done, Mock, Notice, TaskButton, TaskError, Unread, useTask } from '@/components/ui';
+import { Done, Latest, Mock, Notice, TaskButton, TaskError, Unread, useTask } from '@/components/ui';
 import { DISPUTED, LEVELS, STATUSES, short } from '@/lib/format';
 import { useOpenOffers } from '@/lib/offers';
 import { askForOffer } from '@/lib/post';
 import { useNamed, useRecent } from '@/lib/recent';
-import { type Row, isHeld, useApi } from '@/lib/records';
+import { LISTED, type Row, isHeld, useApi } from '@/lib/records';
 import { useStay } from '@/lib/stay';
 import { type Session, useSession } from '@/lib/session';
 import { TryCover, Underwrite } from './cover';
@@ -64,7 +64,7 @@ function Desk({
   const [all, setAll] = useState(false);
   const queue = useOffers(s);
   const taken = useApi<{ records: Row[] }>('/api/records?status=1,2&visitors=1&limit=8', 15);
-  const mine = useApi<{ records: Row[] }>(`/api/records?owner=${wallet.address}&limit=50`, 8);
+  const mine = useApi<{ records: Row[] }>(`/api/records?owner=${wallet.address}&limit=${LISTED}`, 8);
   const recent = useRecent(s);
   const named = useNamed(recent.refresh);
   const known = recent.merge(queue.offers);
@@ -80,7 +80,7 @@ function Desk({
   const listed = lines?.filter((r) => r.key !== won?.row.key);
   const open = useOpenOffers(s, listed, all ? 50 : FIRST, wallet.address);
   useOlder(queue, open, FIRST);
-  const { rows: offers, named: forMe, terms, more, closed } = open;
+  const { rows: offers, terms, more, closed } = open;
   const others = taken.data?.records.filter((r) => r.owner !== wallet.address);
   // Whoever was sent here for an invoice that is no longer on offer should not have to look for it in vain.
   const sent = known?.find(
@@ -176,7 +176,6 @@ function Desk({
                 stay={stay}
                 usdc={usdc}
                 minLevel={level}
-                named={forMe.has(r.key)}
                 terms={terms[r.key]}
                 reload={queue.reload}
                 done={(text, hash, advance) => {
@@ -251,6 +250,7 @@ function Desk({
               {r.status === Status.Disputed && <p className="max-w-[68ch] text-[0.95rem]">{DISPUTED}</p>}
             </InvoiceLine>
           ))}
+          <Latest of={mine} />
         </div>
       </section>
 

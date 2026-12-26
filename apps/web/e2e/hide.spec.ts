@@ -14,6 +14,29 @@ function watch(page: Page, secret: string): string[] {
   return leaked;
 }
 
+test('a page that is open while the register gets its next version opens by itself', async ({ page }) => {
+  // The page asks for the version by simulating a call. Nobody answers at first, then the old code does, then the new one.
+  const answers = [undefined, 'AAAAAwAAAAI=', 'AAAAAwAAAAM='];
+  let asked = 0;
+  await page.route(/stellar\.org/, async (r) => {
+    const body = r.request().postDataJSON() as { method?: string; params?: { transaction?: string } } | null;
+    const call = Buffer.from(body?.params?.transaction ?? '', 'base64').toString('latin1');
+    if (body?.method !== 'simulateTransaction' || !call.includes('version')) return r.continue();
+    const version = answers[Math.min(asked++, answers.length - 1)];
+    if (!version) return r.abort();
+    const answer = await r.fetch();
+    const said = await answer.json();
+    said.result.results[0].xdr = version;
+    await r.fulfill({ response: answer, json: said });
+  });
+  await page.goto('/hide');
+  const start = page.getByRole('button', { name: 'Get an invoice' });
+  await expect(page.getByRole('button', { name: 'Opens with version 3' })).toBeDisabled({ timeout: 20_000 });
+  await expect(start).toBeEnabled({ timeout: 45_000 });
+  await expect(page.getByText('does not take proofs yet')).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 // Runs in full where the register takes proofs, which is version 3 and later. The first proof downloads the public setup file.
 test('a visitor hides the customer, looks for it on the ledger, and cannot register the invoice again', async ({
   page,

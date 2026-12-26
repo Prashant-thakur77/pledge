@@ -116,10 +116,8 @@ test('a "no" from the register is shown as one, and an IRN is not sent as it is'
 });
 
 test('the demos on the home page do not call a dead network a refusal', async ({ page }) => {
-  await page.route(
-    (url) => url.origin !== new URL(process.env.SITE_URL ?? 'http://localhost:3000').origin,
-    (r) => r.abort(),
-  );
+  const elsewhere = (url: URL) => url.origin !== new URL(process.env.SITE_URL ?? 'http://localhost:3000').origin;
+  await page.route(elsewhere, (r) => r.abort());
   await page.goto('/');
   const tamper = page.locator('section[aria-labelledby=tamper]');
   await expect(tamper.getByText('No answer', { exact: true })).toBeVisible();
@@ -128,6 +126,29 @@ test('the demos on the home page do not call a dead network a refusal', async ({
   await page.mouse.wheel(0, 400);
   await expect(page.locator('section[aria-labelledby=replay] li').last()).toContainText('No answer');
   await expect(page.getByText(/The contract answered all five in/)).toHaveCount(0);
+  // One bad moment does not end the demo.
+  await page.unroute(elsewhere);
+  await tamper.getByRole('button', { name: 'Ask again' }).click();
+  await expect(tamper.getByText('Signature valid')).toBeVisible();
+});
+
+test('a list that the service kept from before says that it is old', async ({ page }) => {
+  await page.route('**/api/records?**', async (r) => {
+    const answer = await r.fetch();
+    await r.fulfill({ response: answer, headers: { ...answer.headers(), 'x-kept': 'stale' } });
+  });
+  // It keeps no list of refusals.
+  await page.route('**/api/blocked', (r) =>
+    r.fulfill({ status: 500, json: { error: 'The service is not answering.' } }),
+  );
+  for (const path of ['/explorer', '/factor']) {
+    await page.goto(path);
+    await expect(page.getByText(/kept from before, which can be days old/).first(), path).toBeVisible();
+  }
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await page.goto('/explorer');
+  await expect(page.getByRole('heading', { name: 'The register now' })).toBeVisible();
+  await expect(page.getByText(/kept from before/)).toHaveCount(0);
 });
 
 test('a page that found no service goes on by itself when it is back', async ({ page }) => {

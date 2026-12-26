@@ -6,11 +6,11 @@ import { useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { ShareBuyer } from '@/components/hidden-buyer';
 import { InvoiceLine } from '@/components/invoice-line';
-import { Id, Notice } from '@/components/ui';
+import { Id, Latest, Notice, Unread } from '@/components/ui';
 import type { DocumentKind } from '@/lib/evidence';
 import { DISPUTED, money } from '@/lib/format';
 import { useRecent } from '@/lib/recent';
-import { type Row, useApi } from '@/lib/records';
+import { LISTED, type Row, useApi } from '@/lib/records';
 import { type Session, byBank } from '@/lib/session';
 import { AskBuyer } from './ask';
 import { Offer } from './offer';
@@ -44,7 +44,7 @@ export function SellerDesk() {
 
 function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () => void }) {
   const [kind, setKind] = useState<Kind>('IN');
-  const mine = useApi<{ records: Row[] }>(`/api/records?seller=${wallet.address}&limit=50`, 8);
+  const mine = useApi<{ records: Row[] }>(`/api/records?seller=${wallet.address}&limit=${LISTED}`, 8);
   const recent = useRecent(s);
   const invoices = recent.merge(mine.data?.records);
   const changed = async (key: string) => {
@@ -108,11 +108,6 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
             financier can see this total.
           </p>
         )}
-        {mine.error && (
-          <div className="mt-4">
-            <Notice tone="bad">{mine.error}</Notice>
-          </div>
-        )}
         {paid && (
           <div className="mt-4">
             <Notice tone="good">
@@ -122,6 +117,7 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
           </div>
         )}
         <div className="sheet rows mt-6">
+          <Unread of={mine} />
           {invoices?.length === 0 && (
             <p className="px-5 py-6">Nothing here yet. Register an invoice above, and offer it from this list.</p>
           )}
@@ -149,6 +145,7 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
               {r.status === Status.Disputed && <p className="max-w-[68ch] text-[0.95rem]">{DISPUTED}</p>}
             </InvoiceLine>
           ))}
+          <Latest of={mine} />
         </div>
       </section>
     </>

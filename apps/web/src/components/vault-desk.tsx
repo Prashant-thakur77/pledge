@@ -6,7 +6,8 @@ import { WithAccount } from './account';
 import { AmountHint, FieldRow, Notice, TaskButton, useTask } from './ui';
 import { amount, parseAmount } from '@/lib/format';
 import { address, explainVault, i128, putIn, read, takeOut } from '@/lib/market';
-import { type Session, balanceOf, explain, useSession } from '@/lib/session';
+import { type Session, balanceOf, useSession } from '@/lib/session';
+import { readAgain, useUntilAnswered } from '@/lib/until';
 
 /** Shares carry three more decimals than USDC, which guards the first deposit. */
 const SHARE_DECIMALS = 10;
@@ -19,35 +20,34 @@ interface Live {
   positions: number;
 }
 
-/** What the vault holds now, read from the contract. */
+/** What the vault holds now, read from the contract, and again every half minute. */
 function useVault(s: Session | undefined) {
   const [live, setLive] = useState<Live>();
-  const [error, setError] = useState<string>();
-  const reload = useCallback(async () => {
+  const load = useCallback(async () => {
     const vault = s?.config.vault;
     if (!s || !vault) return;
-    try {
-      const [total, share, positions, cash] = await Promise.all([
-        read<bigint>(s, vault, 'total_assets'),
-        read<bigint>(s, vault, 'convert_to_assets', [i128(ONE_SHARE)]),
-        read<unknown[]>(s, vault, 'positions'),
-        balanceOf(s, s.config.tokens.USDC, vault),
-      ]);
-      setLive({ total, cash, share, positions: positions.length });
-      setError(undefined);
-    } catch (e) {
-      setError(explain(e));
-    }
+    const [total, share, positions, cash] = await Promise.all([
+      read<bigint>(s, vault, 'total_assets'),
+      read<bigint>(s, vault, 'convert_to_assets', [i128(ONE_SHARE)]),
+      read<unknown[]>(s, vault, 'positions'),
+      balanceOf(s, s.config.tokens.USDC, vault),
+    ]);
+    setLive({ total, cash, share, positions: positions.length });
   }, [s]);
+  const silent = useUntilAnswered(load);
   useEffect(() => {
-    void reload();
-  }, [reload]);
-  return { live, error, reload };
+    const again = setInterval(() => {
+      if (!document.hidden) void load().catch(() => undefined);
+    }, 30_000);
+    return () => clearInterval(again);
+  }, [load]);
+  const reload = useCallback(() => readAgain(load), [load]);
+  return { live, silent, reload };
 }
 
 export function VaultDesk() {
   const { session } = useSession();
-  const { live, error, reload } = useVault(session);
+  const { live, silent, reload } = useVault(session);
   if (session && !session.config.vault) return null;
   const figures: [string, string][] = live
     ? [
@@ -71,9 +71,9 @@ export function VaultDesk() {
         </Link>
         .
       </p>
-      {error && (
+      {silent && !live && (
         <div className="mt-6">
-          <Notice tone="bad">{error}</Notice>
+          <Notice tone="bad">The vault does not answer at the moment. This page keeps asking.</Notice>
         </div>
       )}
       <dl className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4" aria-busy={!live}>
@@ -113,7 +113,7 @@ export function VaultDesk() {
               usdc={account.usdc}
               done={() => {
                 account.refresh();
-                void reload();
+                reload();
               }}
             />
           )}
@@ -126,23 +126,27 @@ export function VaultDesk() {
 function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc?: bigint; done: () => void }) {
   const vault = s.config.vault!;
   const task = useTask();
-  const [shares, setShares] = useState<bigint>(0n);
-  const [worth, setWorth] = useState<bigint>(0n);
+  /** Unknown until the vault has answered: not knowing is not the same as having none. */
+  const [mine, setMine] = useState<{ shares: bigint; worth: bigint }>();
   const [text, setText] = useState('5');
   const [message, setMessage] = useState<string>();
   const load = useCallback(async () => {
-    const held = await read<bigint>(s, vault, 'balance', [address(wallet.address)]);
-    setShares(held);
-    setWorth(held > 0n ? await read<bigint>(s, vault, 'convert_to_assets', [i128(held)]) : 0n);
+    const shares = await read<bigint>(s, vault, 'balance', [address(wallet.address)]);
+    setMine({
+      shares,
+      worth: shares > 0n ? await read<bigint>(s, vault, 'convert_to_assets', [i128(shares)]) : 0n,
+    });
   }, [s, vault, wallet.address]);
-  useEffect(() => {
-    void load().catch(() => undefined);
-  }, [load]);
-  /** The step went through, whatever the next reading says. The server that is asked may be a ledger behind, so it is asked twice. */
-  const changed = (what: string) => {
-    setMessage(what);
-    done();
-    for (const wait of [0, 6_000]) setTimeout(() => void load().catch(() => undefined), wait);
+  const silent = useUntilAnswered(load);
+  /** Moves money and says what came of it. It may have moved although no answer came back, so the figures are read again either way. */
+  const move = (work: () => Promise<string>) => async () => {
+    setMessage(undefined);
+    try {
+      setMessage(await work());
+    } finally {
+      done();
+      readAgain(load);
+    }
   };
   const assets = parseAmount(text, 7);
   const [back, setBack] = useState<{ of: bigint; get: bigint }>();
@@ -160,13 +164,17 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc?: bi
       400,
     );
     return () => clearTimeout(timer);
-  }, [s, vault, assets, shares]);
+  }, [s, vault, assets, mine?.shares]);
   return (
     <div className="sheet mt-6 grid gap-6 p-6 md:grid-cols-2 md:p-8">
       <div>
         <p className="head">Your shares</p>
-        <p className="figure mt-1 text-[1.6rem] font-semibold">{amount(shares, SHARE_DECIMALS, 4)}</p>
-        <p className="text-ink-2">worth {amount(worth)} USDC now</p>
+        <p className="figure mt-1 text-[1.6rem] font-semibold">{mine ? amount(mine.shares, SHARE_DECIMALS, 4) : '…'}</p>
+        <p className="text-ink-2" role="status">
+          {mine
+            ? `worth ${amount(mine.worth)} USDC now`
+            : silent && 'The vault does not answer at the moment. This page keeps asking.'}
+        </p>
         {message && (
           <div className="mt-4">
             <Notice tone="good">{message}</Notice>
@@ -194,10 +202,10 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc?: bi
             name="deposit"
             busyText="Depositing…"
             disabled={!assets || (usdc !== undefined && assets > usdc)}
-            onRun={async () => {
+            onRun={move(async () => {
               const got = await putIn(s, wallet, vault, assets!, explainVault);
-              changed(`In. You received ${amount(got, SHARE_DECIMALS, 4)} shares.`);
-            }}
+              return `In. You received ${amount(got, SHARE_DECIMALS, 4)} shares.`;
+            })}
           >
             Deposit
           </TaskButton>
@@ -214,11 +222,11 @@ function Mine({ s, wallet, usdc, done }: { s: Session; wallet: Wallet; usdc?: bi
           name="redeem"
           busyText="Taking it out…"
           className="btn btn-line w-fit"
-          disabled={shares === 0n}
-          onRun={async () => {
-            const got = await takeOut(s, wallet, vault, shares, explainVault);
-            changed(`Out. ${amount(got)} USDC went back to your account.`);
-          }}
+          disabled={!mine?.shares}
+          onRun={move(async () => {
+            const got = await takeOut(s, wallet, vault, mine!.shares, explainVault);
+            return `Out. ${amount(got)} USDC went back to your account.`;
+          })}
         >
           Take all of it out
         </TaskButton>

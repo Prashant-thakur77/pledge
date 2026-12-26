@@ -6,6 +6,8 @@ export async function post<T>(path: string, body: object): Promise<T> {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
+    // Longer than the service waits for the ledger.
+    signal: AbortSignal.timeout(180_000),
   });
   // An error page is not JSON.
   const answer = (await r.json().catch(() => undefined)) as (T & { success?: boolean; error?: string }) | undefined;

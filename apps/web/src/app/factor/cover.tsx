@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { AmountHint, FieldRow, Mock, Notice, TaskButton, TaskError, useTask } from '@/components/ui';
 import { amount, atMost, cost, day, moment, parseAmount, short } from '@/lib/format';
+import { pause } from '@/lib/play';
 import { askForOffer } from '@/lib/post';
 import type { Row } from '@/lib/records';
 import { type Session, explain, refusedBy } from '@/lib/session';
-import { useUntilAnswered } from '@/lib/until';
+import { readAgain, useUntilAnswered } from '@/lib/until';
 import { address, bytes32, call, explainCover, i128, putIn, read, takeOut } from '@/lib/market';
 
 /** `state` is 0 while open, 1 once claimed, 2 once ended without a claim, 3 once the buyer has paid a claim back. */
@@ -147,18 +148,27 @@ export function CoverActions({
     return () => clearInterval(t);
   }, []);
   const held = state?.cover?.holder === wallet.address && state.cover.state === 0;
+  useEffect(() => insured(held), [insured, held]);
   const { clear } = task;
-  useEffect(() => {
-    insured(held);
-    // A step whose answer was lost has gone through after all.
-    if (held) clear();
-  }, [insured, held, clear]);
+  const stage = state?.cover && `${state.cover.holder} ${state.cover.state}`;
+  // A step whose answer was lost has gone through after all.
+  useEffect(clear, [clear, stage]);
   if (!state)
     return silent ? (
       <p className="text-[0.95rem] text-ink-2">The cover pool does not answer at the moment. This page keeps asking.</p>
     ) : null;
   const { cover, quote, refused, wait, open, closing } = state;
   const me = address(wallet.address);
+  const later = () => setTimeout(() => void load().catch(() => undefined), 6_000);
+  /** Shows at once what the step did, and asks the pool a little later: its server may be a ledger behind. Without an answer the step may have gone through too, and only the pool can say. */
+  const step = (work: () => Promise<Cover>) => async () => {
+    try {
+      const cover = await work();
+      setState((now) => now && { ...now, cover });
+    } finally {
+      later();
+    }
+  };
 
   if (cover && held) {
     // Ledger time trails this clock by a few seconds, and the contract goes by ledger time.
@@ -177,13 +187,26 @@ export function CoverActions({
             busyText="Claiming…"
             className="btn btn-small"
             disabled={left > 0}
-            onRun={async () => {
-              const { value } = await call<bigint>(s, wallet, pool, 'claim', [me, bytes32(row.key)], explainCover);
+            onRun={step(async () => {
+              const key = bytes32(row.key);
+              const paid = await call<bigint>(s, wallet, pool, 'claim', [me, key], explainCover).then(
+                ({ value }) => `${amount(value)} USDC`,
+                async (e: unknown) => {
+                  // This try or an earlier one may have gone through, and only its answer was lost.
+                  for (const wait of refusedBy(e) ? [0] : [0, 6_000]) {
+                    await pause(wait);
+                    const now = await read<Cover | undefined>(s, pool, 'cover', [key]).catch(() => undefined);
+                    if (now?.state === 1 && now.holder === wallet.address) return 'The money';
+                  }
+                  throw e;
+                },
+              );
               done(
-                `Claimed. ${amount(value)} USDC came to your account, and the pool now holds the invoice. If the buyer pays late, the money goes to the pool.`,
+                `Claimed. ${paid} came to your account, and the pool now holds the invoice. If the buyer pays late, the money goes to the pool.`,
                 true,
               );
-            }}
+              return { ...cover, state: 1 };
+            })}
           >
             Claim the cover
           </TaskButton>
@@ -201,7 +224,6 @@ export function CoverActions({
       </div>
     );
   }
-  const later = () => setTimeout(() => void load().catch(() => undefined), 6_000);
   if (cover?.state === 0)
     return (
       <div className="grid gap-2">
@@ -215,11 +237,10 @@ export function CoverActions({
             name="end"
             busyText="Ending it…"
             className="btn btn-line btn-small"
-            onRun={async () => {
+            onRun={step(async () => {
               await call(s, wallet, pool, 'end', [bytes32(row.key)], explainCover);
-              await load();
-              later();
-            }}
+              return { ...cover, state: 2 };
+            })}
           >
             End the old cover
           </TaskButton>
@@ -252,21 +273,11 @@ export function CoverActions({
           name="insure"
           busyText="Insuring…"
           className="btn btn-line"
-          onRun={async () => {
-            await call(s, wallet, pool, 'buy', [me, bytes32(row.key), i128(quote.premium)], explainCover).catch(
-              (e: unknown) => {
-                // Without an answer it may have gone through, and only the pool can say.
-                if (!refusedBy(e)) later();
-                throw e;
-              },
-            );
-            // At once from what the step did. The server that is asked may be a ledger behind.
-            setState(
-              (now) => now && { ...now, cover: { ...quote, holder: wallet.address, due: BigInt(row.due!), state: 0 } },
-            );
-            later();
+          onRun={step(async () => {
+            await call(s, wallet, pool, 'buy', [me, bytes32(row.key), i128(quote.premium)], explainCover);
             done(`Insured for ${cost(quote.premium)} USDC.`);
-          }}
+            return { ...quote, holder: wallet.address, due: BigInt(row.due!), state: 0 };
+          })}
         >
           Insure it
         </TaskButton>
@@ -313,11 +324,16 @@ export function Underwrite({
     setState({ cash, reserved, worth, free, freeUsdc });
   }, [s, pool, wallet.address]);
   const silent = useUntilAnswered(load);
-  const changed = (message: string) => {
-    setNotice(message);
-    setText('');
-    void load().catch(() => undefined);
-    done();
+  /** Moves money and says what came of it. It may have moved although no answer came back, so the figures are read again either way. */
+  const move = (work: () => Promise<string>) => async () => {
+    setNotice(undefined);
+    try {
+      setNotice(await work());
+      setText('');
+    } finally {
+      done();
+      readAgain(load);
+    }
   };
   return (
     <section className="wrap mt-16" aria-labelledby="underwrite">
@@ -371,10 +387,10 @@ export function Underwrite({
           busyText="Putting it in…"
           className="btn btn-line"
           disabled={!units || (usdc !== undefined && units > usdc)}
-          onRun={async () => {
+          onRun={move(async () => {
             await putIn(s, wallet, pool, units!, explainCover);
-            changed(`Put ${amount(units!)} USDC into the cover pool.`);
-          }}
+            return `Put ${amount(units!)} USDC into the cover pool.`;
+          })}
         >
           Put it in
         </TaskButton>
@@ -384,9 +400,9 @@ export function Underwrite({
             name="redeem"
             busyText="Taking it out…"
             className="btn btn-small"
-            onRun={async () => {
-              changed(`Took out ${amount(await takeOut(s, wallet, pool, state.free, explainCover))} USDC.`);
-            }}
+            onRun={move(
+              async () => `Took out ${amount(await takeOut(s, wallet, pool, state.free, explainCover))} USDC.`,
+            )}
           >
             Take out what is free
           </TaskButton>

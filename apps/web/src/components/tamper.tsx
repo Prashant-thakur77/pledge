@@ -177,6 +177,11 @@ export function Tamper({ sample }: { sample: string }) {
           <div className={checking ? 'opacity-50' : ''}>
             <Verdict ok={false}>{answer.silent ? 'No answer' : 'Refused'}</Verdict>
             <p className="mt-2">{answer.message}</p>
+            {answer.silent && (
+              <button type="button" className="btn btn-small mt-3" onClick={() => void check(text)}>
+                Ask again
+              </button>
+            )}
           </div>
         ) : null}
         {session && !(answer && !answer.ok && answer.silent) && (

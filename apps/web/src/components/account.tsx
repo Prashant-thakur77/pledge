@@ -1,6 +1,6 @@
 'use client';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { amount } from '@/lib/format';
+import { useCallback, useState, type ReactNode } from 'react';
+import { atMost } from '@/lib/format';
 import {
   type Desk,
   type Session,
@@ -8,11 +8,13 @@ import {
   connectBrowserWallet,
   createPasskey,
   createTestKey,
+  keptTestKey,
   giveTestMoney,
   openPasskey,
   useSession,
 } from '@/lib/session';
 import { remembers } from '@/lib/keep';
+import { readAgain, useUntilAnswered } from '@/lib/until';
 import type { Wallet } from '@pledge/wallet';
 import { Seal } from './seal';
 import { Id, Notice, Spinner, TaskButton, useTask } from './ui';
@@ -46,21 +48,19 @@ export function WithAccount({
   const { session, error } = useSession();
   const task = useTask();
   const wallet = session?.wallets[desk];
-  const [usdc, setUsdc] = useState<bigint>();
-  const refresh = useCallback(() => {
-    if (session && wallet)
-      void balanceOf(session, session.config.tokens.USDC, wallet.address).then(setUsdc, () => undefined);
-  }, [session, wallet]);
-  useEffect(() => {
-    setUsdc(undefined);
-    refresh();
-  }, [refresh]);
-  const unknown = !!wallet && usdc === undefined;
-  useEffect(() => {
-    if (!unknown) return;
-    const again = setInterval(refresh, 5_000);
-    return () => clearInterval(again);
-  }, [unknown, refresh]);
+  /** By account: a late answer about the one that was open before says nothing about this one. */
+  const [balances, setBalances] = useState<Record<string, bigint>>({});
+  const usdc = wallet && balances[wallet.address];
+  const look = useCallback(
+    async (account = wallet?.address) => {
+      if (!session || !account) return;
+      const held = await balanceOf(session, session.config.tokens.USDC, account);
+      setBalances((all) => ({ ...all, [account]: held }));
+    },
+    [session, wallet],
+  );
+  useUntilAnswered(look, 5_000);
+  const refresh = useCallback(() => readAgain(() => look()), [look]);
 
   if (error)
     return (
@@ -77,15 +77,14 @@ export function WithAccount({
     );
 
   const fund = (address: string) => async () => {
-    const balance = () => balanceOf(session, session.config.tokens.USDC, address);
     try {
       await giveTestMoney(session, address);
     } catch (e) {
       // The money may have come all the same, for example when only the answer was lost.
-      await balance().then(setUsdc, () => undefined);
+      await look(address).catch(() => undefined);
       throw e;
     }
-    setUsdc(await balance());
+    await look(address);
   };
   if (!wallet) {
     const open =
@@ -121,7 +120,11 @@ export function WithAccount({
               name="test"
               busyText="Creating a test key…"
               className="btn btn-line"
-              onRun={open(() => createTestKey(session, desk))}
+              onRun={async () => {
+                // Another tab may have opened one meanwhile, and that one has had its money.
+                const other = keptTestKey(session, desk);
+                await open(async () => other ?? createTestKey(session, desk), !other)();
+              }}
             >
               Use a throwaway test key
             </TaskButton>
@@ -191,7 +194,7 @@ export function WithAccount({
           </p>
           <p>
             <span className="head block">Balance</span>
-            <span className="figure font-bold">{usdc === undefined ? '…' : amount(usdc)} USDC</span>
+            <span className="figure font-bold">{usdc === undefined ? '…' : atMost(usdc)} USDC</span>
           </p>
           {wantsMoney && usdc !== undefined && usdc < 100_000_000n && !/test money once/.test(task.error ?? '') && (
             <TaskButton

@@ -38,11 +38,15 @@ export function Offer({
   useEffect(() => {
     if (!row.offered) return;
     registry.offer({ key: fromHex(row.key) }).then(
-      // The index may know of an offer before the server that was asked.
-      ({ result }) => result && setOffer({ only: result.financier ?? null, until: Number(result.expires) * 1000 }),
+      ({ result }) => {
+        // The index may know of an offer before the server that was asked, which then still has none, or the one before it.
+        if (!result) return;
+        const found = { only: result.financier ?? null, until: Number(result.expires) * 1000 };
+        setOffer((known) => (known && known.until > found.until ? known : found));
+      },
       () => undefined,
     );
-  }, [registry, row.key, row.offered]);
+  }, [registry, row.key, row.offered, row.last_event]);
   useEffect(() => {
     const left = offer && offer.until - Date.now();
     // A browser counts no further than about 24 days.

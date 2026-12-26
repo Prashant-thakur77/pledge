@@ -276,6 +276,16 @@ async function prepareClassic(s: Session, { address, signTx }: Wallet) {
   await succeeded(s, sent.hash, 'The test network did not let the account hold USDC. Try again in a minute.');
 }
 
+/** The test account that this browser keeps for a desk. Another tab may have opened it after this one had looked. */
+export function keptTestKey(s: Session, desk: Desk): Wallet | undefined {
+  const secret = kept.get(`${slot(s.config.registry, desk)}.test`);
+  return secret ? keyWallet(Keypair.fromSecret(secret), s.net.server, s.net.passphrase) : undefined;
+}
+
+/** Whether a desk belongs to a passkey, which may still be opening. */
+export const keptPasskey = (s: Session, desk: Desk): boolean =>
+  kept.get(`${slot(s.config.registry, desk)}.kind`) === 'passkey';
+
 /** A key that lives only in this browser. With a desk, the browser remembers it for that page. */
 export async function createTestKey(s: Session, desk?: Desk): Promise<Wallet> {
   const key = Keypair.random();

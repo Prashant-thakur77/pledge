@@ -8,9 +8,18 @@ import { HiddenBuyer } from '@/components/hidden-buyer';
 import { InvoiceLine } from '@/components/invoice-line';
 import { SimilarInvoices } from '@/components/similar';
 import { PartyLookup, PaymentRecord } from '@/components/standing';
-import { FieldRow, Id, Notice, Spinner, TaskButton, Verdict, useTask } from '@/components/ui';
+import { FieldRow, Id, Notice, OLD, Spinner, TaskButton, Verdict, useTask } from '@/components/ui';
 import { amount, atMost, count, moment, short } from '@/lib/format';
-import { type Blocked, type Row, type Similar, type TimelineEvent, inOrder, isRegistered, useApi } from '@/lib/records';
+import {
+  type Blocked,
+  type Row,
+  type Similar,
+  type TimelineEvent,
+  inOrder,
+  isOld,
+  isRegistered,
+  useApi,
+} from '@/lib/records';
 import { isHidden } from '@/lib/private';
 import { byBank, useSession } from '@/lib/session';
 
@@ -147,7 +156,9 @@ function describe(e: TimelineEvent): string {
     case 'contested':
       return `Disputed by the buyer: ${d.reason}`;
     case 'resolved':
-      return d.status === Status.Cancelled ? 'The arbiter upheld the dispute' : 'The dispute ended without being upheld';
+      return d.status === Status.Cancelled
+        ? 'The arbiter upheld the dispute'
+        : 'The dispute ended without being upheld';
     case 'closed':
       return (
         {
@@ -164,8 +175,7 @@ function describe(e: TimelineEvent): string {
 function Detail({ id }: { id: string }) {
   const { session } = useSession();
   const { data, error } = useApi<
-    | { record: Row; events: TimelineEvent[]; refused: number; similar: Similar[] }
-    | { pending: true }
+    { record: Row; events: TimelineEvent[]; refused: number; similar: Similar[] } | { pending: true }
   >(`/api/records/${id}`, 8);
   if (error && !data)
     return (
@@ -277,14 +287,14 @@ function Overview() {
   const blocked = refusals.data?.blocked;
   const usdc = session?.config.tokens.USDC;
   // Shown together, so that nothing on the page moves while it loads.
-  const error = (!stats && statsError) || (!recent.data && recent.error) || (!blocked && refusals.error);
+  const error = (!stats && statsError) || (!recent.data && recent.error);
   if (error)
     return (
       <div className="mt-16">
         <Notice tone="bad">{error}</Notice>
       </div>
     );
-  if (!stats || !recent.data || !blocked)
+  if (!stats || !recent.data || (!blocked && !refusals.error))
     return (
       <p className="mt-16 text-ink-2" role="status">
         Reading the register…
@@ -292,6 +302,11 @@ function Overview() {
     );
   return (
     <>
+      {(isOld(stats) || isOld(recent.data)) && (
+        <div className="mt-12">
+          <Notice>{OLD}</Notice>
+        </div>
+      )}
       <section className="mt-16" aria-labelledby="totals">
         <h2 id="totals">The register now</h2>
         <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-4">
@@ -355,10 +370,11 @@ function Overview() {
           were sent anyway, to put them on the ledger.
         </p>
         <div className="sheet rows mt-6">
-          {blocked.length === 0 && (
+          {!blocked && <p className="px-5 py-6">{refusals.error}</p>}
+          {blocked?.length === 0 && (
             <p className="px-5 py-6">None yet. Try to finance an invoice that someone else holds.</p>
           )}
-          {blocked.map((b) => (
+          {blocked?.map((b) => (
             <p key={`${b.at}${b.fn}`} className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3">
               <time dateTime={b.at} className="min-w-32 text-ink-2">
                 {moment(b.at)}

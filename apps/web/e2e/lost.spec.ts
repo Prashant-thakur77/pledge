@@ -1,18 +1,7 @@
 // A phone changes from Wi-Fi to mobile just as an answer comes back. The call went through, and the page does not know it.
 // Whoever presses the button again must get on, and must not be told that something is wrong.
-import { type Page, expect, test } from '@playwright/test';
-
-/** Lets the next call of `fn` through to the ledger and drops the answer. */
-async function loseAnswer(page: Page, fn: string) {
-  let lost = false;
-  await page.route('**/api/relay', async (r) => {
-    const func = Buffer.from(r.request().postDataJSON().func, 'base64').toString('latin1');
-    if (lost || !func.includes(fn)) return r.continue();
-    lost = true;
-    expect(await (await r.fetch()).json()).toMatchObject({ success: true });
-    await r.abort();
-  });
-}
+import { type Locator, type Page, expect, test } from '@playwright/test';
+import { loseAnswer, testKey } from './devices';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 /** Presses, sees that no answer came, and presses again. */
@@ -132,13 +121,18 @@ test('the desks: a lost answer at a purchase and at a part payment, which must n
   await account();
   await expect(page.getByText('25.00 USDC')).toBeVisible();
   const debt = page.getByRole('article').filter({ has: page.locator(`a[href$="${next!.split('=')[1]}"]`) });
-  await debt.getByLabel('Payment in USDC').fill('1');
+  const box = debt.getByLabel('Payment in USDC');
+  await expect(box).not.toHaveValue('');
+  const owed = Number(await box.inputValue());
+  await box.fill('1');
   await loseAnswer(page, 'pay');
   await debt.getByRole('button', { name: 'Pay the owner' }).click();
   await expect(debt.getByRole('alert')).toContainText('No answer came back', { timeout: 180_000 });
   await page.unroute('**/api/relay');
+  await expect(debt.getByText(/paid 1\.00/)).toBeVisible();
   await debt.getByRole('button', { name: 'Pay the owner' }).click();
   await expect(page.getByText(/^Your last payment had gone through: 1\.00 USDC/)).toBeVisible();
+  await expect(box).toHaveValue((owed - 1).toFixed(7));
 
   // This time the phone is offline before the payment leaves. The second press is the one that pays, and it pays once.
   await page.goto('/buyer');
@@ -164,4 +158,32 @@ test('the desks: a lost answer at a purchase and at a part payment, which must n
   await debt.getByRole('button', { name: 'Pay the owner' }).click();
   await expect(page.getByText(/^Your last payment had gone through: .* USDC/)).toBeVisible();
   await expect(debt).toHaveCount(0);
+});
+
+test('a customer confirms and disputes a debt, and both answers get lost', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.goto('/buyer');
+  const customer = await testKey(page);
+  await page.goto('/seller');
+  await testKey(page);
+  await page.getByRole('tab', { name: 'Ask the buyer to confirm' }).click();
+  await page.getByLabel('Buyer’s account').fill(customer);
+  await page.getByLabel('Invoice number').fill('LOST/1');
+  await page.getByLabel('Amount in USD').fill('12');
+  await button(page, 'Send to the buyer').click();
+  await expect(page.getByText('Sent. The buyer sees it on the')).toBeVisible();
+
+  await page.goto('/buyer');
+  page.on('dialog', (d) => d.accept());
+  const twice = async (name: string, fn: string, lines: Locator, after: RegExp) => {
+    await loseAnswer(page, fn);
+    await lines.getByRole('button', { name }).click();
+    await expect(lines.getByRole('alert')).toContainText('No answer came back', { timeout: 180_000 });
+    await page.unroute('**/api/relay');
+    await lines.getByRole('button', { name }).click();
+    await expect(page.getByText(after)).toBeVisible({ timeout: 60_000 });
+  };
+  const line = (part: string) => page.locator(`section[aria-labelledby=${part}]`).getByRole('article');
+  await twice('I owe this', 'ack', line('requests'), /^Confirmed\. The seller can now offer this invoice/);
+  await twice('Dispute', 'dispute', line('owed'), /^Disputed\. Nobody can finance or collect this invoice/);
 });

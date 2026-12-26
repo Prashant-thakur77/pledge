@@ -10,11 +10,13 @@ export interface Terms {
   until: number;
   /** The least that the seller accepts. */
   least?: bigint;
+  /** It was made to this visitor alone. */
+  named?: boolean;
 }
 
 /**
  * The first `most` of these invoices that `me` may take, or that anyone may if nobody is named here. `rows` stays undefined until the
- * contract has answered for one of them. `named` holds the offers made to `me` alone. `closed` counts those that were for somebody else,
+ * contract has answered for one of them. `closed` counts those that were for somebody else,
  * or too old. `terms` are those of the others: one that ends while the page is open keeps its line. When something happens to an invoice,
  * the contract is asked again, since its seller may have offered it anew.
  */
@@ -22,7 +24,6 @@ export function useOpenOffers(s: Session, rows: Row[] | undefined, most: number,
   const [terms, setTerms] = useState<
     Record<string, Terms & { /** What had happened to the invoice by then. */ as: string }>
   >({});
-  const [named, setNamed] = useState<ReadonlySet<string>>(new Set());
   const asked = useRef(new Map<string, string>());
   const maybe = rows?.filter((r) => terms[r.key]?.until !== 0);
   const next = maybe?.slice(0, most) ?? [];
@@ -33,29 +34,36 @@ export function useOpenOffers(s: Session, rows: Row[] | undefined, most: number,
     for (const one of asking.split(',').filter(Boolean)) {
       const [key, as] = one.split(' ') as [string, string];
       if (asked.current.get(key) === as) continue;
+      const anew = asked.current.has(key);
       asked.current.set(key, as);
-      s.registry
-        .offer({ key: fromHex(key) })
-        .then(
-          ({ result: ask }): Terms => {
-            if (me && ask?.financier === me) setNamed((all) => new Set(all).add(key));
-            // Another server may have an offer that this one has not seen yet. If there is none, the contract says so to whoever takes it.
-            if (!ask) return { until: Infinity };
-            const end = !ask.financier || ask.financier === me ? Number(ask.expires) * 1000 : 0;
-            return { until: end > Date.now() ? end : 0, least: ask.min_advance };
-          },
-          () => ({ until: Infinity }),
-        )
-        .then((found) => {
-          // An answer about an older offer must not undo that about a newer one.
-          if (asked.current.get(key) === as) setTerms((all) => ({ ...all, [key]: { ...found, as } }));
-        });
+      const ask = () =>
+        void s.registry
+          .offer({ key: fromHex(key) })
+          .then(
+            ({ result: offer }): Terms | undefined => {
+              // Another server may have an offer that this one has not seen yet. If there is none, the contract says so to whoever takes it.
+              if (!offer) return { until: Infinity };
+              const named = !!me && offer.financier === me;
+              const end = !offer.financier || named ? Number(offer.expires) * 1000 : 0;
+              return { until: end > Date.now() ? end : 0, least: offer.min_advance, named };
+            },
+            () => undefined,
+          )
+          .then((found) => {
+            // An answer about an older offer must not undo that about a newer one, and silence must not undo any.
+            if (asked.current.get(key) === as)
+              setTerms((all) =>
+                !found && all[key]?.as === as ? all : { ...all, [key]: { ...(found ?? { until: Infinity }), as } },
+              );
+          });
+      ask();
+      // The server that was asked may be a ledger behind the index, and have only the offer before this one.
+      if (anew) setTimeout(ask, 6_000);
     }
   }, [s, asking, me]);
   const known = next.filter((r) => terms[r.key]);
   return {
     rows: rows && (known.length || !unknown.length) ? known : undefined,
-    named,
     terms,
     /** The contract has not answered for all of the next ones yet. */
     asking: unknown.length > 0,
