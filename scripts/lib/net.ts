@@ -19,6 +19,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { type AssembledTransaction, basicNodeSigner } from '@stellar/stellar-sdk/contract';
 import { type Registry, codeOf, connect } from '@pledge/sdk';
+import { refusedCallBy } from '@pledge/wallet';
 import { root } from './root.ts';
 
 export { root };
@@ -117,10 +118,8 @@ export class Net {
   }
 
   /**
-   * Submits a call that the contract will refuse, so that the refusal has a
-   * transaction hash. Simulation stops at a refusal and cannot price it, so the
-   * resources come from `similar`, a call that does succeed. Fails unless the
-   * contract itself refused with `code`.
+   * Submits a call that the contract will refuse, so that the refusal has a transaction hash. Its resources come from
+   * `similar`, a call that does succeed. Fails unless the contract itself refused with `code`.
    */
   async submitRefused(
     signer: Keypair,
@@ -128,29 +127,9 @@ export class Net {
     similar: rpc.Api.SimulateTransactionSuccessResponse,
     code: number,
   ) {
-    const source = signer.publicKey();
-    const host = op.body.type === 'invokeHostFunction' ? op.body.invokeHostFunctionOp.hostFunction : undefined;
-    if (host?.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a contract call');
-    const root = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(host.invokeContract);
-    // The very call that succeeded a moment ago also needs the approvals of its inner calls.
-    const same =
-      similar.result?.auth.filter((a) => a.rootInvocation.function.toXdr('base64') === root.toXdr('base64')) ?? [];
-    const auth = same.length
-      ? same
-      : [
-          new xdr.SorobanAuthorizationEntry({
-            credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-            rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: root, subInvocations: [] }),
-          }),
-        ];
-    const tx = new TransactionBuilder(await this.server.getAccount(source), {
-      fee: String(Number(similar.minResourceFee) + 100_000),
-      networkPassphrase: this.passphrase,
-    })
-      .addOperation(Operation.invokeHostFunction({ func: host, auth }))
-      .setSorobanData(similar.transactionData.build())
-      .setTimeout(120)
-      .build();
+    const func = op.body.type === 'invokeHostFunction' ? op.body.invokeHostFunctionOp.hostFunction : undefined;
+    if (func?.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a contract call');
+    const tx = await refusedCallBy(this, signer.publicKey(), func, similar);
     tx.sign(signer);
     const sent = await this.server.sendTransaction(tx);
     if (sent.status !== 'PENDING') throw new Error(`rejected: ${JSON.stringify(sent.errorResult ?? sent.status)}`);

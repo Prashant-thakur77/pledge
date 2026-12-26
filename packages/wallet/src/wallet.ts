@@ -235,19 +235,16 @@ export async function send<T>(
 }
 
 /**
- * Sends a call that its contract refuses, so that the refusal is a transaction that anyone can look up. A simulation
- * stops at a refusal and cannot price the call. So the price and the approvals come from `rehearsal`: a simulation of
- * the call, or of one like it, from when it still worked. The wallet's own account pays the fee, a fraction of an XLM.
- * Gives the hash back only if the ledger shows that a contract refused with `code`.
+ * A transaction with a call that its contract refuses, for `source` to sign and pay. A simulation stops at a refusal
+ * and cannot price the call. So the price and the approvals come from `rehearsal`: a simulation of the call, or of one
+ * like it, from when it still worked.
  */
-export async function refuseOnLedger(
+export async function refusedCallBy(
   net: Network,
-  wallet: Wallet,
-  func: xdr.HostFunction,
+  source: string,
+  func: Extract<xdr.HostFunction, { type: 'hostFunctionTypeInvokeContract' }>,
   rehearsal: rpc.Api.SimulateTransactionSuccessResponse,
-  code: number,
-): Promise<string | undefined> {
-  if (!wallet.signTx || func.type !== 'hostFunctionTypeInvokeContract') return undefined;
+) {
   const root = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(func.invokeContract);
   // The very call that worked a moment ago also needs the approvals of its inner calls.
   const same = (rehearsal.result?.auth ?? []).filter(
@@ -261,7 +258,7 @@ export async function refuseOnLedger(
           rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: root, subInvocations: [] }),
         }),
       ];
-  const tx = new TransactionBuilder(await net.server.getAccount(wallet.address), {
+  return new TransactionBuilder(await net.server.getAccount(source), {
     fee: String(Number(rehearsal.minResourceFee) + 100_000),
     networkPassphrase: net.passphrase,
   })
@@ -269,6 +266,22 @@ export async function refuseOnLedger(
     .setSorobanData(rehearsal.transactionData.build())
     .setTimeout(PATIENCE - 10)
     .build();
+}
+
+/**
+ * Sends a call that its contract refuses, so that the refusal is a transaction that anyone can look up. The wallet's own
+ * account pays the fee, a fraction of an XLM. Gives the hash back only if the ledger shows that a contract refused with
+ * `code`.
+ */
+export async function refuseOnLedger(
+  net: Network,
+  wallet: Wallet,
+  func: xdr.HostFunction,
+  rehearsal: rpc.Api.SimulateTransactionSuccessResponse,
+  code: number,
+): Promise<string | undefined> {
+  if (!wallet.signTx || func.type !== 'hostFunctionTypeInvokeContract') return undefined;
+  const tx = await refusedCallBy(net, wallet.address, func, rehearsal);
   const sent = await net.server.sendTransaction(
     TransactionBuilder.fromXDR(await wallet.signTx(tx.toXDR()), net.passphrase),
   );

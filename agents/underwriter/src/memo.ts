@@ -1,6 +1,7 @@
+import { explorerLink } from '@pledge/sdk';
 import type { Outcome } from './underwrite.ts';
 
-const link = (hash: string) => `[${hash.slice(0, 8)}](https://stellar.expert/explorer/testnet/tx/${hash})`;
+const link = (hash: string) => `[${hash.slice(0, 8)}](${explorerLink('tx', hash)})`;
 
 /** The credit memo: every decision with its reasons and what it cost. */
 export function memo(outcomes: Outcome[], spent: { checks: number; advances: number }, date = new Date()): string {

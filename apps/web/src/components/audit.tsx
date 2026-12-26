@@ -1,5 +1,5 @@
 'use client';
-import { sha256, toHex } from '@pledge/sdk';
+import { explorerLink, sha256, toHex } from '@pledge/sdk';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { count } from '@/lib/format';
 import { useSession } from '@/lib/session';
@@ -47,12 +47,7 @@ export function TxLink({ hash, refused = false }: { hash: string; refused?: bool
   }, [hash, refused]);
   return (
     <>
-      <a
-        className="link wrap-anywhere"
-        href={`https://stellar.expert/explorer/testnet/tx/${hash}`}
-        target="_blank"
-        rel="noreferrer"
-      >
+      <a className="link wrap-anywhere" href={explorerLink('tx', hash)} target="_blank" rel="noreferrer">
         <span className="mono">{hash.slice(0, 10)}</span>
       </a>
       {answer && (

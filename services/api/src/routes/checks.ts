@@ -1,9 +1,8 @@
 // Is an invoice free to finance? The free answer and the paid one, both read from the ledger.
-import { xdr } from '@stellar/stellar-sdk';
 import { Status } from '@pledge/sdk';
 import type { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { invoke } from '../chain.ts';
+import { bytes, invoke } from '../chain.ts';
 import { NO_KEY, keyIn } from '../http.ts';
 import { answer } from '../paid.ts';
 import type { Service } from '../service.ts';
@@ -25,7 +24,7 @@ export function checks(app: Hono, { make, limited }: Service) {
     if (!key) return c.json(NO_KEY, 400);
     const { chain, deployment } = make(c);
     const record = await chain.read<{ status: Status } | null | undefined>(
-      invoke(deployment.registry, 'record', xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))),
+      invoke(deployment.registry, 'record', bytes(key)),
     );
     // `free` alone would say the same about a sold invoice and one that nobody has registered yet.
     const status = record ? STANDING[record.status] : 'not_registered';

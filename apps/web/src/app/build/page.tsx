@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { readFileSync } from 'node:fs';
 import Link from 'next/link';
+import { explorerLink } from '@pledge/sdk';
 import { Reveal, SectionHead } from '@/components/reveal';
 import { Run } from '@/components/run';
 import { StoryHead } from '@/components/story';
@@ -14,7 +15,6 @@ export const metadata: Metadata = {
 
 const GUIDE = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/integrate.md';
 const ACCOUNTS_DOC = 'https://github.com/Prashant-thakur77/pledge/blob/main/docs/accounts.md';
-const contract = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 
 /** The guide's two programs, which a test runs. */
 const example = (file: string) => readFileSync(`${process.cwd()}/../../examples/${file}`, 'utf8').trim();
@@ -138,7 +138,7 @@ export default function Build() {
           </ul>
           <p className="mt-6 text-[0.95rem] text-ink-2">
             Passport{' '}
-            <a className="link mono" href={contract(cover.contracts.passport)}>
+            <a className="link mono" href={explorerLink('contract', cover.contracts.passport)}>
               {short(cover.contracts.passport)}
             </a>
           </p>

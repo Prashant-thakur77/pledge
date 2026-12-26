@@ -5,6 +5,7 @@ import { createHash, randomInt } from 'node:crypto';
 import {
   Jurisdiction,
   checkDigit,
+  codeIn,
   fromHex,
   identifierHash,
   parseChave,
@@ -298,8 +299,7 @@ export async function demoFund(ctx: Context, account: string, visitor = 'local')
   const call = await approve().catch((e: unknown) => {
     const text = e instanceof Error ? e.message : String(e);
     // The token numbers its errors itself. A page would read a bare number as one of the register's.
-    const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1];
-    return (code && tokenMeaning(Number(code))) || text.split('\n')[0]!;
+    return tokenMeaning(codeIn(text) ?? 0) || text.split('\n')[0]!;
   });
   const result = typeof call === 'string' ? no(call) : onItsWay(await ctx.relay(call));
   const settle = (work?: Promise<void>) => work?.catch((e) => console.error(e));

@@ -4,6 +4,7 @@
 import { type Keypair, rpc, xdr } from '@stellar/stellar-sdk';
 import {
   type Refusal,
+  codeIn,
   codeOf as refusedOnLedger,
   meaningOf,
   refusalOf,
@@ -180,8 +181,8 @@ function refused(func: xdr.HostFunction, code: number, by?: string): RelayResult
 /** The network's no in the text of an error, if it holds one. */
 function refusalIn(text: string, func: xdr.HostFunction): RelayResult | undefined {
   if (/Error\(Auth, ExistingValue\)/.test(text)) return EARLIER;
-  const code = /Error\(Contract, #(\d+)\)/.exec(text)?.[1];
-  if (code) return refused(func, Number(code));
+  const code = codeIn(text);
+  if (code !== undefined) return refused(func, code);
   return /HostError/.test(text) ? { success: false, why: 'refused', error: firstLine(text) } : undefined;
 }
 

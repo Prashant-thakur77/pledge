@@ -3,9 +3,8 @@
 // to pay the invoice they made up. So the demo's treasury pays the oldest of
 // them, which leaves room for the next visitor and brings the pools' money back.
 import type { Keypair } from '@stellar/stellar-sdk';
-import { xdr } from '@stellar/stellar-sdk';
 import { Status } from '@pledge/sdk';
-import { type Chain, address, i128, invoke } from './chain.ts';
+import { type Chain, address, bytes, i128, invoke } from './chain.ts';
 import type { Db } from './db.ts';
 import type { Relay } from './relay.ts';
 
@@ -91,7 +90,7 @@ export async function payOldest(
   for (const { pool, close, row } of turns) {
     if (seen.has(row.key) || seen.size >= limit) continue;
     seen.add(row.key);
-    const key = xdr.ScVal.scvBytes(Buffer.from(row.key, 'hex'));
+    const key = bytes(row.key);
     const pay = invoke(registry, 'pay', address(treasury.publicKey()), key, i128(leftOn(row)), address(tokens.USDC));
     const result = await chain
       .signed(pay, treasury)

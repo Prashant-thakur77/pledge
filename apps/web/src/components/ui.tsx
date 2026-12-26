@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Status } from '@pledge/sdk';
+import { Status, explorerLink } from '@pledge/sdk';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { LEVELS, STATUSES, atMost, parseAmount, short } from '@/lib/format';
 import type { Refusal } from '@/lib/play';
@@ -94,7 +94,7 @@ export function Id({ value, kind, n = 6 }: { value: string; kind?: 'tx' | 'addre
     return (
       <a
         className="link"
-        href={`https://stellar.expert/explorer/testnet/${kind === 'tx' ? 'tx' : value.startsWith('C') ? 'contract' : 'account'}/${value}`}
+        href={explorerLink(kind === 'tx' ? 'tx' : value.startsWith('C') ? 'contract' : 'account', value)}
         target="_blank"
         rel="noreferrer"
       >

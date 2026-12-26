@@ -17,7 +17,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { basicNodeSigner } from '@stellar/stellar-sdk/contract';
-import { explorerLink, sha256, toHex, utf8 } from '@pledge/sdk';
+import { codeIn, explorerLink, sha256, toHex, utf8 } from '@pledge/sdk';
 import { address, bytes, i128 } from '../scripts/lib/contract.ts';
 import { Net, call, networkArg, networks, root, wasm, writeResult } from '../scripts/lib/net.ts';
 import { codeOf } from '../scripts/lib/refusals.ts';
@@ -137,9 +137,9 @@ async function simulatedRefusal(name: string, source: Keypair, refused: xdr.Oper
 async function refuse(name: string, source: Keypair, refused: xdr.Operation, similar: xdr.Operation, why: Reason) {
   const said = await simulatedRefusal(name, source, refused);
   // The simulation log may not carry the account's own error code. If it names one, that must be the right one.
-  const own = said.match(/Error\(Contract, #(\d+)\)/)?.[1];
-  if (own && Number(own) !== why) throw new Error(`${name}: refused with error ${own}, not ${why}`);
-  const simulation = `simulation: ${errorText(said.split('\n')[0])}${own ? `; Error(Contract, #${own})` : ''}`;
+  const own = codeIn(said);
+  if (own !== undefined && own !== why) throw new Error(`${name}: refused with error ${own}, not ${why}`);
+  const simulation = `simulation: ${errorText(said.split('\n')[0])}${own !== undefined ? `; Error(Contract, #${own})` : ''}`;
 
   const sim = await net.simulate(source.publicKey(), similar);
   const tx = new TransactionBuilder(await net.server.getAccount(source.publicKey()), {

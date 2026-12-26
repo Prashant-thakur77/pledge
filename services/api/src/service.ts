@@ -1,9 +1,8 @@
 // What the routes share: the limits, the index brought up to date, and the answers kept from last time.
-import { xdr } from '@stellar/stellar-sdk';
 import type { Context as HttpContext } from 'hono';
-import { describeError, invoke } from './chain.ts';
+import { bytes, describeError, invoke } from './chain.ts';
 import type { Context } from './context.ts';
-import { first } from './db.ts';
+import { first, getMeta } from './db.ts';
 import { afterwards, network } from './http.ts';
 import { type DetailedRow, type Late, markLoadTests, readLate, sync } from './indexer.ts';
 
@@ -32,10 +31,10 @@ export function service(make: Make) {
   /** Brings the index up to date, unless someone just did. */
   async function fresh(c: HttpContext, wait = true): Promise<Fresh> {
     const ctx = make(c);
-    const last = await first<{ v: string }>(ctx.db, "SELECT v FROM meta WHERE k = 'synced_at'");
+    const last = Number((await getMeta(ctx.db, 'synced_at')) ?? 0);
     // Another copy of the service has stored the ledger since, so what this one could not store is old.
-    if (late && Number(last?.v ?? 0) > late.at) late = undefined;
-    if (Date.now() - Number(last?.v ?? 0) > FRESH_MS) {
+    if (late && last > late.at) late = undefined;
+    if (Date.now() - last > FRESH_MS) {
       // Old data is better than none when the RPC is down.
       const {
         db,
@@ -63,7 +62,7 @@ export function service(make: Make) {
     const changed =
       pending && (pending.events.length || pending.records.size)
         ? undefined
-        : ((await first<{ v: string }>(ctx.db, "SELECT v FROM meta WHERE k = 'changed'"))?.v ?? '0');
+        : ((await getMeta(ctx.db, 'changed')) ?? '0');
     return { ...ctx, late: pending ?? { events: [], records: new Map() }, changed };
   }
 
@@ -109,7 +108,7 @@ export function service(make: Make) {
     records.get(key) ?? (await first<DetailedRow>(db, 'SELECT * FROM records WHERE key = ?', key));
   /** The answer about an invoice that the index does not have. It can trail the ledger by a few seconds, so the contract is asked before saying no. */
   const notYet = async (c: HttpContext, { chain, deployment }: Fresh, key: string) =>
-    (await chain.read<unknown>(invoke(deployment.registry, 'record', xdr.ScVal.scvBytes(Buffer.from(key, 'hex')))))
+    (await chain.read<unknown>(invoke(deployment.registry, 'record', bytes(key))))
       ? c.json({ pending: true }, 202)
       : c.json({ error: describeError(20).message }, 404);
 

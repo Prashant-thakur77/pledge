@@ -10,7 +10,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { tokenMeaning } from '@pledge/sdk';
-import { type Network, type Sent, type Submit, type Wallet, send, signerOf } from '@pledge/wallet';
+import { type Network, type Sent, type Submit, type Wallet, hostCall, send, signerOf } from '@pledge/wallet';
 
 export const ANCHOR = 'testanchor.stellar.org';
 const BASE = `https://${ANCHOR}`;
@@ -130,17 +130,11 @@ export async function payAnchor(
   const destination = t.withdraw_memo ? encodeMuxedAccountToAddress(encodeMuxedAccount(to, t.withdraw_memo)) : to;
   const [whole, part = ''] = t.amount_in.split('.');
   const units = BigInt(whole! + part.slice(0, 7).padEnd(7, '0'));
-  const func = xdr.HostFunction.hostFunctionTypeInvokeContract(
-    new xdr.InvokeContractArgs({
-      contractAddress: Address.fromString(usdc).toScAddress(),
-      functionName: 'transfer',
-      args: [
-        Address.fromString(wallet.address).toScVal(),
-        Address.fromString(destination).toScVal(),
-        nativeToScVal(units, { type: 'i128' }),
-      ],
-    }),
-  );
+  const func = hostCall(usdc, 'transfer', [
+    Address.fromString(wallet.address).toScVal(),
+    Address.fromString(destination).toScVal(),
+    nativeToScVal(units, { type: 'i128' }),
+  ]);
   return send(net, wallet, func, submit, {
     [usdc]: (code) => {
       const message = tokenMeaning(code);

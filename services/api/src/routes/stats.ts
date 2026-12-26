@@ -3,7 +3,7 @@ import type { xdr } from '@stellar/stellar-sdk';
 import { type ErrorCode, Level, Status } from '@pledge/sdk';
 import type { Hono } from 'hono';
 import { address, describeError, invoke } from '../chain.ts';
-import { first } from '../db.ts';
+import { first, getMeta, setMeta } from '../db.ts';
 import { GIFT, GIFTS_PER_DAY } from '../demo.ts';
 import { plain } from '../http.ts';
 import type { Service } from '../service.ts';
@@ -35,13 +35,13 @@ export function stats(app: Hono, { make, limited, fresh, remember, orKept }: Ser
     const read = (contract: string | undefined, fn: string, ...args: xdr.ScVal[]) =>
       contract ? chain.read<bigint>(invoke(contract, fn, ...args)).catch(() => null) : Promise.resolve(null);
     const today = new Date().toISOString().slice(0, 10);
-    const [treasury, coverAssets, coverReserved, vaultAssets, gifts, meta] = await Promise.all([
+    const [treasury, coverAssets, coverReserved, vaultAssets, gifts, syncedAt] = await Promise.all([
       demo ? read(deployment.tokens.USDC, 'balance', address(demo.treasury.publicKey())) : Promise.resolve(null),
       read(cover, 'total_assets'),
       read(cover, 'reserved'),
       read(vault, 'total_assets'),
       first<{ n: number }>(db, 'SELECT count(*) AS n FROM faucet WHERE at > ?', today).catch(() => undefined),
-      first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'synced_at'").catch(() => undefined),
+      getMeta(db, 'synced_at').catch(() => undefined),
     ]);
     return c.json(
       plain({
@@ -52,7 +52,7 @@ export function stats(app: Hono, { make, limited, fresh, remember, orKept }: Ser
         cover_assets: coverAssets,
         cover_reserved: coverReserved,
         vault_assets: vaultAssets,
-        synced_at: meta ? Number(meta.v) : null,
+        synced_at: syncedAt === undefined ? null : Number(syncedAt),
       }) as object,
     );
   });
@@ -68,8 +68,8 @@ export function stats(app: Hono, { make, limited, fresh, remember, orKept }: Ser
         const { db, changed } = await fresh(c, false);
         const current = (s: Counted | undefined) => s && (s.changed === changed || Date.now() - s.at < COUNT_MS);
         if (current(counted)) return c.json(counted!.body);
-        const stored = await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'stats'");
-        const saved = stored && (JSON.parse(stored.v) as Counted);
+        const stored = await getMeta(db, 'stats');
+        const saved = stored === undefined ? undefined : (JSON.parse(stored) as Counted);
         if (current(saved)) {
           counted = saved;
           return c.json(remember(c, 'stats', saved!.changed, saved!.body) as object);
@@ -129,14 +129,7 @@ export function stats(app: Hono, { make, limited, fresh, remember, orKept }: Ser
         if (changed !== undefined) {
           counted = { changed, at, body };
           remember(c, 'stats', changed, body);
-          await db
-            .batch([
-              [
-                "INSERT INTO meta VALUES ('stats', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v",
-                JSON.stringify(counted),
-              ],
-            ])
-            .catch((e) => console.error(e)); // The reader still gets the totals.
+          await db.batch([setMeta('stats', JSON.stringify(counted))]).catch((e) => console.error(e)); // The reader still gets the totals.
         }
         return c.json(body);
       },

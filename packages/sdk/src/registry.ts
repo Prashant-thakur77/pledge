@@ -1,4 +1,3 @@
-import { rpc } from '@stellar/stellar-sdk';
 import type { ClientOptions } from '@stellar/stellar-sdk/contract';
 import { Client } from './generated/client.ts';
 
@@ -34,5 +33,3 @@ export type Network = 'testnet' | 'public';
 
 export const explorerLink = (kind: 'tx' | 'contract' | 'account', id: string, network: Network = 'testnet') =>
   `https://stellar.expert/explorer/${network}/${kind}/${id}`;
-
-export const rpcServer = (url: string) => new rpc.Server(url, { allowHttp: url.startsWith('http://') });

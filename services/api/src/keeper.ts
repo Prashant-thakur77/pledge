@@ -3,10 +3,9 @@
 // invoices whose state changed or whose due date passed. It refuses invoices
 // without any proof, so those are left out. Anyone may make these calls; the
 // service pays their fees from its testnet key.
-import { xdr } from '@stellar/stellar-sdk';
-import { invoke } from './chain.ts';
+import { bytes, invoke } from './chain.ts';
 import { Level, Status } from '@pledge/sdk';
-import { type Db, first } from './db.ts';
+import { type Db, first, getMeta, setMeta } from './db.ts';
 import type { Relay } from './relay.ts';
 
 /** Financed, and not all of it paid. */
@@ -36,7 +35,7 @@ export interface Kept {
 }
 
 export const observeCall = (passport: string, key: string) => ({
-  func: invoke(passport, 'observe', xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))),
+  func: invoke(passport, 'observe', bytes(key)),
   auth: [],
 });
 
@@ -93,7 +92,7 @@ export async function keep(db: Db, relay: Relay, passport: string, options: Keep
 
 /** A new passport contract has read nothing yet, so every financed invoice is queued for it at once. */
 async function startOver(db: Db, passport: string, skip: readonly string[]): Promise<number> {
-  if ((await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'keeper_for'"))?.v === passport) return 0;
+  if ((await getMeta(db, 'keeper_for')) === passport) return 0;
   await db.batch([
     ['DELETE FROM watch'],
     [
@@ -103,23 +102,20 @@ async function startOver(db: Db, passport: string, skip: readonly string[]): Pro
     [
       "INSERT INTO meta SELECT 'keeper', coalesce(max(id), '') FROM events WHERE true ON CONFLICT (k) DO UPDATE SET v = excluded.v",
     ],
-    ["INSERT INTO meta VALUES ('keeper_for', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", passport],
+    setMeta('keeper_for', passport),
   ]);
   return (await first<{ n: number }>(db, 'SELECT count(*) AS n FROM watch'))!.n;
 }
 
 /** Gives the invoices that were left alone a new chance, once a day. */
 async function tryAgainTomorrow(db: Db, day: string) {
-  if ((await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'keeper_day'"))?.v === day) return;
-  await db.batch([
-    ['UPDATE watch SET tries = 0 WHERE tries > 0'],
-    ["INSERT INTO meta VALUES ('keeper_day', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", day],
-  ]);
+  if ((await getMeta(db, 'keeper_day')) === day) return;
+  await db.batch([['UPDATE watch SET tries = 0 WHERE tries > 0'], setMeta('keeper_day', day)]);
 }
 
 /** Adds the financed invoices that appeared in events since the last run. */
 async function watchNew(db: Db, skip: Set<string>, page: number): Promise<number> {
-  const cursor = (await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'keeper'"))?.v ?? '';
+  const cursor = (await getMeta(db, 'keeper')) ?? '';
   const events = await db.all<{ id: string; key: string | null; seller: string | null; owner: string | null }>(
     `SELECT e.id, e.key, r.seller, r.owner FROM events e LEFT JOIN records r ON r.key = e.key
      WHERE e.id > ? ORDER BY e.id LIMIT ?`,
@@ -134,7 +130,7 @@ async function watchNew(db: Db, skip: Set<string>, page: number): Promise<number
       'INSERT INTO watch (key, status) SELECT value, -1 FROM json_each(?) WHERE true ON CONFLICT (key) DO UPDATE SET tries = 0',
       JSON.stringify([...keys]),
     ],
-    ["INSERT INTO meta VALUES ('keeper', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", events.at(-1)!.id],
+    setMeta('keeper', events.at(-1)!.id),
   ]);
   return keys.size;
 }

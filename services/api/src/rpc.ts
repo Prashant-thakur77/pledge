@@ -1,4 +1,5 @@
 import { Address, xdr } from '@stellar/stellar-sdk';
+import { bytes } from './chain.ts';
 import type { Plain, RpcEvent, ScJson } from './fold.ts';
 import { plain } from './fold.ts';
 
@@ -66,7 +67,7 @@ const invoiceKey = (contract: string, key: string): string =>
   xdr.LedgerKey.contractData(
     new xdr.LedgerKeyContractData({
       contract: Address.fromString(contract).toScAddress(),
-      key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Invoice'), xdr.ScVal.scvBytes(Buffer.from(key, 'hex'))]),
+      key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Invoice'), bytes(key)]),
       durability: xdr.ContractDataDurability.persistent,
     }),
   ).toXdr('base64');

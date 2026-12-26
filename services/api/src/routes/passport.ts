@@ -1,14 +1,13 @@
 // The payment records that the passport contract keeps of buyers and sellers.
 import { StrKey, xdr } from '@stellar/stellar-sdk';
-import { accountRef, toHex } from '@pledge/sdk';
+import { accountRef, codeIn, toHex } from '@pledge/sdk';
 import type { Hono } from 'hono';
-import { NoAnswer, address, invoke } from '../chain.ts';
+import { NoAnswer, address, bytes, invoke } from '../chain.ts';
 import { first } from '../db.ts';
 import { KEY, NO_KEY, keyIn, plain } from '../http.ts';
 import type { Service } from '../service.ts';
 
 const NO_PASSPORT = { error: 'This network has no passport contract.' };
-const bytes = (hex: string) => xdr.ScVal.scvBytes(Buffer.from(hex, 'hex'));
 const subject = (kind: 'Buyer' | 'Seller', value: xdr.ScVal) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), value]);
 
 export function passport(app: Hono, { make, limited, fresh, rowOf, notYet }: Service) {
@@ -79,8 +78,7 @@ export function passport(app: Hono, { make, limited, fresh, rowOf, notYet }: Ser
         return { quote: await chain.read<unknown>(invoke(cover, 'quote', bytes(key))), refused: null };
       } catch (e) {
         if (e instanceof NoAnswer) throw e;
-        const code = /Error\(Contract, #(\d+)\)/.exec((e as Error).message)?.[1];
-        return { quote: null, refused: code ? Number(code) : null };
+        return { quote: null, refused: codeIn((e as Error).message) ?? null };
       }
     };
     const [buyer_named, buyer, seller, seen, held, { quote, refused }] = await Promise.all([

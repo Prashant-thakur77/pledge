@@ -1,5 +1,5 @@
 import { Status } from '@pledge/sdk';
-import { type Db, type Statement, first } from './db.ts';
+import { type Db, type Statement, getMeta, setMeta } from './db.ts';
 import { type Event, type RecordRow, fold, readEvent } from './fold.ts';
 import type { Rpc } from './rpc.ts';
 
@@ -38,12 +38,12 @@ export interface Progress {
 /** Marks the invoices of our load tests, which the public lists leave out. New ones are marked as they are stored. */
 export async function markLoadTests(db: Db, sellers: readonly string[] = []): Promise<void> {
   const list = JSON.stringify(sellers);
-  if ((await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'load_tests'"))?.v === list) return;
+  if ((await getMeta(db, 'load_tests')) === list) return;
   const isLoad = 'seller IN (SELECT value FROM json_each(?))';
   await db.batch([
     [`UPDATE records SET load = ${isLoad} WHERE load <> (${isLoad})`, list, list],
     ["UPDATE meta SET v = v || '+' WHERE k = 'changed'"],
-    ["INSERT INTO meta VALUES ('load_tests', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", list],
+    setMeta('load_tests', list),
   ]);
 }
 
@@ -72,7 +72,7 @@ async function next(db: Db, rpc: Rpc, contract: string, startLedger: number, cur
       const gap: Gap = { after, before: oldestLedger + 1, found_at: new Date().toISOString() };
       console.error(`The events between ledgers ${gap.after} and ${gap.before} are gone from the RPC.`);
       await db.batch([
-        ["INSERT INTO meta VALUES ('gap', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify(gap)],
+        setMeta('gap', JSON.stringify(gap)),
         [`UPDATE records SET buyer_ref = NULL WHERE status IN (${STILL_OPEN})`],
       ]);
     }
@@ -84,7 +84,7 @@ async function next(db: Db, rpc: Rpc, contract: string, startLedger: number, cur
 
 /** Copies new contract events into the database. */
 export async function sync(db: Db, rpc: Rpc, contract: string, startLedger: number, maxPages = 5): Promise<Progress> {
-  let cursor = (await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'cursor'"))?.v;
+  let cursor = await getMeta(db, 'cursor');
   let count = 0;
   for (let page = 1; ; page++) {
     const batch = await next(db, rpc, contract, startLedger, cursor);
@@ -109,7 +109,7 @@ export type DetailedRow = RecordRow & { buyer_ref: string | null; issued: number
 
 /** Reads past the end of the database without writing, for when it takes no writes. */
 export async function readLate(db: Db, rpc: Rpc, contract: string, maxPages = 3): Promise<Late> {
-  let cursor = (await first<{ v: string }>(db, "SELECT v FROM meta WHERE k = 'cursor'"))?.v;
+  let cursor = await getMeta(db, 'cursor');
   const events: Event[] = [];
   for (let page = 1; cursor && page <= maxPages; page++) {
     const batch = await rpc.events(contract, { cursor }, PAGE);
@@ -165,7 +165,7 @@ async function store(
   events: Event[],
   { cursor, latestLedger }: { cursor: string; latestLedger: number },
 ) {
-  const gap = await first(db, "SELECT v FROM meta WHERE k = 'gap'");
+  const gap = await getMeta(db, 'gap');
   const statements: Statement[] = [];
   if (events.length > 0) {
     // Tells the service that answers built from the invoice table are out of date.
@@ -207,7 +207,7 @@ async function store(
   }
   statements.push(
     ["INSERT INTO meta VALUES ('cursor', ?) ON CONFLICT (k) DO UPDATE SET v = MAX(v, excluded.v)", cursor],
-    ["INSERT INTO meta VALUES ('synced_at', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", String(Date.now())],
+    setMeta('synced_at', String(Date.now())),
   );
   await db.batch(statements);
   await addDetails(db, rpc, contract, gap ? latestLedger : undefined);

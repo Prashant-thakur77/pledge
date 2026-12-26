@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import deployment from '../../../../../deployments/testnet.json';
 import { Audit, TxLink as Tx } from '@/components/audit';
+import { explorerLink } from '@pledge/sdk';
 import { DemoStatus } from '@/components/demo-status';
 import { Fold, Run } from '@/components/run';
 import { PageHead } from '@/components/ui';
@@ -53,7 +54,6 @@ export const metadata: Metadata = {
   description: 'Contracts, transactions, measurements and everything that is simulated.',
 };
 
-const explorer = (kind: string, id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
 const Out = ({ href, children }: { href: string; children: ReactNode }) => (
   <a className="link wrap-anywhere" href={href} target="_blank" rel="noreferrer">
     {children}
@@ -163,7 +163,7 @@ const Addresses = ({ rows }: { rows: [string, string | null][] }) => (
       <div key={name} className="grid gap-x-8 px-5 py-3 md:grid-cols-[16rem_1fr]">
         <dt>{name}</dt>
         <dd>
-          <Out href={explorer('contract', id!)}>
+          <Out href={explorerLink('contract', id!)}>
             <span className="mono">{id}</span>
           </Out>
         </dd>

@@ -1,5 +1,6 @@
 // Calls to contracts that have no client of their own: values for them, what they answer, and what they cost.
 import { Address, type Keypair, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { codeIn } from '@pledge/sdk';
 import { type Net, call } from './net.ts';
 
 export const address = (a: string) => Address.fromString(a).toScVal();
@@ -38,9 +39,9 @@ export async function callsOn(net: Net) {
       await net.simulate(signer.publicKey(), op);
       return 'accepted';
     } catch (e) {
-      const code = /Error\(Contract, #(\d+)\)/.exec((e as Error).message)?.[1];
-      if (!code) throw e;
-      return Number(code);
+      const code = codeIn((e as Error).message);
+      if (code === undefined) throw e;
+      return code;
     }
   };
   /** Fails unless the contract would refuse a call with its own error `code`. */

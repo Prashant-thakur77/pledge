@@ -7,7 +7,7 @@ import { ExactStellarScheme } from '@x402/stellar/exact/server';
 import { Level, Status, bucket } from '@pledge/sdk';
 import { nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import type { Context as HttpContext } from 'hono';
-import { address, invoke } from './chain.ts';
+import { address, bytes, invoke } from './chain.ts';
 import type { Context } from './context.ts';
 
 export interface PaidOptions {
@@ -51,7 +51,7 @@ interface LedgerRecord {
 }
 
 export async function answer({ chain, deployment }: Context, key: string): Promise<CheckAnswer> {
-  const id = xdr.ScVal.scvBytes(Buffer.from(key, 'hex'));
+  const id = bytes(key);
   const ask = <T>(fn: string, ...args: xdr.ScVal[]) => chain.readAt<T>(invoke(deployment.registry, fn, ...args));
   const { value: r, ledger } = await ask<LedgerRecord | null | undefined>('record', id);
   if (!r) {

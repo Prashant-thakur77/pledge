@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { explorerLink } from '@pledge/sdk';
 import { Reveal, SectionHead } from '@/components/reveal';
 import { Fold, Run } from '@/components/run';
 import { StoryHead } from '@/components/story';
@@ -16,7 +17,6 @@ export const metadata: Metadata = {
     'Lenders abroad who finance exporters in India: how many there are, what changes for them, what would stop it, and what is already built on the register.',
 };
 
-const explorer = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 const pct = (bps: number) => `${bps / 100}%`;
 const src = (href: string, text: string) => (
   <a className="link" href={href}>
@@ -245,11 +245,11 @@ export default function Market() {
           </p>
           <p className="mt-6 text-[0.95rem] text-ink-2">
             Factory{' '}
-            <a className="link mono" href={explorer(nv.contracts.notes)}>
+            <a className="link mono" href={explorerLink('contract', nv.contracts.notes)}>
               {nv.contracts.notes.slice(0, 10)}
             </a>{' '}
             &middot; note{' '}
-            <a className="link mono" href={explorer(nv.contracts.note)}>
+            <a className="link mono" href={explorerLink('contract', nv.contracts.note)}>
               {nv.contracts.note.slice(0, 10)}
             </a>
           </p>
@@ -303,7 +303,7 @@ export default function Market() {
           </dl>
           <p className="mt-6 text-[0.95rem] text-ink-2">
             Vault{' '}
-            <a className="link mono" href={explorer(nv.contracts.vault)}>
+            <a className="link mono" href={explorerLink('contract', nv.contracts.vault)}>
               {nv.contracts.vault.slice(0, 10)}
             </a>
           </p>
@@ -373,11 +373,11 @@ export default function Market() {
           </dl>
           <p className="mt-6 text-[0.95rem] text-ink-2">
             Passport{' '}
-            <a className="link mono" href={explorer(cv.contracts.passport)}>
+            <a className="link mono" href={explorerLink('contract', cv.contracts.passport)}>
               {cv.contracts.passport.slice(0, 10)}
             </a>{' '}
             &middot; pool{' '}
-            <a className="link mono" href={explorer(cv.contracts.cover)}>
+            <a className="link mono" href={explorerLink('contract', cv.contracts.cover)}>
               {cv.contracts.cover.slice(0, 10)}
             </a>
           </p>

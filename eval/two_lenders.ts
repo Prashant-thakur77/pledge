@@ -4,9 +4,9 @@
 // Then the buyer pays another invoice, and a third is bought back.
 // The apps are contracts/example-lender, written for this project as an EXAMPLE.
 // Usage: node eval/two_lenders.ts [local|testnet]
-import { Keypair, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Keypair, scValToNative } from '@stellar/stellar-sdk';
 import { explorerLink, registryError, toHex, utf8 } from '@pledge/sdk';
-import { address, i128 } from '../scripts/lib/contract.ts';
+import { address, bytes, i128 } from '../scripts/lib/contract.ts';
 import { fill, lenders, lenderTerms } from '../scripts/lib/lenders.ts';
 import { call, networkArg, writeResult } from '../scripts/lib/net.ts';
 import { Session, USDC, usdc } from '../scripts/lib/session.ts';
@@ -28,9 +28,8 @@ function log(step: string, outcome: string, hash: string) {
   steps.push({ part, step, outcome, hash, ...(net.name === 'testnet' && { link: explorerLink('tx', hash) }) });
   console.log(`${outcome.padEnd(16)} ${step}  ${hash}`);
 }
-const key$ = (key: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(key));
 /** The seller accepts any advance here: the app always offers the most that the register allows. */
-const sell = (app: string, key: Uint8Array) => call(app, 'sell', address(me), key$(key), i128(1n));
+const sell = (app: string, key: Uint8Array) => call(app, 'sell', address(me), bytes(key), i128(1n));
 const cash = (who: string) => net.balance(token, who, me);
 const same = (what: string, a: bigint, b: bigint) => {
   if (a !== b) throw new Error(`${what}: ${usdc(a)} USDC, expected ${usdc(b)}`);
@@ -88,7 +87,7 @@ same('the advance for the same amount', four.paid, three.paid);
 log(`App A buys another invoice and pays ${usdc(four.paid)} USDC`, 'PAID', four.hash);
 const { owed } = (await desk.record({ key: third })).result!;
 const [till, purse] = [await cash(c), await cash(me)];
-const paid = await net.submit(buyer, call(c, 'pay', address(buyer.publicKey()), key$(third)));
+const paid = await net.submit(buyer, call(c, 'pay', address(buyer.publicKey()), bytes(third)));
 const rest = scValToNative(paid.returnValue!) as bigint;
 same('the seller got the rest', (await cash(me)) - purse, rest);
 same('app A got its advance and fee', (await cash(c)) - till, owed - rest);
@@ -104,7 +103,7 @@ part = 'back';
 const fourth = await invoice('BACK');
 const five = await sold(c, fourth);
 log(`App A buys a third invoice and pays ${usdc(five.paid)} USDC`, 'PAID', five.hash);
-const back = await net.submit(seller, call(c, 'buy_back', key$(fourth)));
+const back = await net.submit(seller, call(c, 'buy_back', bytes(fourth)));
 if ((await desk.owner_of({ key: fourth })).result !== me) throw new Error('the seller did not get the invoice back');
 log(`The seller returns the advance with the fee for one day and holds the invoice again`, 'BOUGHT BACK', back.hash);
 

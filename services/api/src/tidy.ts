@@ -2,9 +2,9 @@
 // one that is over should leave the list. They also count what buyers still owe
 // them on invoices they paid for or gave up on, and learn of a payment only when
 // someone tells them. Anyone may do both; the service does it once an hour.
-import { xdr } from '@stellar/stellar-sdk';
+import type { xdr } from '@stellar/stellar-sdk';
 import { Status } from '@pledge/sdk';
-import { type Chain, invoke } from './chain.ts';
+import { type Chain, bytes, invoke } from './chain.ts';
 import { type Db, first } from './db.ts';
 import type { Relay } from './relay.ts';
 
@@ -21,7 +21,6 @@ const NEWEST = 4;
 const IN_TURN = 4;
 
 type Entry = { key: Uint8Array; due: bigint };
-const bytes = (key: string) => xdr.ScVal.scvBytes(Buffer.from(key, 'hex'));
 export interface Tidied {
   ended: string[];
   settled: string[];

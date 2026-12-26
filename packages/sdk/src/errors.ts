@@ -53,7 +53,8 @@ export function meaningOf(code: number): RegistryError | undefined {
   return { code: code as ErrorCode, name, message };
 }
 
-const codeIn = (text: string | undefined) => {
+/** The error code in what the network says about a refused call. It does not say whose code it is. */
+export const codeIn = (text: string | undefined): number | undefined => {
   const found = /Error\(Contract, #(\d+)\)/.exec(text ?? '')?.[1];
   return found === undefined ? undefined : Number(found);
 };

@@ -36,6 +36,7 @@ export const invoke = (contract: string, fn: string, ...args: xdr.ScVal[]): xdr.
 
 export const address = (a: string) => Address.fromString(a).toScVal();
 export const i128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
+export const bytes = (hex: string) => xdr.ScVal.scvBytes(Buffer.from(hex, 'hex'));
 
 /** The network did not answer. That is not a no, so nothing may report it as one. */
 export class NoAnswer extends Error {
