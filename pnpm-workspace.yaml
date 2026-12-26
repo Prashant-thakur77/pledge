@@ -11,3 +11,8 @@ allowBuilds:
   msgpackr-extract: false
   secp256k1: false
   utf-8-validate: false
+# Libraries deep inside others, held at a version without a known fault.
+overrides:
+  axios: ^1.22.0
+  es-toolkit: ^1.53.1
+  semver@7: ^7.8.6
