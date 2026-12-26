@@ -26,6 +26,8 @@ export interface Row {
   buyer_ref: string | null;
   issued: number | null;
   due: number | null;
+  /** Another one whenever something has happened to the invoice. */
+  last_event?: string;
 }
 /** Taken by a financier, and not paid in full. */
 export const isHeld = ({ status }: Pick<Row, 'status'>) => status === Status.Pledged || status === Status.PartiallyPaid;

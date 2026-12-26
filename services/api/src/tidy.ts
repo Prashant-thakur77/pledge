@@ -42,6 +42,11 @@ export async function tidy(
       "INSERT INTO meta VALUES ('tidy_run', '1') ON CONFLICT (k) DO UPDATE SET v = v + 1 RETURNING v",
     ))!.v,
   );
+  /** The part of a list that this run looks at. The next runs take the rest. */
+  const inTurn = <T>(all: T[]) => {
+    const from = (run % Math.max(Math.ceil(all.length / IN_TURN), 1)) * IN_TURN;
+    return all.slice(from, from + IN_TURN);
+  };
   /** Invoices of `owner` on which the contract still counts another debt than the register shows. */
   const paidSince = async (owner: string, counted: (key: xdr.ScVal) => Promise<bigint | undefined>) => {
     const all = await db.all<{ key: string; status: number; owed: string; paid: string }>(
@@ -49,9 +54,7 @@ export async function tidy(
        ORDER BY last_event DESC LIMIT 1000`,
       owner,
     );
-    const older = all.slice(NEWEST);
-    const turn = (run % Math.max(Math.ceil(older.length / IN_TURN), 1)) * IN_TURN;
-    const rows = [...all.slice(0, NEWEST), ...older.slice(turn, turn + IN_TURN)];
+    const rows = [...all.slice(0, NEWEST), ...inTurn(all.slice(NEWEST))];
     const debts = await Promise.all(rows.map((r) => counted(bytes(r.key))));
     return rows
       .filter(
@@ -84,12 +87,28 @@ export async function tidy(
     }
   };
   const { cover, vault } = contracts;
+  /** Covers of a holder who has handed the invoice over since. The contract keeps their place until someone ends them. */
+  const handedOver = async (contract: string, entries: Entry[]) => {
+    const moved = inTurn(
+      await db.all<{ key: string; owner: string }>(
+        `SELECT key, owner FROM records WHERE key IN (SELECT value FROM json_each(?)) AND status NOT IN (${[...CLOSED].join()})
+         AND EXISTS (SELECT 1 FROM events WHERE events.key = records.key AND type = 'transferred') ORDER BY key`,
+        JSON.stringify(entries.map((e) => Buffer.from(e.key).toString('hex'))),
+      ),
+    );
+    const covers = await Promise.all(
+      moved.map((r) => chain.read<{ holder: string } | undefined>(invoke(contract, 'cover', bytes(r.key)))),
+    );
+    return moved.filter((r, i) => covers[i] && covers[i].holder !== r.owner).map((r) => r.key);
+  };
   if (cover) {
     const [open, rules] = await Promise.all([
       chain.read<Entry[]>(invoke(cover, 'promises')),
       chain.read<{ wait: bigint; claim_window: bigint }>(invoke(cover, 'rules')),
     ]);
-    await ask(cover, 'end', await over(open, Number(rules.wait + rules.claim_window)), done.ended);
+    const ending = await over(open, Number(rules.wait + rules.claim_window));
+    ending.push(...(await handedOver(cover, open)).filter((key) => !ending.includes(key)));
+    await ask(cover, 'end', ending.slice(0, limit), done.ended);
     await ask(
       cover,
       'end',

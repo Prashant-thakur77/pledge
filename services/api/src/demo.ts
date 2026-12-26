@@ -10,6 +10,7 @@ import {
   identifierHash,
   parseChave,
   parseIndiaQr,
+  registryError,
   signerOf,
   toHex,
   tokenMeaning,
@@ -122,6 +123,9 @@ export async function demoBind(ctx: Context, call: Submission, identifier: strin
   return onItsWay(await ctx.relay({ func: call.func, auth }));
 }
 
+/** The register's answer about an invoice it does not have. */
+const NOT_FOUND = 20;
+
 /** Seconds until an invoice offered with `soon` falls due: long enough to finance and insure it, short enough to see a cover claim. */
 export const SOON = 180;
 
@@ -167,15 +171,19 @@ export async function demoOffer(
       ['token', address(deployment.tokens.USDC)],
     ].map(([name, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name as string), val: val as xdr.ScVal })),
   );
-  const offered = onItsWay(
-    await relay(
-      await chain.signed(
-        invoke(deployment.registry, 'ask', seller, xdr.ScVal.scvBytes(Buffer.from(key)), ask),
-        demo.seller,
-      ),
-    ),
-  );
-  return { ...offered, key: toHex(key), seller: demo.seller.publicKey(), document, due };
+  const offer = invoke(deployment.registry, 'ask', seller, xdr.ScVal.scvBytes(Buffer.from(key)), ask);
+  for (let left = 5; ; left--) {
+    const offered = await chain.signed(offer, demo.seller).then(relay, (e: unknown): RelayResult => {
+      const why = registryError(e);
+      if (why?.code !== NOT_FOUND) throw e;
+      return { success: false, why: 'refused', code: NOT_FOUND, error: why.message };
+    });
+    // The server that is asked next may be a ledger behind, and not know the invoice yet.
+    const behind = !offered.success && offered.why === 'refused' && offered.code === NOT_FOUND;
+    if (!behind || !left)
+      return { ...onItsWay(offered), key: toHex(key), seller: demo.seller.publicKey(), document, due };
+    await new Promise((done) => setTimeout(done, 1_000));
+  }
 }
 
 /** What a visitor is called in the day's counts: not by address, and by another name each day. */
@@ -243,7 +251,7 @@ async function noteGift(
     paid: (tx) =>
       db.batch([
         ['UPDATE faucet SET tx = ? WHERE account = ?', tx, account],
-        ['DELETE FROM gifts WHERE day <> ?', day],
+        ['DELETE FROM gifts WHERE day < ?', day],
       ]),
   };
 }

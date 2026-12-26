@@ -29,8 +29,9 @@ export function Offer({
 }) {
   const task = useTask();
   const { most: quote, error: noQuote, again } = useQuote(s, row.key);
-  /** Who the offer is for: an address, or null for everyone. Undefined until the contract has said. */
-  const [only, setOnly] = useState<string | null>();
+  /** Who the offer is for, an address or null for everyone, and when it ends, in milliseconds. Undefined until the contract has said. */
+  const [offer, setOffer] = useState<{ only: string | null; until: number }>();
+  const [, setNow] = useState(0);
   const [one, setOne] = useState('');
   const vault = s.config.vault;
   const { registry } = s;
@@ -38,15 +39,26 @@ export function Offer({
     if (!row.offered) return;
     registry.offer({ key: fromHex(row.key) }).then(
       // The index may know of an offer before the server that was asked.
-      ({ result }) => result && setOnly(result.financier ?? null),
+      ({ result }) => result && setOffer({ only: result.financier ?? null, until: Number(result.expires) * 1000 }),
       () => undefined,
     );
   }, [registry, row.key, row.offered]);
+  useEffect(() => {
+    const left = offer && offer.until - Date.now();
+    // A browser counts no further than about 24 days.
+    if (!left || left < 0 || left > 2 ** 31 - 1) return;
+    const timer = setTimeout(() => setNow(Date.now()), left + 1000);
+    return () => clearTimeout(timer);
+  }, [offer]);
+  const only = offer?.only;
+  const over = row.offered > 0 && !!offer && offer.until <= Date.now();
+  const standing = row.offered > 0 && !over;
   const toVault = !!vault && only === vault;
   const [offered, setOffered] = useState<string>();
   const ask = (open: boolean, financier?: string) => async () => {
     // The price on the page may be hours old, and a minimum above today's price would shut every financier out.
     const today = open ? await quoteOf(s, row.key) : 0n;
+    const expires = Math.floor(Date.now() / 1000) + OFFER_DAYS * 86_400;
     const { hash } = await act(s, wallet, 'ask', {
       seller: wallet.address,
       key: fromHex(row.key),
@@ -55,13 +67,13 @@ export function Offer({
         ? {
             token: s.config.tokens.USDC,
             min_advance: (today * 995n) / 1000n,
-            expires: BigInt(Math.floor(Date.now() / 1000) + OFFER_DAYS * 86_400),
+            expires: BigInt(expires),
             financier,
           }
         : undefined,
     });
     setOffered(open && !financier ? hash : undefined);
-    setOnly(open ? (financier ?? null) : undefined);
+    setOffer(open ? { only: financier ?? null, until: expires * 1000 } : undefined);
     if (!open) again();
     await done();
   };
@@ -72,7 +84,7 @@ export function Offer({
   };
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      {row.offered > 0 && toVault && (
+      {standing && toVault && (
         <>
           <span>On offer to the vault only.</span>
           <TaskButton
@@ -95,7 +107,7 @@ export function Offer({
           </TaskButton>
         </>
       )}
-      {row.offered > 0 && !toVault && (
+      {standing && !toVault && (
         <>
           <span>
             {only ? (
@@ -119,8 +131,9 @@ export function Offer({
           </TaskButton>
         </>
       )}
-      {!row.offered && (
+      {!standing && (
         <>
+          {over && <span>The time for your offer is over, and nobody took it.</span>}
           {noQuote ? (
             <span className="text-red">
               {noQuote}{' '}
@@ -195,7 +208,7 @@ export function Offer({
           </Fold>
         </>
       )}
-      {row.offered > 0 && !toVault && offered && (
+      {standing && !toVault && offered && (
         <div className="basis-full">
           <Done hash={offered} next={{ href: `/factor?key=${row.key}`, text: 'Next: finance it as a financier' }}>
             Offered.

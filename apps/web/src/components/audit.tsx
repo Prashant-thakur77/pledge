@@ -1,6 +1,7 @@
 'use client';
 import { explorerLink, sha256, toHex } from '@pledge/sdk';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { type Announced, codeOf } from '@/lib/announced';
 import { count } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { Notice, TaskButton, useTask } from './ui';
@@ -76,7 +77,7 @@ async function ask(hash: string): Promise<Answer> {
 }
 
 /** Compares this page with the ledger, from the visitor's own browser. */
-export function Audit({ registry, wasmHash }: { registry: string; wasmHash: string }) {
+export function Audit({ registry, wasmHash, next }: { registry: string; wasmHash: string; next?: Announced }) {
   const { session } = useSession();
   const task = useTask();
   const [code, setCode] = useState<string>();
@@ -87,6 +88,7 @@ export function Audit({ registry, wasmHash }: { registry: string; wasmHash: stri
     (h) => found.get(h)?.found && found.get(h)!.successful === expected.get(h)!.success,
   ).length;
   const refused = hashes.filter((h) => found.get(h)?.successful === false).length;
+  const runs = code ? codeOf(code, { wasm_hash: wasmHash }, next) : undefined;
   const run = async () => {
     const queue = [...expected.keys()];
     await Promise.all(
@@ -112,13 +114,10 @@ export function Audit({ registry, wasmHash }: { registry: string; wasmHash: stri
       </p>
       <div role="status" className="mt-4 max-w-3xl">
         {done && !task.busy && !task.error && (
-          <Notice tone={right === hashes.length && (!code || code === wasmHash) ? 'good' : 'bad'}>
+          <Notice tone={right === hashes.length && runs?.right !== false ? 'good' : 'bad'}>
             {count(right)} of {count(hashes.length)} transactions are on the ledger with the result shown here. The
             contract refused {count(refused)} of them, as it should.
-            {code &&
-              (code === wasmHash
-                ? ' The register runs the code with the hash below.'
-                : ` The register runs other code: ${code}.`)}
+            {runs && ` ${runs.text}`}
           </Notice>
         )}
         {task.error && <Notice tone="bad">{task.error}</Notice>}

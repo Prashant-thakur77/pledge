@@ -112,9 +112,13 @@ function world({ holds = 25_0000000n as bigint | null } = {}) {
         tokens: { USDC },
       });
     if (pathname.startsWith('/v1/check/'))
-      return json({ registered: true, free: true, status: 'Registered', level: 3, exposure_bucket: '0' }, 200, {
-        'PAYMENT-RESPONSE': receipt.toString('base64'),
-      });
+      return json(
+        { registered: true, free: true, status: 'Registered', level: 3, currency: 'INR', exposure_bucket: '0' },
+        200,
+        {
+          'PAYMENT-RESPONSE': receipt.toString('base64'),
+        },
+      );
     if (pathname === '/api/relay') return w.relay();
     if (pathname === '/api/demo/fund') return w.gift();
     throw new Error(`nothing at ${pathname}`);

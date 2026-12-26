@@ -31,6 +31,8 @@ export async function fromContract(s: Session, key: string): Promise<Row | undef
     buyer_ref: toHex(r.buyer_ref),
     issued: Number(r.issued),
     due: Number(r.due),
+    // The contract keeps no history. An offer made anew ends at another time.
+    last_event: offer ? String(offer.expires) : undefined,
   };
 }
 

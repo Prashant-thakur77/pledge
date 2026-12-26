@@ -147,7 +147,7 @@ function describe(e: TimelineEvent): string {
     case 'contested':
       return `Disputed by the buyer: ${d.reason}`;
     case 'resolved':
-      return d.status === Status.Cancelled ? 'Arbiter upheld the dispute' : 'Arbiter rejected the dispute';
+      return d.status === Status.Cancelled ? 'The arbiter upheld the dispute' : 'The dispute ended without being upheld';
     case 'closed':
       return (
         {
@@ -164,7 +164,7 @@ function describe(e: TimelineEvent): string {
 function Detail({ id }: { id: string }) {
   const { session } = useSession();
   const { data, error } = useApi<
-    | { record: Row; events: TimelineEvent[]; blocked: { at: string; fn: string; code: number }[]; similar: Similar[] }
+    | { record: Row; events: TimelineEvent[]; refused: number; similar: Similar[] }
     | { pending: true }
   >(`/api/records/${id}`, 8);
   if (error && !data)
@@ -181,7 +181,7 @@ function Detail({ id }: { id: string }) {
         The ledger has this invoice. The explorer is adding it, and this page will show it in a few seconds.
       </div>
     );
-  const { record: r, events, blocked, similar = [] } = data;
+  const { record: r, events, refused, similar = [] } = data;
   return (
     <section className="mt-12" aria-labelledby="record">
       <div className="flex items-center gap-5">
@@ -249,9 +249,9 @@ function Detail({ id }: { id: string }) {
           ))}
         </ol>
       </div>
-      {blocked.length > 0 && (
+      {refused > 0 && (
         <p className="mt-4">
-          The contract refused {count(blocked.length)} attempt{blocked.length > 1 ? 's' : ''} on this invoice.
+          The contract refused {count(refused)} attempt{refused > 1 ? 's' : ''} on this invoice.
         </p>
       )}
       {isHidden(r.buyer_ref) && <HiddenBuyer buyerRef={r.buyer_ref} />}

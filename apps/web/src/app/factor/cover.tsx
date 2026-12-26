@@ -6,7 +6,8 @@ import { AmountHint, FieldRow, Mock, Notice, TaskButton, TaskError, useTask } fr
 import { amount, atMost, cost, day, moment, parseAmount, short } from '@/lib/format';
 import { askForOffer } from '@/lib/post';
 import type { Row } from '@/lib/records';
-import { type Session, explain } from '@/lib/session';
+import { type Session, explain, refusedBy } from '@/lib/session';
+import { useUntilAnswered } from '@/lib/until';
 import { address, bytes32, call, explainCover, i128, putIn, read, takeOut } from '@/lib/market';
 
 /** `state` is 0 while open, 1 once claimed, 2 once ended without a claim, 3 once the buyer has paid a claim back. */
@@ -124,7 +125,11 @@ export function CoverActions({
       read<Cover | undefined>(s, pool, 'cover', key),
       read<Quote>(s, pool, 'quote', key, explainCover).then(
         (quote) => ({ quote, refused: undefined }),
-        (e) => ({ quote: undefined, refused: explain(e) }),
+        (e: unknown) => {
+          // Only the pool can refuse cover. A network that does not answer has said nothing about this invoice.
+          if (!refusedBy(e)) throw e;
+          return { quote: undefined, refused: explain(e) };
+        },
       ),
       read<{ wait: bigint; claim_window: bigint; closing: bigint }>(s, pool, 'rules'),
     ]);
@@ -136,18 +141,22 @@ export function CoverActions({
       closing: Number(rules.closing),
     });
   }, [s, pool, row.key]);
-  useEffect(() => {
-    void load().catch(() => setState(undefined));
-  }, [load]);
+  const silent = useUntilAnswered(load);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now() / 1000), 1000);
     return () => clearInterval(t);
   }, []);
   const held = state?.cover?.holder === wallet.address && state.cover.state === 0;
+  const { clear } = task;
   useEffect(() => {
     insured(held);
-  }, [insured, held]);
-  if (!state) return null;
+    // A step whose answer was lost has gone through after all.
+    if (held) clear();
+  }, [insured, held, clear]);
+  if (!state)
+    return silent ? (
+      <p className="text-[0.95rem] text-ink-2">The cover pool does not answer at the moment. This page keeps asking.</p>
+    ) : null;
   const { cover, quote, refused, wait, open, closing } = state;
   const me = address(wallet.address);
 
@@ -192,6 +201,32 @@ export function CoverActions({
       </div>
     );
   }
+  const later = () => setTimeout(() => void load().catch(() => undefined), 6_000);
+  if (cover?.state === 0)
+    return (
+      <div className="grid gap-2">
+        <p className="text-[0.95rem]">
+          The holder before you insured this invoice, and that cover has been worth nothing since they handed it over.
+          End it, and you can buy your own.
+        </p>
+        <div>
+          <TaskButton
+            task={task}
+            name="end"
+            busyText="Ending it…"
+            className="btn btn-line btn-small"
+            onRun={async () => {
+              await call(s, wallet, pool, 'end', [bytes32(row.key)], explainCover);
+              await load();
+              later();
+            }}
+          >
+            End the old cover
+          </TaskButton>
+        </div>
+        <TaskError task={task} />
+      </div>
+    );
   // Cover that ended without a claim may be bought again.
   if (cover && cover.state !== 2) return null;
   if (unseen)
@@ -218,12 +253,18 @@ export function CoverActions({
           busyText="Insuring…"
           className="btn btn-line"
           onRun={async () => {
-            await call(s, wallet, pool, 'buy', [me, bytes32(row.key), i128(quote.premium)], explainCover);
+            await call(s, wallet, pool, 'buy', [me, bytes32(row.key), i128(quote.premium)], explainCover).catch(
+              (e: unknown) => {
+                // Without an answer it may have gone through, and only the pool can say.
+                if (!refusedBy(e)) later();
+                throw e;
+              },
+            );
             // At once from what the step did. The server that is asked may be a ledger behind.
             setState(
               (now) => now && { ...now, cover: { ...quote, holder: wallet.address, due: BigInt(row.due!), state: 0 } },
             );
-            setTimeout(() => void load().catch(() => undefined), 6_000);
+            later();
             done(`Insured for ${cost(quote.premium)} USDC.`);
           }}
         >
@@ -271,13 +312,11 @@ export function Underwrite({
     const [worth, freeUsdc] = await Promise.all([value(shares), value(free)]);
     setState({ cash, reserved, worth, free, freeUsdc });
   }, [s, pool, wallet.address]);
-  useEffect(() => {
-    void load().catch(() => setState(undefined));
-  }, [load]);
+  const silent = useUntilAnswered(load);
   const changed = (message: string) => {
     setNotice(message);
     setText('');
-    void load();
+    void load().catch(() => undefined);
     done();
   };
   return (
@@ -291,6 +330,9 @@ export function Underwrite({
         <div className="mt-5">
           <Notice tone="good">{notice}</Notice>
         </div>
+      )}
+      {!state && silent && (
+        <p className="mt-6 text-ink-2">The cover pool does not answer at the moment. This page keeps asking.</p>
       )}
       {state && (
         <dl className="mt-6 grid max-w-2xl gap-x-8 gap-y-3 border-t-2 border-ink pt-4 sm:grid-cols-2">

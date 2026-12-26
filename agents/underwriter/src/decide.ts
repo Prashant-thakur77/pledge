@@ -18,7 +18,14 @@ export interface Facts {
   documentRefused?: string;
   /** Whether the tax number on the document is linked to the applicant. */
   sellerMatches?: boolean;
-  check?: { registered: boolean; free: boolean; status: string; level: number | null; exposure_bucket: string | null };
+  check?: {
+    registered: boolean;
+    free: boolean;
+    status: string;
+    level: number | null;
+    currency: string | null;
+    exposure_bucket: string | null;
+  };
   /** Set when the agent could not or would not pay for the check. */
   unpaid?: string;
   /** The most the contract allows, in USDC. */
@@ -93,8 +100,8 @@ export function decide(a: Application, f: Facts, rules: Rules): Decision {
       `Proof level ${level}, and free to finance.`,
       `The advance is within the contract's limit of ${f.maxAdvance!.toFixed(2)} USDC.`,
       f.check.exposure_bucket === '0'
-        ? 'The seller has no unproven debts in the register.'
-        : `The seller has unproven debts of ${f.check.exposure_bucket}.`,
+        ? `The seller has no unproven debts in ${f.check.currency} in the register.`
+        : `The seller has unproven debts of ${f.check.exposure_bucket} ${f.check.currency}.`,
       !record
         ? 'No payment record was read.'
         : record.financed === 0

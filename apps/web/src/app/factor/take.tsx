@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { SimilarInvoices } from '@/components/similar';
 import { AmountHint, FieldRow, Id, Mock, TaskButton, TaskError, useTask } from '@/components/ui';
 import { amount, atMost, day, money, parseAmount, tidy } from '@/lib/format';
+import type { Terms } from '@/lib/offers';
 import { useQuote } from '@/lib/quote';
 import { type Row, type Similar, get, isHeld, isLate } from '@/lib/records';
 import { onceMore, saleTo } from '@/lib/play';
@@ -26,6 +27,9 @@ function rulesOf(s: Session) {
 
 /** The exchange rate behind a debt: units of the invoice's currency for one USDC. */
 const perUsdc = (face: string, owed: bigint) => (Number(face) / 100 / (Number(owed) / 1e7)).toFixed(2);
+/** A hundredth of a USDC. */
+const CENT = 100_000n;
+const exact = (units: bigint) => amount(units, 7, units % CENT ? 7 : 2);
 const percentOver = (more: bigint, less: bigint) => `${((Number(more - less) / Number(less)) * 100).toFixed(1)}%`;
 
 export function Take({
@@ -36,7 +40,7 @@ export function Take({
   usdc,
   minLevel,
   named,
-  until,
+  terms,
   reload,
   done,
 }: {
@@ -48,8 +52,7 @@ export function Take({
   usdc: bigint | undefined;
   minLevel: number;
   named: boolean;
-  /** When the offer ends, in milliseconds. */
-  until?: number;
+  terms?: Terms;
   reload: () => Promise<void>;
   done: (text: string, hash: string, advance: string) => void;
 }) {
@@ -66,12 +69,14 @@ export function Take({
   // Undefined until the service answered, false if it did not.
   const [similar, setSimilar] = useState<Similar[] | false>();
   const token = s.config.tokens.USDC;
+  /** The least that the seller accepts, if that is worth a sentence. The demo seller takes anything. */
+  const least = terms?.least && terms.least >= CENT ? terms.least : undefined;
   useEffect(() => {
     if (quote === undefined) return;
-    const start = tidy(quote);
+    const start = least && least <= quote && tidy(quote) < least ? quote : tidy(quote);
     // Never over an amount that somebody has already typed.
-    setText((typed) => typed || amount(start, 7, start % 100_000n ? 7 : 2).replace(/,/g, ''));
-  }, [quote]);
+    setText((typed) => typed || exact(start).replace(/,/g, ''));
+  }, [quote, least]);
   useEffect(() => {
     rulesOf(s).then(
       (rules) => setBps(rules.advance_bps),
@@ -95,6 +100,7 @@ export function Take({
     );
   }, [row.key, row.seller]);
   const advance = parseAmount(text, 7);
+  const tooLittle = !!advance && !!least && advance < least;
   const days = row.due ? Math.ceil(row.due / 86_400 - Date.now() / 86_400_000) : 0;
   const take = (units: bigint | undefined) => async () => {
     const key = fromHex(row.key);
@@ -110,7 +116,7 @@ export function Take({
       String(value.advance),
     );
   };
-  const over = until !== undefined && until <= Date.now();
+  const over = terms !== undefined && terms.until <= Date.now();
   if ((over || row.status !== Status.Registered) && row.owner !== wallet.address && !task.busy && !bank.busy)
     return (
       <div className="grid gap-1">
@@ -182,7 +188,7 @@ export function Take({
           task={task}
           name="take"
           busyText="Taking it…"
-          disabled={!advance || usdc === 0n}
+          disabled={!advance || tooLittle || usdc === 0n}
           onRun={take(advance)}
         >
           Take it and pay
@@ -199,6 +205,14 @@ export function Take({
         </TaskButton>
         <AmountHint text={text} decimals={7} />
       </FieldRow>
+      {least && (tooLittle || (quote !== undefined && least > quote)) && (
+        <p className="text-[0.95rem] text-red">
+          The seller accepts no less than {exact(least)} USDC.
+          {quote !== undefined &&
+            least > quote &&
+            ' That is more than the largest advance today, because the exchange rate has moved. The seller can offer the invoice again.'}
+        </p>
+      )}
       {isLate(row) && (
         <p className="text-[0.95rem] text-red">
           This fell due on {day(row.due!)}. Ask the buyer whether they have paid the seller before you take it.
@@ -248,7 +262,7 @@ export function Take({
         row={row}
         task={bank}
         named={named}
-        advance={advance}
+        advance={tooLittle ? undefined : advance}
         owed={owed}
         minLevel={minLevel}
         reload={reload}

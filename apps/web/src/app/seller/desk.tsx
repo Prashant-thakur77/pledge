@@ -104,8 +104,8 @@ function Desk({ s, wallet, refresh }: { s: Session; wallet: Wallet; refresh: () 
         </div>
         {open.length > 0 && (
           <p className="mt-3 text-ink-2">
-            Financed without government or issuer proof: {open.map(([c, v]) => money(v, c)).join(', ')}. Every financier
-            can see this total.
+            Financed on an amount that no government has signed: {open.map(([c, v]) => money(v, c)).join(', ')}. Every
+            financier can see this total.
           </p>
         )}
         {mine.error && (

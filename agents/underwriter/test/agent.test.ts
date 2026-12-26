@@ -10,7 +10,7 @@ const good: Facts = {
   sellerMatches: true,
   maxAdvance: 7.97,
   dueInDays: 60,
-  check: { registered: true, free: true, status: 'Registered', level: 3, exposure_bucket: '0' },
+  check: { registered: true, free: true, status: 'Registered', level: 3, currency: 'INR', exposure_bucket: '0' },
 };
 const check = (change: Partial<NonNullable<Facts['check']>>): Facts => ({
   ...good,
@@ -20,6 +20,11 @@ const check = (change: Partial<NonNullable<Facts['check']>>): Facts => ({
 describe('credit rules', () => {
   it('accept an invoice that passes every question', () => {
     expect(decide(application, good, rules).accept).toBe(true);
+  });
+  it('say in which currency they know the debts of the seller', () => {
+    const said = (exposure_bucket: string) => decide(application, check({ exposure_bucket }), rules).reasons.join(' ');
+    expect(said('0')).toContain('no unproven debts in INR');
+    expect(said('10000-20000')).toContain('unproven debts of 10000-20000 INR.');
   });
   it.each<[string, Facts, RegExp]>([
     ['a document the contract refused', { documentRefused: 'bad signature' }, /bad signature/],

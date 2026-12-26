@@ -1,11 +1,12 @@
 'use client';
 // What the payment passport has seen of an invoice's buyer, in one line. Read from the contract itself.
 import { nativeToScVal, xdr } from '@stellar/stellar-sdk';
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { History } from '@/components/standing';
 import { bytes32, read } from '@/lib/market';
 import { isHidden } from '@/lib/private';
 import type { Session } from '@/lib/session';
+import { useUntilAnswered } from '@/lib/until';
 
 type Seen = Pick<History, 'financed' | 'paid_by_due' | 'overdue' | 'late_now' | 'disputed'>;
 
@@ -13,15 +14,16 @@ export function BuyerSeen({ s, buyer }: { s: Session; buyer: string | null }) {
   const { passport } = s.config;
   const known = buyer && !isHidden(buyer) ? buyer : undefined;
   const [seen, setSeen] = useState<Seen>();
-  useEffect(() => {
-    if (!passport || !known) return;
-    read<Seen>(s, passport, 'history', [
-      xdr.ScVal.scvVec([nativeToScVal('Buyer', { type: 'symbol' }), bytes32(known)]),
-    ]).then(setSeen, () => undefined);
-  }, [s, passport, known]);
+  const silent = useUntilAnswered(
+    useCallback(async () => {
+      if (!passport || !known) return;
+      const buyer = xdr.ScVal.scvVec([nativeToScVal('Buyer', { type: 'symbol' }), bytes32(known)]);
+      setSeen(await read<Seen>(s, passport, 'history', [buyer]));
+    }, [s, passport, known]),
+  );
   if (!passport) return null;
   if (!known) return <>Nobody can look up its buyer, who has no payment record here.</>;
-  if (!seen) return <>Its buyer: …</>;
+  if (!seen) return silent ? <>Its buyer’s payment record could not be read yet.</> : <>Its buyer: …</>;
   if (!seen.financed) return <>Its buyer has no payment record here yet.</>;
   return (
     <>

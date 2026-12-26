@@ -12,9 +12,9 @@ import {
   startWithdrawal,
   withdrawal,
 } from '@/lib/anchor';
-import { amount, atMost, parseAmount } from '@/lib/format';
+import { amount, atMost, moment, parseAmount } from '@/lib/format';
 import { kept } from '@/lib/keep';
-import { type Session, onceOnly, relay } from '@/lib/session';
+import { type Session, onceOnly, refusedBy, relay } from '@/lib/session';
 
 const STEPS = ['Sign in to the anchor', 'Fill in its form', 'Send the USDC', 'Paid out'];
 
@@ -47,6 +47,8 @@ interface Begun {
   id: string;
   url: string;
   amount: string;
+  /** When the payment was sent. Without `paid` nobody has said yet whether it arrived. */
+  sent?: number;
   paid?: string;
 }
 const KEPT = 'pledge.withdrawal';
@@ -122,10 +124,22 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc?:
   };
   const pay = async () => {
     if (sending.current || !state || !open) return;
+    // The same withdrawal may be open in another tab, which has sent the money since.
+    const last = begun(wallet.address);
+    if (last?.id === open.id && (last.paid !== open.paid || last.sent !== open.sent)) return setOpen(last);
     sending.current = true;
+    // Written down before it goes, because a page that is closed now never hears the answer.
+    const sent = { ...open, sent: Date.now() };
+    const submit: typeof relay = (call) => {
+      keep(sent);
+      return relay(call);
+    };
     try {
-      const { hash } = await onceOnly(payAnchor(s.net, s.config.tokens.USDC, wallet, state, relay));
-      keep({ ...open, paid: hash });
+      const { hash } = await onceOnly(payAnchor(s.net, s.config.tokens.USDC, wallet, state, submit));
+      keep({ ...sent, paid: hash });
+    } catch (e) {
+      if (refusedBy(e)) keep({ ...open, sent: undefined });
+      throw e;
     } finally {
       sending.current = false;
       // Also after a lost answer: then only the balance shows whether the money went.
@@ -211,9 +225,15 @@ function Flow({ s, wallet, usdc, refresh }: { s: Session; wallet: Wallet; usdc?:
                 The anchor is waiting for <strong>{state.amount_in} USDC</strong>.
                 {tooMuch && ` You have ${atMost(usdc)}, so start again with a smaller amount.`}
               </p>
+              {open?.sent && !task.busy && !task.error && (
+                <Notice>
+                  You sent this payment at {moment(new Date(open.sent).toISOString())}, and no answer came back to this
+                  page. It may have gone all the same, so look at your balance before you send it again.
+                </Notice>
+              )}
               <div>
                 <TaskButton task={task} name="pay" busyText="Sending…" disabled={tooMuch} onRun={pay}>
-                  Send {state.amount_in} USDC
+                  Send {state.amount_in} USDC{open?.sent && ' again'}
                 </TaskButton>
               </div>
             </>

@@ -4,13 +4,14 @@
 import { Jurisdiction, Status, fromHex, indiaKey, parseChave, toHex } from '@pledge/sdk';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { type ReactNode, useEffect, useState } from 'react';
-import { Mock, Notice, Spinner } from '@/components/ui';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { Mock, Notice, Spinner, TaskError, useTask } from '@/components/ui';
 import type { InvoiceRecord } from '@/lib/contract';
 import { amount, day, money } from '@/lib/format';
 import { qrPicture } from '@/lib/qr-write';
 import { type Row, type TimelineEvent, get } from '@/lib/records';
-import { type Session, byBank, explain, useSession } from '@/lib/session';
+import { type Session, byBank, useSession } from '@/lib/session';
+import { useUntilAnswered } from '@/lib/until';
 
 const FIELDS = [
   ['buyer', 'The buyer’s name'],
@@ -65,44 +66,63 @@ const Reading = () => (
   </div>
 );
 
+/** The buyer owes somebody else than the seller only while a financier holds the invoice. */
+const canBeSent = (r: InvoiceRecord | null): r is InvoiceRecord & { owner: string } =>
+  !!r?.owner && (r.status === Status.Pledged || r.status === Status.PartiallyPaid);
+
 function Write({ s, id }: { s: Session; id: string }) {
   const [record, setRecord] = useState<InvoiceRecord | null>();
   const [taken, setTaken] = useState<TimelineEvent>();
-  const [error, setError] = useState<string>();
+  const task = useTask();
   const [names, setNames] = useState<Names>({});
   const [code, setCode] = useState<string>();
   const [site, setSite] = useState('');
   /** How the buyer pays. A holder who paid the seller by bank is paid that way too, unless they say otherwise. */
   const [bank, setBank] = useState<boolean>();
+  const read = useCallback(async () => {
+    const { result } = await s.registry.record({ key: fromHex(id) });
+    const found = (result as unknown as InvoiceRecord | undefined) ?? null;
+    setRecord(found);
+    return found;
+  }, [s, id]);
+  const silent = useUntilAnswered(read);
+  // Money may come in, or the invoice may change hands, while the page is open.
+  useEffect(() => {
+    const look = () => void read().catch(() => undefined);
+    addEventListener('focus', look);
+    return () => removeEventListener('focus', look);
+  }, [read]);
   useEffect(() => {
     setSite(location.origin);
-    s.registry
-      .record({ key: fromHex(id) })
-      .then(({ result }) => {
-        const found = result as unknown as InvoiceRecord | undefined;
-        setRecord(found ?? null);
-        if (!found?.owner) return;
-        // The letter is complete without these two.
-        get<{ record?: Row; events?: TimelineEvent[] }>(`/api/records/${id}`).then(
-          ({ record: row, events }) => {
-            setTaken(events?.findLast((e) => e.type === 'pledged' || e.type === 'transferred'));
-            if (row) setBank((chosen) => chosen ?? byBank(s.config, row));
-          },
-          () => undefined,
-        );
-        qrPicture(`${location.origin}/buyer?key=${id}`).then(setCode, () => undefined);
-      })
-      .catch((e: unknown) => setError(explain(e)));
-  }, [s, id]);
-
-  if (error)
-    return (
-      <div className="wrap">
-        <Notice tone="bad">{error}</Notice>
-      </div>
+    qrPicture(`${location.origin}/buyer?key=${id}`).then(setCode, () => undefined);
+  }, [id]);
+  const owner = record?.owner;
+  useEffect(() => {
+    if (!owner) return;
+    // The letter is complete without these two.
+    get<{ record?: Row; events?: TimelineEvent[] }>(`/api/records/${id}`).then(
+      ({ record: row, events }) => {
+        setTaken(events?.findLast((e) => e.type === 'pledged' || e.type === 'transferred'));
+        if (row) setBank((chosen) => chosen ?? byBank(s.config, row));
+      },
+      () => undefined,
     );
-  if (record === undefined) return <Reading />;
-  if (!record?.owner || (record.status !== Status.Pledged && record.status !== Status.PartiallyPaid)) {
+  }, [s, id, owner]);
+  /** What goes on paper must be true now, not when the page was opened. */
+  const printNow = async () => {
+    // By then the letter shows what was just read.
+    if (canBeSent(await read())) setTimeout(() => print(), 50);
+  };
+
+  if (record === undefined)
+    return silent ? (
+      <div className="wrap">
+        <Notice>The network does not answer at the moment. This page keeps asking.</Notice>
+      </div>
+    ) : (
+      <Reading />
+    );
+  if (!canBeSent(record)) {
     return (
       <div className="wrap">
         <Notice>
@@ -147,7 +167,7 @@ function Write({ s, id }: { s: Session; id: string }) {
         className="grid gap-4 print:hidden"
         onSubmit={(e) => {
           e.preventDefault();
-          print();
+          void task.run('print', printNow);
         }}
       >
         <h2 className="text-[1.7rem]!">Fill in the names</h2>
@@ -218,9 +238,10 @@ function Write({ s, id }: { s: Session; id: string }) {
             />
           </label>
         )}
-        <button type="submit" className="btn w-fit">
-          Print it or save it as a PDF
+        <button type="submit" className="btn w-fit" aria-busy={!!task.busy}>
+          {task.busy ? 'Reading the record again…' : 'Print it or save it as a PDF'}
         </button>
+        <TaskError task={task} />
         <p className="text-[0.95rem] text-ink-2">
           This is a draft, not legal advice. Whether such a letter binds the buyer differs from country to country, so
           ask a lawyer before you rely on it.

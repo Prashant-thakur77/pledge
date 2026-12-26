@@ -1,7 +1,7 @@
 // Invoices: lists of them, one with its history, and what a seller owes on paper that nobody has proven.
 import { Level, Status } from '@pledge/sdk';
 import type { Hono } from 'hono';
-import type { Db, Value } from '../db.ts';
+import { type Db, type Value, first } from '../db.ts';
 import type { Event } from '../fold.ts';
 import { BadRequest, NO_KEY, keyIn } from '../http.ts';
 import type { DetailedRow, Late } from '../indexer.ts';
@@ -182,11 +182,11 @@ export function records(app: Hono, { limited, fresh, remember, remembered, orKep
       'SELECT * FROM events WHERE key = ? ORDER BY id',
       key,
     );
-    const blocked = await db.all('SELECT at, fn, code FROM blocked WHERE key = ? ORDER BY at DESC LIMIT 20', key);
+    const refused = await first<{ n: number }>(db, 'SELECT count(*) AS n FROM blocked WHERE key = ?', key);
     return c.json({
       record,
       events: [...events.map((e) => ({ ...e, data: JSON.parse(e.data) })), ...late.events.filter((e) => e.key === key)],
-      blocked,
+      refused: refused!.n,
       similar: await similar(db, late, record),
     });
   });

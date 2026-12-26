@@ -90,6 +90,44 @@ test('a buyer who scans the letter sees the invoice before anything is asked of 
   await expect(page.getByRole('main').getByText('This invoice is not in the register.')).toBeVisible();
 });
 
+test('a letter is printed only if it is still true', async ({ page, request }) => {
+  const { showcase, rpc_url } = await (await request.get('/api/config')).json();
+  const { key } = showcase.taken as { key: string };
+  await page.addInitScript(() => {
+    window.print = () => document.documentElement.classList.add('printed');
+  });
+  let nothing = '';
+  let now: 'learn' | 'ask' | 'gone' = 'learn';
+  await page.route(
+    (url) => url.href.startsWith(rpc_url),
+    async (r) => {
+      if (now === 'gone') {
+        const { id } = r.request().postDataJSON() as { id: number };
+        return r.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: { ...(JSON.parse(nothing) as object), id },
+        });
+      }
+      const answer = await r.fetch();
+      if (now === 'learn') nothing = await answer.text();
+      return r.fulfill({ response: answer });
+    },
+  );
+  // What the contract says of an invoice it does not have.
+  await page.goto(`/notice?key=${'0'.repeat(64)}`);
+  await expect(page.getByText('This invoice is not in the register.')).toBeVisible();
+  now = 'ask';
+  await page.goto(`/notice?key=${key}`);
+  const print = page.getByRole('button', { name: 'Print it or save it as a PDF' });
+  await print.click();
+  await expect(page.locator('html.printed')).toHaveCount(1);
+  await page.evaluate(() => document.documentElement.classList.remove('printed'));
+  now = 'gone';
+  await print.click();
+  await expect(page.getByText('This invoice is not in the register.')).toBeVisible();
+  await expect(page.locator('html.printed')).toHaveCount(0);
+});
+
 test('no letter for an invoice that nobody holds', async ({ page }) => {
   await page.goto('/notice');
   await expect(page.getByText('Open this page from an invoice you hold')).toBeVisible();

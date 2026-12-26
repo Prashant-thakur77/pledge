@@ -37,6 +37,7 @@ import {
 } from '@/lib/results';
 
 interface Change {
+  wasm_hash?: string;
   propose_tx: string;
   ready_at: string;
   execute_tx?: string;
@@ -247,7 +248,7 @@ export default function Evidence() {
       <PageHead title="Check it yourself">
         <p>Every measurement here comes from a result file in the repository, written by the script named beside it.</p>
       </PageHead>
-      <Audit registry={deployment.registry} wasmHash={deployment.wasm_hash} />
+      <Audit registry={deployment.registry} wasmHash={deployment.wasm_hash} next={deployment.upgrades.at(-1)} />
       <section aria-labelledby="checks-title" className="wrap pt-12">
         <h2 id="checks-title">What to check, and where</h2>
         <dl className="sheet rows mt-6">
@@ -404,7 +405,8 @@ export default function Evidence() {
               <>
                 Version {i + 2} is on its way. Two of three keys proposed it in <Tx hash={u.propose_tx} />. The contract
                 makes every change wait two days in public, so it can take effect from{' '}
-                {day(Date.parse(u.ready_at) / 1000)}.
+                {day(Date.parse(u.ready_at) / 1000)}. The hash of its code:{' '}
+                <span className="mono break-all text-ink">{u.wasm_hash}</span>
               </>
             )}
           </p>

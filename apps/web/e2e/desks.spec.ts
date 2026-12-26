@@ -160,6 +160,133 @@ test('a withdrawal says what is wrong with an amount, survives a reload, and can
   await expect(page.getByRole('button', { name: 'Sign in and continue' })).toBeVisible();
 });
 
+test('a payment to the anchor that nobody answered is still remembered after a reload and in another tab', async ({
+  page,
+  context,
+  request,
+}) => {
+  const { usdc_issuer } = await (await request.get('/api/config')).json();
+  await context.route('https://testanchor.stellar.org/**', (r) =>
+    r.fulfill({
+      json: {
+        transaction: {
+          id: '8',
+          status: 'pending_user_transfer_start',
+          amount_in: '2',
+          withdraw_anchor_account: usdc_issuer,
+        },
+      },
+    }),
+  );
+  let sent = 0;
+  await context.route('**/api/relay', (r) => {
+    sent++;
+    return r.abort();
+  });
+  await page.goto('/withdraw');
+  const account = await testKey(page);
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+  await page.evaluate(
+    ([account]) =>
+      localStorage.setItem(
+        'pledge.withdrawal',
+        JSON.stringify({ account, at: Date.now(), token: 't', id: '8', url: 'about:blank', amount: '2.00' }),
+      ),
+    [account],
+  );
+  await page.reload();
+  const other = await context.newPage();
+  await other.goto('/withdraw');
+  const pay = (at: typeof page) => at.getByRole('button', { name: 'Send 2 USDC', exact: true });
+  await expect(pay(other)).toBeEnabled();
+  await pay(page).click();
+  await expect(page.getByText('We got no reply, and the money may have gone all the same.')).toBeVisible();
+  const warning = /You sent this payment at .* look at your balance before you send it again\./;
+  // The other tab was opened before, and learns of it when somebody presses there.
+  await pay(other).click();
+  await expect(other.getByText(warning)).toBeVisible();
+  expect(sent).toBe(1);
+  await page.reload();
+  await expect(page.getByText(warning)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send 2 USDC again' })).toBeEnabled();
+});
+
+test('a request to a buyer is the same request when its answer was lost', async ({ page }) => {
+  const asked: { invoice_ref: string; due: number }[] = [];
+  await page.route('**/api/ack-requests', (r) => {
+    asked.push(r.request().postDataJSON());
+    return asked.length === 1 ? r.abort() : r.fulfill({ json: { id: 'x' } });
+  });
+  await page.goto('/seller');
+  const account = await testKey(page);
+  await page.getByRole('tab', { name: 'Ask the buyer to confirm' }).click();
+  const fill = async () => {
+    await page.getByLabel('Buyer’s account').fill(account);
+    await page.getByLabel('Invoice number').fill('AW/17');
+    await page.getByLabel('Amount in USD').fill('120');
+  };
+  await fill();
+  const send = page.getByRole('button', { name: 'Send to the buyer' });
+  await send.click();
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
+  await send.click();
+  await expect(page.getByText('Sent. The buyer sees it on the')).toBeVisible();
+  // One that was answered is done, and the next is another request.
+  await fill();
+  await send.click();
+  await expect.poll(() => asked.length).toBe(3);
+  expect(asked[1]).toEqual(asked[0]);
+  expect(asked[2]!.invoice_ref).not.toBe(asked[0]!.invoice_ref);
+});
+
+test('a desk that is open hears of an offer made again, says the least the seller takes, and the seller hears when it is over', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(240_000);
+  await page.clock.install();
+  await page.goto('/seller');
+  await testKey(page);
+  await page.getByRole('tab', { name: 'No proof' }).click();
+  await page.getByRole('button', { name: 'Make a test invoice' }).click();
+  await page.getByRole('button', { name: 'Register invoice' }).click();
+  await expect(page.getByText('Registered. The invoice is in your list below')).toBeVisible();
+  const mine = page.getByRole('article').first();
+  const key = new URL((await mine.getByRole('link').getAttribute('href'))!, 'http://x').searchParams.get('key')!;
+  await mine.getByRole('button', { name: 'Offer it to the vault' }).click();
+  await expect(mine.getByText('On offer to the vault only.')).toBeVisible();
+
+  const desk = await (await browser.newContext({ baseURL })).newPage();
+  await desk.goto('/factor');
+  await testKey(desk);
+  const listed = () =>
+    desk.waitForResponse(async (r) => /\/api\/records\?offered=1/.test(r.url()) && (await r.text()).includes(key));
+  await Promise.all([listed(), desk.getByLabel('Lowest level you accept').selectOption('0')]);
+  const line = desk
+    .getByRole('region', { name: 'On offer' })
+    .getByRole('article')
+    .filter({ has: desk.locator(`a[href$="${key}"]`) });
+  // It was made to somebody else.
+  await desk.waitForTimeout(4_000);
+  await expect(line).toHaveCount(0);
+
+  await mine.getByRole('button', { name: 'Withdraw offer' }).click();
+  await mine.getByRole('button', { name: 'Offer it', exact: true }).click();
+  await expect(mine.getByText('On offer to every financier.')).toBeVisible();
+  const take = line.getByRole('button', { name: 'Take it and pay' });
+  await expect(take).toBeEnabled({ timeout: 60_000 });
+  await line.getByLabel('Advance in USDC').fill('1');
+  await expect(line.getByText(/^The seller accepts no less than \d+\.\d+ USDC\.$/)).toBeVisible();
+  await expect(take).toBeDisabled();
+  await desk.context().close();
+
+  // An offer stands for a month.
+  await page.clock.setSystemTime(Date.now() + 40 * 86_400_000);
+  await expect(mine.getByText('The time for your offer is over, and nobody took it.')).toBeVisible({ timeout: 30_000 });
+  await expect(mine.getByRole('button', { name: 'Offer it', exact: true })).toBeVisible();
+});
+
 test('an offer stays in its place while it is asked for and while its refusal is read, though the list has dropped it', async ({
   page,
   browser,

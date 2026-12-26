@@ -62,6 +62,24 @@ describe('tidy', () => {
     expect(done).toEqual({ ended: [key(1), key(2)], settled: [], failed: [] });
   });
 
+  it('ends cover that its holder left behind with the invoice', async () => {
+    for (const n of [1, 2, 3]) await invoice(db, n, 1, { owner: 'NEW' });
+    const handed = (n: number): [string, ...string[]] => [
+      `INSERT INTO events (id, type, key, tx, ledger, at, data) VALUES (?, 'transferred', ?, 'x', 1, 'x', '{}')`,
+      `e${n}`,
+      key(n),
+    ];
+    await db.batch([handed(1), handed(2)]);
+    const promises = [1, 2, 3].map((n) => entry(n, NOW + DAY));
+    const cover = (n: number) => {
+      // Only one that was handed over is worth a question to the network.
+      expect(n).not.toBe(3);
+      return { state: 0, holder: n === 1 ? 'OLD' : 'NEW' };
+    };
+    await tidy(db, chain({ promises, rules, cover }), relay, { cover: COVER }, { now: NOW });
+    expect(sent).toEqual(['cover end 1']);
+  });
+
   it('settles vault positions that are closed or more than 30 days late, a few at a time', async () => {
     for (const n of [1, 2, 3, 4]) await invoice(db, n, n === 4 ? 1 : 3);
     const positions = [entry(4, NOW - 29 * DAY), entry(1, 0), entry(2, 0), entry(3, 0)];

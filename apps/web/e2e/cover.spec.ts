@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addPasskeyDevice } from './devices';
+import { addPasskeyDevice, testKey } from './devices';
 
 // The invoice falls due three minutes after it is made.
 test('a financier insures an invoice, the buyer is late, and the claim pays; an underwriter puts money in and takes it out', async ({
@@ -59,4 +59,44 @@ test('a financier insures an invoice, the buyer is late, and the claim pays; an 
     page.locator('section[aria-labelledby=payment-record]').getByText(/^The pool paid .* USDC to/),
   ).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test('whoever is handed an insured invoice can end the old cover and buy their own', async ({
+  page,
+  browser,
+  request,
+  baseURL,
+}) => {
+  const config = await (await request.get('/api/config')).json();
+  test.skip(!config.cover || !config.demo, 'No cover pool on this network.');
+  test.setTimeout(240_000);
+  const { key } = await (await request.post('/api/demo/offer', { data: {} })).json();
+  const line = (at: typeof page, part: string) =>
+    at
+      .locator(`section[aria-labelledby=${part}]`)
+      .getByRole('article')
+      .filter({ has: at.locator(`a[href$="${key}"]`) });
+  const next = await (await browser.newContext({ baseURL })).newPage();
+  await next.goto('/factor');
+  const heir = await testKey(next);
+  await expect(next.getByText('25.00 USDC')).toBeVisible();
+
+  await page.goto(`/factor?key=${key}`);
+  await testKey(page);
+  await expect(page.getByText('25.00 USDC')).toBeVisible();
+  await line(page, 'queue').getByRole('button', { name: 'Take it and pay' }).click();
+  const held = line(page, 'held');
+  await held.getByRole('button', { name: 'Insure it' }).click();
+  await expect(held.getByText(/^Insured: the pool pays up to/)).toBeVisible();
+  await held.getByText('Sell, split or close this position').click();
+  await held.getByLabel('New owner’s account').fill(heir);
+  await held.getByRole('button', { name: 'Transfer it' }).click();
+  await expect(page.getByText(/^Handed over to /)).toBeVisible();
+
+  const theirs = line(next, 'held');
+  await expect(theirs.getByText(/^The holder before you insured this invoice/)).toBeVisible({ timeout: 40_000 });
+  await theirs.getByRole('button', { name: 'End the old cover' }).click();
+  await theirs.getByRole('button', { name: 'Insure it' }).click();
+  await expect(theirs.getByText(/^Insured: the pool pays up to/)).toBeVisible();
+  await next.context().close();
 });

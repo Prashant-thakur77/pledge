@@ -348,6 +348,15 @@ describe('blocked attempts', () => {
     const { blocked } = (await (await app.request('/api/blocked')).json()) as { blocked: object[] };
     expect(blocked).toHaveLength(1);
     expect(blocked[0]).toMatchObject({ fn: 'pledge', code: 2, key: '07'.repeat(32) });
+    // The page of the invoice counts them all.
+    await ctx.db.batch(
+      Array.from({ length: 24 }, (_, i): [string, ...string[]] => [
+        "INSERT INTO blocked (at, fn, code, key) VALUES (?, 'pledge', 2, ?)",
+        `2026-12-24T10:00:${i + 10}Z`,
+        '07'.repeat(32),
+      ]),
+    );
+    expect(await (await app.request(`/api/records/${'07'.repeat(32)}`)).json()).toMatchObject({ refused: 25 });
   });
   it('gives the reason even when it cannot be logged', async () => {
     const { post, ctx } = setup();
@@ -513,6 +522,28 @@ describe('a demo offer on a slow ledger', () => {
       }),
     ).toEqual(slow);
     expect(await offer(async () => ({ status: 'FAILED' }))).toMatchObject({ status: 422, sent: 1 });
+  });
+  it('asks again while a server does not know the new invoice yet', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      let behind = 2;
+      const { post, ctx, sent } = setup({
+        chain: {
+          signed: async (func: xdr.HostFunction) => {
+            if (readCall(func)!.fn === 'ask' && behind-- > 0) throw new Error('HostError: Error(Contract, #20)');
+            return { func, auth: [] };
+          },
+          server: { pollTransaction: async () => ({ status: 'SUCCESS' }) },
+        },
+      } as unknown as Partial<Context>);
+      ctx.deployment.showcase = { seller_gstin: '27AAPFU0939F1ZV' } as Context['deployment']['showcase'];
+      const offered = post('/api/demo/offer', {});
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await offered).toMatchObject({ status: 200, body: { success: true } });
+      expect(sent).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it('is finished when the visitor leaves, and may come without a body', async () => {
     const { app, ctx } = setup({

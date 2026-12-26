@@ -2,7 +2,7 @@
 import { sha256, toHex, utf8 } from '@pledge/sdk';
 import type { Wallet } from '@pledge/wallet';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AddressHint, AmountHint, Notice, TaskButton, useTask } from '@/components/ui';
 import { parseAmount } from '@/lib/format';
 import { inTwoMonths } from '@/lib/play';
@@ -17,13 +17,18 @@ export function AskBuyer({ wallet }: { wallet: Wallet }) {
   const [number, setNumber] = useState('');
   const [face, setFace] = useState('');
   const [sent, setSent] = useState(false);
+  /** What the request in the form was sent with. If its answer is lost, the next press must send the same request, not a second one. */
+  const drawn = useRef<{ for: string; salt: Uint8Array; due: number }>(undefined);
   const demoBuyer = session?.wallets.buyer?.address;
   useEffect(() => {
     if (demoBuyer) setBuyer((b) => b || demoBuyer);
   }, [demoBuyer]);
   const units = parseAmount(face, 2);
   const submit = async () => {
-    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const form = JSON.stringify([buyer.trim(), number.trim(), String(units)]);
+    if (drawn.current?.for !== form)
+      drawn.current = { for: form, salt: crypto.getRandomValues(new Uint8Array(16)), due: Number(inTwoMonths()) };
+    const { salt, due } = drawn.current;
     setSent(false);
     await post('/api/ack-requests', {
       buyer: buyer.trim(),
@@ -31,8 +36,9 @@ export function AskBuyer({ wallet }: { wallet: Wallet }) {
       invoice_ref: toHex(sha256(salt, utf8(number.trim()))),
       face: String(units),
       currency: 'USD',
-      due: Number(inTwoMonths()),
+      due,
     });
+    drawn.current = undefined;
     setSent(true);
     // A second press would send the buyer a second request for the same invoice.
     setNumber('');

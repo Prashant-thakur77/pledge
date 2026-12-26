@@ -34,7 +34,7 @@ export interface CheckAnswer {
   test_key: boolean;
   currency: string | null;
   face_bucket: string | null;
-  /** What the seller already owes on invoices that no document proves. */
+  /** What the seller already owes, in the currency of this invoice, on invoices whose amount no government signed. */
   exposure_bucket: string | null;
   due: number | null;
   ledger: number;

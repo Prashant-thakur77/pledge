@@ -350,3 +350,7 @@ the seller named in the offer may use it, and the record says that the register 
 
 **86. Long runs use a register of their own.** A thousand test invoices on the public register would bury what visitors do there. `PLEDGE_DEPLOYMENT`
 points a script at another register, and the result file names the address and the hash of the code it ran on.
+
+**87. What leaves the browser is written down first.** A payment can arrive although its answer got lost, and a page that is closed in between
+never hears of it. So the page notes a payment before it sends it, sends the same request when somebody presses the button again, and asks the
+ledger what happened instead of assuming that nothing did.
