@@ -83,6 +83,8 @@ real register would give the steward keys to different institutions, and the bin
   read it. So each page carries a content policy: only the site's own scripts run, and the page can call only the addresses it needs
   (`apps/web/scripts/policy.ts`). A library that we ship ourselves would still count as our own script. For real money use a passkey
   or a wallet, which never hand out the key.
+- **Libraries.** What `pnpm audit --prod` still lists belongs to parts of the wallet kit that the site does not load. None of it is
+  in the built files.
 - **The explorer and the API are conveniences.** They read the chain but could be wrong or offline. A contract or a
   lender should call the register itself, as `lock` does.
 - **No audit.** The tests, the fuzzing and the reviews are ours. That includes the circuit, and the proof verifier is a beta
