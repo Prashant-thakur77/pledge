@@ -137,7 +137,6 @@ export async function demoOffer(
   const total = soon ? randomInt(25_000, 35_000) : randomInt(40_000, 150_000);
   const { document } = demoInvoice('IN', total / 100, demo.invoiceKey, gstin);
   const now = Math.floor(Date.now() / 1000);
-  const days = (n: number) => nativeToScVal(BigInt(now + n * 86_400), { type: 'u64' });
   const due = soon ? now + SOON : now + 60 * 86_400;
   const evidence = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('IndiaQr'), xdr.ScVal.scvBytes(Buffer.from(document))]);
   const registered = onItsWay(
@@ -160,7 +159,8 @@ export async function demoOffer(
   const key = parseIndiaQr(document).key;
   const ask = xdr.ScVal.scvMap(
     [
-      ['expires', days(30)],
+      // An offer nobody took must not outlive the date on which the buyer pays.
+      ['expires', nativeToScVal(BigInt(Math.min(due, now + 30 * 86_400)), { type: 'u64' })],
       ['financier', only ? address(only) : xdr.ScVal.scvVoid()],
       ['min_advance', i128(1n)],
       ['token', address(deployment.tokens.USDC)],

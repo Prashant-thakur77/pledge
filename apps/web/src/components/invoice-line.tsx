@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { COUNTRIES, amount, atMost, day, money, short } from '@/lib/format';
 import { isHidden } from '@/lib/private';
-import { type Row, isHeld } from '@/lib/records';
+import { type Row, isHeld, isLate } from '@/lib/records';
 import { byBank, useSession } from '@/lib/session';
 import { LevelChip, Mock, StatusChip } from './ui';
 
@@ -11,7 +11,7 @@ import { LevelChip, Mock, StatusChip } from './ui';
 export function InvoiceLine({ row: r, named, children }: { row: Row; named?: boolean; children?: ReactNode }) {
   const { session } = useSession();
   const held = isHeld(r);
-  const late = held && !!r.due && r.due * 1000 < Date.now();
+  const late = isLate(r);
   const bank = !!session && byBank(session.config, r);
   const symbol = r.token === session?.config.tokens.EURC ? 'EURC' : 'USDC';
   return (

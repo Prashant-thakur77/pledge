@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inOrder, type Row, type TimelineEvent } from '../src/lib/records';
+import { inOrder, isLate, type Row, type TimelineEvent } from '../src/lib/records';
 import { newer } from '../src/lib/recent';
 
 const event = (id: string, type: string, tx: string): TimelineEvent => ({
@@ -25,6 +25,18 @@ describe('the history of an invoice', () => {
     expect(inOrder(events)).toEqual(events);
     expect(inOrder([])).toEqual([]);
   });
+});
+
+it('calls an invoice late when a financier could still lose money on it', () => {
+  const past = Math.floor(Date.now() / 1000) - 60;
+  const row = { status: 0, offered: 1, due: past };
+  expect(isLate(row)).toBe(true);
+  expect(isLate({ ...row, status: 1, offered: 0 })).toBe(true);
+  // Not on offer, paid in full, without a date, or not due yet.
+  expect(isLate({ ...row, offered: 0 })).toBe(false);
+  expect(isLate({ ...row, status: 3, offered: 0 })).toBe(false);
+  expect(isLate({ ...row, due: null })).toBe(false);
+  expect(isLate({ ...row, due: past + 120 })).toBe(false);
 });
 
 describe('newer', () => {

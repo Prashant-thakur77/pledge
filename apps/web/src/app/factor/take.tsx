@@ -7,7 +7,7 @@ import { SimilarInvoices } from '@/components/similar';
 import { AmountHint, FieldRow, Id, Mock, TaskButton, TaskError, useTask } from '@/components/ui';
 import { amount, atMost, day, money, parseAmount, tidy } from '@/lib/format';
 import { useQuote } from '@/lib/quote';
-import { type Row, type Similar, get, isHeld } from '@/lib/records';
+import { type Row, type Similar, get, isHeld, isLate } from '@/lib/records';
 import { onceMore, saleTo } from '@/lib/play';
 import { type Stay, useStaying } from '@/lib/stay';
 import { type Session, act } from '@/lib/session';
@@ -191,6 +191,11 @@ export function Take({
         </TaskButton>
         <AmountHint text={text} decimals={7} />
       </FieldRow>
+      {isLate(row) && (
+        <p className="text-[0.95rem] text-red">
+          This fell due on {day(row.due!)}. Ask the buyer whether they have paid the seller before you take it.
+        </p>
+      )}
       {advance && owed && advance <= owed && (
         <p className="text-[0.95rem]">
           You pay <strong className="figure">{atMost(advance)} USDC</strong>, and the buyer owes you{' '}

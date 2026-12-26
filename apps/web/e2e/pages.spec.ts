@@ -454,6 +454,16 @@ test('offers that a financier cannot take do not hide the older ones', async ({ 
   expect([...new Set(asked)]).toEqual(['newest', after(151), after(101)]);
 });
 
+test('a financier is told when an invoice on offer is past its due date', async ({ page }) => {
+  await page.route('**/api/records?offered=1**', (r) =>
+    r.fulfill({ json: { records: [{ ...ROW, key: 'ef'.repeat(32), registered_at: at(1), due: 1_766_620_800 }] } }),
+  );
+  await page.goto('/factor');
+  const preview = page.locator('section[aria-labelledby=preview]').getByRole('article');
+  await expect(preview).toContainText('Overdue');
+  await expect(preview).toContainText('Was due 25 Dec 2025');
+});
+
 test('a seller whose invoice was taken by bank is told that the register saw no money', async ({ page }) => {
   await page.route('**/api/records?seller=**', (r) =>
     r.fulfill({

@@ -478,16 +478,21 @@ describe('demo seller', () => {
     expect((await post('/api/demo/offer', { soon: true })).body).toMatchObject({ mock: true, success: true });
     expect((await post('/api/demo/offer', { only: someone })).body).toMatchObject({ mock: true, success: true });
     expect((await post('/api/demo/offer', { only: 'me' })).status).toBe(400);
-    const financier = (i: number) =>
-      (scValToNative(readCall((sent[i] as { func: xdr.HostFunction }).func)!.args[2]!) as { financier: unknown })
-        .financier;
-    expect([financier(1), financier(5)]).toEqual([null, someone]);
+    const ask = (i: number) =>
+      scValToNative(readCall((sent[i] as { func: xdr.HostFunction }).func)!.args[2]!) as {
+        financier: unknown;
+        expires: bigint;
+      };
+    expect([ask(1).financier, ask(5).financier]).toEqual([null, someone]);
     // Each offer is two calls: register, then ask.
     const due = (i: number) =>
       Number(scValToNative(readCall((sent[i] as { func: xdr.HostFunction }).func)!.args[2]!)) - now;
     expect(due(0)).toBeGreaterThan(59 * 86_400);
     expect(due(2)).toBeGreaterThan(170);
     expect(due(2)).toBeLessThan(200);
+    // Nobody is offered an invoice whose due date has passed.
+    expect(Number(ask(3).expires) - now).toBeCloseTo(due(2), 0);
+    expect(Number(ask(1).expires) - now).toBeGreaterThan(29 * 86_400);
   });
 });
 

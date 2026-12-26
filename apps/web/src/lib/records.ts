@@ -28,6 +28,9 @@ export interface Row {
 }
 /** Taken by a financier, and not paid in full. */
 export const isHeld = ({ status }: Pick<Row, 'status'>) => status === Status.Pledged || status === Status.PartiallyPaid;
+/** Past its due date, and still with a financier or on offer to one. */
+export const isLate = (r: Pick<Row, 'status' | 'due' | 'offered'>) =>
+  (isHeld(r) || (r.status === Status.Registered && r.offered > 0)) && !!r.due && r.due * 1000 < Date.now();
 export interface TimelineEvent {
   id: string;
   type: string;
