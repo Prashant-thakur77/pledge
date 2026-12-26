@@ -89,6 +89,12 @@ const Context = createContext<{ session?: Session; error?: string }>({});
 /** The session once the configuration has loaded. */
 export const useSession = () => use(Context);
 
+/** The session, for work that a button starts. The buttons wait for it, so this only fails if one of them did not. */
+export function ready(session?: Session): Session {
+  if (!session) throw new Error('The network has not answered yet. Try again in a moment.');
+  return session;
+}
+
 const slot = (registry: string, desk: Desk) => `pledge.${registry.slice(0, 8)}.${desk}`;
 
 /** Where a desk keeps which account belongs to which passkey. */

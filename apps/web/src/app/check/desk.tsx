@@ -22,7 +22,7 @@ import {
 import { testInvoice } from '@/lib/play';
 import { toHex } from '@pledge/sdk';
 import { signedIn } from '@/lib/qr';
-import { type Session, useSession } from '@/lib/session';
+import { type Session, ready, useSession } from '@/lib/session';
 
 const TONES: Record<Tone, { name: string; line: string; look: string }> = {
   stop: { name: 'Stop', line: 'border-l-red', look: 'border-red/30 bg-red-wash text-red' },
@@ -142,7 +142,7 @@ export function Desk({ sample }: { sample: string }) {
 
   /** Seven invoices to try the page with: two made just now, the government's published one, and four that show a problem. */
   const addSample = async () => {
-    const { free, taken } = session!.config.showcase!;
+    const { free, taken } = ready(session).config.showcase!;
     const [h, p, s] = free.document.split('.') as [string, string, string];
     const raised = btoa(atob(p.replace(/-/g, '+').replace(/_/g, '/')).replace('897.62', '997.62'))
       .replace(/\+/g, '-')

@@ -107,7 +107,7 @@ export default function Market() {
             {fromAbroad.share}% of the money.
           </p>
           <p className="mt-5 max-w-[48ch] text-ink-2">
-            It is a small market. The total financed there since the start doubled in a year, from{' '}
+            It is a small market. The total financed there since the start nearly doubled in a year, from{' '}
             {gc.since_the_start_usd_million.september_2025} to {gc.since_the_start_usd_million.september_2026} million
             US dollars. Its lenders are few enough to talk to one by one. None of them uses PLEDGE yet.
           </p>
