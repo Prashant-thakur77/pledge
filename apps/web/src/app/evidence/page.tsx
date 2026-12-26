@@ -471,10 +471,10 @@ export default function Evidence() {
           <p className="mt-4 max-w-[64ch] text-lg">
             {count(sample.requests)} of those requests were repeated on testnet. {count(sample.same_decision)} got the
             same decision as in the local run. Separately, {soak.accounts} accounts went through {count(soak.cycles)}{' '}
-            full cycles in {count(soak.transactions)} transactions. Broken invariants: {soak.violations}. An earlier run
-            had one answer that could not be explained, and{' '}
+            full cycles in {count(soak.transactions)} transactions. Broken invariants: {soak.violations}. The first of
+            three such runs had one answer that could not be explained, and{' '}
             <Out href="https://github.com/Prashant-thakur77/pledge/blob/main/docs/evaluation.md">
-              both runs are published
+              all three are published
             </Out>
             .
           </p>

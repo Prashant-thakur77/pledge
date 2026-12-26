@@ -105,13 +105,18 @@ interface Upgrade {
   executed_at?: string;
 }
 const upgrades: Upgrade[] = d.upgrades;
-/** The network a result came from, and on testnet the registry version that was running then. */
-const ranOn = (r: { generated_at: string; network?: string }) =>
-  r.network !== 'testnet'
-    ? 'a local network'
-    : `testnet, version ${1 + upgrades.filter((u) => u.executed_at && r.generated_at >= u.executed_at).length}`;
+type Run = { generated_at: string; network?: string; wasm_hash?: string };
+const versions = [...upgrades.slice(0, 1).map((u) => u.replaces), ...upgrades.map((u) => u.wasm_hash)];
+/** By the code it names, where it ran on another register. Otherwise by what the public register ran at that time. */
+const versionOf = (r: Run) => {
+  if (!r.wasm_hash) return 1 + upgrades.filter((u) => u.executed_at && r.generated_at >= u.executed_at).length;
+  if (!versions.includes(r.wasm_hash)) throw new Error(`No version of the register has the code ${r.wasm_hash}.`);
+  return 1 + versions.indexOf(r.wasm_hash);
+};
+/** The network a result came from, and on testnet the version of the register. */
+const ranOn = (r: Run) => (r.network !== 'testnet' ? 'a local network' : `testnet, version ${versionOf(r)}`);
 /** Says which version a testnet result was measured on, when a later one runs now. */
-const measuredOn = (r: { generated_at: string; network?: string }) =>
+const measuredOn = (r: Run) =>
   ranOn(r) === `testnet, version ${1 + upgrades.filter((u) => u.executed_at).length}`
     ? ''
     : ` (${ranOn(r).replace('testnet, ', '')} of the contract)`;

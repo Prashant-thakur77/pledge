@@ -339,3 +339,14 @@ visitor's throwaway account and with that account's test XLM. A call that fails 
 and uses that later. The refusal shows at once, and its transaction a few seconds after. If the ledger does not show the
 register's error 2, the page falls back to the recorded one. `/hide` does not do this: the refused call there is the open one, and it would show the customer
 that the page has just hidden.
+
+**84. The lender pays, and asking stays free.** Until now we only listed who might pay one day. Whoever takes an invoice is the one
+protected by the register, at the moment it takes it, so that is where a small fee belongs. A price for asking would keep small sellers and lenders
+from asking, and each question nobody asks is a chance to sell an invoice twice. The contract takes no fee today, and no lender has agreed to a price.
+
+**85. A lender who pays by bank is not turned away.** Most invoice finance moves by bank, so a register that only knows USDC would wait for
+its lenders to change how they pay. `lock` takes the invoice without moving money. Because the ledger cannot see the bank payment, only a lender that
+the seller named in the offer may use it, and the record says that the register did not see the advance paid.
+
+**86. Long runs use a register of their own.** A thousand test invoices on the public register would bury what visitors do there. `PLEDGE_DEPLOYMENT`
+points a script at another register with the same code, and the result file names the address and the hash it ran on.

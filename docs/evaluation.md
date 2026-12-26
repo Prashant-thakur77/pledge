@@ -122,19 +122,20 @@ The sample holds every kind of fraud in both document forms and honest requests 
 ## Does it stay correct under load?
 
 <!-- numbers:soak -->
-1,000 full cycles by 75 accounts in 26 minutes: 5,594 transactions and 5,560 calls that the contract had to refuse. The record was compared with the expected one 11,154 times. Broken invariants: 0. Cycles cut short by network errors: 0.
+1,000 full cycles by 75 accounts in 25 minutes: 5,594 transactions and 5,560 calls that the contract had to refuse. The record was compared with the expected one 11,154 times. Broken invariants: 0. Cycles cut short by network errors: 0.
 <!-- /numbers -->
 
 Each cycle registers an invoice with one of three kinds of proof, offers it, finances it, sometimes sells or disputes the
 position, and ends in payment or release. Along the way it attempts inflated advances, second sales and payments on closed
 invoices. At the end, the test accounts held exactly the USDC that they started with, and the registry held none. All
-transactions are in [`soak_transactions.csv`](../eval/results/soak_transactions.csv). For one of them, a dispute decision in
-cycle 505, the script lost the server's answer and found the change on the ledger. Its hash was added to the file afterwards.
+transactions are in [`soak_transactions.csv`](../eval/results/soak_transactions.csv). This run used
+[a second register](https://stellar.expert/explorer/testnet/contract/CDVA4LA6VIJEMQF2DLPLTSZQGFMLBIXXBDHOMJH7SQF6WE6GM7X3RABV) with the code of version 3, so that a thousand test
+invoices do not bury what visitors do on the public one.
 
-An earlier run of the same length reported one fault: a payment on a settled invoice seemed to be accepted. It was a
+It is the third run. The second, on version 1 and on the public register, also broke no rule ([`soak_run2.json`](../eval/results/soak_run2.json)). The first reported one fault: a payment on a settled invoice seemed to be accepted. It was a
 question to the server, not a transaction. The ledger showed that the invoice had been paid exactly once and that the
 contract refuses another payment. The script had not recorded which ledger the server answered from, so the cause could not
-be proven. It now records the ledger, repeats any answer from before the last change, and was run again in full. The first
+be proven. It now records the ledger and repeats any answer from before the last change. That first
 result is kept in [`soak_run1.json`](../eval/results/soak_run1.json).
 
 ## Twenty lenders at once
@@ -208,8 +209,8 @@ the `local` command shown.
 | Register a signed invoice | 8.65% of the limit, 0.059 XLM | testnet, version 2 | `node eval/costs.ts local` |
 | Finance an invoice | 0.55% of the limit, 0.007 XLM | testnet, version 2 | `node eval/costs.ts local` |
 | From a pasted QR code to a financed invoice, for a linked seller with sponsored fees | p50 30.1 s, p95 31.1 s over 200 runs | testnet, version 1 | `node eval/latency.ts local 20` |
-| Full cycles on testnet | 1,000 cycles, 5,594 transactions, 0 broken invariants | testnet, version 1 | `node eval/soak.ts local 100 10` |
-| Fraud decisions repeated on testnet | 2,000 of 2,000 the same as in the local run | testnet, version 1 | `node eval/testnet_sample.ts local 200`, after the fraud test |
+| Full cycles on testnet | 1,000 cycles, 5,594 transactions, 0 broken invariants | testnet, version 3 | `node eval/soak.ts local 100 10` |
+| Fraud decisions repeated on testnet | 2,000 of 2,000 the same as in the local run | testnet, version 3 | `node eval/testnet_sample.ts local 200`, after the fraud test |
 | Real Brazilian access keys through the contract’s parser | 124,759 keys, 0 wrong answers | the contract’s parser, on this machine | `pnpm test:keys` |
 | Paid checks by a program (x402) | 25 of 25 payments on the ledger, p50 8.6 s | testnet, version 2 | `node eval/x402_check.ts` |
 | Explorer index against the chain | 506 random operations, 0 differences | a local network | `node eval/indexer_check.ts local 500` |

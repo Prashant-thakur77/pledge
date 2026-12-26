@@ -1,24 +1,27 @@
 {
-  "generated_at": "2026-12-17T01:05:41.796Z",
+  "generated_at": "2026-12-26T00:03:14.695Z",
+  "commit": "bac0f6d3f320d9ffe9443c6131e8f3e00f10f230",
+  "uncommitted_changes": true,
   "network": "testnet",
-  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "registry": "CDVA4LA6VIJEMQF2DLPLTSZQGFMLBIXXBDHOMJH7SQF6WE6GM7X3RABV",
+  "wasm_hash": "197681abda3d802db51cd55aa61a39597c2cdb778615ce273b2fc1d45f61041e",
   "cycles": 1000,
   "incomplete": 0,
   "accounts": 75,
   "transactions": 5594,
   "record_checks": 11154,
-  "outdated_answers_repeated": 1,
+  "outdated_answers_repeated": 0,
   "violations": 0,
   "operations": {
-    "register": 678,
     "ack": 322,
+    "register": 678,
     "ask": 1000,
     "pledge": 1000,
     "pay": 2047,
     "dispute": 107,
     "transfer": 214,
-    "release": 119,
-    "resolve": 107
+    "resolve": 107,
+    "release": 119
   },
   "endings": {
     "paid": 828,
@@ -29,14 +32,14 @@
     "AlreadyRegistered": 678,
     "AmountExceedsSigned": 1000,
     "AlreadyPledged": 2000,
-    "NothingOwed": 947,
     "Disputed": 107,
+    "NothingOwed": 947,
     "Closed": 828
   },
   "refused_total": 5560,
   "ledgers": {
-    "first": 6288870,
-    "last": 6289177
+    "first": 6443646,
+    "last": 6443946
   },
-  "minutes": 26
+  "minutes": 25
 }

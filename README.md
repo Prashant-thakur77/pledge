@@ -284,10 +284,10 @@ with the network's own record, and then it simulates the second lender's call to
 <!-- numbers:claims -->
 | Claim | Measured | Repeat it |
 | --- | --- | --- |
-| An invoice never gets a second financier | 1,000 full cycles on testnet (version 1 of the contract) and 10,000 random sequences of calls: 0 broken rules | `node eval/soak.ts local 100 10` |
+| An invoice never gets a second financier | 1,000 full cycles on testnet (version 3 of the contract) and 10,000 random sequences of calls: 0 broken rules | `node eval/soak.ts local 100 10` |
 | 20 lenders pay for one invoice within 7 seconds | 5 races: 5 payments accepted, 95 refused, and no refused lender lost its money | `node eval/race.ts local` |
 | Honest sellers are not refused | 0 of 60,724 honest requests stopped | `eval/fraud/run.sh` |
-| Testnet decides like the test | 2,000 of 2,000 decisions the same (version 1 of the contract) | `node eval/testnet_sample.ts local 200` |
+| Testnet decides like the test | 2,000 of 2,000 decisions the same (version 3 of the contract) | `node eval/testnet_sample.ts local 200` |
 | A refusal has the contract's own reason | 106 of 112 saved from the network, which keeps it for about a week | `pnpm verify` |
 | The signature check alone fits in one transaction | 8.26% of its instruction limit | `node eval/bench_rs256.ts testnet` |
 | So does a zero-knowledge proof | 28.6% of the limit | `node eval/private_check.ts testnet` |

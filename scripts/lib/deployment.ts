@@ -87,8 +87,10 @@ export interface Deployment {
 }
 
 const path = (network: NetworkName) =>
+  // PLEDGE_DEPLOYMENT names the file of another register, for runs that must not touch the public one.
+  process.env.PLEDGE_DEPLOYMENT ??
   // A local deployment only exists on one machine.
-  network === 'local' ? `${root}.local/deployment.json` : `${root}deployments/${network}.json`;
+  (network === 'local' ? `${root}.local/deployment.json` : `${root}deployments/${network}.json`);
 
 export function loadDeployment(network: NetworkName): Deployment {
   if (!existsSync(path(network))) throw new Error(`Nothing is deployed on ${network}. Run pnpm deploy:${network}.`);

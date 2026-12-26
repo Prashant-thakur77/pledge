@@ -1,7 +1,10 @@
 {
-  "generated_at": "2026-12-17T01:27:26.241Z",
+  "generated_at": "2026-12-26T00:24:06.714Z",
+  "commit": "24147b5f5228c580cc4a512ec19240b5c58b7f93",
+  "uncommitted_changes": true,
   "network": "testnet",
-  "registry": "CBRZP7DYFEQTPONPPUKNNP4YN5B7CYAAHLPDRDJEDTFPYJCW3AG5ZPPQ",
+  "registry": "CDVA4LA6VIJEMQF2DLPLTSZQGFMLBIXXBDHOMJH7SQF6WE6GM7X3RABV",
+  "wasm_hash": "197681abda3d802db51cd55aa61a39597c2cdb778615ce273b2fc1d45f61041e",
   "month": "202402",
   "requests": 2000,
   "sellers": 954,
@@ -11,7 +14,7 @@
   "financed": 1349,
   "refused": 651,
   "outdated_answers_repeated": 0,
-  "minutes": 21,
+  "minutes": 20,
   "cells": {
     "collusion/access_key": {
       "n": 60,

@@ -1,6 +1,7 @@
 // Repeats a sample of the fraud stream on testnet and compares every decision
 // with the full local run. Run eval/fraud/run.sh first.
 // Usage: node eval/testnet_sample.ts [local|testnet] [requests] [lanes]
+// PLEDGE_DEPLOYMENT=<file> runs it on another register than the public one.
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Keypair } from '@stellar/stellar-sdk';
@@ -297,6 +298,7 @@ const suffix = s.net.name === 'testnet' ? '' : '_local';
 const result = writeResult(`testnet_sample${suffix}`, {
   network: s.net.name,
   registry: s.d.registry,
+  wasm_hash: s.d.wasm_hash,
   month: MONTH,
   requests: settled,
   sellers: groups.size,

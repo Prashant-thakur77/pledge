@@ -1,6 +1,7 @@
 // M5: many full cycles on a network, from registration to the last payment.
 // After every transaction the record is compared with what it should be.
 // Usage: node eval/soak.ts [local|testnet] [cycles] [lanes]
+// PLEDGE_DEPLOYMENT=<file> runs it on another register than the public one.
 import { randomBytes } from 'node:crypto';
 import type { Keypair } from '@stellar/stellar-sdk';
 import type { AssembledTransaction } from '@stellar/stellar-sdk/contract';
@@ -278,6 +279,7 @@ if (registryHolds !== 0n) violations.push(`the registry holds ${registryHolds}`)
 const result = writeResult(s.net.name === 'testnet' ? 'soak' : 'soak_local', {
   network: s.net.name,
   registry: s.d.registry,
+  wasm_hash: s.d.wasm_hash,
   cycles: done,
   incomplete: failures.length,
   accounts: everyone.length,
