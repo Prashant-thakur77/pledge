@@ -1,6 +1,6 @@
 'use client';
 import { Status, accountRef, ackKey, fromHex, toHex } from '@pledge/sdk';
-import { CallError, type Submit, type Wallet } from '@pledge/wallet';
+import type { Wallet } from '@pledge/wallet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WithAccount } from '@/components/account';
 import { InvoiceLine } from '@/components/invoice-line';
@@ -19,11 +19,12 @@ import {
   useTask,
 } from '@/components/ui';
 import { amount, day, money, parseAmount } from '@/lib/format';
-import { earlier, onceMore, pause, paymentBy } from '@/lib/play';
+import { Payments } from '@/lib/payment';
+import { earlier, onceMore } from '@/lib/play';
 import { useNamed, useRecent } from '@/lib/recent';
 import { LISTED, type Row, isHeld, useApi } from '@/lib/records';
 import { cover } from '@/lib/results';
-import { type Session, act, byBank, refusedBy, relay, useSession } from '@/lib/session';
+import { type Session, act, byBank, useSession } from '@/lib/session';
 import { type Stay, useStay, useStaying } from '@/lib/stay';
 
 interface Request {
@@ -307,97 +308,16 @@ function Settle({
     if (left > 0n) setText((now) => (!now || now === written(before) ? written(left) : now));
   }, [left]);
   /** The amount just paid must not stand there for a second press. Until the line shows less than was left `before`, the box is empty. */
-  const clear = (before: bigint) => setText(latest.current === before ? '' : written(latest.current));
+  const clear = (before: bigint) => setText(latest.current < before ? written(latest.current) : '');
   useStaying(stay, row.key, !!(task.busy || task.error));
   // After an error the button stays: the next press finds out whether the last payment went through.
   const open = isHeld(row) || (row.status === Status.Paid && !!(task.busy || task.error));
   const units = parseAmount(text, 7);
-  /** The last payment, if no answer came: when it was sent, what had been paid before it, and what was signed. */
-  const unsure = useRef<{ at: number; paid: bigint; units?: bigint; signed: Parameters<Submit>[0] }>(undefined);
-  const record = async () => (await s.registry.record({ key: fromHex(row.key) })).result!;
-
-  /**
-   * What became of that payment. The contract would take a part payment a second time, so nothing new is signed before
-   * this is known. For the same amount the old approval is sent again: the ledger takes an approval only once. For
-   * another amount the old payment has to be too old to go through, which takes two minutes.
-   */
-  const followUp = async (): Promise<Outcome | undefined> => {
-    const last = unsure.current;
-    if (!last) return undefined;
-    const arrived = async (tries: number) => {
-      for (let i = 0; i < tries; i++) {
-        if (i) await pause(2_000);
-        const now = await record();
-        if (now.paid > last.paid) {
-          const own = await paymentBy(row.key, wallet.address, last.paid, now.paid);
-          return own && { ...own, closed: now.paid >= now.owed };
-        }
-      }
-      return undefined;
-    };
-    const same = last.units === units;
-    const wait = () =>
-      new Error('Your last payment may still go through. Nothing new was sent. Press again in a minute.');
-    let own = await arrived(same ? 1 : 3);
-    let sent = false;
-    if (!own && same) {
-      const answer = await relay(last.signed);
-      const through = answer.success || answer.earlier;
-      if (through) own = await arrived(8);
-      sent = answer.success;
-      // Only a refusal ends it. Anything else may have reached the ledger all the same.
-      if (!own && (through || (!answer.refused && answer.code === undefined))) throw wait();
-    } else if (!own && Date.now() < last.at + 130_000) throw wait();
-    unsure.current = undefined;
-    if (!own) return undefined;
-    const paid = `${amount(own.value)} ${coin} to the owner of the invoice.`;
-    return {
-      text: sent ? `Paid ${paid}` : `Your last payment had gone through: ${paid} Nothing more was sent now.`,
-      hash: own.hash,
-      key: row.key,
-      closed: own.closed,
-    };
-  };
+  const [payments] = useState(() => new Payments(s, wallet, row.key));
   const pay = async () => {
-    const last = unsure.current;
-    const found = await followUp();
-    if (last && found) {
-      clear(BigInt(row.owed) - last.paid);
-      return done(found);
-    }
-    const { paid } = await record();
-    let signed: Parameters<Submit>[0] | undefined;
-    try {
-      const { value, hash } = await act<bigint>(
-        s,
-        wallet,
-        'pay',
-        { payer: wallet.address, key: fromHex(row.key), amount: units, token: row.token },
-        async (body) => {
-          signed = body;
-          const answer = await relay(body);
-          if (answer.unsent) signed = undefined;
-          return answer;
-        },
-      );
-      clear(left);
-      done({
-        text: `Paid ${amount(value)} ${coin} to the owner of the invoice.`,
-        hash,
-        key: row.key,
-        closed: value === left,
-      });
-    } catch (e) {
-      if (signed && !refusedBy(e)) unsure.current = { at: Date.now(), paid, units, signed };
-      // Said of the invoice's owner. The payer here has just been made able to hold it.
-      if (e instanceof CallError && /cannot hold the token/.test(e.message))
-        throw new CallError(
-          `The invoice’s holder has an account that cannot receive ${coin} at the moment. Nothing was sent.`,
-          undefined,
-          true,
-        );
-      throw e;
-    }
+    const { before, ...paid } = await payments.pay(units!, row.token, coin);
+    clear(BigInt(row.owed) - before);
+    done({ ...paid, key: row.key });
   };
   return (
     <div className="grid gap-3">
